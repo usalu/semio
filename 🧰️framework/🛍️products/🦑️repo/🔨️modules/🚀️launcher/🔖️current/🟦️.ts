@@ -28,10 +28,10 @@ export function compareLauncherVersionsV1(left: string, right: string): number {
   return 0;
 }
 
-/** 🩺️ Judges the output of the installed launcher against the minimum this checkout declares: an output without a version is a launcher older than every versioned one. */
-export function launcherVerdictV1(output: string, minimum: string = policy.minimumLauncher): Readonly<{current: boolean; installed: string}> {
+/** 🩺️ Judges the output of the installed launcher against the minimum this checkout declares: an output without a version is a launcher older than every versioned one; `seed` marks the bootstrap seed (`seedPattern`), which runs no native command such as `repo cargo`. */
+export function launcherVerdictV1(output: string, minimum: string = policy.minimumLauncher): Readonly<{current: boolean; installed: string; seed: boolean}> {
   const installed = launcherVersionOfV1(output);
-  return Object.freeze({current: installed !== undefined && compareLauncherVersionsV1(installed, minimum) >= 0, installed: installed ?? "?"});
+  return Object.freeze({current: installed !== undefined && compareLauncherVersionsV1(installed, minimum) >= 0, installed: installed ?? "?", seed: new RegExp(policy.seedPattern, "imu").test(output)});
 }
 
 /** 🗣️ The refusal text per language, naming the installer of this platform. */

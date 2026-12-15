@@ -18,6 +18,11 @@ import {startAdmissionBrokerV1,readUnitHistoryV1,unitHistoryPathV1,type AdmitReq
 import rows from "./🔣️.json" with {type:"json"};
 import finalHeadroom from "./physical-headroom.json" with {type:"json"};
 import {artifactCompilerEnvironmentV1,withArtifactCompilerAdmissionV1} from "../🟦️.ts";
+import {hermeticRustV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+import {builtSchedulerV1} from "../../🧪️tests/🏗️scheduler-binary/🟦️.ts";
+import {stretchedBudgetMillisecondsV1} from "../../../../../📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
+
+const builtScheduler=await builtSchedulerV1("cargo"),rust=hermeticRustV1(),schedulerBinary=():string=>{expect(builtScheduler,"the scheduler is built on this platform").toBeDefined();return builtScheduler!;};
 
 declareBuildTestEnvelopeV1({owner:"artifact-admission",maximumElapsedMilliseconds:30000,capabilities:{}});
 
@@ -96,18 +101,18 @@ test("a native final with physical room is admitted by the same scheduler broker
  finally{socket.destroy();await broker.close();}
 });
 
-test.skipIf(!process.env.SEMIO_TEST_ARTIFACT_SCHEDULER)("sealed native scheduler requests broker admission before the compiler",async()=>{
+test.skipIf(process.platform==="win32")("sealed native scheduler requests broker admission before the compiler",async()=>{
  const key="@artifact_witness|host|release|bin",history=new Map([[key,[{v:1 as const,key,peakRssBytes:64*1024**2,outputBytes:0,wallMs:1,cpuMs:1,remainingMs:0,atMs:1}]]]);
  const broker=await startAdmissionBrokerV1({physicalBytes:63*1024**3,totalBytes:64*1024**3,history,strictFinals:true,available:()=>64*1024**3,warden:()=>"calm",cancels:()=>[],log:line=>process.stderr.write(line+"\n")});broker.registerPass({id:"artifact",profile:"release",target:"host"});
  const output=mkdtempSync(join(tmpdir(),"semio-admission-"));
- try{const env=artifactCompilerEnvironmentV1({...process.env,CARGO_PRIMARY_PACKAGE:"1",CARGO_PKG_NAME:"",CARGO_PKG_VERSION:""},process.env.SEMIO_TEST_ARTIFACT_SCHEDULER!,broker.endpoint,"artifact"),child=spawn(env.RUSTC_WRAPPER!,[process.env.RUSTC||"rustc","--crate-name","artifact_witness","--crate-type","bin","--emit","link","--out-dir",output,fileURLToPath(new URL("./🦀️.rs",import.meta.url))],{env,stdio:["ignore","ignore","inherit"]});const status=await new Promise<number|null>((resolve,reject)=>{const timeout=setTimeout(()=>{child.kill();reject(Error("scheduler witness timed out"));},3000);child.once("error",error=>{clearTimeout(timeout);reject(error);});child.once("close",code=>{clearTimeout(timeout);resolve(code);});});expect(status).toBe(0);expect(existsSync(join(output,process.platform==="win32"?"artifact_witness.exe":"artifact_witness"))).toBe(true);expect(broker.units().some(unit=>unit.key.includes("artifact_witness"))).toBe(true);}
+ try{const env=artifactCompilerEnvironmentV1({...rust.environment,CARGO_PRIMARY_PACKAGE:"1",CARGO_PKG_NAME:"",CARGO_PKG_VERSION:""},schedulerBinary(),broker.endpoint,"artifact"),child=spawn(env.RUSTC_WRAPPER!,[rust.rustc,"--crate-name","artifact_witness","--crate-type","bin","--emit","link","--out-dir",output,fileURLToPath(new URL("./🦀️.rs",import.meta.url))],{env,stdio:["ignore","ignore","inherit"]});const status=await new Promise<number|null>((resolve,reject)=>{const timeout=setTimeout(()=>{child.kill();reject(Error("scheduler witness timed out"));},stretchedBudgetMillisecondsV1(3000));child.once("error",error=>{clearTimeout(timeout);reject(error);});child.once("close",code=>{clearTimeout(timeout);resolve(code);});});expect(status).toBe(0);expect(existsSync(join(output,process.platform==="win32"?"artifact_witness.exe":"artifact_witness"))).toBe(true);expect(broker.units().some(unit=>unit.key.includes("artifact_witness"))).toBe(true);}
  finally{await broker.close();rmSync(output,{recursive:true,force:true});}
-},15000);
+},stretchedBudgetMillisecondsV1(15000));
 
-test.skipIf(!process.env.SEMIO_TEST_ARTIFACT_SCHEDULER)("sealed native scheduler refuses a final before starting the compiler",async()=>{
+test.skipIf(process.platform==="win32")("sealed native scheduler refuses a final beyond a parent grant that cannot grow with the final status (EX_CONFIG) before starting the compiler",async()=>{
  const broker=await startAdmissionBrokerV1({physicalBytes:15*1024**3,totalBytes:16*1024**3,history:new Map(),strictFinals:true,parentMemoryAllowanceBytes:0,bounds:{predictMilliseconds:100},available:()=>0,warden:()=>"calm",cancels:()=>[]});broker.registerPass({id:"artifact",profile:"release",target:"host"});
  const output=mkdtempSync(join(tmpdir(),"semio-admission-"));
- try{const env=artifactCompilerEnvironmentV1({...process.env,CARGO_PRIMARY_PACKAGE:"1"},process.env.SEMIO_TEST_ARTIFACT_SCHEDULER!,broker.endpoint,"artifact"),child=spawn(env.RUSTC_WRAPPER!,[process.env.RUSTC||"rustc","--crate-name","artifact_refusal","--crate-type","bin","--emit","link","--out-dir",output,fileURLToPath(new URL("./🦀️.rs",import.meta.url))],{env,stdio:"ignore"});const status=await new Promise<number|null>((resolve,reject)=>{const timeout=setTimeout(()=>{child.kill();reject(Error("scheduler refusal timed out"));},3000);child.once("error",error=>{clearTimeout(timeout);reject(error);});child.once("close",code=>{clearTimeout(timeout);resolve(code);});});expect(status).toBe(75);expect(existsSync(join(output,process.platform==="win32"?"artifact_refusal.exe":"artifact_refusal"))).toBe(false);expect(broker.units()).toEqual([]);}
+ try{const env=artifactCompilerEnvironmentV1({...rust.environment,CARGO_PRIMARY_PACKAGE:"1"},schedulerBinary(),broker.endpoint,"artifact"),child=spawn(env.RUSTC_WRAPPER!,[rust.rustc,"--crate-name","artifact_refusal","--crate-type","bin","--emit","link","--out-dir",output,fileURLToPath(new URL("./🦀️.rs",import.meta.url))],{env,stdio:"ignore"});const status=await new Promise<number|null>((resolve,reject)=>{const timeout=setTimeout(()=>{child.kill();reject(Error("scheduler refusal timed out"));},stretchedBudgetMillisecondsV1(3000));child.once("error",error=>{clearTimeout(timeout);reject(error);});child.once("close",code=>{clearTimeout(timeout);resolve(code);});});expect(status).toBe(78);expect(existsSync(join(output,process.platform==="win32"?"artifact_refusal.exe":"artifact_refusal"))).toBe(false);expect(broker.units()).toEqual([]);}
  finally{await broker.close();rmSync(output,{recursive:true,force:true});}
-},5000);
+},stretchedBudgetMillisecondsV1(5000));
 

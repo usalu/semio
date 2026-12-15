@@ -122,7 +122,7 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
     codecPackSchemaHash: (artifactKind) => handle.codec({ operation: "pack-schema-hash", artifactKind }),
     codecPrintMirror: (artifactKind, pack, spr) => handle.codec({ operation: "print-mirror", artifactKind, pair: { pack, spr } }),
     ephemeralSnapshot: (instanceId) => handle.ephemeralSnapshot(instanceId),
-    takeOperationPublications: (instanceId) => JSON.stringify(handle.takeOperationPublications(instanceId), (_key, value: unknown) => (typeof value === "bigint" ? Number(value) : value)),
+    takeOperationPublications: (instanceId) => JSON.stringify(handle.takeOperationPublications(instanceId).map(publication => ({ ...publication, ...(publication.requestedEffects ? { requestedEffects: jsonEffects(publication.requestedEffects) } : {}) })), (_key, value: unknown) => (typeof value === "bigint" ? Number(value) : value)),
   };
 }
 

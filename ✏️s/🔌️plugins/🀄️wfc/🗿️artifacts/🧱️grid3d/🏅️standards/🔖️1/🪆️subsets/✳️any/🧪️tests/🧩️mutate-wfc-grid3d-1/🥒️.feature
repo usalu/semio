@@ -4,10 +4,14 @@
 @mutations-wfc-grid3d-1-any
 Feature: Apply every typed grid3d mutation twice — once in Rust, once in Python — and require the same answer
   This case is a CROSS-LANGUAGE DIFFERENTIAL. The reference is `🐍️.py` in this directory: a second
-  implementation of the `s.wfc.grid3d` document and all fourteen typed mutations, written in Python
+  implementation of the `s.wfc.grid3d` document and all eighteen typed mutations, written in Python
   against the normative JSON Schema rather than ported from the Rust. It re-derives every sparse diff
   and re-applies every committed one, and replays every committed quintet on its own
   (`python3 🐍️.py`).
+
+  `change-solver` additionally replays the language-agnostic admissibility table
+  `🧫️fixtures/🎛️solver-settings/🔣️.json` (maxAttempts >= 1, restart parameters per kind) through the
+  reference's own rule, and through the third-party `jsonschema` package when it is importable.
 
   Why a second implementation rather than a third-party library. The surveyed WaveFunctionCollapse
   implementations solve a tiled model; none carries a persisted 3D problem document with per-axis cell
@@ -46,6 +50,10 @@ Feature: Apply every typed grid3d mutation twice — once in Rust, once in Pytho
       | unpin-cell         | 📍️unpin-cell/📍️releases-the-origin-cell            |
       | mask-cell          | 🚫️mask-cell/🚫️carves         |
       | unmask-cell        | 🔓️unmask-cell/🔓️restores         |
+      | change-rule        | 🔀️change-rule/🔀️forbids-and-turns |
+      | change-tile-label  | 📛️change-tile-label/📛️relabels |
+      | rename-tile        | 🏷️rename-tile/🏷️renames-and-cascades |
+      | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
 
   @id-inverse
   @level-exhaustive
@@ -81,3 +89,7 @@ Feature: Apply every typed grid3d mutation twice — once in Rust, once in Pytho
       | unpin-cell         | 📍️unpin-cell/📍️releases-the-origin-cell            |
       | mask-cell          | 🚫️mask-cell/🚫️carves         |
       | unmask-cell        | 🔓️unmask-cell/🔓️restores         |
+      | change-rule        | 🔀️change-rule/🔀️forbids-and-turns |
+      | change-tile-label  | 📛️change-tile-label/📛️relabels |
+      | rename-tile        | 🏷️rename-tile/🏷️renames-and-cascades |
+      | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |

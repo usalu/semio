@@ -23,7 +23,9 @@ export class FakeDirectoryWebSocket {
   onmessage: ((event: { data: string }) => void) | null = null;
   onclose: ((event: CloseEvent) => void) | null = null;
   onerror: (() => void) | null = null;
-  constructor(url: string, readonly protocols?: string | string[]) {
+  readonly protocols?: string | string[];
+  constructor(url: string, protocols?: string | string[]) {
+    this.protocols = protocols;
     this.url = url;
     FakeDirectoryWebSocket.instances.push(this);
   }

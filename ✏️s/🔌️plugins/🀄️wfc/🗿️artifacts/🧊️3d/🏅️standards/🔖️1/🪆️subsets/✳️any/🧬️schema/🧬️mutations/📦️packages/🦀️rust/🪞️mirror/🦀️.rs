@@ -150,6 +150,48 @@ pub mod standards {
                             pub mod tests_raises_the_room_tile_selection_bias;
                         }
                         #[path = "."]
+                        pub mod change_tile_label {
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_tile_label::*;
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_tile_label::diff;
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_tile_label::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🏷️change-tile-label/🧪️tests/🏷️relabels/🦀️.rs"]
+                            pub mod tests_relabels_the_room_tile;
+                        }
+                        #[path = "."]
+                        pub mod change_rule {
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_rule::*;
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_rule::diff;
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_rule::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../⛓️change-rule/🧪️tests/⛓️forbids-corridor/🦀️.rs"]
+                            pub mod tests_forbids_the_corridor_room_pair_beside;
+                        }
+                        #[path = "."]
+                        pub mod change_edge {
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_edge::*;
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_edge::diff;
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_edge::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🔀️change-edge/🧪️tests/🔀️rewires/🦀️.rs"]
+                            pub mod tests_rewires_the_corridor_edge;
+                        }
+                        #[path = "."]
+                        pub mod change_solver {
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_solver::*;
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_solver::diff;
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_solver::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../⚙️change-solver/🧪️tests/⚙️retunes/🦀️.rs"]
+                            pub mod tests_retunes_the_solver;
+                            #[cfg(test)]
+                            #[path = "../../../⚙️change-solver/🧪️tests/⛔️rejects-zero-attempts/🦀️.rs"]
+                            pub mod tests_rejects_zero_attempts;
+                            #[cfg(test)]
+                            #[path = "../../../⚙️change-solver/🧪️tests/💤️keeps-the-default-solver/🦀️.rs"]
+                            pub mod tests_keeps_the_default_solver;
+                        }
+                        #[path = "."]
                         pub mod change_tile_media {
                             pub use semio_s_artifact_wfc_3d_mut_family::standards::v1::subsets::any::schema::mutations::change_tile_media::*;
                             pub use semio_s_artifact_wfc_3d_mut_family::standards::v1::subsets::any::schema::mutations::change_tile_media::diff;

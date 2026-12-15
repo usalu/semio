@@ -11,7 +11,8 @@
       "required": ["kind", "specifier"],
       "properties": {
         "kind": { "enum": ["module", "file-url", "directory-url"] },
-        "specifier": { "type": "string" }
+        "specifier": { "type": "string" },
+        "optional": { "const": true, "description": "🫧️ A literal dynamic import guarded by a catch that does not rethrow: a missing target is no refusal. 🫧️ Ein dynamischer Import mit auffangendem catch: ein fehlendes Ziel ist keine Verweigerung." }
       }
     },
     "References": { "type": "array", "items": { "$ref": "#/definitions/Reference" } },

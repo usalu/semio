@@ -16,7 +16,7 @@
     },
     "Policy": {
       "type": "object", "additionalProperties": false,
-      "required": ["version", "platforms", "directory", "image", "lock", "volumeName", "maximumBytes", "identity", "bases", "mirror", "variable", "off", "markers", "wait", "texts"],
+      "required": ["version", "platforms", "directory", "image", "lock", "volumeName", "maximumBytes", "identity", "bases", "mirror", "variable", "off", "create", "markers", "wait", "texts"],
       "properties": {
         "version": {"const": 1},
         "platforms": {"description": "The platforms that carry the volume; every other platform keeps its overlays where they are (Linux has no event log of this kind and clones by reflink, Windows needs no volume). | Die Plattformen mit Volume; jede andere behält ihre Overlays, wo sie sind.", "type": "array", "items": {"enum": ["darwin", "linux", "win32"]}, "uniqueItems": true},
@@ -30,6 +30,11 @@
         "mirror": {"description": "The stem of the mirror folders on the volume. | Der Stamm der Spiegelordner auf dem Volume.", "type": "string", "pattern": "^[a-z]-$"},
         "variable": {"description": "The environment variable that switches the volume off for diagnosis. | Die Umgebungsvariable, die das Volume zur Diagnose abschaltet.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]{3,40}$"},
         "off": {"description": "The value of the variable that switches the volume off. | Der Wert der Variable, der das Volume abschaltet.", "type": "string", "minLength": 1},
+        "create": {
+          "description": "How the image is created: a sparse APFS image whose root folder belongs to the creating user (`-uid`, `-gid`) and that already carries the marker files (`-srcfolder`, so the event daemon never creates its own unwritable folder first), because the volume is mounted with `owners` and a root folder owned by root could not be written by the user. | Wie das Image angelegt wird: ein sparses APFS-Image, dessen Wurzelordner dem anlegenden Benutzer gehört (`-uid`, `-gid`) und der die Markerdateien schon enthält (`-srcfolder`, damit der Ereignisdienst nie zuerst seinen eigenen unbeschreibbaren Ordner anlegt), weil das Volume mit `owners` eingehängt wird und ein Wurzelordner von root vom Benutzer nicht beschrieben werden könnte.",
+          "type": "object", "additionalProperties": false, "required": ["program", "arguments"],
+          "properties": {"program": {"type": "string", "minLength": 1}, "arguments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}
+        },
         "markers": {"description": "The files at the volume root that tell the file system event daemon not to log the volume and Spotlight not to index it. | Die Dateien an der Volumewurzel, die dem Dateisystem-Ereignisdienst das Protokollieren und Spotlight das Indizieren des Volumes verbieten.", "type": "array", "minItems": 3, "items": {"$ref": "#/definitions/Marker"}},
         "wait": {
           "type": "object", "additionalProperties": false, "required": ["lockMilliseconds", "pollMilliseconds", "mirrorMilliseconds", "freshLockMilliseconds"],

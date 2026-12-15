@@ -41,7 +41,8 @@ export interface OriginalChildEditorCommandRead extends ChildVectorMemberReadV1{
 /** 🔐️ The portable logical owner preserves all three original sources beside its authentic issued stamp. */
 export class OriginalChildEditorCommandAuthority{
  private closing=false;
- constructor(token:typeof issueToken,private parent:ChildAdmissionSource|undefined,private command:ChildAdmissionSource|undefined,private child:ChildAdmissionSource|undefined,private issued:ChildEditorStamp|undefined){if(token!==issueToken)throw Error('Original child authority requires its original issuer')}
+ private parent:ChildAdmissionSource|undefined;private command:ChildAdmissionSource|undefined;private child:ChildAdmissionSource|undefined;private issued:ChildEditorStamp|undefined;
+ constructor(token:typeof issueToken,parent:ChildAdmissionSource|undefined,command:ChildAdmissionSource|undefined,child:ChildAdmissionSource|undefined,issued:ChildEditorStamp|undefined){this.parent=parent;this.command=command;this.child=child;this.issued=issued;if(token!==issueToken)throw Error('Original child authority requires its original issuer')}
  stamp(){return this.closing?undefined:this.issued}
  beginClose(){this.closing=true}
  closeDemand(_body:number):ChildAdmissionDemand{return this.terminalIsEmpty()?{copyBytes:0,capacityBytes:0,releaseBytes:0,depth:0}:{copyBytes:authorityHeader,capacityBytes:0,releaseBytes:0,depth:2}}

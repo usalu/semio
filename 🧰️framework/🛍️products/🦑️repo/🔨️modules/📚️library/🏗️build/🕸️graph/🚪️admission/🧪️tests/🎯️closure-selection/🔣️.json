@@ -1,0 +1,9 @@
+{
+  "workspaces": [
+    {"name": "chain", "roots": [["a", "build"]], "rows": {"a": {"targets": {"build": ["b:build"], "test": ["a:build"]}}, "b": {"targets": {"build": ["c:build"]}}, "c": {"targets": {"build": []}}, "z": {"targets": {"build": ["a:build"]}}}},
+    {"name": "diamond two roots", "roots": [["a", "build"], ["e", "build"]], "rows": {"a": {"targets": {"build": ["b:build", "c:build"]}}, "b": {"targets": {"build": ["d:build"]}}, "c": {"targets": {"build": ["d:build"]}}, "d": {"targets": {"build": []}}, "e": {"targets": {"build": ["d:build"]}}, "f": {"targets": {"build": ["a:build"]}}}},
+    {"name": "cycle", "roots": [["b", "build"]], "rows": {"a": {"targets": {"build": ["b:build"]}}, "b": {"targets": {"build": ["a:build"]}}, "z": {"targets": {"build": ["a:build"]}}}},
+    {"name": "same owner prerequisite", "roots": [["a", "test"]], "rows": {"a": {"targets": {"build": ["b:build"], "test": ["build"], "lint": ["c:build"]}}, "b": {"targets": {"build": []}}, "c": {"targets": {"build": []}}}},
+    {"name": "caret to dependencies", "roots": [["a", "build"]], "dependencies": {"a": ["b", "c"]}, "rows": {"a": {"targets": {"build": ["^build"]}}, "b": {"targets": {"build": []}}, "c": {"targets": {"build": ["d:build"]}}, "d": {"targets": {"build": []}}, "q": {"targets": {"build": []}}}}
+  ]
+}

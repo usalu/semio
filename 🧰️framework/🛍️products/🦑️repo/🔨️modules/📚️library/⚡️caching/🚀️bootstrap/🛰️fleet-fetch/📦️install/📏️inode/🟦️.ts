@@ -16,7 +16,10 @@ export function fleetInstallInodeRefusalV1(free:number|null,required:number):boo
 /** 🚫️ Names a measured install restore resource refusal, which must not fall through to a local install. */
 export class FleetInstallInodeRefusalV1 extends Error{
  readonly code="FLEET_INSTALL_INODES_INSUFFICIENT";
- constructor(readonly path:string,readonly available:number,readonly required:number){super(`Fleet install inode admission refused for ${path}: ${available} free, at least ${required} needed / Fleet-Installation wegen Inodes verweigert für ${path}: ${available} frei, mindestens ${required} benötigt`);this.name="FleetInstallInodeRefusalV1";}
+ readonly path: string;
+ readonly available: number;
+ readonly required: number;
+ constructor(path:string,available:number,required:number){super(`Fleet install inode admission refused for ${path}: ${available} free, at least ${required} needed / Fleet-Installation wegen Inodes verweigert für ${path}: ${available} frei, mindestens ${required} benötigt`); this.path=path;this.available=available;this.required=required;this.name="FleetInstallInodeRefusalV1";}
 }
 
 /** 🚫️ Refuses an authenticated inode claim that cannot safely fund a restore or local fallback. */

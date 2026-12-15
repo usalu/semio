@@ -66,16 +66,8 @@ export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: r
   ]);
   const { tool } = parseBuildInvocationV1([], environment);
   const capabilities = rootDevPlaygroundChildCapabilitiesV1(createNativeBuildCallerCapabilitiesV1(root, argv, tool, { ...environment, SEMIO_BUILD_MODE: request.profile }), argv);
-  const { generatedScanPortsV1 } = await import("../📡️scan-feed/🟦️.ts");
-  const ports = generatedScanPortsV1(root);
-  let generated: readonly (readonly string[])[];
-  if (request.renderer === "react" && !request.sourceCut) {
-    const { reactPlaygroundGeneratedArgumentsV1 } = await import("../🎮️playground/🟦️.ts");
-    generated = await reactPlaygroundGeneratedArgumentsV1(root, request.variant, environment.SEMIO_PLUGIN_CATALOG, ports);
-  } else {
-    const { generatedPrerequisiteArgumentsV1 } = await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts");
-    generated = await generatedPrerequisiteArgumentsV1(root, ports);
-  }
+  const { runPlaygroundStageV1 } = await import("../🎮️playground/🧱️stages/🟦️.ts");
+  const { generated } = await runPlaygroundStageV1(root, "generated", { variant: request.variant, scan: request.renderer === "react" && !request.sourceCut ? "react" : "all", ...environment.SEMIO_PLUGIN_CATALOG === undefined ? {} : { configured: environment.SEMIO_PLUGIN_CATALOG } }, { environment });
   const launches = [...capabilities.launches, ...generated.map(child => ["repo", ...child])];
   return Object.freeze({ ...capabilities, launches });
 }

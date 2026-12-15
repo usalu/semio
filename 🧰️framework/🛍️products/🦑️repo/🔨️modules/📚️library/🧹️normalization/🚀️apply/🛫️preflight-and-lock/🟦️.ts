@@ -10,7 +10,7 @@ import { JOURNAL_OPERATION_ARRAYS, type MutableJournalRecord, durableRemove, rea
 import { TaxonomyStartedRegenerationPartialError, assertJournalBackupAuthority, assertJournalPhaseMembership, assertJournalPlanMembership } from "../../🩹️recovery-authorities/🟦️.ts";
 import { generatorNodeRecord, generatorTreeInventory } from "../../🏭️generator-inputs/🟦️.ts";
 import { incomingEmbeddedReferences } from "../../➰️symlink-targets/🟦️.ts";
-import { assertLeafPreimage, assertTicketImportantExactRemovalAuthority, assertTicketImportantRemovalAuthority, assertWritableAncestors, leafPathPreimage, removalIncomingIgnoredSourceRoots } from "../../🧐️preimage-assertions/🟦️.ts";
+import { assertGeneratedSourceRemovalAuthority, assertLeafPreimage, assertWritableAncestors, leafPathPreimage, removalIncomingIgnoredSourceRoots } from "../../🧐️preimage-assertions/🟦️.ts";
 import { assertTransactionRepositoryPath, assertTransactionRepositoryWitness, captureTransactionRepositoryAuthority, isTransactionRepositoryAuthorityError } from "../../🏛️repository-authority/🟦️.ts";
 import { transactionTreeDigest } from "../../🌳️tree-digests/🟦️.ts";
 import { reconcileRollbackTuples } from "../../⏪️rollback-reconciliation/🟦️.ts";
@@ -48,8 +48,7 @@ export function capturePreflight({ options, repositoryAuthority, repoRoot, boots
     for (const removal of plan.evidenceRemovals) assertLeafPreimage(repoRoot, removal.sourcePath, removal.preimage);
     for (const removal of plan.evidenceRemovals) {
       if (removal.authority.kind === "byte-and-mode-identical") for (const member of removal.authority.members) assertLeafPreimage(repoRoot, member.sourcePath, member.preimage);
-      else if (removal.authority.kind === "exact-path-mutation") assertTicketImportantExactRemovalAuthority(repoRoot, removal);
-      else assertTicketImportantRemovalAuthority(repoRoot, removal, taxonomy);
+      else assertGeneratedSourceRemovalAuthority(repoRoot, removal, taxonomy);
     }
     for (const edit of plan.symlinkTargetEdits) {
       const link = absolutePath(repoRoot, edit.sourcePath);

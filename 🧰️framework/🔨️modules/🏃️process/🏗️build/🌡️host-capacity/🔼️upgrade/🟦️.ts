@@ -1,11 +1,14 @@
+import {hostGrowthPastDeadlineV1} from "../⛓️hold-and-wait/🟦️.ts";
 import {existsSync,readFileSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../🔒️leases/🎛️control/🟦️.ts";
-import {beginAdmissionWaitV1,waitingDelayV1 as delay} from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
-import {hostCapacityRefusalV1,hostGrowthReachMegabytesV1,describeHostBlockersV1,describeHostReasonV1,evaluateHostCapacityV1,hostBlockersV1,formatHostCapacityV1,hostWaitDeadlineMillisecondsV1,isHostCapacityV1,requireHostCapacityV1,settleHostGrowthV1,type HostCapacityPolicyV1,type HostGrantV1,type HostGrowthSettleV1,type HostReasonV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../📏️decision/🟦️.ts";
+import {beginAdmissionWaitV1} from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+import {settleGraphPlanDecisionV1,evaluatePaidGraphHostCapacityV1,hostCapacityRefusalV1,hostGrowthReachMegabytesV1,describeHostBlockersV1,describeHostReasonV1,evaluateHostCapacityV1,hostBlockersV1,formatHostCapacityV1,hostWaitDeadlineMillisecondsV1,isHostCapacityV1,requireHostCapacityV1,settleHostGrowthV1,type HostCapacityPolicyV1,type HostGrantV1,type HostGrowthSettleV1,type HostReasonV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../📏️decision/🟦️.ts";
 import {hostCapacityDirectoryV1,hostUpgradePathV1,readHostCapacityPlanV1,readLiveHostCapacityPlanV1} from "../🎫️gate/🟦️.ts";
-import type {HostLedgerPrimitivesV1} from "../🎫️gate/📋️contract/🟦️.ts";
+import type {HostLedgerPrimitivesV1,HostScheduleV1} from "../🎫️gate/📋️contract/🟦️.ts";
+import {realHostScheduleV1} from "../🎫️gate/⏱️schedule/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {requireHostGrantV1} from "../🧗️ladder/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const,limits=schema.definitions.Limits.const;
 
@@ -17,11 +20,11 @@ const asking=new Map<string,number>(),settled=new Map<string,SettledUpgradeV1>()
 const settle=(key:string,outcome:SettledUpgradeV1):SettledUpgradeV1=>{settled.set(key,outcome);if(settled.size>limits.settledOutcomeLimit)settled.delete(settled.keys().next().value!);return outcome;};
 
 /** 🙋️ Says that work has to run now and returns when the run may start it: a process of the run (any child of the holder: the planner, the graph rebuild, the first action of a build tool) writes the request file beside its grant and waits until the holder has grown the quiet reservation into the full request in the fair queue, polling the grant row every `upgradePollMilliseconds` and counting as a wait for machine admission (so a deadline whose clock stops during admission waits is credited, exactly as at the door); a grant that is already complete only records that the run executed (once per process and run, so the thousands of actions of a build cost one read). Cancelling the wait (the control's signal or deadline) withdraws the request unless another asker of this process still waits, and rejects with the cancellation reason; a request file that vanished (another asker cancelled) is written again, so the holder never loses a live asker. */
-export async function requestHostCapacityUpgradeV1(environment:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl,ports:Readonly<{now?:()=>number;pollMilliseconds?:number;reuse?:()=>Promise<boolean>}>={}):Promise<HostUpgradeOutcomeV1>{
+export async function requestHostCapacityUpgradeV1(environment:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl,ports:Readonly<{schedule?:HostScheduleV1;now?:()=>number;pollMilliseconds?:number;reuse?:()=>Promise<boolean>}>={}):Promise<HostUpgradeOutcomeV1>{
  const id=environment[protocol.grantEnvironment];
  if(!id||!new RegExp(schema.definitions.Grant.properties.id.pattern,"u").test(id))return "absent";
  checkResourceLeaseControl(control);
- const directory=hostCapacityDirectoryV1(environment),row=join(directory,"grants",`${id}.json`),request=hostUpgradePathV1(directory,id),key=request,now=ports.now??Date.now,poll=ports.pollMilliseconds??protocol.upgradePollMilliseconds;
+ const directory=hostCapacityDirectoryV1(environment),row=join(directory,"grants",`${id}.json`),request=hostUpgradePathV1(directory,id),key=request,schedule=ports.schedule??realHostScheduleV1,now=ports.now??schedule.now,poll=ports.pollMilliseconds??protocol.upgradePollMilliseconds;
  const known=settled.get(key);
  if(known!==undefined)return known;
  const read=():HostGrantV1|undefined=>{try{const value:unknown=JSON.parse(readFileSync(row,"utf8"));return isHostCapacityV1("Grant",value)?value as HostGrantV1:undefined;}catch{return undefined;}};
@@ -39,7 +42,7 @@ export async function requestHostCapacityUpgradeV1(environment:Readonly<Record<s
    if(ports.reuse!==undefined){const reused=await ports.reuse();budget=checkResourceLeaseControl(control);if(reused)return "reused";}
    if(!requested){asking.set(key,(asking.get(key)??0)+1);requested=true;}
    if(!existsSync(request))write();
-   try{await delay(Math.max(1,Math.min(poll,budget??Infinity)),undefined,{signal:control.signal});}catch(error){throw control.signal.aborted?control.signal.reason:error;}
+   try{await schedule.delay(Math.max(1,Math.min(poll,budget??Infinity)),control.signal);}catch(error){throw control.signal.aborted?control.signal.reason:error;}
   }
  }finally{
   endAdmissionWait();
@@ -81,7 +84,7 @@ export async function growHostGrantV1(context:HostGrowContextV1):Promise<number|
   context.settle(settled.next);
   if(settled.jobs===undefined||!ledger.holdsLock(directory,pid))return undefined;
   const reserved=Math.max(state.reservedMegabytes,Math.min(full.fixedMegabytes+settled.jobs*full.perJobMegabytes,Math.max(0,host.totalMegabytes-evaluation.floorMegabytes)));
-  context.publish(requireHostCapacityV1<HostGrantV1>("Grant",{...state,jobs:settled.jobs,cpu:settled.jobs*full.cpuPerJob,reservedMegabytes:reserved,resumedAtMs:at,grownAtMs:at}));
+  context.publish(requireHostGrantV1({...state,jobs:settled.jobs,cpu:settled.jobs*full.cpuPerJob,reservedMegabytes:reserved,resumedAtMs:at,grownAtMs:at}));
   write(formatHostCapacityV1(language,"grown",{operation:full.operation,from:state.jobs,jobs:settled.jobs,preferred:full.preferredJobs,before:state.reservedMegabytes,reserved,seconds:Math.round((at-state.admittedAtMs)/1000),available:host.availableMegabytes,floor:evaluation.floorMegabytes}));
   return settled.jobs;
  }finally{ledger.releaseLock(directory,pid);}
@@ -117,14 +120,19 @@ export async function upgradeHostGrantV1(context:HostUpgradeContextV1):Promise<"
      const at=now(),grants=ledger.readGrants(directory,at,policy),waiters=ledger.readWaiters(directory,at,policy);
      if(rebuild&&!grants.some(grant=>grant.id===request.id&&grant.pid===pid&&grant.rebuildScope===first.rebuildScope))return "withdrawn";
      if(!waiters.some(row=>row.request.id===request.id&&row.upgrade===true&&row.rebuild===record.rebuild)){writeJson(waiterPath,record);waiters.push(record);}
-     const evaluation=evaluateHostCapacityV1(policy,host,grants,waiters,at),mine=evaluation.decisions.find(row=>row.id===request.id)!,state=context.state();
+     const evaluation=evaluateHostCapacityV1(policy,host,grants,waiters,at),found=evaluation.decisions.find(row=>row.id===request.id)!,mine=request.operation==="graph-plan"?settleGraphPlanDecisionV1(found,evaluatePaidGraphHostCapacityV1(policy,host,grants,waiters,at).decisions.find(row=>row.id===request.id)):found,state=context.state();
+     const limit=request.priority==="interactive"?policy.wait.deadlineInteractiveMilliseconds:policy.wait.deadlineBatchMilliseconds;
+     if(mine.verdict==="wait"&&!rebuild&&limit!==undefined){
+      const minimum=request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,past=hostGrowthPastDeadlineV1(policy,{waitedMilliseconds:at-started,minimumMegabytes:minimum,host,ledger:grants,deadlineMilliseconds:limit});
+      if(past.verdict==="refuse")throw hostCapacityRefusalV1(language,"growthBlocked",{operation:request.operation,limit:Math.round(limit/1000),from:state.reservedMegabytes,minimum,possible:past.possibleMegabytes+past.serviceMegabytes,service:past.serviceMegabytes});
+     }
      if(rebuild&&mine.reason==="never")return{minimum:request.minimumMegabytes??request.fixedMegabytes,total:host.totalMegabytes,floor:evaluation.floorMegabytes,capacity:Math.floor(Math.max(0,host.totalMegabytes-evaluation.floorMegabytes)*policy.memory.budgetBasisPoints/10000)};
      if(mine.verdict==="wait"&&mine.reason==="growth-exceeds-host")throw hostCapacityRefusalV1(language,"growthExceedsHost",{operation:request.operation,wanted:request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,reach:hostGrowthReachMegabytesV1(policy,host),total:host.totalMegabytes,floor:evaluation.floorMegabytes,unmanaged:host.unmanagedMegabytes??0});
      if(mine.verdict==="admit"){
       if(!ledger.holdsLock(directory,pid)||context.stopped()||!context.requested())continue;
       const{quiet:_,lentSinceMs,...rest}=state,reserved=asked!==request&&at-started<policy.wait.bypassMilliseconds?Math.min(mine.reservedMegabytes,request.fixedMegabytes+mine.jobs*request.perJobMegabytes):mine.reservedMegabytes;
       const wanted=Math.min(asked.fixedMegabytes+asked.minimumJobs*request.perJobMegabytes,Math.max(0,host.totalMegabytes-evaluation.floorMegabytes));
-      context.publish(requireHostCapacityV1<HostGrantV1>("Grant",{...rest,...rebuild?{rebuildBookedAtMs:at}:lentSinceMs===undefined?{}:{lentSinceMs},...state.quiet===true?{wantedMegabytes:wanted}:{},jobs:mine.jobs,cpu:rebuild?state.cpu:mine.jobs*request.cpuPerJob,reservedMegabytes:reserved,resumedAtMs:at,upgradedAtMs:at,...request.rampMilliseconds===undefined?{}:{rampMilliseconds:request.rampMilliseconds},...request.rampSlot===undefined?{}:{rampSlot:request.rampSlot}}));
+      context.publish(requireHostGrantV1({...rest,...rebuild?{rebuildBookedAtMs:at}:lentSinceMs===undefined?{}:{lentSinceMs},...state.quiet===true?{wantedMegabytes:wanted}:{},jobs:mine.jobs,cpu:rebuild?state.cpu:mine.jobs*request.cpuPerJob,reservedMegabytes:reserved,resumedAtMs:at,upgradedAtMs:at,...request.rampMilliseconds===undefined?{}:{rampMilliseconds:request.rampMilliseconds},...request.rampSlot===undefined?{}:{rampSlot:request.rampSlot}}));
       remove(waiterPath);done=true;
       write(reserved===state.reservedMegabytes?formatHostCapacityV1(language,"upgradedUnchanged",{operation:request.operation,to:reserved,seconds:Math.round((at-started)/1000),jobs:mine.jobs,available:host.availableMegabytes,floor:evaluation.floorMegabytes}):mine.reason==="reduced"?formatHostCapacityV1(language,"upgradedReduced",{operation:request.operation,from:state.reservedMegabytes,to:reserved,jobs:mine.jobs,preferred:request.preferredJobs,seconds:Math.round((at-started)/1000),available:host.availableMegabytes,floor:evaluation.floorMegabytes}):reserved<wanted?formatHostCapacityV1(language,"upgradedPartly",{operation:request.operation,from:state.reservedMegabytes,to:reserved,wanted,seconds:Math.round((at-started)/1000),available:host.availableMegabytes,floor:evaluation.floorMegabytes,jobs:mine.jobs,preferred:request.preferredJobs}):formatHostCapacityV1(language,"upgraded",{operation:request.operation,from:state.reservedMegabytes,to:reserved,seconds:Math.round((at-started)/1000),jobs:mine.jobs,available:host.availableMegabytes,floor:evaluation.floorMegabytes}));
       return "upgraded";
@@ -141,7 +149,7 @@ export async function upgradeHostGrantV1(context:HostUpgradeContextV1):Promise<"
    if(done)return "upgraded";
    if(progressAt!==undefined){await control.publish({resource:protocol.resource,mode:"shared",elapsedMs:progressAt-started});checkResourceLeaseControl(control);await control.yieldContinuation();}
    const budget=checkResourceLeaseControl(control);
-   try{await delay(Math.max(1,Math.min(policy.wait.pollMilliseconds*(1-policy.wait.jitterBasisPoints/10000+Math.random()*2*policy.wait.jitterBasisPoints/10000),budget??Infinity)),undefined,{signal:control.signal});}catch(error){throw control.signal.aborted?control.signal.reason:error;}
+   try{await ledger.delay(Math.max(1,Math.min(policy.wait.pollMilliseconds*(1-policy.wait.jitterBasisPoints/10000+Math.random()*2*policy.wait.jitterBasisPoints/10000),budget??Infinity)),control.signal);}catch(error){throw control.signal.aborted?control.signal.reason:error;}
   }
  }finally{if(!done)remove(waiterPath);}
 }

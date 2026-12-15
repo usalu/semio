@@ -73,7 +73,8 @@ export class FlowSession {
   #clockS: number | null = null;
   #durationS: number | null = null;
 
-  constructor(private readonly changed: () => void) {}
+  private readonly changed: () => void;
+  constructor(changed: () => void) {this.changed=changed;}
 
   /** 🧾️ The state of the session. */
   get status(): FlowStatus {

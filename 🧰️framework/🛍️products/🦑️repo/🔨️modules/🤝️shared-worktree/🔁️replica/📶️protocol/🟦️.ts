@@ -1,8 +1,18 @@
 import {mkdir,readdir,readFile,rename,stat,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 
-/** 📶️ The journal protocol this code reads: 1 is the event shape without `kind`, 2 reads `kind` on puts and deletes, 3 reads the republish marker `reassert` of a put. */
-export const REPLICA_PROTOCOL_V1=3;
+/** 📶️ The journal protocol this code reads: 1 is the event shape without `kind`, 2 reads `kind` on puts and deletes, 3 reads the republish marker `reassert` of a put, 4 reads the change set mark `set` of an event. */
+export const REPLICA_PROTOCOL_V1=4;
+
+/** 🧳️ Whether publishers may mark events with a change set now: only when the whole live fleet advertises protocol 4 (readers of 3 would refuse the line). */
+export async function fleetReadsSetsV1(storeRoot:string,own:string,now:number=Date.now()):Promise<boolean>{
+ return await answerV1(storeRoot,own,now)>=4;
+}
+
+/** 🧳️ The last answer of `fleetReadsSetsV1` without waiting (false until one was asked). */
+export function fleetReadsSetsCachedV1(storeRoot:string,own:string):boolean{
+ return (answers.get(`${storeRoot}\0${own}`)?.protocol??0)>=4;
+}
 
 /** ⏳️ An origin whose attestation is older than this no longer holds the fleet back. */
 export const PROTOCOL_LIVE_MILLISECONDS_V1=7*24*3600*1000;
@@ -29,11 +39,25 @@ export async function advertiseProtocolV1(storeRoot:string,originId:string):Prom
  await writeFile(temporary,body);await rename(temporary,target);return true;
 }
 
-/** 🔎️ The lowest protocol that every live origin advertises: an origin without `protocol.json` reads protocol 1; origins without a recent attestation are retired and ignored; `own` is this reader. */
+/** 📋️ The roster state of an origin (vectors `🧪️tests/🧫️fixtures/📶️roster.json`): `retired` with `retired.json`, `parked` with `parked.json`, `active` otherwise. Only active origins hold the fleet protocol back. */
+export type RosterStateV1="active"|"parked"|"retired";
+
+/** 📋️ Reads the roster state of `origin` from its folder of the store. */
+export async function rosterStateOfV1(storeRoot:string,origin:string):Promise<RosterStateV1>{
+ const directory=join(storeRoot,"v1","origins",origin);
+ if(await stat(join(directory,"retired.json")).then(()=>true,()=>false))return "retired";
+ return await stat(join(directory,"parked.json")).then(()=>true,()=>false)?"parked":"active";
+}
+
+/** 🛗️ The lift gate: a parked or retired origin may return to active only when it advertises the protocol of this code, so it never receives marks it rejects (`null` is an origin without `protocol.json`). */
+export function mayReturnToActiveV1(state:RosterStateV1,protocol:number|null):boolean{return state==="active"||protocol!==null&&protocol>=REPLICA_PROTOCOL_V1;}
+
+/** 🔎️ The lowest protocol that every active origin advertises: an origin without `protocol.json` reads protocol 1; retired and parked origins and origins without a recent attestation are ignored; `own` is this reader. */
 export async function fleetProtocolV1(storeRoot:string,own:string,now:number=Date.now()):Promise<number>{
  const base=join(storeRoot,"v1","origins");let lowest=REPLICA_PROTOCOL_V1;
  const origins=(await readdir(base).catch(()=>[] as string[])).filter(origin=>origin!==own&&!origin.startsWith("."));
  const advertised=await Promise.all(origins.map(async origin=>{
+  if(await rosterStateOfV1(storeRoot,origin)!=="active")return undefined;
   const seen=await stat(join(base,origin,"attest.json")).then(info=>info.mtimeMs,()=>undefined);
   if(seen===undefined||now-seen>PROTOCOL_LIVE_MILLISECONDS_V1)return undefined;
   const value=await readFile(join(base,origin,"protocol.json"),"utf8").then(text=>(JSON.parse(text) as {protocol?:unknown}).protocol,()=>undefined);

@@ -22,6 +22,12 @@ export function nxBuildDependencySourceChangesV1(){if(!loadedSourceRevisions)thr
 /** 🧾️ The revisions of the sources this implementation evaluated, as plain rows a fresh process can report and the Original can compare with the disk later. */
 export function nxBuildDependencySourceRevisionsV1(){if(!loadedSourceRevisions)throw refuseCachingV1("invalid","bootstrap.live-private-nx-dependency-source-revisions-required");return Object.freeze(loadedSourceRevisions.map(row=>Object.freeze({path:row.path,sha256:row.sha256})));}
 
+/** 🌍️ Whether this implementation was loaded from a seal: its sources are then the sealed bytes, which may be older than the disk. */
+export function nxBuildDependencySourcesSealedV1(){return typeof globalThis.__semioCapturedReaderV1==="function";}
+
+/** 👁️ Observes which of the given revisions no longer equal the physical disk, never the sealed bytes: the disk is what the Nx plugin reads. */
+export function nxBuildDependencySourceLiveChangesFromV1(revisions){return Object.freeze(revisions.filter(row=>{const bound=laneBoundPathV1(row.path);if(bound===row.path)return observe(row.path)!==row.sha256;try{return observe(bound)!==row.sha256;}catch{return observe(row.path)!==row.sha256;}}).map(row=>row.path));}
+
 /** 👁️ Observes which of the given revisions no longer equal the physical Source DATA, in the order given. */
 export function nxBuildDependencySourceChangesFromV1(revisions){return Object.freeze(revisions.filter(row=>currentSha(row)!==row.sha256).map(row=>row.path));}
 

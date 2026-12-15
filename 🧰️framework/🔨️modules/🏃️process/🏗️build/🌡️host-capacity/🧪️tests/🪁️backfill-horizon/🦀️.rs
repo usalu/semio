@@ -52,10 +52,11 @@ fn the_rust_horizon_and_evaluator_equal_the_oracle_on_the_shared_vectors(){
     let fixture:Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
     let expected=oracle();
     let rule=shipped()["wait"]["backfill"].clone();
+    let strict={let mut bare=rule.clone();for key in ["assumedDurationMilliseconds","unlearnedElapsedBasisPoints","coldDelayMilliseconds"]{bare.as_object_mut().unwrap().remove(key);}bare};
     for (row,want) in fixture["unit"].as_array().unwrap().iter().zip(expected["unit"].as_array().unwrap()){
         let facts=&row["facts"];
         let running:Vec<Running>=facts["running"].as_array().unwrap().iter().map(|grant|Running{megabytes:grant["megabytes"].as_f64().unwrap(),age:grant["ageMilliseconds"].as_f64().unwrap(),duration:grant["durationMilliseconds"].as_f64()}).collect();
-        let got=admits(&rule,&Facts{need:facts["needMegabytes"].as_f64().unwrap(),spare:facts["spareMegabytes"].as_f64().unwrap(),drained:facts["drainedMegabytes"].as_f64().unwrap(),backfilled:facts["backfilledMegabytes"].as_f64().unwrap(),candidate:facts["candidateMegabytes"].as_f64().unwrap(),duration:facts["candidateDurationMilliseconds"].as_f64(),running:&running});
+        let got=admits(if row["withoutCold"].as_bool()==Some(true){&strict}else{&rule},&Facts{need:facts["needMegabytes"].as_f64().unwrap(),spare:facts["spareMegabytes"].as_f64().unwrap(),drained:facts["drainedMegabytes"].as_f64().unwrap(),backfilled:facts["backfilledMegabytes"].as_f64().unwrap(),candidate:facts["candidateMegabytes"].as_f64().unwrap(),duration:facts["candidateDurationMilliseconds"].as_f64(),prior:facts["candidatePriorMilliseconds"].as_f64(),cold_ahead:facts["coldAhead"].as_f64().unwrap_or(0.),running:&running});
         assert_eq!(got,want["admit"].as_bool().unwrap(),"{}",row["name"]);
     }
     for (row,want) in fixture["scenarios"].as_array().unwrap().iter().zip(expected["scenarios"].as_array().unwrap()){

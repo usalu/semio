@@ -14,17 +14,17 @@ use semio_plugin::ToolDefinition;
 use semio_plugin::ToolRunJobPurpose;
 use semio_plugin::ToolRunJobRequest;
 use semio_framework_tool_run::{
-    JobKindId, ToolRunCounter, ToolRunCounterDefinition, ToolRunDefinition, ToolRunIdentity, ToolRunProgress, ToolRunReasonDefinition, ToolRunRebasePolicy,
+    JobKindId, ToolRunCounter, ToolRunCounterDefinition, ToolRunDefinition, ToolRunId, ToolRunIdentity, ToolRunProgress, ToolRunReasonDefinition, ToolRunRebasePolicy,
     ToolRunReconfigurePolicy, ToolRunSettingsReads, ToolRunState, ToolRunStepKind, ToolRunStepRing, ToolRunTickWriter, ToolRunTraceKind, ToolRunVerdict,
     TOOL_RUN_ARG_TOOL_ID, TOOL_RUN_START_ACTION_ID,
 };
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_s_plugin_wfc_engine::ids::{NodeId, PatternId};
-use semio_s_plugin_wfc_engine::job::{WfcJob, WfcJobConfig, WfcStage};
+use semio_s_plugin_wfc_engine::job::{WfcFailureKind, WfcJob, WfcStage};
 use semio_s_plugin_wfc_engine::model::ModelBuilder;
 use semio_s_plugin_wfc_engine::topology::GraphTopologyBuild;
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::{Arc, Mutex};
 
 //#region 🔖️Constants
 pub const TOOL_ID: &str = "fill";
@@ -33,6 +33,10 @@ pub const COMMIT_FILL_ACTION_ID: &str = "commit-fill";
 pub const FILL_TICK_PAYLOAD_SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 const FILL_HOP_REQUEST: u64 = 0x0077_fc2d_f111;
 const MAX_ID_BYTES: usize = 1_024;
+/// 🔑 Published ticks between two keyframes; every other tick carries only what changed since the previous one.
+pub const KEYFRAME_INTERVAL: u32 = 64;
+/// 🧵 Trace events the job and the consumer fold keep.
+pub const TRACE_RING: usize = 512;
 //#endregion 🔖️Constants
 
 //#region 🔖️Vocabulary
@@ -158,10 +162,21 @@ pub enum FillRunReason {
     Contradiction,
     Cancelled,
     Fault,
+    BacktrackBudgetExhausted,
+    AttemptsExhausted,
 }
 
 impl FillRunReason {
-    pub const ALL: [Self; 4] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault];
+    pub const ALL: [Self; 6] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault, Self::BacktrackBudgetExhausted, Self::AttemptsExhausted];
+
+    /// 🧯️ The reason of a solve failure the engine reports; `Unsatisfiable` is the proven contradiction.
+    pub fn from_failure(kind: WfcFailureKind) -> Self {
+        match kind {
+            WfcFailureKind::Unsatisfiable => Self::Contradiction,
+            WfcFailureKind::BacktrackBudgetExhausted => Self::BacktrackBudgetExhausted,
+            WfcFailureKind::AttemptsExhausted => Self::AttemptsExhausted,
+        }
+    }
 
     pub fn code(self) -> u16 {
         self as u16
@@ -173,6 +188,8 @@ impl FillRunReason {
             Self::Contradiction => "contradiction",
             Self::Cancelled => "cancelled",
             Self::Fault => "fault",
+            Self::BacktrackBudgetExhausted => WfcFailureKind::BacktrackBudgetExhausted.code(),
+            Self::AttemptsExhausted => WfcFailureKind::AttemptsExhausted.code(),
         }
     }
 
@@ -180,7 +197,7 @@ impl FillRunReason {
         match self {
             Self::Collapsed | Self::Contradiction => ToolRunVerdict::Success,
             Self::Cancelled => ToolRunVerdict::Warning,
-            Self::Fault => ToolRunVerdict::Danger,
+            Self::Fault | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Danger,
         }
     }
 
@@ -190,12 +207,15 @@ impl FillRunReason {
             Self::Contradiction => LocalizedLabel::native("Contradiction", "Widerspruch"),
             Self::Cancelled => LocalizedLabel::native("Cancelled", "Abgebrochen"),
             Self::Fault => LocalizedLabel::native("Fault", "Fehler"),
+            Self::BacktrackBudgetExhausted => LocalizedLabel::native("Backtrack budget exhausted", "Rücksprung-Budget aufgebraucht"),
+            Self::AttemptsExhausted => LocalizedLabel::native("Attempts exhausted", "Versuche aufgebraucht"),
         }
     }
 }
 //#endregion 🔖️Vocabulary
 
 //#region 🧱️Payload
+/// 🧩 One collapse or discard the preview keeps on screen after the search moves on.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub struct Wfc2dFillTraceEvent {
@@ -204,7 +224,7 @@ pub struct Wfc2dFillTraceEvent {
     pub discarded: bool,
 }
 
-/// 🧱️ Partial slot assignments the preview paints while a fill run is live.
+/// 🧱️ The preview payload every fill tick publishes. A keyframe (`delta: false`) lists every decided slot in `assignments` and the whole trace ring; a delta lists only the slots decided (`assignments`) or reopened (`removed`) since the previous tick (`base`) and the trace events since then. `run` names the run generation, `revision` numbers its ticks from 1.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub struct Wfc2dFillTickPayload {
@@ -214,14 +234,29 @@ pub struct Wfc2dFillTickPayload {
     pub done: bool,
     #[value(default)]
     pub trace: Vec<Wfc2dFillTraceEvent>,
+    #[value(default)]
+    pub delta: bool,
+    #[value(default)]
+    pub run: u64,
+    #[value(default)]
+    pub revision: u64,
+    #[value(default)]
+    pub base: u64,
+    #[value(default)]
+    pub removed: Vec<String>,
+    #[value(default)]
+    pub decided: u32,
 }
 
 impl Wfc2dFillTickPayload {
     /// 🪪️ Only a finished payload of the current command source may replace the solve cache.
     pub fn completed_for(&self, revision: Option<&[u8;32]>) -> bool { self.done && crate::editor::wfc2d::transient::source_matches(&self.source_revision, revision) }
 
-    /// 🧮 How many slots already carry a tile.
+    /// 🧮 How many slots already carry a tile; a delta states the running total in `decided`.
     pub fn decided_count(&self) -> usize {
+        if self.delta {
+            return self.decided as usize;
+        }
         self.assignments.values().filter(|tile| tile.is_some()).count()
     }
 
@@ -245,6 +280,227 @@ pub fn encode_fill_payload(payload: &Wfc2dFillTickPayload) -> Vec<u8> {
 pub fn decode_fill_payload(bytes: &[u8]) -> Option<Wfc2dFillTickPayload> {
     let text = std::str::from_utf8(bytes).ok()?;
     semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()
+}
+
+/// 🧮 The consumer-side fold of a run's ticks: a keyframe replaces it, a delta whose `base` is the held `revision` extends it, anything else is ignored until the next keyframe.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Wfc2dFillFold {
+    pub run: u64,
+    pub revision: u64,
+    pub source_revision: Vec<u8>,
+    pub cells: BTreeMap<String, String>,
+    pub trace: VecDeque<Wfc2dFillTraceEvent>,
+    pub contradiction: bool,
+    pub done: bool,
+}
+
+impl Wfc2dFillFold {
+    /// 🧩 Folds one tick; reports whether it was admitted.
+    pub fn apply(&mut self, tick: &Wfc2dFillTickPayload) -> bool {
+        if !tick.delta {
+            self.cells = tick.assignments.iter().filter_map(|(slot, tile)| tile.clone().map(|tile| (slot.clone(), tile))).collect();
+            self.trace = tick.trace.iter().cloned().collect();
+        } else {
+            if self.revision == 0 || tick.run != self.run || tick.base != self.revision {
+                return false;
+            }
+            for slot in &tick.removed {
+                self.cells.remove(slot);
+            }
+            for (slot, tile) in &tick.assignments {
+                match tile {
+                    Some(tile) => self.cells.insert(slot.clone(), tile.clone()),
+                    None => self.cells.remove(slot),
+                };
+            }
+            self.trace.extend(tick.trace.iter().cloned());
+            while self.trace.len() > TRACE_RING {
+                self.trace.pop_front();
+            }
+        }
+        self.run = tick.run;
+        self.revision = tick.revision;
+        self.source_revision.clone_from(&tick.source_revision);
+        self.contradiction = tick.contradiction;
+        self.done = tick.done;
+        true
+    }
+
+    /// 📜 Folds a newline-separated tick log, skipping what does not parse or chain.
+    pub fn from_log(log: &str) -> Self {
+        let mut fold = Self::default();
+        for tick in log.lines().filter_map(|line| decode_fill_payload(line.as_bytes())) {
+            fold.apply(&tick);
+        }
+        fold
+    }
+
+    /// 🏁️ The keyframe-shaped payload the fold stands for.
+    pub fn as_payload(&self) -> Wfc2dFillTickPayload {
+        Wfc2dFillTickPayload {
+            source_revision: self.source_revision.clone(),
+            assignments: self.cells.iter().map(|(slot, tile)| (slot.clone(), Some(tile.clone()))).collect(),
+            contradiction: self.contradiction,
+            done: self.done,
+            trace: self.trace.iter().cloned().collect(),
+            run: self.run,
+            revision: self.revision,
+            decided: self.cells.len() as u32,
+            ..Default::default()
+        }
+    }
+}
+
+/// 📒 The job-side ledger behind the tick stream: the live decided slots, the slots touched since the last published tick (with the value that tick left them at) and the trace events not yet sent. Every operation is O(changed); `resync` is the one O(slots) re-read after a backtrack.
+#[derive(Clone, Debug)]
+pub struct Wfc2dFillLedger {
+    slots: Vec<String>,
+    tiles: Vec<String>,
+    run: u64,
+    interval: u32,
+    revision: u64,
+    since_key: u32,
+    decided: BTreeMap<u32, u32>,
+    touched: BTreeMap<u32, Option<u32>>,
+    unsent: Vec<Wfc2dFillTraceEvent>,
+    ring: VecDeque<Wfc2dFillTraceEvent>,
+}
+
+impl Wfc2dFillLedger {
+    pub fn new(slots: Vec<String>, tiles: Vec<String>, run: u64, interval: u32) -> Self {
+        Self { slots, tiles, run, interval, revision: 0, since_key: 0, decided: BTreeMap::new(), touched: BTreeMap::new(), unsent: Vec::new(), ring: VecDeque::new() }
+    }
+
+    pub fn decided(&self) -> &BTreeMap<u32, u32> {
+        &self.decided
+    }
+
+    /// 👁️ Records one visible collapse (`discarded: false`) or discard of slot `node`; reports whether it named a known slot and tile.
+    pub fn flip(&mut self, node: u32, pattern: u32, discarded: bool) -> bool {
+        let (Some(slot_id), Some(tile_id)) = (self.slots.get(node as usize).cloned(), self.tiles.get(pattern as usize).cloned()) else {
+            return false;
+        };
+        self.touched.entry(node).or_insert_with(|| self.decided.get(&node).copied());
+        if discarded {
+            self.decided.remove(&node);
+        } else {
+            self.decided.insert(node, pattern);
+        }
+        let event = Wfc2dFillTraceEvent { slot_id, tile_id, discarded };
+        if self.ring.len() == TRACE_RING {
+            self.ring.pop_front();
+        }
+        if self.unsent.len() == TRACE_RING {
+            self.unsent.remove(0);
+        }
+        self.unsent.push(event.clone());
+        self.ring.push_back(event);
+        true
+    }
+
+    /// 🔁 Replaces the decided slots by a fresh scan of the child's singletons and marks every slot that differs as touched; returns how many it newly touched.
+    pub fn resync(&mut self, next: BTreeMap<u32, u32>) -> usize {
+        let before = self.touched.len();
+        for (node, old) in &self.decided {
+            if next.get(node) != Some(old) {
+                self.touched.entry(*node).or_insert(Some(*old));
+            }
+        }
+        for node in next.keys() {
+            if !self.decided.contains_key(node) {
+                self.touched.entry(*node).or_insert(None);
+            }
+        }
+        self.decided = next;
+        self.touched.len().saturating_sub(before)
+    }
+
+    fn tile_of(&self, pattern: u32) -> Option<String> {
+        self.tiles.get(pattern as usize).cloned()
+    }
+
+    /// 🧱️ Stamps `payload` as the next keyframe: it is the new baseline, so nothing stays pending.
+    pub fn stamp_key(&mut self, mut payload: Wfc2dFillTickPayload) -> Wfc2dFillTickPayload {
+        self.revision += 1;
+        payload.delta = false;
+        payload.run = self.run;
+        payload.revision = self.revision;
+        payload.base = 0;
+        payload.removed = Vec::new();
+        payload.decided = payload.decided_count() as u32;
+        payload.trace = self.ring.iter().cloned().collect();
+        self.touched.clear();
+        self.unsent.clear();
+        self.since_key = 0;
+        payload
+    }
+
+    /// 🎞️ The next live tick: a keyframe first, after `interval` deltas and when `done`; otherwise a delta of the touched slots that did not return to their published state.
+    pub fn next_tick(&mut self, contradiction: bool, done: bool) -> Wfc2dFillTickPayload {
+        if done || self.revision == 0 || self.since_key >= self.interval {
+            let assignments = self.decided.iter().filter_map(|(node, pattern)| Some((self.slots.get(*node as usize)?.clone(), Some(self.tile_of(*pattern)?)))).collect();
+            return self.stamp_key(Wfc2dFillTickPayload { assignments, contradiction, done, ..Default::default() });
+        }
+        let mut payload = Wfc2dFillTickPayload { contradiction, delta: true, run: self.run, base: self.revision, revision: self.revision + 1, decided: self.decided.len() as u32, ..Default::default() };
+        for (node, old) in std::mem::take(&mut self.touched) {
+            let current = self.decided.get(&node).copied();
+            if current == old {
+                continue;
+            }
+            let Some(slot_id) = self.slots.get(node as usize).cloned() else { continue };
+            match current.and_then(|pattern| self.tile_of(pattern)) {
+                Some(tile) => {
+                    payload.assignments.insert(slot_id, Some(tile));
+                }
+                None => payload.removed.push(slot_id),
+            }
+        }
+        payload.trace = std::mem::take(&mut self.unsent);
+        self.revision = payload.revision;
+        self.since_key += 1;
+        payload
+    }
+}
+
+static FOLDS: Mutex<BTreeMap<(u32, u64), Wfc2dFillFold>> = Mutex::new(BTreeMap::new());
+
+/// 🧮 Ephemeral local-only store of each live run's fold: the job folds every tick it publishes (O(changed)), the preview reads it because the framework payload keeps only the latest tick. Never persisted, never shared; one run per app instance, dropped when the job closes.
+pub struct Wfc2dFillFolds;
+
+impl Wfc2dFillFolds {
+    /// 📥 Folds one published tick of `id`'s run; a new run of the same instance evicts the previous one.
+    pub fn publish(id: ToolRunId, tick: &Wfc2dFillTickPayload) {
+        let Ok(mut folds) = FOLDS.lock() else { return };
+        folds.retain(|(instance, run), _| *instance != id.app_instance_id || *run == id.run);
+        folds.entry((id.app_instance_id, id.run)).or_default().apply(tick);
+    }
+
+    /// 🔎 The fold of `id`'s run, when it still lives.
+    pub fn get(id: ToolRunId) -> Option<Wfc2dFillFold> {
+        FOLDS.lock().ok()?.get(&(id.app_instance_id, id.run)).cloned()
+    }
+
+    /// 🗑️ Drops `id`'s fold.
+    pub fn retire(id: ToolRunId) {
+        if let Ok(mut folds) = FOLDS.lock() {
+            folds.remove(&(id.app_instance_id, id.run));
+        }
+    }
+
+    /// 🏁️ A delta tick resolved into the keyframe-shaped payload its run's fold stands for; a keyframe is its own resolution.
+    pub fn resolve(id: ToolRunId, tick: Wfc2dFillTickPayload) -> Option<Wfc2dFillTickPayload> {
+        if !tick.delta {
+            return Some(tick);
+        }
+        Self::get(id).filter(|fold| fold.run == tick.run && fold.revision >= tick.revision).map(|fold| fold.as_payload())
+    }
+}
+
+/// 🧮 Slot index → pattern index of every singleton domain of the live child; the dense truth the ledger's decided map must equal.
+pub fn singleton_map(job: &WfcJob<semio_s_plugin_wfc_engine::topology::GraphTopology>, slots: usize, tiles: usize) -> BTreeMap<u32, u32> {
+    let mut patterns = Vec::new();
+    job.write_singleton_patterns(&mut patterns);
+    patterns.iter().enumerate().filter(|(index, pattern)| **pattern != u32::MAX && *index < slots && (**pattern as usize) < tiles).map(|(index, pattern)| (index as u32, *pattern)).collect()
 }
 
 /// 🧮 Slot id → tile id (or absent) from the live child job. Reads `observed()` and singleton domains
@@ -292,9 +548,9 @@ pub fn payload_from_commit(snapshot: &Wfc2dSnapshot, commit: &crate::inferences:
     let assignments = snapshot
         .slots
         .iter()
-        .map(|slot| (slot.id.clone(), commit.assignments.get(&slot.id).cloned()))
+        .filter_map(|slot| commit.assignments.get(&slot.id).map(|tile| (slot.id.clone(), Some(tile.clone()))))
         .collect();
-    Wfc2dFillTickPayload { source_revision: Vec::new(), assignments, contradiction: commit.contradiction, done: true, trace: Vec::new() }
+    Wfc2dFillTickPayload { assignments, contradiction: commit.contradiction, done: true, ..Default::default() }
 }
 //#endregion 🧱️Payload
 
@@ -359,7 +615,7 @@ fn validate_id(id: &str) -> Result<(), String> {
 }
 
 struct FillPreparation {
-    snapshot: Wfc2dSnapshot,
+    snapshot: Arc<Wfc2dSnapshot>,
     stage: FillPrepStage,
     pattern_of: BTreeMap<String, PatternId>,
     tile_ids: Vec<String>,
@@ -375,7 +631,7 @@ struct FillPreparation {
 }
 
 impl FillPreparation {
-    fn new(snapshot: Wfc2dSnapshot) -> Self {
+    fn new(snapshot: Arc<Wfc2dSnapshot>) -> Self {
         Self {
             snapshot,
             stage: FillPrepStage::BuildModel,
@@ -482,7 +738,7 @@ impl FillPreparation {
         let model = self.model.take().ok_or("wfc2d-fill-model-missing")?;
         let topology = self.topology.take().ok_or("wfc2d-fill-topology-missing")?;
         let fixed = std::mem::take(&mut self.fixed);
-        Ok(WfcJob::new(operation, model, topology, WfcJobConfig::default(), None, fixed))
+        Ok(WfcJob::new(operation, model, topology, crate::inferences::solver_job_config(&self.snapshot.solver)?, None, fixed))
     }
 }
 //#endregion 🎲️Prepare
@@ -504,8 +760,8 @@ enum FillSettled {
 enum FillPhase {
     Prepare(Box<FillPreparation>),
     Run {
-        snapshot: Wfc2dSnapshot,
-        tile_ids: Vec<String>,
+        snapshot: Arc<Wfc2dSnapshot>,
+        tile_ids: Arc<Vec<String>>,
         child: Option<Box<WfcJob<semio_s_plugin_wfc_engine::topology::GraphTopology>>>,
     },
     /// 🏁️ The terminal verdict is staged; no further engine step runs.
@@ -523,29 +779,38 @@ pub struct Wfc2dFillRunJob {
     set_solve: Option<Vec<Wfc2dTransientMutation>>,
     pending_tick: Option<(Wfc2dFillTickPayload, FillRunStage)>,
     pending_finish: Option<Wfc2dFillTickPayload>,
+    pending_failure: Option<FillRunReason>,
     settled: Option<FillSettled>,
     publication: Option<Box<semio_s_plugin_wfc_engine::job::Publication>>,
     closing: bool,
     steps: u64,
-    trace: Vec<Wfc2dFillTraceEvent>,
+    ledger: Wfc2dFillLedger,
+    total_slots: u64,
+    backtracks_seen: u64,
 }
 
 impl Wfc2dFillRunJob {
     pub fn new(identity: ToolRunIdentity, snapshot: Arc<Wfc2dSnapshot>, port: semio_plugin::ToolRunJobPort) -> Self {
+        let run = ((identity.id.run & 0xFFFF_FFFF) << 20) | (u64::from(identity.generation) & 0xF_FFFF);
+        let ledger = Wfc2dFillLedger::new(snapshot.slots.iter().map(|slot| slot.id.clone()).collect(), snapshot.tiles.iter().map(|tile| tile.id.clone()).collect(), run, KEYFRAME_INTERVAL);
+        let total_slots = snapshot.slots.len() as u64;
         Self {
             identity,
             writer: ToolRunTickWriter::new(identity),
             port,
             operation: None,
-            phase: FillPhase::Prepare(Box::new(FillPreparation::new((*snapshot).clone()))),
+            phase: FillPhase::Prepare(Box::new(FillPreparation::new(snapshot))),
             set_solve: None,
             pending_tick: None,
             pending_finish: None,
+            pending_failure: None,
             settled: None,
             publication: None,
             closing: false,
             steps: 0,
-            trace: Vec::new(),
+            ledger,
+            total_slots,
+            backtracks_seen: 0,
         }
     }
 
@@ -565,18 +830,18 @@ impl Wfc2dFillRunJob {
         operation
     }
 
+    /// 🧪️ The ledger's decided slots beside a fresh dense scan of the live child; a test-law hook, not part of the tool surface.
+    #[doc(hidden)]
+    pub fn decided_for_laws(&self) -> (BTreeMap<u32, u32>, BTreeMap<u32, u32>) {
+        match &self.phase {
+            FillPhase::Run { snapshot, tile_ids, child: Some(child) } => (self.ledger.decided().clone(), singleton_map(child, snapshot.slots.len(), tile_ids.len())),
+            _ => (BTreeMap::new(), BTreeMap::new()),
+        }
+    }
+
     /// 🏁️ `SetSolve` mutations produced on a successful finish; `None` after abort or before commit.
     pub fn take_set_solve(&mut self) -> Option<Vec<Wfc2dTransientMutation>> {
         self.set_solve.take()
-    }
-
-    fn empty_payload(snapshot: &Wfc2dSnapshot) -> Wfc2dFillTickPayload {
-        Wfc2dFillTickPayload { source_revision: Vec::new(),
-            assignments: snapshot.slots.iter().map(|slot| (slot.id.clone(), None)).collect(),
-            contradiction: false,
-            done: false,
-            trace: Vec::new(),
-        }
     }
 
     fn publish(&mut self, payload: Wfc2dFillTickPayload, stage: FillRunStage, state: ToolRunState, reason: Option<FillRunReason>, settled: Option<FillSettled>) -> FillRun {
@@ -602,7 +867,7 @@ impl Wfc2dFillRunJob {
             state,
             stage: stage.index(),
             completed: decided,
-            total: Some(payload.assignments.len() as u64),
+            total: Some(self.total_slots),
             counters: vec![
                 ToolRunCounter { counter: FillRunCounter::Observations.index(), value: observations },
                 ToolRunCounter { counter: FillRunCounter::Decided.index(), value: decided },
@@ -614,10 +879,10 @@ impl Wfc2dFillRunJob {
         });
         let mut payload = payload;
         payload.source_revision = self.identity.base_revision.to_vec();
-        payload.trace.clone_from(&self.trace);
         self.writer.payload(encode_fill_payload(&payload));
         match self.writer.finish().and_then(|tick| tick.encode().ok()) {
             Some(bytes) => {
+                Wfc2dFillFolds::publish(self.identity.id, &payload);
                 self.publication = Some(semio_s_plugin_wfc_engine::job::Publication::new(semio_s_plugin_wfc_engine::job::PublicationKind::Preview, bytes, Vec::new()));
                 if settled.is_some() {
                     self.phase = FillPhase::Settled;
@@ -632,7 +897,8 @@ impl Wfc2dFillRunJob {
         FillRun::Staged
     }
 
-    pub fn finish_success(&mut self, mut payload: Wfc2dFillTickPayload) -> FillRun {
+    pub fn finish_success(&mut self, payload: Wfc2dFillTickPayload) -> FillRun {
+        let mut payload = self.ledger.stamp_key(payload);
         payload.source_revision = self.identity.base_revision.to_vec();
         let mutations = payload.set_solve_mutations();
         let effect = commit_fill_effect(&payload);
@@ -643,16 +909,7 @@ impl Wfc2dFillRunJob {
     }
 
 
-    fn remember(&mut self, event: Wfc2dFillTraceEvent) {
-        self.trace.push(event);
-        if self.trace.len() > 512 {
-            let overflow = self.trace.len() - 512;
-            self.trace.drain(0..overflow);
-        }
-    }
-
-    fn drain_child(&mut self, cx: &mut StepContext<'_>, snapshot: Wfc2dSnapshot, tile_ids: Vec<String>, mut child: Box<WfcJob<semio_s_plugin_wfc_engine::topology::GraphTopology>>) -> FillRun {
-        let _cells = snapshot.slots.len();
+    fn drain_child(&mut self, cx: &mut StepContext<'_>, snapshot: Arc<Wfc2dSnapshot>, tile_ids: Arc<Vec<String>>, mut child: Box<WfcJob<semio_s_plugin_wfc_engine::topology::GraphTopology>>) -> FillRun {
         let mut flips = Vec::new();
         let mut fresh = 0usize;
         let mut solved = false;
@@ -671,11 +928,12 @@ impl Wfc2dFillRunJob {
             cx.consume_fuel(1);
             child.drain_visible(&mut flips);
             for flip in flips.drain(..) {
-                let Some(slot) = snapshot.slots.get(flip.node as usize) else { continue };
-                if let Some(tile) = tile_ids.get(flip.pattern as usize) {
-                    self.remember(Wfc2dFillTraceEvent { slot_id: slot.id.clone(), tile_id: tile.clone(), discarded: flip.discarded });
-                    fresh += 1;
-                }
+                fresh += usize::from(self.ledger.flip(flip.node, flip.pattern, flip.discarded));
+            }
+            let (_, _, backtracks) = child.metrics();
+            if backtracks != self.backtracks_seen {
+                self.backtracks_seen = backtracks;
+                fresh += self.ledger.resync(singleton_map(&child, snapshot.slots.len(), tile_ids.len()));
             }
             match pulse {
                 semio_s_plugin_wfc_engine::job::SearchPulse::Solved => {
@@ -694,47 +952,45 @@ impl Wfc2dFillRunJob {
         }
         if solved || unsatisfiable {
             let commit = if solved { child.commit() } else { None };
+            let failure = if unsatisfiable { child.failure().map_or(FillRunReason::Contradiction, |failure| FillRunReason::from_failure(failure.kind)) } else { FillRunReason::Collapsed };
             child.begin_close();
             if let FillPhase::Run { child: slot, .. } = &mut self.phase { *slot = Some(child); }
+            if matches!(failure, FillRunReason::BacktrackBudgetExhausted | FillRunReason::AttemptsExhausted) {
+                self.pending_failure = Some(failure);
+                return FillRun::Yield;
+            }
             let payload = if let Some(commit) = commit {
-                let assignments = snapshot.slots.iter().enumerate().map(|(index, slot)| {
-                    let tile = commit.assignment.get(index).and_then(|pattern| tile_ids.get(*pattern as usize).cloned());
-                    (slot.id.clone(), tile)
+                let assignments = snapshot.slots.iter().enumerate().filter_map(|(index, slot)| {
+                    let tile = commit.assignment.get(index).and_then(|pattern| tile_ids.get(*pattern as usize).cloned())?;
+                    Some((slot.id.clone(), Some(tile)))
                 }).collect();
-                Wfc2dFillTickPayload { source_revision: Vec::new(), assignments, contradiction: false, done: true, trace: Vec::new() }
+                Wfc2dFillTickPayload { assignments, done: true, ..Default::default() }
             } else {
-                Wfc2dFillTickPayload { source_revision: Vec::new(),
-                    assignments: snapshot.slots.iter().map(|slot| (slot.id.clone(), None)).collect(),
-                    contradiction: true,
-                    done: true,
-                    trace: Vec::new(),
-                }
+                Wfc2dFillTickPayload { contradiction: true, done: true, ..Default::default() }
             };
             self.pending_finish = Some(payload);
             return FillRun::Yield;
         }
         let stage = FillRunStage::from_engine(child.preview(0).stage);
-        let mut patterns = Vec::new();
-        child.write_singleton_patterns(&mut patterns);
         if let FillPhase::Run { child: slot, .. } = &mut self.phase {
             *slot = Some(child);
         }
         if fresh == 0 {
             return FillRun::Yield;
         }
-        let assignments = snapshot.slots.iter().enumerate().map(|(index, slot)| {
-            let tile = patterns.get(index).copied().filter(|pattern| *pattern != u32::MAX).and_then(|pattern| tile_ids.get(pattern as usize).cloned());
-            (slot.id.clone(), tile)
-        }).collect();
-        let payload = Wfc2dFillTickPayload { source_revision: Vec::new(), assignments, contradiction: false, done: false, trace: Vec::new() };
+        let payload = self.ledger.next_tick(false, false);
         self.publish(payload, stage, ToolRunState::Running, None, None)
     }
 
-    fn finish_fault(&mut self, snapshot: &Wfc2dSnapshot, _detail: &str) -> FillRun {
-        let mut payload = Self::empty_payload(snapshot);
-        payload.done = true;
-        let _ = self.writer.step(ToolRunStepKind::Danger, FillRunStage::Complete.index(), FillRunReason::Fault.code(), None, &[]);
-        self.publish(payload, FillRunStage::Complete, ToolRunState::Faulted, Some(FillRunReason::Fault), Some(FillSettled::Fault))
+    fn finish_fault(&mut self, _detail: &str) -> FillRun {
+        self.finish_failed(FillRunReason::Fault)
+    }
+
+    /// 🧯️ Settles the run as failed under `reason`: nothing assigned, the verdict danger, no `SetSolve`.
+    fn finish_failed(&mut self, reason: FillRunReason) -> FillRun {
+        let payload = self.ledger.stamp_key(Wfc2dFillTickPayload { done: true, ..Default::default() });
+        let _ = self.writer.step(ToolRunStepKind::Danger, FillRunStage::Complete.index(), reason.code(), None, &[]);
+        self.publish(payload, FillRunStage::Complete, ToolRunState::Faulted, Some(reason), Some(FillSettled::Fault))
     }
 }
 
@@ -743,6 +999,12 @@ impl Wfc2dFillRunJob {
     fn run(&mut self, cx: &mut StepContext<'_>) -> FillRun {
         if let Some(payload) = self.pending_finish.take() {
             return self.finish_success(payload);
+        }
+        if let Some(reason) = self.pending_failure.take() {
+            if !matches!(self.phase, FillPhase::Run { .. }) {
+                return FillRun::Cancelled;
+            }
+            return self.finish_failed(reason);
         }
         if let Some((payload, stage)) = self.pending_tick.take() {
             return self.publish(payload, stage, ToolRunState::Running, None, None);
@@ -768,17 +1030,20 @@ impl Wfc2dFillRunJob {
                 match result {
                     Ok(None) => {
                         cx.consume_fuel(1);
-                        self.publish(Self::empty_payload(&snapshot), FillRunStage::InitializeDomains, ToolRunState::Running, None, None)
+                        let payload = self.ledger.next_tick(false, false);
+                        self.publish(payload, FillRunStage::InitializeDomains, ToolRunState::Running, None, None)
                     }
                     Ok(Some(child)) => {
-                        let tile_ids = preparation.tile_ids.clone();
+                        self.ledger.resync(singleton_map(&child, snapshot.slots.len(), preparation.tile_ids.len()));
+                        let tile_ids = Arc::new(std::mem::take(&mut preparation.tile_ids));
                         self.phase = FillPhase::Run { snapshot: snapshot.clone(), tile_ids, child: Some(Box::new(child)) };
                         cx.consume_fuel(1);
-                        self.publish(Self::empty_payload(&snapshot), FillRunStage::InitializeDomains, ToolRunState::Running, None, None)
+                        let payload = self.ledger.next_tick(false, false);
+                        self.publish(payload, FillRunStage::InitializeDomains, ToolRunState::Running, None, None)
                     }
                     Err(error) => {
                         cx.consume_fuel(1);
-                        self.finish_fault(&snapshot, &error)
+                        self.finish_fault(&error)
                     }
                 }
             }
@@ -892,6 +1157,7 @@ impl InteractiveJob for Wfc2dFillRunJob {
                     if child_job.terminal_is_empty() {
                         cx.consume_fuel(1);
                         *child = None;
+                        Wfc2dFillFolds::retire(self.identity.id);
                         self.phase = FillPhase::Closed;
                         return Ok(InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress { copied_items: 1, released_bytes: std::mem::size_of::<WfcJob<semio_s_plugin_wfc_engine::topology::GraphTopology>>(), ..Default::default() } });
                     }
@@ -902,6 +1168,7 @@ impl InteractiveJob for Wfc2dFillRunJob {
                     });
                 }
             }
+            Wfc2dFillFolds::retire(self.identity.id);
             self.phase = FillPhase::Closed;
             Ok(InteractiveJobCloseStep::Complete { progress: RetainedCloneProgress::default() })
         })

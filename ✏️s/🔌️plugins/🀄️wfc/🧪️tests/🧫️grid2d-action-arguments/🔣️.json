@@ -14,7 +14,17 @@
     ],
     "change-tile-media": [
       "id",
-      "mediaJson"
+      "kind",
+      "color"
+    ],
+    "change-tile-label": [
+      "id",
+      "label"
+    ],
+    "change-rule": [
+      "id",
+      "direction",
+      "allowed"
     ],
     "create-rule": [
       "id",
@@ -126,12 +136,47 @@
       "action": "change-tile-media",
       "args": {
         "id": "tile-a",
-        "mediaJson": "null"
+        "kind": "vector",
+        "color": [
+          1.0,
+          0.0,
+          0.5,
+          1.0
+        ]
       },
       "command": {
         "ChangeTileMedia": {
           "id": "tile-a",
-          "media_json": "null"
+          "kind": "vector",
+          "color": "#ff0080ff"
+        }
+      }
+    },
+    {
+      "action": "change-tile-label",
+      "args": {
+        "id": "tile-a",
+        "label": "Grass"
+      },
+      "command": {
+        "ChangeTileLabel": {
+          "id": "tile-a",
+          "label": "Grass"
+        }
+      }
+    },
+    {
+      "action": "change-rule",
+      "args": {
+        "id": "rule-a",
+        "direction": "TOP",
+        "allowed": false
+      },
+      "command": {
+        "ChangeRule": {
+          "id": "rule-a",
+          "direction": "TOP",
+          "allowed": false
         }
       }
     },

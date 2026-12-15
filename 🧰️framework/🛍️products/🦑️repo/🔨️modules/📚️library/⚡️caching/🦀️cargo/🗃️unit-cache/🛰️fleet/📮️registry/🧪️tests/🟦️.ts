@@ -110,3 +110,14 @@ test("the registry holds no secret; a spool queued under another cache identity 
  expect(sweep).toEqual({roots:3,waiting:1,started:0,skipped:1,forgotten:2});
  expect(readSpoolRegistryV1(environment).map(row=>row.registration.root),"only the root that waits is left").toEqual([root]);
 });
+
+test("the sweep starts no upload worker for a spool whose cache is known to be down, so no worker waits out an outage; with the cache reachable it starts one and tells it its own pid as the parent",()=>{
+ const cas=directory("cas-down"),root=join(directory("r-down"),"cache"),workspace=directory("w-down");mkdirSync(root,{recursive:true});
+ const environment={SEMIO_CAS_ROOT:cas,SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:1",SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_TOKEN:"one",SEMIO_UNIT_CACHE_WORKSPACE_ROOT:workspace,PATH:"/usr/bin"};
+ registerSpoolV1(root,environment,readFleetSettingsV1(root,environment)!.identity);
+ expect(enqueueUploadV1(root,job("d".repeat(64),"e".repeat(64)))).toBe(true);
+ const state=join(root,fleet.layout.state);mkdirSync(state,{recursive:true});
+ writeFileSync(join(state,fleet.layout.down),Array.from({length:fleet.breaker.downFaults},()=>String(Date.now())).join("\n")+"\n");
+ expect(sweepSpoolsV1(environment)).toEqual({roots:1,waiting:1,started:0,skipped:1,forgotten:0});
+ expect(holder(root),"no worker was started while the cache is down").toBeUndefined();
+});

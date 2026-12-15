@@ -474,7 +474,7 @@ export async function adoptV1(options:ReplicaOptionsV1,adopt:AdoptOptionsV1,sign
    if(folded.hlc!==""){try{replica.clock=mergeClockV1(replica.clock,folded.hlc,settings.now());}catch{}}
    const {ignore,localText}=await ignoreOf(worktree,manifest,storeRoot);
    replica.ignore=guarded(ignore);replica.ignoreHash=createHash("sha256").update(localText).digest("hex");
-   await normaliseNamesV1(worktree,replica.ignore,signal,tap,"adopt");
+   await normaliseNamesV1(worktree,replica.ignore,signal,tap);
    plan=await survey(worktree,storeRoot,manifest,replica.ignore,adopt.sample,settings.concurrency,settings.modeless,sink,signal);
    if(!reached("planned")){
     marker={...marker,fleetTip:plan.plan.git.fleetTip,counts:plan.plan.counts as Record<AdoptCategoryV1,number>,nested:[...plan.plan.nested]};
@@ -521,7 +521,7 @@ export async function adoptV1(options:ReplicaOptionsV1,adopt:AdoptOptionsV1,sign
     if(files.live(id)||replica.queue.hasId(id))continue;
     const path=book.name(id);
     if(!indexRealmV1(path)&&insideNested(everything!.nestedRoots,path))continue;
-    if(manifest.operationAt(id)==="delete"&&!everything!.present.has(path)){files.write(id,{...manifest.entryAt(id),mtimeMs:0});replica.changed.add(filesKey(id));}
+    if(manifest.operationAt(id)==="delete"&&!everything!.present.has(path)){files.write(id,{...manifest.entryAt(id),mtimeMs:0,unverified:true as const});replica.changed.add(filesKey(id));}
     else enqueueId(replica,id);
    }
    replica.dirty=true;await persist(replica,true);
@@ -619,7 +619,7 @@ async function decide(replica:ReplicaV1,stamp:string,decided:Decided,signal?:Abo
  for(const path of [...decided.publish,...decided.edit]){
   const id=replica.manifest.idOf(path);
   if(id===undefined)continue;
-  replica.files.write(id,{...replica.manifest.entryAt(id),mtimeMs:0});replica.changed.add(filesKey(id));
+  replica.files.write(id,{...replica.manifest.entryAt(id),mtimeMs:0,unverified:true as const});replica.changed.add(filesKey(id));
   replica.queue.removeId(id);replica.changed.add(queueKey(id));
  }
  replica.dirty=true;await persist(replica,true);

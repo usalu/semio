@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {loadProductFunctionsV1} from "../../../../../../../../🧪️testing/🧩️extracted-function/🟦️.ts";
@@ -11,7 +12,7 @@ import fixture from "./🔣️.json" with {type:"json"};
 declareBuildTestEnvelopeV1({owner:"test:native-input-journal-admission",maximumElapsedMilliseconds:120000,capabilities:{artifacts:true}});
 
 test("the protected input journal tolerates bounded catalog contention and never waits for a real writer",()=>withBuildTestInvocationV1(async original=>{
- const oracle=new Database(":memory:"),scratch=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"ij-"));
+ const oracle=new Database(":memory:"),scratch=mkdtempSync(join(hermeticScratchRootV1("native-build")!,"ij-"));
  const outer=createIssuedResourceControlV1(original,"cache:journal-admission",20000);
  try{
   for(const [index,sample] of fixture.cases.entries()){

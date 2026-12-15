@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -7,7 +8,7 @@ import { renameBusyDirectoryV1, STAGE_CACHE_POLICY_V1, stageCacheV1, stageKeyCan
 
 const fixture = JSON.parse(readFileSync(new URL("🧫️fixtures/🔣️.json", import.meta.url), "utf8"));
 const schema = JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json", import.meta.url), "utf8"));
-const artifacts = process.env.SEMIO_TEST_ARTIFACT_DIR;
+const artifacts = hermeticScratchRootV1("native-build");
 if (!artifacts) throw Error("Caller-owned SEMIO_TEST_ARTIFACT_DIR is required");
 const ajv = new Ajv({ strict: false });
 ajv.addSchema(schema);

@@ -30,7 +30,7 @@ export function decideLeakedImageV1(facts:LeakedImageFactsV1,policy:typeof L=L):
 }
 
 /** 💿️ What the scan asks of the machine; tests replace each. `attached` answers the devices of every attached or mounted image by its real path (`null` when the table cannot be read, as on Windows), `detach` detaches the devices of one (`false` when it stays attached), `holders` the processes other than the disk-image helper holding one open (`null` when unknown). */
-export type LeakedImagePortsV1=Readonly<{now():number;attached(signal?:AbortSignal):Promise<ReadonlyMap<string,readonly string[]>|null>;detach(devices:readonly string[],signal?:AbortSignal):Promise<boolean>;holders(path:string,directory:boolean,signal?:AbortSignal):Promise<number|null>;alive(pid:number):boolean;scratchRoots():readonly string[]}>;
+export type LeakedImagePortsV1=Readonly<{now():number;attached(signal?:AbortSignal):Promise<ReadonlyMap<string,readonly string[]>|null>;detach(image:string,devices:readonly string[],signal?:AbortSignal):Promise<boolean>;holders(path:string,directory:boolean,signal?:AbortSignal):Promise<number|null>;alive(pid:number):boolean;scratchRoots():readonly string[]}>;
 export type LeakedImageRowV1=Readonly<{path:string;full:string;directory:boolean;bytes:number;ageMs:number;devices:readonly string[]}&LeakedImageVerdictV1>;
 /** 💿️ Whether a removable verdict is for an image that is still attached and must be detached first. */
 export const leakedImageDetachesV1=(reason:LeakedImageReasonV1):boolean=>reason.startsWith("attached-");
@@ -112,7 +112,7 @@ export async function collectLeakedImagesV1(root:string,ports:LeakedImagePortsV1
   if(options.dryRun){bytes+=row.bytes;items.push({path:row.path,bytes:row.bytes,reason:row.reason});options.report?.(fleetCollectBothV1("item.would-remove",values));continue;}
   try{
    if(leakedImageDetachesV1(row.reason)){
-    if(!await ports.detach(row.devices,options.signal)){keep("detach-failed",row);options.report?.(fleetCollectBothV1("item.failed",{path:row.path,message:fleetCollectBothV1("reason.detach-failed")}));continue;}
+    if(!await ports.detach(row.path,row.devices,options.signal)){keep("detach-failed",row);options.report?.(fleetCollectBothV1("item.failed",{path:row.path,message:fleetCollectBothV1("reason.detach-failed")}));continue;}
     options.report?.(fleetCollectBothV1("item.detach",{path:row.path,devices:row.devices.join(", ")}));
    }
    await options.remove(row.full,row.directory);

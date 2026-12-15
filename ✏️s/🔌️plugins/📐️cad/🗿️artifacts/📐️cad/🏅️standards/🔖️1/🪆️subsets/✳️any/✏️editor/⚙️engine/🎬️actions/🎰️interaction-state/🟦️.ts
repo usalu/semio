@@ -575,7 +575,9 @@ export class StatechartRuntime implements StateEngine {
   private state: string;
   private context: Record<string, unknown>;
 
-  constructor(private readonly spec: InteractionSpec) {
+  private readonly spec: InteractionSpec;
+  constructor(spec: InteractionSpec) {
+    this.spec = spec;
     this.state = spec.machine.initial;
     this.context = initialContextForSpec(spec);
   }

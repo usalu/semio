@@ -6,12 +6,14 @@
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Bone } from "../../🧬️schema/🟦️.ts";
 import { momentBalanceOf, momentResidual, momentTolerance } from "../../🔨️modules/🗂️catalog/🩺️check/⚖️moment/🟦️.ts";
+import { meanRadiusM } from "../../🔨️modules/🗂️catalog/🩺️check/⚖️moment/🧮️cone/🟦️.ts";
 import { effectiveOffset } from "../../🔨️modules/🦴️rig/🟦️.ts";
 import { buildState, loadCase } from "../../🔨️modules/🏗️structure/🧰️harness/🟦️.ts";
 import { solveStructure } from "../../🔨️modules/🏗️structure/🟦️.ts";
 
 const doc = loadCase("⚖️moment-balance");
 const IDS = ["rest", "over-foot", "past-foot"];
+const CONE = [...IDS, "gap", "yaw-within", "yaw-beyond"];
 const solve = (id: string) => {
   const state = buildState(doc, doc.scenarios.find((s) => s.id === id)!);
   return { state, structure: solveStructure(state) };
@@ -30,8 +32,11 @@ export default defineTestAdapter({
     "rule-verdict": {
       subject: () => {
         const first = solve("rest").structure;
-        return { projection: { toleranceNm: round(momentTolerance(first)), verdicts: IDS.map((id) => { const { state, structure } = solve(id); const balance = momentBalanceOf(state.asset, 0, structure)!; return { id, cause: balance.cause ?? null, overhangM: round(balance.overhangM ?? 0) }; }) } };
+        return { projection: { toleranceNm: round(momentTolerance(first)), verdicts: CONE.map((id) => { const { state, structure } = solve(id); const balance = momentBalanceOf(state.asset, 0, state, structure)!; return { id, cause: balance.cause ?? null, shortfallNm: Math.round(balance.normNm * 1e4) / 1e4 + 0 }; }) } };
       },
+    },
+    "mean-radius": {
+      subject: () => ({ projection: [[0.25, 0.1], [0.07, 0.065], [0.1, 0.1]].map(([l, b]) => round(meanRadiusM(l!, b!))) }),
     },
     limits: {
       subject: () => {

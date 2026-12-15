@@ -21,6 +21,7 @@ use semio_framework_test_fixtures::fixture_text;
 fn commands() -> Vec<(BitmapEditorCommand, &'static str)> {
     vec![
         (BitmapEditorCommand::ChangeSeed { seed: 99 }, "change-seed"),
+        (BitmapEditorCommand::ChangeSolver { heuristic: "mrv".into(), max_backtracks: Some(50), restart: "geometric".into(), restart_base: Some(4), restart_factor: Some(1.5), max_attempts: 3 }, "change-solver"),
         (BitmapEditorCommand::ResizeInput { width: 6, height: 4 }, "resize-input"),
         (BitmapEditorCommand::SetInputPixels { x: 0, y: 0, width: 1, height: 1, pixels: ([1]).to_vec() }, "set-input-pixels"),
         (BitmapEditorCommand::AddPaletteColor { index: 2, r: 1, g: 2, b: 3, a: 255 }, "add-palette-color"),
@@ -55,7 +56,7 @@ fn every_command_round_trips_its_binary_op() {
         let bytes = protocol::OpBinary::encode_op(&command).expect("command encodes");
         assert_eq!(<BitmapEditorCommand as protocol::OpBinary>::decode_op(&bytes).expect("command decodes"), command);
     }
-    for command in [BitmapEditorCommand::Solve, BitmapEditorCommand::PinPreview, BitmapEditorCommand::CommitFillSolve { pixels: String::new(), contradiction: false, width: 1, height: 1, source_revision: encode_base64(&[0; 32]) }, stroke(&[(1, 2), (3, 4)], Some(1), Some("stream")), stroke(&[], None, Some("abort")), BitmapEditorCommand::SetActiveColor { index: 1 }] {
+    for command in [BitmapEditorCommand::Solve, BitmapEditorCommand::ClearPins, BitmapEditorCommand::PickColor { x: 0, y: 0 }, BitmapEditorCommand::FillRegion { x: 0, y: 0, color: None }, BitmapEditorCommand::PinPreview, BitmapEditorCommand::CommitFillSolve { pixels: String::new(), contradiction: false, width: 1, height: 1, source_revision: encode_base64(&[0; 32]) }, stroke(&[(1, 2), (3, 4)], Some(1), Some("stream")), stroke(&[], None, Some("abort")), BitmapEditorCommand::SetActiveColor { index: 1 }] {
         let bytes = protocol::OpBinary::encode_op(&command).expect("command encodes");
         assert_eq!(<BitmapEditorCommand as protocol::OpBinary>::decode_op(&bytes).expect("command decodes"), command);
     }
@@ -87,7 +88,7 @@ fn every_typed_command_dispatches_to_the_mutation_it_names() {
         let mutation = BitmapEditor::command_mutation(&command).unwrap_or_else(|| panic!("command '{kind}' maps to a mutation"));
         assert_eq!(protocol::SemanticMutation::semantics(&mutation).kind, kind);
     }
-    for command in [BitmapEditorCommand::Solve, BitmapEditorCommand::PinPreview, BitmapEditorCommand::CommitFillSolve { pixels: String::new(), contradiction: false, width: 1, height: 1, source_revision: encode_base64(&[0; 32]) }, stroke(&[(0, 0)], None, None), BitmapEditorCommand::SetActiveColor { index: 0 }] {
+    for command in [BitmapEditorCommand::Solve, BitmapEditorCommand::ClearPins, BitmapEditorCommand::PickColor { x: 0, y: 0 }, BitmapEditorCommand::FillRegion { x: 0, y: 0, color: None }, BitmapEditorCommand::PinPreview, BitmapEditorCommand::CommitFillSolve { pixels: String::new(), contradiction: false, width: 1, height: 1, source_revision: encode_base64(&[0; 32]) }, stroke(&[(0, 0)], None, None), BitmapEditorCommand::SetActiveColor { index: 0 }] {
         assert!(BitmapEditor::command_mutation(&command).is_none(), "a non-document verb emits no artifact mutation");
     }
 }
@@ -177,16 +178,78 @@ fn the_fill_payload_converts_a_real_collapse_on_the_transient_lane() {
     assert!(pixels.iter().any(|index| *index != pixels[0]), "a uniform square is not a collapse");
 }
 
+/// 🧪️ The smallest complete argument object each verb needs — a verb whose arguments are all optional or absent by design answers `None`.
+fn complete_args(action: &str) -> Option<serde_json::Value> {
+    Some(match action {
+        "change-seed" => serde_json::json!({ "seed": 1 }),
+        "change-solver" => serde_json::json!({ "heuristic": "scanline", "maxBacktracks": null, "restart": "never", "maxAttempts": 1 }),
+        "resize-input" => serde_json::json!({ "width": 2, "height": 2 }),
+        "set-input-pixels" => serde_json::json!({ "x": 0, "y": 0, "width": 1, "height": 1, "pixels": "AA==" }),
+        "add-palette-color" | "change-palette-color" => serde_json::json!({ "index": 0, "r": 0, "g": 0, "b": 0, "a": 255 }),
+        "remove-palette-color" | "set-active-color" => serde_json::json!({ "index": 0 }),
+        "resize-output" => serde_json::json!({ "width": 2, "height": 2, "periodic": true }),
+        "change-model" => serde_json::json!({ "patternSize": 2, "symmetry": 1, "periodicInput": true, "ground": null }),
+        "pin-pixel" => serde_json::json!({ "x": 0, "y": 0, "color": 0 }),
+        "unpin-pixel" | "pick-color" | "fill-region" => serde_json::json!({ "x": 0, "y": 0 }),
+        "commit-fill-solve" => serde_json::json!({ "pixels": "", "contradiction": false, "width": 1, "height": 1, "sourceRevision": "AA==" }),
+        "pin-solution" => serde_json::json!({ "pixels": "AA==", "contradiction": false }),
+        _ => return None,
+    })
+}
+
 /// 🌉️ Every action the manifest declares must bridge through `command_from_action` to the command
 /// whose id it is. `VcsArtifactApp::dispatch_action` resolves EVERY host action that way, so a
 /// missing arm is a dispatch-dead verb no classification audit can see.
 #[test]
 fn every_declared_action_bridges_to_the_command_it_names() {
     for action in BITMAP_TOOL_IDS {
-        let command = <BitmapEditor as ArtifactEditor>::command_from_action(action, &mut None, &mut None).unwrap_or_else(|error| panic!("action '{action}' does not bridge: {}", error.message));
+        let mut args = complete_args(action).map(|value| semio_framework_value::DslValue::from(&value));
+        let command = <BitmapEditor as ArtifactEditor>::command_from_action(action, &mut args, &mut None).unwrap_or_else(|error| panic!("action '{action}' does not bridge: {}", error.message));
         assert_eq!(bitmap_command_id(&command), *action, "action '{action}' bridged to the wrong command");
     }
     assert!(<BitmapEditor as ArtifactEditor>::command_from_action("no-such-action", &mut None, &mut None).is_err());
+}
+
+/// 🛡️ A document verb with a missing argument is refused with the localized `wfc.bitmap.arg.missing` notice naming the argument — it never acts on a default.
+#[test]
+fn a_document_verb_with_a_missing_argument_is_refused_never_defaulted() {
+    let notice = |code: &str| BitmapEditor::fault_notices().iter().find(|(known, _)| *known == code).map(|(_, label)| label.clone());
+    assert!(notice("wfc.bitmap.arg.missing").is_some() && notice("wfc.bitmap.arg.invalid").is_some());
+    for (action, first) in [("resize-input", "width"), ("change-seed", "seed"), ("change-solver", "heuristic"), ("remove-palette-color", "index"), ("add-palette-color", "index"), ("change-palette-color", "index"), ("resize-output", "width"), ("change-model", "patternSize"), ("pin-pixel", "x"), ("unpin-pixel", "x"), ("set-input-pixels", "x"), ("set-active-color", "index"), ("pick-color", "x")] {
+        let error = <BitmapEditor as ArtifactEditor>::command_from_action(action, &mut None, &mut None).expect_err("a bare verb is refused");
+        assert_eq!(error.code.0, "wfc.bitmap.arg.missing", "{action}");
+        assert_eq!(error.param("arg"), Some(first), "{action}");
+    }
+    let mut ground_absent = Some(semio_framework_value::DslValue::from(&serde_json::json!({ "patternSize": 2, "symmetry": 1, "periodicInput": true })));
+    let error = <BitmapEditor as ArtifactEditor>::command_from_action("change-model", &mut ground_absent, &mut None).expect_err("an absent ground is not a clear");
+    assert_eq!(error.param("arg"), Some("ground"));
+    let mut negative = Some(semio_framework_value::DslValue::from(&serde_json::json!({ "width": -1, "height": 2 })));
+    assert_eq!(<BitmapEditor as ArtifactEditor>::command_from_action("resize-input", &mut negative, &mut None).expect_err("negative").code.0, "wfc.bitmap.arg.invalid");
+}
+
+/// 🎛️ The solver arguments reach the command exactly: optional numbers are absent, null or empty for "not set", the select tokens are validated and the mutation carries the same settings.
+#[test]
+fn the_solver_arguments_bridge_to_one_typed_command_and_its_mutation() {
+    let bridge = |value: serde_json::Value| <BitmapEditor as ArtifactEditor>::command_from_action("change-solver", &mut Some(semio_framework_value::DslValue::from(&value)), &mut None);
+    let command = bridge(serde_json::json!({ "heuristic": "mrv", "maxBacktracks": "18446744073709551615", "restart": "geometric", "restartBase": 4, "restartFactor": "1.5", "maxAttempts": 3 })).expect("a full solver bridges");
+    assert_eq!(command, BitmapEditorCommand::ChangeSolver { heuristic: "mrv".into(), max_backtracks: Some(u64::MAX), restart: "geometric".into(), restart_base: Some(4), restart_factor: Some(1.5), max_attempts: 3 });
+    let mutation = BitmapEditor::command_mutation(&command).expect("a document verb");
+    assert_eq!(mutation, crate::mutations::change_solver(crate::schema::snapshot::BitmapSolver { heuristic: crate::schema::snapshot::BitmapHeuristic::Mrv, max_backtracks: Some(u64::MAX), restart: crate::schema::snapshot::BitmapRestart { kind: crate::schema::snapshot::BitmapRestartKind::Geometric, base: Some(4), factor: Some(1.5) }, max_attempts: 3 }));
+    let unlimited = bridge(serde_json::json!({ "heuristic": "scanline", "maxBacktracks": "", "restart": "never", "restartBase": null, "maxAttempts": 1 })).expect("empty means unlimited");
+    assert_eq!(unlimited, BitmapEditorCommand::ChangeSolver { heuristic: "scanline".into(), max_backtracks: None, restart: "never".into(), restart_base: None, restart_factor: None, max_attempts: 1 });
+    for (bad, key) in [(serde_json::json!({ "heuristic": "random", "restart": "never", "maxAttempts": 1 }), "heuristic"), (serde_json::json!({ "heuristic": "mrv", "restart": "spiral", "maxAttempts": 1 }), "restart"), (serde_json::json!({ "heuristic": "mrv", "restart": "never", "maxAttempts": -1 }), "maxAttempts"), (serde_json::json!({ "heuristic": "mrv", "restart": "never", "maxBacktracks": -3, "maxAttempts": 1 }), "maxBacktracks")] {
+        let error = bridge(bad).expect_err("a malformed solver argument is refused");
+        assert_eq!((error.code.0.as_str(), error.param("arg")), ("wfc.bitmap.arg.invalid", Some(key)));
+    }
+}
+
+/// 🔢️ A seed above 2^53 reaches the command exactly instead of rounding through a float.
+#[test]
+fn a_large_seed_survives_the_bridge_exactly() {
+    for seed in [9_007_199_254_740_993u64, u64::MAX] {
+        let mut args = Some(semio_framework_value::DslValue::from(&serde_json::json!({ "seed": seed })));
+        assert_eq!(<BitmapEditor as ArtifactEditor>::command_from_action("change-seed", &mut args, &mut None).expect("exact seed"), BitmapEditorCommand::ChangeSeed { seed });
+    }
 }
 
 /// 🧾️ The retained roster is ONE list spelled in four places — the command channel's `TOOL_JOB_IDS`,
@@ -279,7 +342,7 @@ fn a_partial_fill_render_differs_from_empty_and_finished() {
     let partial = payload_from_assignment(snapshot.output.width, snapshot.output.height, &[(0, 1)], false, false);
     let mut run = ToolRunView::new(fill_tool::TOOL_ID, ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 3 }, [0; 32]), ToolRunState::Running);
     run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(partial.encode_json().into_bytes()));
-    let partial_layers = output::render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), Some(&run), Some([0; 32]));
+    let partial_layers = output::render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), Some((&partial,[0; 32])), Some([0; 32]));
     retire_run(run);
     assert_ne!(partial_layers, empty);
     assert_ne!(partial_layers, finished_layers);
@@ -336,11 +399,14 @@ fn the_example_picker_obeys_the_language_neutral_selection_contract() {
         let input = case["input"].as_str().unwrap_or_else(|| artifact["examples"][case["exampleIndex"].as_u64().unwrap() as usize].as_str().unwrap());
         let result = set_active_example::handle(&set_active_example::SetActiveExample { example_id: input.to_string() }, &document).expect("picker handles");
         if case["select"] == "refuse" {
-            assert!(result.effects.is_empty(), "{}", case["id"]);
+            assert!(result.effects.is_empty() && result.artifact_mutations.is_empty(), "{}", case["id"]);
         } else {
-            let [semio_framework::kernel::Effect::LoadDocument { pack, .. }] = result.effects.as_slice() else { panic!("one default document load") };
-            let loaded = <BitmapSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).expect("loaded snapshot");
             let expected = if case["select"] == "default" { crate::examples::rooms_16::snapshot() } else { crate::examples::flowers_24::snapshot() };
+            let loaded = match result.effects.as_slice() {
+                [semio_framework::kernel::Effect::LoadDocument { pack, .. }] => <BitmapSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).expect("loaded snapshot"),
+                [] => result.artifact_mutations.iter().fold(snapshot.clone(), |state, mutation| vcs::apply_mutation(&state, mutation).expect("the switch applies").0),
+                _ => panic!("one default document load or one undoable batch"),
+            };
             assert_eq!(loaded, expected, "{}", case["id"]);
         }
     }
@@ -372,3 +438,72 @@ async fn the_artifact_panel_is_only_the_artifact_tree() {
     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("the app closes");
     assert!(json.contains("\"type\":\"tree\""), "{json}");
 }
+
+//#region 🧹️PinsAndTools
+fn authored() -> BitmapSnapshot {
+    let mut snapshot = crate::examples::rooms_16::snapshot();
+    snapshot.pinned = vec![crate::schema::snapshot::BitmapPinnedPixel { x: 0, y: 0, color: 0 }, crate::schema::snapshot::BitmapPinnedPixel { x: 1, y: 0, color: 1 }];
+    snapshot
+}
+
+fn emitted(command: &BitmapEditorCommand, snapshot: &BitmapSnapshot) -> Vec<BitmapMutation> {
+    let history = semio_plugin::HistoryView::empty();
+    let config = NoConfig {};
+    BitmapEditor::dispatch(command, &ArtifactView::new(snapshot, &history), &ConfigView { snapshot: &config, window: None }, None).expect("the verb dispatches").artifact_mutations
+}
+
+#[test]
+fn clear_pins_is_one_undoable_event_and_nothing_without_pins() {
+    let snapshot = authored();
+    let events = emitted(&BitmapEditorCommand::ClearPins, &snapshot);
+    assert_eq!(events.len(), 1);
+    let cleared = vcs::apply_mutation(&snapshot, &events[0]).expect("clears").0;
+    assert!(cleared.pinned.is_empty());
+    let inverse = crate::mutations::inverse_bitmap_mutation(&snapshot, &events[0]).expect("inverts");
+    let restored = inverse.iter().fold(cleared, |state, mutation| vcs::apply_mutation(&state, mutation).expect("restores").0);
+    assert_eq!(restored, snapshot);
+    let mut bare = restored;
+    bare.pinned.clear();
+    assert!(emitted(&BitmapEditorCommand::ClearPins, &bare).is_empty());
+}
+
+#[test]
+fn flood_fill_repaints_exactly_the_connected_region_and_undoes() {
+    let mut snapshot = BitmapSnapshot::reference_scene();
+    snapshot.input.pixels = vec![0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0];
+    let command = BitmapEditorCommand::FillRegion { x: 0, y: 0, color: Some(1) };
+    let events = emitted(&command, &snapshot);
+    assert_eq!(events.len(), 1);
+    let filled = vcs::apply_mutation(&snapshot, &events[0]).expect("fills").0;
+    assert_eq!(filled.input.pixels, vec![1, 1, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0]);
+    let inverse = crate::mutations::inverse_bitmap_mutation(&snapshot, &events[0]).expect("inverts");
+    assert_eq!(inverse.iter().fold(filled, |state, mutation| vcs::apply_mutation(&state, mutation).expect("undoes").0), snapshot);
+    assert!(emitted(&BitmapEditorCommand::FillRegion { x: 0, y: 0, color: Some(0) }, &snapshot).is_empty(), "a region already holding the colour is no edit");
+    let history = semio_plugin::HistoryView::empty();
+    let config = NoConfig {};
+    let outside = BitmapEditor::dispatch(&BitmapEditorCommand::FillRegion { x: 9, y: 9, color: Some(1) }, &ArtifactView::new(&snapshot, &history), &ConfigView { snapshot: &config, window: None }, None);
+    assert_eq!(outside.err().expect("outside").code.0, "wfc.bitmap.input.cell-outside");
+}
+
+#[test]
+fn pointer_presses_pin_unpin_pick_and_fill_through_the_surface_verbs() {
+    let snapshot = authored();
+    let history = semio_plugin::HistoryView::empty();
+    let config = NoConfig {};
+    let doc = ArtifactView::new(&snapshot, &history);
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let press = |surface: &str, x: f64, y: f64, button: u32| BitmapEditorCommand::CanvasPointerDown { surface_id: surface.into(), world_x: Some(x), world_y: Some(y), button };
+    let unpin = BitmapEditor::surface_click(&press("wfc.bitmap.output", 0.5, 0.5, 0), &doc, &cfg, None, None).expect("handled").expect("a pinned cell unpins");
+    assert!(matches!(unpin.artifact_mutations.as_slice(), [BitmapMutation::UnpinPixel(_)]));
+    let refused = BitmapEditor::surface_click(&press("wfc.bitmap.output", 3.5, 3.5, 0), &doc, &cfg, None, None).err().expect("no preview yet");
+    assert_eq!(refused.code.0, "wfc.bitmap.preview.unavailable");
+    let revision = [7u8; 32];
+    let cells = (snapshot.output.width * snapshot.output.height) as usize;
+    let transient = BitmapTransient { output_pixels: Some(encode_base64(&vec![1; cells])), contradiction: false, output_width: snapshot.output.width, output_height: snapshot.output.height, source_revision: encode_base64(&revision) };
+    let pin = BitmapEditor::surface_click(&press("wfc.bitmap.output", 3.5, 3.5, 0), &doc, &cfg, None, Some((&transient, &revision))).expect("handled").expect("a preview pixel pins");
+    assert!(matches!(pin.artifact_mutations.as_slice(), [BitmapMutation::PinPixel(pin)] if (pin.x, pin.y, pin.color) == (3, 3, 1)));
+    assert!(BitmapEditor::surface_click(&press("wfc.bitmap.input", 0.5, 0.5, 0), &doc, &cfg, None, None).expect("handled").is_none(), "the primary press on the input stays the brush's");
+    assert!(BitmapEditor::surface_click(&press("wfc.bitmap.input", 0.5, 0.5, 1), &doc, &cfg, None, None).expect("handled").is_some(), "the middle press floods");
+    assert!(BitmapEditor::surface_click(&press("wfc.bitmap.input", 999.5, 0.5, 1), &doc, &cfg, None, None).expect("handled").is_none(), "a press past the sample means nothing");
+}
+//#endregion 🧹️PinsAndTools

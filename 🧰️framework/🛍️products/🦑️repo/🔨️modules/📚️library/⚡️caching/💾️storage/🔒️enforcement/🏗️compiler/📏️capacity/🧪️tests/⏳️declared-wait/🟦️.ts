@@ -113,3 +113,17 @@ test("a cancelled image admission releases its probe and never runs the compiler
   expect(events).toEqual(imageOrder.cancelledEvents);
  }finally{rmSync(directory,{recursive:true,force:true});}
 }),10000);
+
+test("an image admission asks to relieve the missing bytes, admits within the margin and states exact bytes when sizes round alike",()=>withBuildTestInvocationV1(async original=>{
+ const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"ir-"));
+ const image={root:directory,maximumPhysicalBytes:2**40,recheck:async()=>undefined},control=scriptCompilerAdmissionControlV1(original,"test:image-relieve",6000);
+ const required=4*2**30,margin=schema.definitions.Protocol.const.admissionMarginBytes,open=<R,>(body:(value:typeof image)=>Promise<R>)=>body(image),missing:number[]=[];
+ let available=required-1;
+ try{
+  const produced=await withCompilerImageAdmissionV1(image,control,required,open,async()=>"produced",async()=>available,async bytes=>{missing.push(bytes);available=required+margin;});
+  expect(produced).toBe("produced");
+  expect(missing).toEqual([margin+1]);
+  const refusal=await withCompilerImageAdmissionV1({...image,maximumPhysicalBytes:required},control,required,open,async()=>"never",async()=>required+margin-1).catch(error=>error as Error);
+  expect(refusal).toBeInstanceOf(Error);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+}),20000);

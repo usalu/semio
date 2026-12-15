@@ -5,9 +5,9 @@ import {withDeadline} from "../../../../../../../../🔨️modules/⏳️async/�
 /** 🚚️ One reclaim the controller asks the host to run: the level and scope, the exact `repo` argument vector, the signal that cancels it and where its progress lines go. */
 export type DiskWatermarkRunRequestV1=Readonly<{level:"soft"|"hard";scope:DiskWatermarkScopeV1;image?:string;arguments:readonly string[];environment?:Readonly<Record<string,string>>;signal:AbortSignal;spawned(pid:number):void;progress(line:string):void}>;
 /** 🔌️ What the controller reaches the machine through, replaceable by tests: the free space of the host volume and of every cache image, the machine's replacements, the run of one reclaim, the host-wide lease (undefined: another controller holds it), whether an idle collector of the machine already runs (a compaction never starts a second one), the clock, the log line sink and the publication of the state. */
-export type DiskWatermarkPortsV1=Readonly<{platform:string;pid:number;role?():DiskWatermarkRoleV1;facts():DiskWatermarkFactsV1|undefined;images?():readonly DiskImageFactsV1[];sparseImages?():readonly DiskImageFactsV1[];override():Readonly<{value?:DiskWatermarkOverrideV1;error?:string;source:"default"|"machine-file"}>;run(request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>;lease():(()=>void)|undefined;holdLease?(pid:number):void;idleCollectorAlive?():boolean;orphans?:Readonly<{intervalMilliseconds:number;sweep(signal:AbortSignal):Promise<readonly string[]>}>;collectable?(level:"soft"|"hard"):string|undefined;unmanaged?(wanted:boolean):readonly Readonly<{path:string;bytes:number}>[];now():number;write(line:string):void;publish(state:DiskWatermarkStateV1,reliefScope?:string):void;relief?:Readonly<{scope(facts:DiskWatermarkFactsV1):string|undefined;pending(scope:string,facts:DiskWatermarkFactsV1,maximumTarget:number):number}>;policy?:DiskWatermarkPolicyV1;language?:DiskWatermarkLanguageV1}>;
+export type DiskWatermarkPortsV1=Readonly<{platform:string;pid:number;role?():DiskWatermarkRoleV1;facts():DiskWatermarkFactsV1|undefined;images?():readonly DiskImageFactsV1[];sparseImages?():readonly DiskImageFactsV1[];override():Readonly<{value?:DiskWatermarkOverrideV1;error?:string;source:"default"|"machine-file"}>;run(request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>;lease():(()=>void)|undefined;holdLease?(pid:number):void;idleCollectorAlive?():boolean;orphans?:Readonly<{intervalMilliseconds:number;sweep(signal:AbortSignal):Promise<readonly string[]>}>;collectable?(level:"soft"|"hard"):string|undefined;unmanaged?(wanted:boolean):readonly Readonly<{path:string;bytes:number}>[];previous?():DiskWatermarkStateV1|undefined;now():number;write(line:string):void;publish(state:DiskWatermarkStateV1,reliefScope?:string):void;relief?:Readonly<{scope(facts:DiskWatermarkFactsV1):string|undefined;pending(scope:string,facts:DiskWatermarkFactsV1,maximumTarget:number):number}>;policy?:DiskWatermarkPolicyV1;language?:DiskWatermarkLanguageV1}>;
 /** 🎛️ The controller of the disk reclaim. */
-export type DiskWatermarkControllerV1=Readonly<{tick(mode:"observe"|"enforce",options?:Readonly<{memoryHold?:boolean}>):void;busy():boolean;stop(options?:Readonly<{detach?:boolean}>):Promise<void>;state():DiskWatermarkStateV1}>;
+export type DiskWatermarkControllerV1=Readonly<{tick(mode:"observe"|"enforce",options?:Readonly<{memoryHold?:boolean;memoryDanger?:boolean}>):void;busy():boolean;stop(options?:Readonly<{detach?:boolean}>):Promise<void>;state():DiskWatermarkStateV1}>;
 
 type RunningV1={level:"soft"|"hard";scope:DiskWatermarkScopeV1;image?:string;key:string;startedMs:number;startFreeBytes:number;reclaimBytes:number;arguments:readonly string[];progress?:string;controller:AbortController;reason?:"escalate"|"stop";promise:Promise<void>};
 type ViewV1={mode:"observe"|"enforce";enabled:boolean;source:"default"|"machine-file";facts?:DiskWatermarkFactsV1;marks?:DiskWatermarkMarksV1;reliefScope?:string;pending?:number;lookahead:number;images:readonly Readonly<{facts:DiskImageFactsV1;marks:DiskWatermarkMarksV1}>[]};
@@ -24,6 +24,11 @@ export function diskHostFutileUntilV1(input:Readonly<{passes:number;ended:number
  return input.ended+(stable?Math.min(maximum,base*2**Math.min(10,Math.max(0,input.passes-1))):base);
 }
 
+/** 🧯️ Until when a scope waits after `passes` consecutive failed runs (a run that exited non-zero, was killed from outside, or ran out of time): the wait doubles from `base` and stops at `maximum`, so a reclaim that the memory guard terminates again and again is not relaunched every few seconds. */
+export function diskFailureUntilV1(input:Readonly<{passes:number;ended:number}>,base:number,maximum:number):number{
+ return input.ended+Math.min(maximum,base*2**Math.min(10,Math.max(0,input.passes-1)));
+}
+
 /** ⏲️ Backs off an unchanged futile or failed compaction (a failed one starts at the second pass, so the next reclaim goes to the host) while no fresh emergency is present. */
 export function diskCompactFutileUntilV1(input:Readonly<{passes:number;ended:number;same:boolean;emergency:boolean}>,base:number,maximum:number):number{
  return input.ended+(input.same&&!input.emergency?Math.min(maximum,base*2**Math.min(10,Math.max(0,input.passes-1))):base);
@@ -35,15 +40,16 @@ export function createDiskWatermarkV1(ports:DiskWatermarkPortsV1):DiskWatermarkC
  const counters={started:0,escalated:0,cancelled:0,failed:0,futile:0},imageLast:Record<string,EndV1>={},imageLevels:Record<string,DiskWatermarkLevelV1>={};
  const compactFutile:Record<string,Readonly<{passes:number;image:DiskImageFactsV1;hostFree:number;files?:number}>>={};
  const sameImage=(a:DiskImageFactsV1,b:DiskImageFactsV1)=>a.id===b.id&&a.partition===b.partition&&a.capacityBytes===b.capacityBytes&&a.freeBytes===b.freeBytes&&a.allocatedBytes===b.allocatedBytes;
+ const failures:Record<string,Readonly<{passes:number;untilMs:number}>>={};let restored=false,blocked=false,danger=false;
  const sweepAbort=new AbortController();let orphanNextMs=0,orphanSweep:Promise<void>|undefined;
  let hostFutile:Readonly<{passes:number;partition:string;free:number;files?:number;level:"soft"|"hard";collectable?:string;sinceMs:number}>|undefined,deferring=false;
  let level:DiskWatermarkLevelV1="ok",driver:DiskWatermarkDriverV1="bytes",running:RunningV1|undefined,hostLast:DiskWatermarkStateV1["last"],last:DiskWatermarkStateV1["last"],view:ViewV1={mode:"enforce",enabled:true,source:"default",lookahead:0,images:[]},refused:string|undefined,observed:DiskWatermarkLevelV1|undefined;
  const memory=():DiskWatermarkMemoryV1=>({level,...running===undefined?{}:{running:{level:running.level,scope:running.scope,startedMs:running.startedMs,startFreeBytes:running.startFreeBytes,reclaimBytes:running.reclaimBytes}},...hostLast===undefined?{}:{last:{level:hostLast.level,endedMs:hostLast.endedMs,freedBytes:hostLast.freedBytes,outcome:hostLast.outcome}}});
  const hostBackoff=(facts:DiskWatermarkFactsV1,marks:DiskWatermarkMarksV1,pending:number):Readonly<{additional:number;stable:boolean;quiet:boolean}>=>{
   if(hostLast?.outcome!=="futile"||hostFutile===undefined||facts.partition!==hostFutile.partition)return{additional:0,stable:false,quiet:false};
-  const inodeMarks=diskFactsInodeMarksV1(facts,policy),inode=inodeMarks!==undefined&&facts.freeFiles!<inodeMarks.hardFiles||facts.freeFiles!==hostFutile.files&&(facts.freeFiles===undefined||hostFutile.files===undefined||facts.freeFiles<hostFutile.files);
+  const inodeMarks=diskFactsInodeMarksV1(facts,policy),inode=inodeMarks!==undefined&&facts.freeFiles!<inodeMarks.hardFiles||facts.freeFiles!==hostFutile.files&&(facts.freeFiles===undefined||hostFutile.files===undefined||facts.freeFiles+policy.inodes.usefulFiles<hostFutile.files);
   const quiet=hostFutile.collectable!==undefined&&ports.collectable?.(hostLast.level)===hostFutile.collectable,hard=Math.max(marks.hardBytes,policy.admission.hostEmergencyBytes);
-  const base=policy.levels[hostLast.level].cooldownMilliseconds,input={passes:hostFutile.passes,ended:hostLast.endedMs,free:facts.freeBytes,baseline:hostFutile.free,hard,pending,inode,bound:facts.hostBound===true,quiet},until=diskHostFutileUntilV1(input,base,Math.max(base,policy.levels.soft.cooldownMilliseconds));
+  const base=policy.levels[hostLast.level].cooldownMilliseconds,input={passes:hostFutile.passes,ended:hostLast.endedMs,free:facts.freeBytes,baseline:Math.max(0,hostFutile.free-policy.usefulBytes),hard,pending,inode,bound:facts.hostBound===true,quiet},until=diskHostFutileUntilV1(input,base,Math.max(base,policy.levels.soft.cooldownMilliseconds));
   return{additional:until-hostLast.endedMs-base,stable:input.free>=input.baseline&&!inode&&pending===0&&(input.free>=hard||input.bound||quiet),quiet};
  };
  const hostAdditionalCooldown=(facts:DiskWatermarkFactsV1,marks:DiskWatermarkMarksV1,pending:number):number=>hostBackoff(facts,marks,pending).additional;
@@ -58,17 +64,20 @@ export function createDiskWatermarkV1(ports:DiskWatermarkPortsV1):DiskWatermarkC
   const{facts,marks}=view,at=ports.now(),inodeMarks=facts===undefined?undefined:diskFactsInodeMarksV1(facts,policy);
   const cooling=running===undefined&&facts!==undefined&&marks!==undefined&&view.enabled?decideDiskWatermarkV1({freeBytes:Math.max(0,facts.freeBytes-view.lookahead),marks:requestedMarksV1(marks,view.pending??0),memory:memory(),hostAdditionalCooldownMilliseconds:hostAdditionalCooldown(facts,marks,view.pending??0),nowMs:at,mode:view.mode,...inodesOf(facts,inodeMarks),policy}):undefined;
   const gc:DiskWatermarkStateV1["gc"]=running!==undefined?{state:"running",level:running.level,scope:running.scope,...running.image===undefined?{}:{image:running.image},startedMs:running.startedMs,startFreeBytes:running.startFreeBytes,reclaimBytes:running.reclaimBytes,arguments:running.arguments,...running.progress===undefined?{}:{progress:running.progress}}:cooling?.action==="cool"?{state:"cooling",level:cooling.level as "soft"|"hard",scope:"host",nextMs:cooling.untilMs!}:{state:"idle"};
-  const unmanaged=ports.unmanaged?.(level!=="ok")??[],stuck=facts===undefined||marks===undefined||!view.enabled?undefined:stuckOf(facts,marks,view.pending??0);
+  const backoff=Object.entries(failures).filter(([,row])=>row.untilMs>at).map(([key,row])=>({key,passes:row.passes,untilMs:row.untilMs})),unmanaged=ports.unmanaged?.(level!=="ok")??[],stuck=facts===undefined||marks===undefined||!view.enabled?undefined:stuckOf(facts,marks,view.pending??0);
   const images=view.images.map(row=>({id:row.facts.id,...row.facts.partition===undefined?{}:{partition:row.facts.partition},capacityBytes:row.facts.capacityBytes,freeBytes:row.facts.freeBytes,...row.facts.allocatedBytes===undefined?{}:{allocatedBytes:row.facts.allocatedBytes,reclaimableBytes:diskImageReclaimableBytesV1(row.facts)},level:imageLevels[row.facts.id]??"ok" as DiskWatermarkLevelV1,softBytes:row.marks.softBytes,hardBytes:row.marks.hardBytes}));
-  return Object.freeze({version:1 as const,atMs:at,pid:ports.pid,mode:view.mode,enabled:view.enabled,platform:ports.platform,source:view.source,level,driver,...facts===undefined?{}:{volume:{partition:facts.partition,totalBytes:facts.totalBytes,freeBytes:facts.freeBytes,...inodeMarks===undefined?{}:{totalFiles:facts.totalFiles!,freeFiles:facts.freeFiles!}}},...marks===undefined?{}:{thresholds:{softBytes:marks.softBytes,hardBytes:marks.hardBytes,targetBytes:marks.targetBytes,...inodeMarks===undefined?{}:{softFiles:inodeMarks.softFiles,hardFiles:inodeMarks.hardFiles}}},gc,...view.lookahead>0?{floor:{lookaheadBytes:view.lookahead}}:{},...last===undefined?{}:{last},...stuck===undefined?{}:{stuck},...images.length>0?{images}:{},...unmanaged.length>0?{unmanaged}:{},counters:{...counters}});
+  return Object.freeze({version:1 as const,atMs:at,pid:ports.pid,mode:view.mode,enabled:view.enabled,platform:ports.platform,source:view.source,level,driver,...facts===undefined?{}:{volume:{partition:facts.partition,totalBytes:facts.totalBytes,freeBytes:facts.freeBytes,...inodeMarks===undefined?{}:{totalFiles:facts.totalFiles!,freeFiles:facts.freeFiles!}}},...marks===undefined?{}:{thresholds:{softBytes:marks.softBytes,hardBytes:marks.hardBytes,targetBytes:marks.targetBytes,...inodeMarks===undefined?{}:{softFiles:inodeMarks.softFiles,hardFiles:inodeMarks.hardFiles}}},gc,...view.lookahead>0?{floor:{lookaheadBytes:view.lookahead}}:{},...last===undefined?{}:{last},...stuck===undefined?{}:{stuck},...backoff.length>0?{backoff}:{},...images.length>0?{images}:{},...unmanaged.length>0?{unmanaged}:{},counters:{...counters}});
  };
  const publish=():void=>{try{ports.publish(render(),view.reliefScope);}catch{}};
  const clip=(line:string):string=>line.replace(/\p{Cc}/gu," ").trim().slice(0,policy.lineMaximumCharacters);
  const start=(job:Readonly<{scope:DiskWatermarkScopeV1;level:"soft"|"hard";image?:string;partition?:string;arguments:readonly string[];environment?:Readonly<Record<string,string>>;reclaimBytes:number;startFreeBytes:number;measure():number|undefined;files?:Readonly<{start:number;measure():number|undefined}>;line:string}>):void=>{
   if(job.scope==="compact"&&ports.idleCollectorAlive?.()===true)return;
+  const key=job.scope==="host"?"host":job.scope+":"+(job.scope==="grow"?job.image:job.partition??job.image),wait=failures[key];
+  if(wait!==undefined&&ports.now()<wait.untilMs)return;
+  if(danger){if(!blocked){blocked=true;say("memoryBlocked",{free:bytes(job.startFreeBytes),partition:job.partition??job.image??""});}return;}
   const release=ports.lease();
   if(release===undefined)return;
-  const controller=new AbortController(),startedMs=ports.now(),key=job.scope==="host"?"host":job.scope+":"+(job.scope==="grow"?job.image:job.partition??job.image);
+  const controller=new AbortController(),startedMs=ports.now();
   const startingImage=job.scope==="compact"?view.images.find(row=>row.facts.id===job.image)?.facts:undefined;
   const row:RunningV1={level:job.level,scope:job.scope,...job.image===undefined?{}:{image:job.image},key,startedMs,startFreeBytes:job.startFreeBytes,reclaimBytes:job.reclaimBytes,arguments:job.arguments,controller,promise:Promise.resolve()};
   running=row;counters.started++;
@@ -85,7 +94,7 @@ export function createDiskWatermarkV1(ports:DiskWatermarkPortsV1):DiskWatermarkC
    last=ended;
    if(job.scope==="host"){
     const streak=hostFutile?.partition===afterFacts?.partition&&hostFutile?.level===job.level?hostFutile:undefined,collectable=ports.collectable?.(job.level);
-    hostFutile=outcome==="futile"&&job.files===undefined&&afterFacts!==undefined&&afterFacts.partition===job.partition?{passes:streak===undefined?1:streak.passes+1,partition:afterFacts.partition,free:afterFacts.freeBytes,...afterFacts.freeFiles===undefined?{}:{files:afterFacts.freeFiles},level:job.level,...collectable===undefined?{}:{collectable},sinceMs:streak?.sinceMs??endedMs}:undefined;
+    hostFutile=outcome==="futile"&&job.files===undefined&&afterFacts!==undefined&&afterFacts.partition===job.partition?{passes:streak===undefined?1:streak.passes+1,partition:afterFacts.partition,free:streak!==undefined&&afterFacts.freeBytes+policy.usefulBytes>=streak.free?streak.free:afterFacts.freeBytes,...afterFacts.freeFiles===undefined?{}:{files:streak?.files!==undefined&&afterFacts.freeFiles+policy.inodes.usefulFiles>=streak.files?streak.files:afterFacts.freeFiles},level:job.level,...collectable===undefined?{}:{collectable},sinceMs:streak?.sinceMs??endedMs}:undefined;
     hostLast=ended;
    }else{
     imageLast[key]={endedMs,freedBytes,outcome};
@@ -95,6 +104,10 @@ export function createDiskWatermarkV1(ports:DiskWatermarkPortsV1):DiskWatermarkC
      else delete compactFutile[key];
     }
    }
+   if(outcome==="failed"){
+    const passes=(failures[key]?.passes??0)+1,base=policy.levels[job.level].cooldownMilliseconds,untilMs=diskFailureUntilV1({passes,ended:endedMs},base,Math.max(base,policy.failureMaximumMilliseconds));
+    failures[key]={passes,untilMs};say("backedOff",{scope:scopeText(job.scope),passes,outcome:diskWatermarkTextV1("outcome.failed",language),seconds:Math.round((untilMs-endedMs)/1000)});
+   }else if(outcome!=="cancelled"&&outcome!=="escalated")delete failures[key];
    running=undefined;
    if(outcome==="cancelled"||outcome==="escalated")say("cancelled",{level:diskWatermarkTextV1("level."+job.level,language)});else say("finished",{level:diskWatermarkTextV1("level."+job.level,language),outcome:diskWatermarkTextV1("outcome."+outcome,language),freed:bytes(freedBytes),free:bytes(after??job.startFreeBytes)});
    publish();
@@ -103,6 +116,8 @@ export function createDiskWatermarkV1(ports:DiskWatermarkPortsV1):DiskWatermarkC
  return Object.freeze({
   tick(requested,options){
    const mode=policy.reclaimMode==="observe"?"observe":requested;
+   if(!restored){restored=true;try{for(const row of ports.previous?.()?.backoff??[])if(row.untilMs>ports.now())failures[row.key]={passes:row.passes,untilMs:row.untilMs};}catch{}}
+   danger=options?.memoryDanger===true;if(!danger)blocked=false;
    const configured=ports.override(),enabled=configured.value?.enabled!==false,facts=ports.facts(),imageFacts=enabled?ports.images?.()??[]:[];
    let marks:DiskWatermarkMarksV1|undefined,problem=configured.error,hostOverride=configured.value,imageOverride=configured.value;
    if(facts!==undefined){
@@ -143,7 +158,7 @@ export function createDiskWatermarkV1(ports:DiskWatermarkPortsV1):DiskWatermarkC
    else if(deferring){deferring=false;if(options?.memoryHold===true&&pending>0)say("undeferred",{free:bytes(facts.freeBytes),partition:facts.partition});}
    if(decision.action==="start"&&!compactFirst&&!deferSoft){
     const which=decision.start!,inodeMarks=diskFactsInodeMarksV1(facts,policy),plan=diskWatermarkReclaimV1(which,judgedFree,marks,policy,decision.driver,inodeMarks===undefined?undefined:{freeFiles:facts.freeFiles!,marks:inodeMarks},ports.role?.()??"worker");
-    start({scope:"host",level:which,partition:facts.partition,arguments:plan.arguments,...plan.reclaimFiles===undefined?{}:{files:{start:facts.freeFiles!,measure:()=>ports.facts()?.freeFiles}},reclaimBytes:plan.reclaimBytes,startFreeBytes:facts.freeBytes,measure:()=>ports.facts()?.freeBytes,line:decision.driver==="inodes"&&inodeMarks!==undefined?diskWatermarkTextV1("startedInodes",language,{free:facts.freeFiles!,partition:facts.partition,level:diskWatermarkTextV1("level."+which,language),mark:which==="hard"?inodeMarks.hardFiles:inodeMarks.softFiles,arguments:plan.arguments.slice(2).join(" "),reclaim:plan.reclaimFiles!}):diskWatermarkTextV1("started",language,{free:bytes(facts.freeBytes),partition:facts.partition,level:diskWatermarkTextV1("level."+which,language),mark:bytes(which==="hard"?marks.hardBytes:marks.softBytes),arguments:plan.arguments.slice(2).join(" "),reclaim:bytes(plan.reclaimBytes)})});
+    start({scope:"host",level:which,partition:facts.partition,arguments:plan.arguments,...plan.reclaimFiles===undefined?{}:{files:{start:facts.freeFiles!,measure:()=>ports.facts()?.freeFiles}},reclaimBytes:plan.reclaimBytes,startFreeBytes:facts.freeBytes,measure:()=>ports.facts()?.freeBytes,line:decision.driver==="inodes"&&inodeMarks!==undefined?diskWatermarkTextV1("startedInodes",language,{free:facts.freeFiles!,partition:facts.partition,level:diskWatermarkTextV1("level."+which,language),mark:which==="hard"?inodeMarks.hardFiles:inodeMarks.softFiles,arguments:plan.arguments.slice(2).join(" "),reclaim:plan.reclaimFiles!}):lookahead>0?diskWatermarkTextV1("startedFloor",language,{free:bytes(facts.freeBytes),lookahead:bytes(lookahead),judged:bytes(judgedFree),partition:facts.partition,level:diskWatermarkTextV1("level."+which,language),mark:bytes(which==="hard"?marks.hardBytes:marks.softBytes),arguments:plan.arguments.slice(2).join(" "),reclaim:bytes(plan.reclaimBytes)}):diskWatermarkTextV1(facts.freeBytes>=(which==="hard"?marks.hardBytes:marks.softBytes)?"startedHysteresis":"started",language,{...facts.freeBytes>=(which==="hard"?marks.hardBytes:marks.softBytes)?{exit:bytes((which==="hard"?marks.hardBytes:marks.softBytes)+marks.hysteresisBytes)}:{},free:bytes(facts.freeBytes),partition:facts.partition,level:diskWatermarkTextV1("level."+which,language),mark:bytes(which==="hard"?marks.hardBytes:marks.softBytes),arguments:plan.arguments.slice(2).join(" "),reclaim:bytes(plan.reclaimBytes)})});
    }
    else if(decision.action==="escalate"&&running!==undefined&&running.reason!=="escalate"){running.reason="escalate";counters.escalated++;say("escalating",{free:bytes(facts.freeBytes),mark:bytes(marks.hardBytes)});running.controller.abort();}
    else if(decision.action==="observe"){

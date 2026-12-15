@@ -65,6 +65,9 @@ fn a_live_holder_that_is_far_behind_is_ignored_as_behind_and_a_closer_one_still_
     let mut record: Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
     record["capabilities"] = json!(["snapshot-resume"]);
     fs::write(&file, record.to_string()).unwrap();
+    assert!(plan(Some(1000)).origins["x"].segments.is_empty());
+    record["capabilities"] = json!(["snapshot-resume", "journal-gap-jump"]);
+    fs::write(&file, record.to_string()).unwrap();
     let far = plan(Some(1000));
     assert_eq!(far.ignored["y"], Blocker::Behind);
     assert_eq!(far.origins["x"].segments, vec![0, 1]);
@@ -102,7 +105,11 @@ fn the_retirement_plan_removes_only_covered_old_segments_below_every_holder_as_a
     attest(&store, "y", at, json!({"x": {"segment": 0, "bytes": 0}}), true);
     fs::write(store_paths(&store).origins.join("y").join("retired.json"), json!({"version": 1, "originId": "y", "by": "x", "hlc": hlc(1_700_000_000_000, 0, "x"), "wallMs": 1, "reason": "t", "retired": true}).to_string()).unwrap();
     let retired = plan(&made.cursors, at, 12.0);
-    assert_eq!((retired.ignored["y"], retired.origins["x"].segments.clone()), (Blocker::Retired, vec![0, 1]));
+    assert!(retired.ignored.get("y").is_none());
+    assert!(retired.origins["x"].segments.is_empty() && retired.origins["x"].holder.as_deref() == Some("y"));
+    attest(&store, "y", at - 13.0 * HOUR, json!({"x": {"segment": 0, "bytes": 0}}), true);
+    let gone = plan(&made.cursors, at, 12.0);
+    assert_eq!((gone.ignored["y"], gone.origins["x"].segments.clone()), (Blocker::Stale, vec![0, 1]));
     fs::write(store_paths(&store).origins.join("y").join("attest.json"), "{ torn").unwrap();
     fs::remove_file(store_paths(&store).origins.join("y").join("retired.json")).unwrap();
     assert!(plan(&made.cursors, clock(), 12.0).ignored.get("y").is_none(), "a torn attestation holds back with no cursors until it is stale");

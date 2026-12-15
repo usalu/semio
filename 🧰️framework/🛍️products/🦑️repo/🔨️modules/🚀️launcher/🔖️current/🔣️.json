@@ -1,6 +1,7 @@
 {
   "version": 1,
   "minimumLauncher": "1.1.0",
+  "seedPattern": "^repo launcher \\d+\\.\\d+\\.\\d+ \\(contract \\d+\\), seed,",
   "probeTimeoutMilliseconds": 5000,
   "versionSource": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️packages/🐹️go/🏛️core/🐹️.go",
   "installers": {

@@ -39,6 +39,11 @@ test("an edit of one owner row moves the digest of that row only, and an edit no
  expect(expected.edits[0].rows).toEqual(["@semio-tech/epsilon"]);
  expect(expected.edits[2].rows).toEqual([]);expect(expected.edits[3].digest).toBe(false);
  expect(expected.edits[0].answers.filter(Boolean).length).toBeLessThan(fixture.questions.length);
+ const coarse=fixture.questions.findIndex(question=>question[0]==="candidates"),narrow=fixture.questions.map((question,at)=>question[0]==="candidates-under"?at:-1).filter(at=>at>=0);
+ expect(narrow.length).toBe(2);
+ for(const edit of [0,4]){expect(expected.edits[edit].answers[coarse]).toBe(true);for(const at of narrow)expect(expected.edits[edit].answers[at]).toBe(false);}
+ expect(narrow.map(at=>expected.edits[5].answers[at])).toEqual([false,true]);expect(narrow.map(at=>expected.edits[6].answers[at])).toEqual([true,false]);
+ expect(()=>reads.answerOwnerRegistryQuestionV1(fixture.registry,["candidates-under"])).toThrow();
 });
 
 test("the identity of a selected scope is the digest of the selection and never reads the registry",()=>{

@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/change-rule/schema.json",
+  "title": "ChangeRule",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "direction",
+    "allowed"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Rule",
+          "de": "Regel"
+        },
+        "ref": {
+          "kind": "rule"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "direction": {
+      "enum": [
+        "LEFT",
+        "RIGHT",
+        "TOP",
+        "BOTTOM"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Direction",
+          "de": "Richtung"
+        },
+        "options": {
+          "LEFT": {
+            "en": "Left",
+            "de": "Links"
+          },
+          "RIGHT": {
+            "en": "Right",
+            "de": "Rechts"
+          },
+          "TOP": {
+            "en": "Top",
+            "de": "Oben"
+          },
+          "BOTTOM": {
+            "en": "Bottom",
+            "de": "Unten"
+          }
+        },
+        "group": "rule",
+        "order": 20
+      }
+    },
+    "allowed": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Allowed",
+          "de": "Erlaubt"
+        },
+        "description": {
+          "en": "Whether the pair may be neighbours; off forbids it.",
+          "de": "Ob das Paar benachbart sein darf; aus verbietet es."
+        },
+        "group": "rule",
+        "order": 30
+      }
+    }
+  }
+}

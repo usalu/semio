@@ -12,7 +12,8 @@ import{farmGrantEnvironmentV1}from"../🧫️fixtures/🎟️grant/🟨️.mjs";
 
 class Child extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;
- constructor(readonly hostile:boolean){super();setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));}
+ readonly hostile: boolean;
+ constructor(hostile:boolean){super(); this.hostile=hostile;setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));}
  send(message:{type:string}){
   if(message.type==="shutdown"){this.exitCode=0;setImmediate(()=>this.emit("exit"));}
   return true;

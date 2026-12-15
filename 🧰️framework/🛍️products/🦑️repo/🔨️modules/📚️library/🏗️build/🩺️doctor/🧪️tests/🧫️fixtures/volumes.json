@@ -1,0 +1,65 @@
+[
+ {
+  "name": "darwin: the root volume holds the path",
+  "platform": "darwin",
+  "text": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n/dev/disk3s5 on /System/Volumes/Data (apfs, local, journaled, protect)\n",
+  "path": "/Users/ueli/Documents/semio",
+  "volume": "apfs"
+ },
+ {
+  "name": "darwin: the longest mount point wins",
+  "platform": "darwin",
+  "text": "/dev/disk3s1s1 on / (apfs, sealed, local)\n/dev/disk9s1 on /Volumes/Work (exfat, local, nodev, nosuid)\n",
+  "path": "/Volumes/Work/semio",
+  "volume": "exfat"
+ },
+ {
+  "name": "darwin: a mount point is not a prefix of a sibling",
+  "platform": "darwin",
+  "text": "/dev/disk3s1s1 on / (apfs, local)\n/dev/disk9s1 on /Volumes/Work (exfat, local)\n",
+  "path": "/Volumes/Work2/semio",
+  "volume": "apfs"
+ },
+ {
+  "name": "darwin: a network volume with spaces in its mount point",
+  "platform": "darwin",
+  "text": "/dev/disk3s1s1 on / (apfs, local)\nserver:/share on /Volumes/My Share (nfs, nodev)\n",
+  "path": "/Volumes/My Share/w",
+  "volume": "nfs"
+ },
+ {
+  "name": "linux: mountinfo with the longest mount point and an escaped space",
+  "platform": "linux",
+  "text": "22 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw\n40 22 8:2 / /mnt/a\\040b rw,relatime - btrfs /dev/sdb1 rw\n41 22 8:3 / /mnt rw,relatime - vfat /dev/sdc1 rw\n",
+  "path": "/mnt/a b/semio",
+  "volume": "btrfs"
+ },
+ {
+  "name": "linux: the root volume",
+  "platform": "linux",
+  "text": "22 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw\n",
+  "path": "/home/dev/semio",
+  "volume": "ext4"
+ },
+ {
+  "name": "win32: the file system name of the drive",
+  "platform": "win32",
+  "text": "\r\nNTFS\r\n",
+  "path": "C:\\Users\\dev\\semio",
+  "volume": "ntfs"
+ },
+ {
+  "name": "darwin: no mount line",
+  "platform": "darwin",
+  "text": "",
+  "path": "/x",
+  "volume": null
+ },
+ {
+  "name": "linux: a line without separator is skipped",
+  "platform": "linux",
+  "text": "garbage\n",
+  "path": "/x",
+  "volume": null
+ }
+]

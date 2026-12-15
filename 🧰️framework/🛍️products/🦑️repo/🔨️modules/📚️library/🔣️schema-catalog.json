@@ -22976,19 +22976,15 @@
           "file": "🔣️.json",
           "facet": "schema"
         },
-        "ImportantCreation": {
-          "file": "🔣️.json",
-          "facet": "schema"
-        },
-        "ImportantPreimage": {
-          "file": "🔣️.json",
-          "facet": "schema"
-        },
         "Interaction": {
           "file": "🔣️.json",
           "facet": "schema"
         },
-        "JournalStep": {
+        "ListingIndex": {
+          "file": "🔣️.json",
+          "facet": "schema"
+        },
+        "ListingStamp": {
           "file": "🔣️.json",
           "facet": "schema"
         },
@@ -23091,15 +23087,11 @@
         "TicketStatus": {
           "file": "🔣️.json",
           "facet": "schema"
-        },
-        "TransactionJournal": {
-          "file": "🔣️.json",
-          "facet": "schema"
         }
       },
       "dependsOn": [],
       "hashes": {
-        "🔣️.json": "1d7782c0c5c125e647776e5dac698cc725585fc47f999a9e2a8cb286d634b2ba"
+        "🔣️.json": "6ea35cba4ec15f790373789b245597232a91c3079c570b41a2f8a3662f792358"
       }
     },
     "repo.todos": {

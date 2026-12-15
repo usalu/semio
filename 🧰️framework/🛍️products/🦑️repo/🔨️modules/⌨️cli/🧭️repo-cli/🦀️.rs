@@ -190,6 +190,8 @@ pub mod doctor;
 
 use semio_framework_repo_claim_command as claim;
 
+use semio_framework_repo_prelaunch as prelaunch;
+
 #[path = "../../📚️library/🏗️build/🕸️graph/🏭️native-producer/⌨️command/🦀️.rs"]
 pub mod graph_reset;
 

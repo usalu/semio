@@ -1,0 +1,30 @@
+--- 📏️decision/🧪️tests/🟦️.ts
++++ 📏️decision/🧪️tests/🟦️.ts
+@@ -4,6 +4,7 @@
+ import {evaluateHostCapacityV1,readHostCapacityPolicyV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../🟦️.ts";
+ import build from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
+ import fixture from "./native-cases.json" with {type:"json"};
++import serviceOverride from "../../🧪️tests/🛎️service-override/🔣️.json" with {type:"json"};
+ 
+ const executable=process.env.SEMIO_NATIVE_CAPACITY_EVALUATOR;
+ const policy=readHostCapacityPolicyV1(build.hostCapacity), now=fixture.now;
+@@ -92,3 +93,19 @@
+  expect(run("idle host short of its floor")).toMatchObject({verdict:"wait",reason:"memory"});
+  expect(run("idle host without the memory")).toMatchObject({verdict:"wait",reason:"memory"});
+ });
++
++test("a resident service never keeps the idle override from the request that waited it out, a compiling grant or a quiet run does",()=>{
++ const run=(name:string)=>{
++  const scenario=fixture.scenarios.find(row=>row.name.startsWith(name))!;
++  const host={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:0,...scenario.host} as HostSampleV1;
++  const grants=((scenario as {grants?:Record<string,unknown>[]}).grants??[]).map((row,at)=>{const {age,...grant}=row as {age?:number}&Record<string,unknown>;return {pid:at+10,bootAtMs:0,jobs:1,cpu:1,admittedAtMs:now-(age??2000),...grant} as unknown as HostGrantV1;});
++  const waiters=scenario.requests.map((row,at)=>{const {age,...request}=row as typeof row&{age?:number};return {pid:at+30,arrivedAtMs:now-(age??2),request:{operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:0,cpuPerJob:1,...request}} as HostWaiterV1;});
++  return evaluateHostCapacityV1(policy,host,grants,waiters,now).decisions[0]!;
++ };
++ expect(run("a resident service does not keep")).toMatchObject({verdict:"admit",reason:"override"});
++ expect(run("a compiling grant keeps")).toMatchObject({verdict:"wait"});
++});
++
++for(const row of serviceOverride)test(`idle override vector: ${row.name}`,()=>{
++ expect(evaluateHostCapacityV1(readHostCapacityPolicyV1(row.policy),row.host as HostSampleV1,row.ledger as unknown as HostGrantV1[],row.waiters as unknown as HostWaiterV1[],row.now).decisions[0]).toMatchObject(row.expected);
++});

@@ -63,7 +63,7 @@ export async function shipOffloadActionV1(input:Readonly<{spec:OffloadActionSpec
  input.onStage?.("prepare");
  const {spec,content,instance,platform,signal}=input,blobs=new Map<string,{digest:OffloadDigestV1;path?:string;bytes?:Uint8Array}>(),root:Node={files:new Map(),directories:new Map()};
  let bytes=0;
- const entryLimit=(()=>{const server=readRemoteCachePolicyV1().server;return Math.min(server.maximumEntryBytes,Math.floor(server.maximumBytes/2));})();
+ const entryLimit=(()=>{const server=readRemoteCachePolicyV1().server;return Math.min(server.maximumEntryBytes,Math.floor(server.sizing.minimumBytes/2));})();
  for(const real of spec.files.values()){let size=0;try{size=statSync(real).size;}catch{continue;}if(size>entryLimit)return{declined:"inputs-too-large",detail:`${real.split(/[\\/]/u).slice(-2).join("/")} is ${size} bytes, the content store takes at most ${entryLimit} per entry`};}
  for(const [path,real] of [...spec.files].sort((left,right)=>left[0]<right[0]?-1:1)){
   let size:number,hash:string|null;

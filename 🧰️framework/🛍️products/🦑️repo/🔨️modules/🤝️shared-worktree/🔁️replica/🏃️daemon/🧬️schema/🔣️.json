@@ -28,8 +28,12 @@
     "hotChunk": 200,
     "hotSeconds": 600,
     "followSliceMilliseconds": 500,
+    "catchUpQueue": 2000,
+    "catchUpFollowSliceMilliseconds": 4000,
+    "stopTurns": 16,
     "followChunk": 256,
     "storeProbeMilliseconds": 1000,
+    "resubscribeMilliseconds": 60000,
     "failureBackoffMilliseconds": 250,
     "failureBackoffMaximumMilliseconds": 30000,
     "handoverMilliseconds": 30000,
@@ -61,6 +65,19 @@
     "earlyActivityMilliseconds": 5000
    }
   },
+  "RetirementGate": {
+    "description": "EN: Whether the daemon works as a live origin: the store is reachable, sync is on, the own retirement view was read and shows no retirement (`retired` null while unread), and no retirement of this origin is latched; `working` is the conjunction. DE: Ob der Daemon als lebender Ursprung arbeitet.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["reachable", "sync", "retired", "latched", "working"],
+    "properties": {
+      "reachable": {"type": "boolean"},
+      "sync": {"type": "boolean"},
+      "retired": {"type": ["boolean", "null"]},
+      "latched": {"type": "boolean"},
+      "working": {"type": "boolean"}
+    }
+  },
   "Notice": {
    "description": "EN: One NDJSON line of the daemon on stdout. DE: Eine NDJSON-Zeile des Daemons auf stdout.",
    "type": "object",
@@ -87,6 +104,7 @@
       "store-reachable",
       "error",
       "paused",
+      "retired",
       "repaired",
       "slow-turn"
      ]

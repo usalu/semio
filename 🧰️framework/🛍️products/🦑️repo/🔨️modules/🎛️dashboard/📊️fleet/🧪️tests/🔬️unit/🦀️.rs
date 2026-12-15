@@ -547,7 +547,7 @@ fn the_selected_worker_reports_its_stage_journal_and_updates_without_reopening()
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/readiness.json")).unwrap();
     let now = fixture["nowMs"].as_u64().unwrap();
     let name = fixture["status"]["origin"].as_str().unwrap();
-    let output = PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifact root"));
+    let output = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
     let root = output.join(format!("fleet-journal-{}",std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let worker = root.join(name);

@@ -88,7 +88,7 @@ impl ShellState {
                 tutorial_pending_document_ops: Vec::new(),
             },
             settle: SettleState {
-                deferred_actions: Vec::new(),
+                deferred_actions: Default::default(),
                 deferred_document_load: None,
                 held_host_continuation: None,
                 held_host_effects: std::collections::VecDeque::new(),

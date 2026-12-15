@@ -1,10 +1,11 @@
-import {existsSync,lstatSync,readdirSync} from "node:fs";
+import {existsSync,lstatSync,readdirSync,readFileSync} from "node:fs";
 import {basename,dirname,join,relative} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {acquireResourceLease} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {tryLockSessionV1,type IncrementalLockPortV1} from "../🌱️incremental/🟦️.ts";
 import {buildHolderLiveV1} from "../🫀️holder/🟦️.ts";
-import {laneRecoveryClaimNameV1,laneLiveV1,lanePathsV1} from "../../🧵️lane/🟦️.ts";
+import {laneRecoveryClaimNameV1,laneLiveV1,lanePathsV1,workspaceKeyV1} from "../../🧵️lane/🟦️.ts";
+import {queuedDiskWorkspacesV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/💽️disk-reservations/🟦️.ts";
 import {claimHeldV1} from "../../🔒️lock/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {allocatedCargoBytesV1,type CargoGcControlV1} from "../📏️tree/🟦️.ts";
@@ -68,12 +69,22 @@ function profileLaneIdV1(root:string,profile:UnitProfileV1):string|undefined{
  return directory===policy.laneBase.split("/")[1]&&id&&/^[a-z0-9]{1,12}$/u.test(id)?id:undefined;
 }
 
-/** 🫀️ The real port: the lane of a profile is the `u/l/<id>` directory above it; a profile outside a lane is never live. */
-export function profileLivePortV1(store:string,nowMs:number=Date.now()):ProfileLivePortV1{
- const root=join(store,"u");
+/** ⏳️ The workspace keys of every command that waits in the disk ledger `capacityDirectory`: the key of its workspace and of every directory above it (a command queued in a sub folder of a checkout holds the lane of the checkout). */
+export function queuedWorkspaceKeysV1(nowMs:number,capacityDirectory:string):ReadonlySet<string>{
+ const keys=new Set<string>();
+ for(const workspace of queuedDiskWorkspacesV1(capacityDirectory,nowMs))for(let at=workspace;;at=dirname(at)){keys.add(workspaceKeyV1(at));if(dirname(at)===at)break;}
+ return keys;
+}
+
+/** 🫀️ The real port: the lane of a profile is the `u/l/<id>` directory above it; a profile outside a lane is never live. A lane is live while a build holds it or, when `capacityDirectory` is given, while a command of its workspace waits in the disk ledger, so the units a build finished survive the wait for room. */
+export function profileLivePortV1(store:string,nowMs:number=Date.now(),capacityDirectory?:string):ProfileLivePortV1{
+ const root=join(store,"u"),queued=capacityDirectory===undefined?undefined:queuedWorkspaceKeysV1(nowMs,capacityDirectory);
  return profile=>{
   const id=profileLaneIdV1(root,profile);
-  return id!==undefined&&(claimHeldV1(join(root,UNIT_CACHE_POLICY_V1.layout.locks),laneRecoveryClaimNameV1(id))||laneLiveV1(lanePathsV1(root,id),nowMs));
+  if(id===undefined)return false;
+  if(claimHeldV1(join(root,UNIT_CACHE_POLICY_V1.layout.locks),laneRecoveryClaimNameV1(id))||laneLiveV1(lanePathsV1(root,id),nowMs))return true;
+  if(queued===undefined||queued.size===0)return false;
+  try{return queued.has((JSON.parse(readFileSync(lanePathsV1(root,id).metadata,"utf8")) as {workspace?:string}).workspace??"");}catch{return false;}
  };
 }
 

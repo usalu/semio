@@ -24,7 +24,7 @@ fn entry_of(row: &Value, local: bool) -> Entry {
         "link" => Operation::Link { target: row["target"].as_str().unwrap().to_owned() },
         _ => Operation::Delete,
     };
-    Entry { hlc: row["hlc"].as_str().unwrap().to_owned(), operation, mtime_ms: local.then(|| row["mtimeMs"].as_f64().unwrap_or(0.0)), seen_ms: row["seenMs"].as_f64().filter(|_| local) }
+    Entry { hlc: row["hlc"].as_str().unwrap().to_owned(), operation, mtime_ms: local.then(|| row["mtimeMs"].as_f64().unwrap_or(0.0)), seen_ms: row["seenMs"].as_f64().filter(|_| local), unverified: local && row["unverified"].as_bool().unwrap_or(false) }
 }
 
 fn loaded() -> (Tables, Memo, PathBuf) {
@@ -87,7 +87,7 @@ fn a_damaged_part_row_count_is_corruption() {
     let _ = fs::remove_dir_all(root);
 }
 
-fn put(hlc: &str, seed: u8) -> Entry { Entry { hlc: hlc.to_owned(), operation: Operation::Put { sha256: [seed; 32], bytes: f64::from(seed), executable: seed % 2 == 0 }, mtime_ms: Some(5.5), seen_ms: Some(9000.0) } }
+fn put(hlc: &str, seed: u8) -> Entry { Entry { hlc: hlc.to_owned(), operation: Operation::Put { sha256: [seed; 32], bytes: f64::from(seed), executable: seed % 2 == 0 }, mtime_ms: Some(5.5), seen_ms: Some(9000.0), unverified: false } }
 
 #[test]
 fn the_log_replays_onto_the_checkpoint_and_a_newer_or_older_log_is_judged() {
@@ -146,8 +146,8 @@ fn the_incremental_digest_equals_the_fold_from_scratch_after_random_writes_clear
         let path = &paths[random.next(paths.len() as u64) as usize];
         match random.next(4) {
             0 => { table.delete(&book, path); }
-            1 => table.set(&mut book, path, &Entry { hlc: format!("{:013}-{:06}-o{}", 1000 + step, step % 7, random.next(3)), operation: Operation::Link { target: format!("t{step}") }, mtime_ms: Some(1.0), seen_ms: None }).unwrap(),
-            2 => table.set(&mut book, path, &Entry { hlc: format!("{:013}-000000-o1", 1000 + step), operation: Operation::Delete, mtime_ms: Some(1.0), seen_ms: None }).unwrap(),
+            1 => table.set(&mut book, path, &Entry { hlc: format!("{:013}-{:06}-o{}", 1000 + step, step % 7, random.next(3)), operation: Operation::Link { target: format!("t{step}") }, mtime_ms: Some(1.0), seen_ms: None, unverified: false }).unwrap(),
+            2 => table.set(&mut book, path, &Entry { hlc: format!("{:013}-000000-o1", 1000 + step), operation: Operation::Delete, mtime_ms: Some(1.0), seen_ms: None, unverified: false }).unwrap(),
             _ => table.set(&mut book, path, &put(&format!("{:013}-000001-o2", 1000 + step), (step % 250) as u8)).unwrap(),
         }
         if step % 50 == 0 { let id = book.find(path).unwrap_or(0); let _ = folds.find(&book, path); if table.live(id) { folds.add(&book, id); } }
@@ -184,4 +184,21 @@ fn the_queue_keeps_pending_and_parked_ids_apart() {
     assert!(queue.remove_id(5) && !queue.remove_id(99));
     queue.remap(&[-1, -1, 0], 1);
     assert_eq!(queue.held_snapshot(), [0]);
+}
+
+#[path = "🔁️replay/🦀️.rs"]
+mod previous_replay;
+
+#[test]
+fn a_local_row_carries_the_verified_bit_and_a_row_without_it_reads_unverified() {
+    let (mut book, mut table, mut shared) = (Book::new(), Table::new(true), Table::new(false));
+    table.set(&mut book, "v.txt", &put("1700000000001-000001-o1", 1)).unwrap();
+    table.set(&mut book, "u.txt", &Entry { unverified: true, ..put("1700000000002-000001-o1", 2) }).unwrap();
+    shared.set(&mut book, "s.txt", &put("1700000000003-000001-o1", 3)).unwrap();
+    let bit = |table: &Table, book: &Book, path: &str| table.flags[book.find(path).unwrap() as usize] & 32;
+    assert_eq!((bit(&table, &book, "v.txt"), bit(&table, &book, "u.txt")), (32, 0));
+    assert_eq!([table.get(&book, "v.txt"), table.get(&book, "u.txt"), shared.get(&book, "s.txt")].map(|entry| entry.unwrap().unverified), [false, true, false]);
+    let id = book.find("v.txt").unwrap() as usize;
+    table.flags[id] &= !32;
+    assert!(table.get(&book, "v.txt").unwrap().unverified, "a row of an older checkpoint has no verified bit");
 }

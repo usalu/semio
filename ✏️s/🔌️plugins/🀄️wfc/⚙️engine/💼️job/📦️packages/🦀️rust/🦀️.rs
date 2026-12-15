@@ -5,4 +5,4 @@
 #[path = "../../../💼️job/🦀️.rs"]
 pub mod job;
 
-use semio_s_plugin_wfc_engine_foundation::{bitset, ids, model, topology};
+use semio_s_plugin_wfc_engine_foundation::{bitset, heuristics, ids, model, restart, sample, topology};

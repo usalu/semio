@@ -72638,39 +72638,15 @@
               "region": "umbrella-frame",
               "material": "umbrella-metal",
               "kind": "poly",
-              "points": [
-                [
-                  0.28609,
-                  -0.02865
-                ],
-                [
-                  0.41664,
-                  -0.02159
-                ],
-                [
-                  0.55882,
-                  -0.00091
-                ],
-                [
-                  0.55818,
-                  0.00345
-                ],
-                [
-                  0.4162,
-                  -0.01721
-                ],
-                [
-                  0.28609,
-                  -0.02425
-                ]
-              ],
+              "points": [[0.28609, -0.02865], [0.41664, -0.02159], [0.55882, -0.00091], [0.55818, 0.00345], [0.4162, -0.01721], [0.28609, -0.02425]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "v",
                 "z0": -0.0022,
                 "z1": 0.0022
-              }
+              },
+              "penMm": 0.15
             },
             {
               "id": "rib-back-r",
@@ -72682,55 +72658,15 @@
               "region": "umbrella-frame",
               "material": "umbrella-metal",
               "kind": "poly",
-              "points": [
-                [
-                  0.01356,
-                  -0.0045
-                ],
-                [
-                  0.13856,
-                  -0.02111
-                ],
-                [
-                  0.20707,
-                  -0.02217
-                ],
-                [
-                  0.27757,
-                  -0.02712
-                ],
-                [
-                  0.28629,
-                  -0.02669
-                ],
-                [
-                  0.28629,
-                  -0.02232
-                ],
-                [
-                  0.27755,
-                  -0.02276
-                ],
-                [
-                  0.20707,
-                  -0.02162
-                ],
-                [
-                  0.13895,
-                  -0.01676
-                ],
-                [
-                  0.01417,
-                  -0.00032
-                ]
-              ],
+              "points": [[0.01356, -0.0045], [0.13856, -0.02111], [0.20707, -0.02217], [0.27757, -0.02712], [0.28629, -0.02669], [0.28629, -0.02232], [0.27755, -0.02276], [0.20707, -0.02162], [0.13895, -0.01676], [0.01417, -0.00032]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "w",
                 "z0": -0.21132,
                 "z1": -0.19633
-              }
+              },
+              "penMm": 0.16
             },
             {
               "id": "rib-back-r-2",
@@ -72950,39 +72886,15 @@
               "region": "umbrella-frame",
               "material": "umbrella-metal",
               "kind": "poly",
-              "points": [
-                [
-                  0.28609,
-                  0.02425
-                ],
-                [
-                  0.4162,
-                  0.01721
-                ],
-                [
-                  0.55818,
-                  -0.00345
-                ],
-                [
-                  0.55882,
-                  0.00091
-                ],
-                [
-                  0.41664,
-                  0.02159
-                ],
-                [
-                  0.28609,
-                  0.02865
-                ]
-              ],
+              "points": [[0.28609, 0.02425], [0.4162, 0.01721], [0.55818, -0.00345], [0.55882, 0.00091], [0.41664, 0.02159], [0.28609, 0.02865]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "v",
                 "z0": -0.0022,
                 "z1": 0.0022
-              }
+              },
+              "penMm": 0.15
             },
             {
               "id": "rib-front-l",
@@ -76938,39 +76850,15 @@
               "region": "umbrella-frame",
               "material": "umbrella-metal",
               "kind": "poly",
-              "points": [
-                [
-                  0.28609,
-                  -0.02865
-                ],
-                [
-                  0.41664,
-                  -0.02159
-                ],
-                [
-                  0.55882,
-                  -0.00091
-                ],
-                [
-                  0.55818,
-                  0.00345
-                ],
-                [
-                  0.4162,
-                  -0.01721
-                ],
-                [
-                  0.28609,
-                  -0.02425
-                ]
-              ],
+              "points": [[0.28609, -0.02865], [0.41664, -0.02159], [0.55882, -0.00091], [0.55818, 0.00345], [0.4162, -0.01721], [0.28609, -0.02425]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "v",
                 "z0": -0.0022,
                 "z1": 0.0022
-              }
+              },
+              "penMm": 0.15
             },
             {
               "id": "rib-back-r",
@@ -76982,55 +76870,15 @@
               "region": "umbrella-frame",
               "material": "umbrella-metal",
               "kind": "poly",
-              "points": [
-                [
-                  0.01356,
-                  -0.0045
-                ],
-                [
-                  0.13856,
-                  -0.02111
-                ],
-                [
-                  0.20707,
-                  -0.02217
-                ],
-                [
-                  0.27757,
-                  -0.02712
-                ],
-                [
-                  0.28629,
-                  -0.02669
-                ],
-                [
-                  0.28629,
-                  -0.02232
-                ],
-                [
-                  0.27755,
-                  -0.02276
-                ],
-                [
-                  0.20707,
-                  -0.02162
-                ],
-                [
-                  0.13895,
-                  -0.01676
-                ],
-                [
-                  0.01417,
-                  -0.00032
-                ]
-              ],
+              "points": [[0.01356, -0.0045], [0.13856, -0.02111], [0.20707, -0.02217], [0.27757, -0.02712], [0.28629, -0.02669], [0.28629, -0.02232], [0.27755, -0.02276], [0.20707, -0.02162], [0.13895, -0.01676], [0.01417, -0.00032]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "w",
                 "z0": -0.21132,
                 "z1": -0.19633
-              }
+              },
+              "penMm": 0.16
             },
             {
               "id": "rib-back-r-2",
@@ -77250,39 +77098,15 @@
               "region": "umbrella-frame",
               "material": "umbrella-metal",
               "kind": "poly",
-              "points": [
-                [
-                  0.28609,
-                  0.02425
-                ],
-                [
-                  0.4162,
-                  0.01721
-                ],
-                [
-                  0.55818,
-                  -0.00345
-                ],
-                [
-                  0.55882,
-                  0.00091
-                ],
-                [
-                  0.41664,
-                  0.02159
-                ],
-                [
-                  0.28609,
-                  0.02865
-                ]
-              ],
+              "points": [[0.28609, 0.02425], [0.4162, 0.01721], [0.55818, -0.00345], [0.55882, 0.00091], [0.41664, 0.02159], [0.28609, 0.02865]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "v",
                 "z0": -0.0022,
                 "z1": 0.0022
-              }
+              },
+              "penMm": 0.15
             },
             {
               "id": "rib-front-l",
@@ -82572,9 +82396,9 @@
             "de": "Taschen, Knopfleiste, Knöpfe, Falten, Ärmelriegel, Augen und Mundlinie liegen unter 15 mm; Rippen, Streben und Schieber sind unter dem Dach verborgen."
           },
           "thinElements": {
-            "en": "The 10 mm shaft is drawn as a 12 mm strip (0.12 mm on paper).",
-            "de": "Der 10 mm dicke Stock ist als 12 mm breiter Streifen gezeichnet (0,12 mm auf dem Papier)."
-          },
+          "en": "The 10 mm shaft is drawn as a 12 mm strip (0.12 mm on paper). Firmer outlines so that thin parts print to both ends of the band: rib-back-r 0.16 mm, rib-l-2 0.15 mm, rib-r-2 0.15 mm.",
+          "de": "Der 10 mm dicke Stock ist als 12 mm breiter Streifen gezeichnet (0,12 mm auf dem Papier). Kräftigere Umrisse, damit dünne Teile bis zu beiden Enden des Bands drucken: rib-back-r 0,16 mm, rib-l-2 0,15 mm, rib-r-2 0,15 mm."
+         },
           "hatching": {
             "en": "None.",
             "de": "Keine."

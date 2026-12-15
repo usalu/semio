@@ -5,7 +5,7 @@ const policy=policySchema.definitions.Policy.const;
 type Value={start:number;end:number;kind:"number"|"reference"|"name"|"dictionary"|"array"|"scalar";number?:number;name?:string;generation?:number;entries?:Map<string,Value>;values?:Value[]};
 class Syntax{
  position=0;
- work=0;constructor(readonly text:string,readonly limit:number,readonly checkpoint:()=>Promise<void>=async()=>{}){}
+ work=0;readonly text:string;readonly limit:number;readonly checkpoint:()=>Promise<void>;constructor(text:string,limit:number,checkpoint:()=>Promise<void>=async()=>{}){this.text=text;this.limit=limit;this.checkpoint=checkpoint;}
  async space(){while(this.position<this.limit){if((++this.work&4095)===0)await this.checkpoint();if(/[\0\t\n\f\r ]/u.test(this.text[this.position]!)){this.position++;continue;}if(this.text[this.position]==="%"){while(this.position<this.limit&&!/[\r\n]/u.test(this.text[this.position]!)){if((++this.work&4095)===0)await this.checkpoint();this.position++;}continue;}break;}}
  async word(value:string){await this.space();if(!this.text.startsWith(value,this.position)||this.position+value.length>this.limit||!this.boundary(this.position+value.length))throw Error("Exact PDF token required: "+value);this.position+=value.length;}
  boundary(index:number){return index>=this.limit||/[\0\t\n\f\r ()<>[\]{}/%]/u.test(this.text[index]!);}

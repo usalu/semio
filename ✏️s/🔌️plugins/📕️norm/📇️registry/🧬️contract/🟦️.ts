@@ -8,8 +8,11 @@
 //#region 🚪️Wire
 /** 🚫️ One refused wire position: where the instance breaks its contract and why. */
 export class NormWireRefusal extends Error {
-  constructor(readonly at: string, readonly why: string) {
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) {
     super(`${at}: ${why}`);
+    this.at = at;
+    this.why = why;
   }
 }
 

@@ -93,6 +93,9 @@ const record=(root:string,environment:NodeJS.ProcessEnv,limits:JournalPolicyV1):
  }catch{return undefined;}
 };
 
+/** 🔕️ Whether the replica attestation of this machine explicitly disables its journal: version 1, naming this origin, with `sync` exactly `false`; any other record (another origin or version, `sync` true or missing, no record) leaves the journal alone. */
+export const snapshotJournalExplicitlyDisabledV1=(origin:string,attestation:unknown):boolean=>{const row=attestation as {version?:unknown;originId?:unknown;sync?:unknown}|null;return row!==null&&typeof row==="object"&&row.version===1&&row.originId===origin&&row.sync===false;};
+
 /** 🏠️ The origin id of this machine (`originId` of the machine record of the checkout) and the fleet store root it names, for the sweep to publish under; `undefined` unless the store passed `storeGateV1` (settle it first with `journalSettleV1`), so a store that holds its opens is never touched.
  * @see ../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts */
 export function journalMachineV1(root:string,environment:NodeJS.ProcessEnv,limits:JournalPolicyV1=rules):Readonly<{origin:string;store:string}>|undefined{

@@ -1,7 +1,8 @@
-import { expect, test } from "bun:test";
-import { appendFileSync, mkdtempSync, rmSync, statSync, truncateSync } from "node:fs";
+import { expect, spyOn, test } from "bun:test";
+import { appendFileSync, mkdtempSync, readFileSync, rmSync, statSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import frame from "./🧫️archive-frame.json";
 import largeLaw from "../../../📡️spr/🧵️channel/🧪️tests/🧫️fixtures/📦️large-archive/🔣️.json";
 import { appendArchive, eventLogChecksum, eventLogPath, readLatestArchive } from "../../🔌️vite-plugins/🗄️backbone-storage/📜️event-log/🟦️.ts";
 import { encodeDocumentArchiveBytes } from "../../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
@@ -69,4 +70,53 @@ test("the folder event log index follows appends, in-place rewrites and replacem
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+
+test("browser and native archive frames have the same two-length grammar", () => {
+  expect(readFileSync(new URL("./🧫️archive-frame.bin", import.meta.url)).toString("hex")).toBe(frame.frameHex + frame.pairFrameHex);
+  const folder = mkdtempSync(join(tmpdir(), "semio-event-native-frame-"));
+  const clock = spyOn(Date, "now").mockReturnValue(frame.timestamp);
+  try {
+    const path = eventLogPath(folder);
+    const archive = Uint8Array.from(Buffer.from(frame.archiveHex, "hex"));
+    appendArchive(path, frame.documentId, frame.schema, archive);
+    expect(readFileSync(path).toString("hex")).toBe(frame.frameHex);
+    const nativePath = join(folder, "native.semio");
+    writeFileSync(nativePath, Buffer.from(frame.frameHex, "hex"));
+    expect(readLatestArchive(nativePath, frame.documentId)).toEqual(archive);
+    appendFileSync(nativePath, Buffer.from(frame.pairFrameHex, "hex"));
+    expect(readLatestArchive(nativePath, frame.documentId)).toBeNull();
+  } finally { clock.mockRestore(); rmSync(folder, { recursive: true, force: true }); }
+});
+
+test("native archive lengths reject malformed suffix and ignore a torn final record", () => {
+  const folder = mkdtempSync(join(tmpdir(), "semio-event-native-tail-"));
+  try {
+    const path = eventLogPath(folder);
+    const archive = Uint8Array.from(Buffer.from(frame.archiveHex, "hex"));
+    appendArchive(path, frame.documentId, frame.schema, archive);
+    const valid = readFileSync(path);
+    appendFileSync(path, Buffer.from(frame.frameHex, "hex").subarray(0, 30));
+    expect(readLatestArchive(path, frame.documentId)).toEqual(archive);
+    const malformed = Buffer.from(frame.frameHex, "hex");
+    malformed.writeBigUInt64LE(1n, malformed.length - 8);
+    const checksum = eventLogChecksum(malformed.subarray(24));
+    malformed.writeBigUInt64LE(checksum, 16);
+    writeFileSync(path, Buffer.concat([valid, malformed]));
+    expect(() => readLatestArchive(path, frame.documentId)).toThrow();
+    const withSecondary = Buffer.concat([Buffer.from(frame.frameHex, "hex"), Buffer.from([9])]);
+    withSecondary.writeBigUInt64LE(1n, withSecondary.length - 9);
+    withSecondary.writeBigUInt64LE(BigInt(withSecondary.length - 24), 8);
+    withSecondary.writeBigUInt64LE(eventLogChecksum(withSecondary.subarray(24)), 16);
+    const secondaryPath = join(folder, "secondary.semio");
+    writeFileSync(secondaryPath, withSecondary);
+    expect(readLatestArchive(secondaryPath, frame.documentId)).toEqual(archive);
+    const invalidMetadata = Buffer.from(frame.frameHex, "hex");
+    invalidMetadata[24 + 13 + frame.documentId.length + 4] = 255;
+    invalidMetadata.writeBigUInt64LE(eventLogChecksum(invalidMetadata.subarray(24)), 16);
+    const metadataPath = join(folder, "metadata.semio");
+    writeFileSync(metadataPath, invalidMetadata);
+    expect(() => readLatestArchive(metadataPath, frame.documentId)).toThrow();
+  } finally { rmSync(folder, { recursive: true, force: true }); }
 });

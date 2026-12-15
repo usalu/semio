@@ -1,4 +1,4 @@
-/** 🔁️ A declared co-resident role pair switches in place through one bounded command; everything else keeps plain succession. */
+/** 🔁️ A declared co-resident role pair switches in place through one bounded command; everything else keeps the (overlapped) succession. */
 import { expect,it } from "vitest";
 import { parseDialectCoordinate } from "@semio-tech/framework";
 import fixture from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/🔁️role-residency/🧪️tests/🧫️fixtures/🔣️.json";

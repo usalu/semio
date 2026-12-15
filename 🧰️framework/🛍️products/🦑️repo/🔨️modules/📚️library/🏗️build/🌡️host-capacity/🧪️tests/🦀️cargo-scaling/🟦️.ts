@@ -21,7 +21,7 @@ import cases from "./🧫️fixtures/🔣️.json" with {type:"json"};
 
 /** 🧮️ The granted `--parallelism` of the words of a native Cargo request, read like the Rust parser of the verb does (the corpus row `parallelism-separated` of the request crate holds the same vector): `"planned"` when the request names none. */
 const parallelismOf=(words:readonly string[]):number|"planned"=>{const at=words.indexOf("--parallelism"),inline=words.find(word=>word.startsWith("--parallelism=")),value=inline?.slice("--parallelism=".length)??(at>=0?words[at+1]:undefined);return value===undefined?"planned":Number(value);};
-test("the parallelism of the words is the one the request corpus holds",()=>{const row=cargoRequestCorpus.arguments.find(candidate=>candidate.name==="parallelism-separated");expect(parallelismOf(row!.argv)).toBe(row!.request!.parallelism);});
+test("the parallelism of the words is the one the request corpus holds",()=>{const row=cargoRequestCorpus.arguments.find(candidate=>candidate.name==="parallelism-separated"),granted=row?.request?.parallelism;if(row===undefined||typeof granted!=="number")throw new TypeError("the corpus row parallelism-separated names a granted parallelism");expect(parallelismOf(row.argv)).toBe(granted);});
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"cs-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});

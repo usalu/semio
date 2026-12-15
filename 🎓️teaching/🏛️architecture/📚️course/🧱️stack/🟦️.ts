@@ -265,12 +265,16 @@ class SupervisedProctor {
   private pending: "build" | "launch" | undefined;
   private readonly watchers: FSWatcher[] = [];
 
+  private readonly repoRoot: string;
+  private readonly env: NodeJS.ProcessEnv;
+  private readonly signal: AbortSignal;
+  private readonly invocation: ScriptInvocation;
   constructor(
-    private readonly repoRoot: string,
-    private readonly env: NodeJS.ProcessEnv,
-    private readonly signal: AbortSignal,
-    private readonly invocation: ScriptInvocation,
-  ) { this.signal = AbortSignal.any([signal, this.interruption.signal]); }
+    repoRoot: string,
+    env: NodeJS.ProcessEnv,
+    signal: AbortSignal,
+    invocation: ScriptInvocation,
+  ) {this.repoRoot = repoRoot;this.env = env;this.signal = signal;this.invocation = invocation; this.signal = AbortSignal.any([signal, this.interruption.signal]); }
 
   private get origin(): string {
     return proctorOrigin(this.env);

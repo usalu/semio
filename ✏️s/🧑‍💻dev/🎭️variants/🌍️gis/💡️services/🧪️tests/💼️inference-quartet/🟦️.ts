@@ -73,7 +73,9 @@ class Agent {
   private pending = new Map<number, (message: any) => void>();
   stderr = "";
   progress: unknown[] = [];
-  constructor(readonly name: string, spaceId: string, credentialPath: string) {
+  readonly name: string;
+  constructor(name: string, spaceId: string, credentialPath: string) {
+    this.name = name;
     this.child = spawn(BINARY, ["stdio", "--hub", ORIGIN, "--space", spaceId, "--credential-file", credentialPath, "--scopes", "workspace.read,artifact.write,inference.execute", "--auto-approve", "all", "--no-bridge"], { stdio: ["pipe", "pipe", "pipe"] });
     this.child.stderr.on("data", (chunk: Buffer) => (this.stderr += chunk.toString("utf8")));
     this.child.stdout.on("data", (chunk: Buffer) => {

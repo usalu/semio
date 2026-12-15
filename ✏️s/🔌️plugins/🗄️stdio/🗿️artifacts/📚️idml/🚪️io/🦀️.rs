@@ -49,6 +49,7 @@ impl ArtifactPack for IdmlSnapshot {
         if !identity.matches_identity(crate::DOCUMENT_SCHEMA, protocol::semio_format::Component::Pack, 1) { return Err(invalid("stdio.idml.pack-identity")); }
         Self::from_value(DslValue::decode_pack_with(&inner, options)?).map_err(PackError::from)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &pack::record::DecodeOptions) -> Result<Self, PackError> { Self::decode_pack_from_source_owned(source, options) }
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> { Some(native_record_spec()) }
 }
 #[path = "🪶️sqlite/🦀️.rs"]

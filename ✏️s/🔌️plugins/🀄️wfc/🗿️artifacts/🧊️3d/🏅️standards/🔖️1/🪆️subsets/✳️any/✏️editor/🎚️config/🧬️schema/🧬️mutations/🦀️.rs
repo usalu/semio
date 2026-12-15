@@ -11,6 +11,9 @@ pub use change_camera::ChangeCamera;
 #[path = "🀄️change-active-tile/🦀️.rs"]
 mod change_active_tile;
 pub use change_active_tile::ChangeActiveTile;
+#[path = "🧭️change-orbit/🦀️.rs"]
+mod change_orbit;
+pub use change_orbit::ChangeOrbit;
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -22,6 +25,7 @@ pub enum Wfc3dConfigMutation {
     ReplaceConfig(ReplaceConfig),
     ChangeCamera(ChangeCamera),
     ChangeActiveTile(ChangeActiveTile),
+    ChangeOrbit(ChangeOrbit),
 }
 
 impl store::snapshot_clone_preparation::ConfigApplyMutation<Wfc3dConfig> for Wfc3dConfigMutation {
@@ -33,6 +37,14 @@ impl store::snapshot_clone_preparation::ConfigApplyMutation<Wfc3dConfig> for Wfc
                 y: std::mem::replace(&mut post.camera_y, y),
                 zoom: std::mem::replace(&mut post.camera_zoom, zoom),
             }),
+            Self::ChangeOrbit(ChangeOrbit { target_x, target_y, target_z, yaw, pitch, distance }) => Self::ChangeOrbit(ChangeOrbit {
+                target_x: std::mem::replace(&mut post.orbit_target_x, target_x),
+                target_y: std::mem::replace(&mut post.orbit_target_y, target_y),
+                target_z: std::mem::replace(&mut post.orbit_target_z, target_z),
+                yaw: std::mem::replace(&mut post.orbit_yaw, yaw),
+                pitch: std::mem::replace(&mut post.orbit_pitch, pitch),
+                distance: std::mem::replace(&mut post.orbit_distance, distance),
+            }),
             Self::ChangeActiveTile(ChangeActiveTile { tile_id }) => Self::ChangeActiveTile(ChangeActiveTile { tile_id: std::mem::replace(&mut post.active_tile_id, tile_id) }),
         })
     }
@@ -41,7 +53,7 @@ impl store::snapshot_clone_preparation::ConfigApplyMutation<Wfc3dConfig> for Wfc
         match self {
             Self::ReplaceConfig(ReplaceConfig { config }) => config.active_tile_id.len(),
             Self::ChangeActiveTile(ChangeActiveTile { tile_id }) => tile_id.len(),
-            Self::ChangeCamera(_) => 0,
+            Self::ChangeCamera(_) | Self::ChangeOrbit(_) => 0,
         }
     }
 }

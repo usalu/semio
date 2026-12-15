@@ -1,6 +1,7 @@
 import type {CasCollectionV1} from "../../🗄️cas/🧹️collector/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{execFile,spawnSync}from"node:child_process";
+import{detachDiskImageAsyncV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
 import{existsSync,lstatSync,readFileSync,readdirSync,statSync}from"node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import{rm}from"node:fs/promises";
@@ -82,9 +83,11 @@ export function realLeakedImagePortsV1():LeakedImagePortsV1{
    if(process.platform==="linux"){const out=await run("losetup",["-l","-n","-O","NAME,BACK-FILE"],signal);return out.code===0?attachedImagesFromLosetupV1(out.stdout):null;}
    return null;
   },
-  detach:async(devices,signal)=>{
+  detach:async(image,devices,signal)=>{
    if(devices.length===0||process.platform!=="darwin"&&process.platform!=="linux")return false;
-   for(const device of devices)if((await run(process.platform==="darwin"?"hdiutil":"losetup",process.platform==="darwin"?["detach",device]:["-d",device],signal)).code!==0)return false;
+   if(process.platform==="linux"){for(const device of devices)if((await run("losetup",["-d",device],signal)).code!==0)return false;return true;}
+   const ports={run:async(program:string,args:readonly string[])=>{const out=await run(program,args,signal);return{status:typeof out.code==="number"?out.code:null,stdout:out.stdout};}};
+   for(const device of devices)if(!(await detachDiskImageAsyncV1({image,device,deviceAttachedByCaller:true,force:"never"},ports)).detached)return false;
    return true;
   },
   holders:async(path,directory,signal)=>{
@@ -213,7 +216,7 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
   return{bytes:taken.reduce((sum,row)=>sum+row.bytes,0),kept:grouped(kept),keptItems:listed(keptItems),items:listed(taken.map(row=>({path:row.path,bytes:row.bytes,reason:row.reason??"idle"})))};
  };
  const overlays:FleetCollectCollectorV1=async({dryRun,signal})=>{
-  const[{landOverlayBaseV1,readLandPolicyV1},{cleanRemoteRootsV1,remoteCleanProtectedNameV1},{REMOTE_OPERATION_POLICY_V1}]=await Promise.all([import("../../🚉️land/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts")]);
+  const[{landOverlayBaseV1},{readLandPolicyV1},{cleanRemoteRootsV1,remoteCleanProtectedNameV1},{REMOTE_OPERATION_POLICY_V1}]=await Promise.all([import("../../🚉️land/🏠️overlay-base/🟦️.ts"),import("../../🚉️land/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts")]);
   const base=landOverlayBaseV1(context.root,context.environment),pattern=new RegExp(REMOTE_OPERATION_POLICY_V1.clean.namePattern,"u"),kept=new Map<string,{count:number;bytes:number}>(),old:string[]=[],items:FleetCollectItemV1[]=[],keptItems:FleetCollectItemV1[]=[];
   let entries:string[];try{entries=readdirSync(base);}catch{return{bytes:0};}
   for(const name of entries.sort()){

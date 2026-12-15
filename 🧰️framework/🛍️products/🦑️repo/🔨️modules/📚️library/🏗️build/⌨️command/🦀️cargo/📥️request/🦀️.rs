@@ -8,6 +8,9 @@ use std::sync::LazyLock;
 #[path = "../🎯️package-manifest/🦀️.rs"]
 pub mod package_manifest;
 
+#[path = "🧭️check-route/🦀️.rs"]
+pub mod check_route;
+
 pub const CONTRACT: &str = include_str!("🧬️schema/🔣️.json");
 static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(CONTRACT).unwrap());
 static REQUEST: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {

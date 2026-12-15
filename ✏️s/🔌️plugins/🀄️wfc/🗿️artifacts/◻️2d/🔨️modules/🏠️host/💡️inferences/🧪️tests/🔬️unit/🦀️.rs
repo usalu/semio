@@ -116,3 +116,35 @@ fn a_deny_beats_an_allow_of_the_same_pair() {
     assert_ne!(commit.assignments.get("corridor"), commit.assignments.get("room-a"), "the deny still forbids two like neighbours");
     assert_ne!(commit.assignments.get("corridor"), commit.assignments.get("room-b"), "the deny still forbids two like neighbours");
 }
+
+/// ⚙️ The one mapping turns every solver field into its engine counterpart and refuses non-canonical settings.
+#[test]
+fn the_solver_settings_map_onto_the_engine_job_config() {
+    use crate::host::inferences::solver_job_config;
+    use crate::schema::snapshot::{Wfc2dHeuristic, Wfc2dRestart, Wfc2dRestartKind, Wfc2dSolver};
+    use semio_s_plugin_wfc_engine::job::{ObserveHeuristic, RestartSchedule, WfcJobConfig};
+    assert_eq!(solver_job_config(&Wfc2dSolver::default()).expect("the default maps"), WfcJobConfig::default());
+    let tuned = Wfc2dSolver { heuristic: Wfc2dHeuristic::Mrv, max_backtracks: Some(12), restart: Wfc2dRestart { kind: Wfc2dRestartKind::Geometric, base: Some(3), factor: Some(1.5) }, max_attempts: 4 };
+    let config = solver_job_config(&tuned).expect("tuned settings map");
+    assert_eq!((config.heuristic, config.max_backtracks, config.max_attempts), (ObserveHeuristic::Mrv, Some(12), 4));
+    assert_eq!(config.restart, RestartSchedule::Geometric { base: 3, factor: 1.5 });
+    let luby = Wfc2dSolver { restart: Wfc2dRestart { kind: Wfc2dRestartKind::Luby, base: Some(8), factor: None }, ..Wfc2dSolver::default() };
+    assert_eq!(solver_job_config(&luby).expect("luby maps").restart, RestartSchedule::Luby(8));
+    assert!(solver_job_config(&Wfc2dSolver { max_attempts: 0, ..Wfc2dSolver::default() }).is_err());
+}
+
+/// 🧭 Every heuristic the document selects reaches the job and still solves the corridor; invalid settings fail the inference.
+#[test]
+fn every_heuristic_solves_the_corridor_and_invalid_settings_fail() {
+    use crate::schema::snapshot::{Wfc2dHeuristic, Wfc2dSolver};
+    for heuristic in [Wfc2dHeuristic::Mrv, Wfc2dHeuristic::WeightedEntropy, Wfc2dHeuristic::Scanline] {
+        let mut document = crate::examples::two_room_corridor::document();
+        document.solver = Wfc2dSolver { heuristic, ..Wfc2dSolver::default() };
+        let commit = solve_with_clock(&document, semio_framework_job::logical_now_us).expect("the corridor solves");
+        assert!(!commit.contradiction);
+        assert_eq!(commit.assignments.len(), document.slots.len());
+    }
+    let mut broken = crate::examples::two_room_corridor::document();
+    broken.solver.max_attempts = 0;
+    assert!(solve_with_clock(&broken, semio_framework_job::logical_now_us).is_err());
+}

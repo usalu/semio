@@ -120,7 +120,7 @@ test("the ledger declares the remote cache home, the build policy points at it a
  expect(area).toMatchObject({root:"repository",kind:"tree",directory:"remote-cache",managed:{owner:"remote-cache"}});
  const workspace=directory("ledger"),home=join(cacheRootDirectoryV1(workspace,ledger,"repository"),"remote-cache");
  expect(join(workspace,server.directory),"the policy directory is the ledger home").toBe(home);
- const budget=cacheAreaBudgetBytesV1(ledger,area)!;expect(server.maximumBytes).toBeLessThanOrEqual(Math.floor(budget*0.9));expect(server.maximumBytes).toBeGreaterThanOrEqual(1048576);
+ const budget=cacheAreaBudgetBytesV1(ledger,area)!;expect(server.sizing.minimumBytes).toBeLessThanOrEqual(Math.floor(budget*0.9));expect(server.sizing.minimumBytes).toBeGreaterThanOrEqual(1048576);expect(server.sizing.maximumBytes).toBeGreaterThanOrEqual(server.sizing.minimumBytes);
  mkdirSync(home,{recursive:true});const store=await RemoteCacheStoreV1.open({directory:home,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0});
  const blob=new Uint8Array(1000);for(let index=0;index<8;index++)await store.put("main","nx",`k${index}`,body(blob),{mode:"keep",declaredLength:1000});await store.close();
  const controller=new AbortController(),asked:string[]=[],ports=cacheRunnerPortsV1({signal:controller.signal,progress:async()=>{},exclusive:async()=>undefined,delegate:async(owner,id,dryRun)=>{asked.push(`${owner}:${id}:${dryRun}`);return owner==="remote-cache"?collectRemoteCacheForLedgerV1(workspace,dryRun,controller.signal):undefined;}});
@@ -145,7 +145,7 @@ test("one pass over the action results serves both the dangling check and the li
  const pointer=(value:string)=>{const digest=new Uint8Array([0x0a,0x40,...new TextEncoder().encode(value),0x10,0x06]);return new Uint8Array([0x12,digest.length+5,0x0a,0x01,0x70,0x12,digest.length,...digest]);};
  await store.put("main","cas",hash,body(blob),{mode:"content",verify:true,declaredLength:blob.length});
  await store.put("main","ac",sha("good"),body(pointer(hash)),{mode:"replace"});
- await store.close();const root=join(folder,"v1"),index=await scanRemoteCacheDirectoryV1(root),parsed=new Map<string,readonly string[]>();
+ await store.close();const root=join(folder,"v1"),index=await scanRemoteCacheDirectoryV1(root),parsed=new Map<string,Readonly<{references:readonly {hash:string}[];trees:readonly Readonly<{hash:string;size:number}>[]}>>();
  expect([...await findDanglingRemoteCacheResultsV1(root,index,{},undefined,parsed)]).toEqual([]);
  const reread=await liveRemoteCacheReferencesV1(root,[...index.keys()],new Map());
  rmSync(join(root,"main","ac",sha("good").slice(0,2),sha("good")));

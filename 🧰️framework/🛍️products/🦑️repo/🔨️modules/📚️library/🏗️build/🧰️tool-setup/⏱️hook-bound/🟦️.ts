@@ -14,9 +14,13 @@ const fill=(text:string,values:Readonly<Record<string,string|number>>):string=>t
 /** 🚫️ The typed refusal of a tool hook that did not finish within its bound: names the tool, the step, the script and the bound in English and German, rendered by the CLI boundary as itself (class `tool-hook-timeout`). */
 export class ToolHookTimeoutV1 extends Error{
  readonly texts:Readonly<{en:string;de:string}>;
- constructor(readonly tool:string,readonly step:keyof typeof TOOL_HOOK_POLICY_V1.steps,readonly script:string,readonly boundMilliseconds:number){
+ readonly tool: string;
+ readonly step: keyof typeof TOOL_HOOK_POLICY_V1.steps;
+ readonly script: string;
+ readonly boundMilliseconds: number;
+ constructor(tool:string,step:keyof typeof TOOL_HOOK_POLICY_V1.steps,script:string,boundMilliseconds:number){
   const values={tool,step:TOOL_HOOK_POLICY_V1.steps[step].en,script,bound:Math.round(boundMilliseconds/1000)},german={...values,step:TOOL_HOOK_POLICY_V1.steps[step].de};
-  super(fill(texts.timeout.en,values));this.name="ToolHookTimeout";
+  super(fill(texts.timeout.en,values)); this.tool=tool;this.step=step;this.script=script;this.boundMilliseconds=boundMilliseconds;this.name="ToolHookTimeout";
   this.texts=Object.freeze({en:fill(texts.timeout.en,values),de:fill(texts.timeout.de,german)});
  }
 }
@@ -24,9 +28,13 @@ export class ToolHookTimeoutV1 extends Error{
 /** 🛑️ The typed state of a hook that waited its whole queue bound for host capacity: the memory guard holds the machine and names who holds the memory; it is not a failure of the tool (class `tool-hook-held`), tools already verified keep their receipts and the next run continues at the waiting tool. */
 export class ToolHookHeldV1 extends Error{
  readonly texts:Readonly<{en:string;de:string}>;
- constructor(readonly tool:string,readonly script:string,readonly consumer:string,readonly waitedSeconds:number){
+ readonly tool: string;
+ readonly script: string;
+ readonly consumer: string;
+ readonly waitedSeconds: number;
+ constructor(tool:string,script:string,consumer:string,waitedSeconds:number){
   const values={tool,script,consumer,seconds:waitedSeconds};
-  super(fill(texts.heldRefusal.en,values));this.name="ToolHookHeld";
+  super(fill(texts.heldRefusal.en,values)); this.tool=tool;this.script=script;this.consumer=consumer;this.waitedSeconds=waitedSeconds;this.name="ToolHookHeld";
   this.texts=Object.freeze({en:fill(texts.heldRefusal.en,values),de:fill(texts.heldRefusal.de,values)});
  }
 }

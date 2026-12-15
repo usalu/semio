@@ -43,16 +43,15 @@ type recordingRecords struct {
 
 /** 🎫️ The ticket fields the wire shape carries but the domain type derives from its path. */
 type recordedTicketIdentity struct {
-	Year          int                 `json:"year"`
-	Month         int                 `json:"month"`
-	Day           int                 `json:"day"`
-	Slug          string              `json:"slug"`
-	Parent        string              `json:"parent"`
-	FolderPath    string              `json:"folderPath"`
-	JsonPath      string              `json:"jsonPath"`
-	ImportantPath string              `json:"importantPath"`
-	Interactions  []model.Interaction `json:"interactions"`
-	Agents        []model.TicketAgent `json:"agents"`
+	Year         int                 `json:"year"`
+	Month        int                 `json:"month"`
+	Day          int                 `json:"day"`
+	Slug         string              `json:"slug"`
+	Parent       string              `json:"parent"`
+	FolderPath   string              `json:"folderPath"`
+	JsonPath     string              `json:"jsonPath"`
+	Interactions []model.Interaction `json:"interactions"`
+	Agents       []model.TicketAgent `json:"agents"`
 }
 
 /** 🎯️ The goal fields the wire shape carries but the domain type derives from its path. */
@@ -116,7 +115,7 @@ func NewRecordingContext(source []byte) (*RecordingContext, error) {
 		}
 		identity := identities.Tickets[index]
 		ticket.Year, ticket.Month, ticket.Day, ticket.Slug = identity.Year, identity.Month, identity.Day, identity.Slug
-		ticket.Parent, ticket.FolderPath, ticket.JsonPath, ticket.ImportantPath = identity.Parent, identity.FolderPath, identity.JsonPath, identity.ImportantPath
+		ticket.Parent, ticket.FolderPath, ticket.JsonPath = identity.Parent, identity.FolderPath, identity.JsonPath
 		ticket.Interactions, ticket.Agents = identity.Interactions, identity.Agents
 	}
 	for index, goal := range shapes.Goals {

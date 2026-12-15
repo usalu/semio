@@ -165,8 +165,10 @@ function projectionSymbol(s: Sheeter, x: number, y: number, projection: Projecti
 
 /** 🚫️ Thrown when a sheet cannot be composed because a view has no drawing: carries the typed {@link DrawingUnavailable} of every such view, so no view is substituted or left blank. */
 export class SheetUnavailableError extends Error {
-  constructor(readonly unavailable: readonly DrawingUnavailable[]) {
+  readonly unavailable: readonly DrawingUnavailable[];
+  constructor(unavailable: readonly DrawingUnavailable[]) {
     super(`no sheet: ${unavailable.map((u) => `${u.viewpoint}: ${u.code} (${u.reason.en})`).join("; ")}`);
+    this.unavailable = unavailable;
     this.name = "SheetUnavailableError";
   }
 }

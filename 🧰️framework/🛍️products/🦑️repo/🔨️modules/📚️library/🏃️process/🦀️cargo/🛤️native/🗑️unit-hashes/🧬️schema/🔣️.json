@@ -188,15 +188,6 @@
                 "<scratch>",
                 "<device>"
               ],
-              "unmountArguments": [
-                "unmount",
-                "<device>"
-              ],
-              "forceUnmountArguments": [
-                "unmount",
-                "force",
-                "<device>"
-              ],
               "deleteArguments": [
                 "apfs",
                 "deleteVolume",
@@ -355,8 +346,13 @@
           "stampFile": "retire.stamp",
           "digestsFile": "retention-digests.jsonl",
           "logFile": "retention.jsonl",
+          "cuts": {"retained": 4, "maximumAgeMilliseconds": 172800000, "maximumReceiptBytes": 65536, "idCharacters": 12, "receiptName": ".snapshot.json", "rowsName": ".snapshot.rows"},
           "graceMilliseconds": 600000,
           "unreachedGraceMilliseconds": 86400000,
+          "pinsDirectory": "i",
+          "pinTtlMilliseconds": 21600000,
+          "pinMaximumFileBytes": 1048576,
+          "pinKeyCharacters": 64,
           "intervalMilliseconds": 300000,
           "examples": 8,
           "maximumKeys": 6000,
@@ -395,6 +391,8 @@
             ".DocumentRevisions-V100"
           ],
           "maximumFiles": 2000000,
+          "measureFreshMilliseconds": 3600000,
+          "measureThreads": 8,
           "admissionShare": 0.015,
           "admissionRetentionMilliseconds": 604800000,
           "admissionTemporaryMilliseconds": 3600000,

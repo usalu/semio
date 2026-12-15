@@ -1,0 +1,69 @@
+--- /Volumes/semio-store/v1/blobs/ee/ee847f06d4a71a3041fba1eefe3dac8f8c1e254541e0752e567bd008bc839813	2026-12-14 12:33:52
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json	2026-12-14 12:39:20
+@@ -141,6 +141,8 @@
+    "additionalProperties": false,
+    "required": [
+     "absentHeads",
++    "incomingFates",
++    "unprovenReverts",
+     "cursorTexts",
+     "delays",
+     "echoReverts",
+@@ -353,6 +355,18 @@
+      "type": "array",
+      "items": {
+       "$ref": "#/definitions/EventDaemonCase"
++     }
++    },
++    "unprovenReverts": {
++     "type": "array",
++     "items": {
++      "$ref": "#/definitions/UnprovenRevertCase"
++     }
++    },
++    "incomingFates": {
++     "type": "array",
++     "items": {
++      "$ref": "#/definitions/IncomingFateCase"
+      }
+     },
+     "absentHeads": {
+@@ -1875,8 +1889,38 @@
+     },
+     "verdict": {"enum": ["settled", "reassert"]},
+     "fastForward": {"type": "boolean"}
++   }
++  },
++  "UnprovenRevertCase": {
++   "description": "EN: the verdict on one local file whose content differs from the head of its path, found by the publish of a replica (`known`: the content is already in the store, so it is an earlier version of some path and no new work). It is stale (never published as an edit, the head is followed and the local bytes are kept under `lost/`) when the head exists and differs from the content, the content is `known`, and the replica cannot prove that the file was written after its last sync: `row` is the register row of the path (null without one), proven only when the row was verified against the bytes (`mtimeMs` above zero and `seenMs` set) and the file was written after it (`fileMtimeMs` above the `mtimeMs` of the row). A register row that was written from the manifest without the bytes (mtime zero, never seen), a missing row and a file that was not written since the last sync prove nothing, so a daemon that starts with older bytes than its manifest claims never republishes them on a base that equals the head. New content (not `known`) is always an edit. DE: das Urteil über eine lokale Datei, deren Inhalt vom Kopf ihres Pfads abweicht, gefunden beim Veröffentlichen einer Replika (`known`: der Inhalt liegt schon im Speicher, ist also eine frühere Fassung und keine neue Arbeit). Er ist veraltet (nie als Änderung veröffentlicht, dem Kopf wird gefolgt, die lokalen Bytes liegen unter `lost/`), wenn der Kopf existiert und vom Inhalt abweicht, der Inhalt `known` ist und die Replika nicht belegen kann, dass die Datei nach ihrem letzten Abgleich geschrieben wurde: `row` ist die Registerzeile des Pfads (null ohne eine), belegt nur, wenn die Zeile gegen die Bytes geprüft wurde (`mtimeMs` über null und `seenMs` gesetzt) und die Datei danach geschrieben wurde (`fileMtimeMs` über dem `mtimeMs` der Zeile). Eine Zeile, die ohne die Bytes aus dem Manifest geschrieben wurde (Zeit null, nie gesehen), eine fehlende Zeile und eine seit dem letzten Abgleich nicht geschriebene Datei belegen nichts; ein Daemon, der mit älteren Bytes startet als sein Manifest behauptet, veröffentlicht sie daher nie auf einer Basis, die dem Kopf entspricht. Neuer Inhalt (nicht `known`) ist immer eine Änderung.",
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["fileMtimeMs", "head", "known", "name", "row", "sha256", "stale"],
++   "properties": {
++    "name": {"type": "string"},
++    "head": {"anyOf": [{"type": "null"}, {"type": "string"}]},
++    "sha256": {"type": "string"},
++    "known": {"type": "boolean"},
++    "row": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["mtimeMs", "seenMs"], "properties": {"mtimeMs": {"type": "integer", "minimum": 0}, "seenMs": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]}}}]},
++    "fileMtimeMs": {"type": "integer", "minimum": 0},
++    "stale": {"type": "boolean"}
+    }
+   },
++  "IncomingFateCase": {
++   "description": "EN: what an incoming put (a newer head of another origin) does to the file of a path on this machine, retired or not. `differs`: the file differs from the register row of the path (a local edit, published or not); `same`: it already equals the incoming content; `base`: it equals the content the replica knows as the base of the path (a known older copy); `older`: it is an older copy of the head, not an edit on top of it. The fate is `keep` (nothing to write: the content already is the head), `apply` (the head is written over bytes that are the register row or a known base, nothing local is lost), `lost-apply` (an older copy is written over after its bytes were kept under `lost/`) or `merge-or-hold` (a local edit: merged and the bytes kept under `lost/`, or the inbound held back and the local bytes kept). No fate overwrites a local edit without keeping its bytes: a retired origin is no exception, its unpublished edits are local edits. DE: Was ein eingehendes Put (ein neuerer Kopf eines anderen Origins) mit der Datei eines Pfads auf dieser Maschine tut, stillgelegt oder nicht. `differs`: die Datei weicht von der Registerzeile des Pfads ab (lokale Änderung, veröffentlicht oder nicht); `same`: sie gleicht schon dem eingehenden Inhalt; `base`: sie gleicht dem Inhalt, den die Replika als Basis des Pfads kennt (eine bekannte ältere Kopie); `older`: sie ist eine ältere Kopie des Kopfs, keine Änderung darauf. Das Schicksal ist `keep` (nichts zu schreiben), `apply` (der Kopf wird über Bytes geschrieben, die die Registerzeile oder eine bekannte Basis sind, nichts Lokales geht verloren), `lost-apply` (eine ältere Kopie wird überschrieben, nachdem ihre Bytes unter `lost/` liegen) oder `merge-or-hold` (eine lokale Änderung: zusammengeführt und die Bytes unter `lost/`, oder das Eingehende zurückgehalten und die lokalen Bytes behalten). Kein Schicksal überschreibt eine lokale Änderung, ohne ihre Bytes zu behalten: ein stillgelegter Origin ist keine Ausnahme, seine unveröffentlichten Änderungen sind lokale Änderungen.",
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["base", "differs", "fate", "name", "older", "retired", "same"],
++   "properties": {
++    "name": {"type": "string"},
++    "retired": {"type": "boolean"},
++    "differs": {"type": "boolean"},
++    "same": {"type": "boolean"},
++    "base": {"type": "boolean"},
++    "older": {"type": "boolean"},
++    "fate": {"enum": ["keep", "apply", "lost-apply", "merge-or-hold"]}
++   }
++  },
+   "ProbationPutCase": {
+    "description": "EN: the verdict on one put or delete of an origin against a retirement record that was lifted (`retirement.retired` false) with a probation (`probationUntilMs`, null for none): refused (admit false, reason probation) when the probation lasts (`nowMs` before it), the hlc of the event is later than the hlc of the record, the path has a head put (`head`, the sha256 of its content, null for none or a delete) and the event is neither identical to it (a put with `sha256` equal to the head) nor its fast-forward (`base`, the sha256 the origin edited, equals the head: an ordinary local edit or delete of an origin that is in step, or `baseHeld`: the base is the content of a put this receiver holds as a proven fast-forward, see `HeldPutPolicy`); a delete has `sha256` null. A stale base (an origin that is behind), a blind overwrite (`base` null) and a regressive put (older content on a base that is not the head) are refused; every other event is admitted (reason ok). DE: das Urteil über ein Put oder Delete eines Origins gegen einen aufgehobenen Stilllegungseintrag (`retirement.retired` false) mit Bewährung (`probationUntilMs`, null für keine): abgewiesen (admit false, Grund probation), wenn die Bewährung andauert (`nowMs` davor), der hlc des Ereignisses später ist als der hlc des Eintrags, der Pfad ein Kopf-Put hat (`head`, das sha256 seines Inhalts, null für keinen oder ein Delete) und das Ereignis weder mit ihm identisch ist (ein Put mit `sha256` gleich dem Kopf) noch dessen Fortschreibung (`base`, das sha256, das der Origin bearbeitet hat, ist gleich dem Kopf: eine gewöhnliche lokale Änderung oder Löschung eines Origins im Gleichschritt, oder `baseHeld`: die Basis ist der Inhalt eines Puts, den dieser Empfänger als nachgewiesene Fortschreibung festhält, siehe `HeldPutPolicy`); ein Delete hat `sha256` null. Eine veraltete Basis (ein Origin im Rückstand), ein blindes Überschreiben (`base` null) und ein rückschreitendes Put (älterer Inhalt auf einer Basis, die nicht der Kopf ist) werden abgewiesen; jedes andere Ereignis wird zugelassen (Grund ok).",
+    "type": "object",

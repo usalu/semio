@@ -1,8 +1,11 @@
 import { parseBrowserSessionFactoriesV1, type BrowserSessionFactoryContributionV1 } from "../../⚙️engine/🧭️selection/🟦️.ts";
 import { parseDevLocalHubProviderV1, type DevLocalHubProviderV1 } from "../../🚀️local-hub/🧬️schema/🟦️.ts";
 
+/** 🧪️ A prototype component an application's variants build in place of one plugin's production component. */
+export type DevPrototypeComponentV1 = { readonly version: 1; readonly pluginId: string; readonly componentPackageId: string; readonly productionPackage: string; readonly alternatePackage: string; readonly manifest: string; readonly outputName: string; readonly variants: readonly string[]; readonly apps: readonly string[] };
+
 /** 🧩️ An application's explicit development entry points and service provider. */
-export type DevContribution = { readonly ownerRoot: string; readonly viteConfig: string; readonly browserEntry: string; readonly browserSessionFactories?: readonly BrowserSessionFactoryContributionV1[]; readonly localHub?: DevLocalHubProviderV1 };
+export type DevContribution = { readonly ownerRoot: string; readonly viteConfig: string; readonly browserEntry: string; readonly prototypeComponent?: DevPrototypeComponentV1; readonly browserSessionFactories?: readonly BrowserSessionFactoryContributionV1[]; readonly localHub?: DevLocalHubProviderV1 };
 
 /** 📍️ Accepts canonical workspace paths without platform-specific escape syntax. */
 export function ownedDevPath(value: unknown): string {
@@ -10,13 +13,35 @@ export function ownedDevPath(value: unknown): string {
   return value;
 }
 
+const text = (row: Record<string, unknown>, key: string, pattern: RegExp): string => {
+  const value = row[key];
+  if (typeof value !== "string" || !pattern.test(value)) throw new Error(`Invalid prototype component ${key}`);
+  return value;
+};
+const names = (row: Record<string, unknown>, key: string): readonly string[] => {
+  const value = row[key];
+  if (!Array.isArray(value) || !value.length || value.some((item) => typeof item !== "string" || !item) || new Set(value).size !== value.length) throw new Error(`Invalid prototype component ${key}`);
+  return Object.freeze([...value]);
+};
+
+/** 🧪️ Validates one closed prototype component declaration before a build can substitute its crate. */
+export function parseDevPrototypeComponentV1(value: unknown): DevPrototypeComponentV1 {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid prototype component");
+  const row = value as Record<string, unknown>;
+  if (Object.keys(row).some((key) => !["version", "pluginId", "componentPackageId", "productionPackage", "alternatePackage", "manifest", "outputName", "variants", "apps"].includes(key))) throw new Error("Unknown prototype component field");
+  if (row.version !== 1) throw new Error("Invalid prototype component version");
+  const manifest = ownedDevPath(row.manifest);
+  if (!/(?:^|\/)Cargo\.toml$/.test(manifest)) throw new Error("Invalid prototype component manifest");
+  return Object.freeze({ version: 1, pluginId: text(row, "pluginId", /^[a-z][a-z0-9-]*$/), componentPackageId: text(row, "componentPackageId", /^semio:[a-z][a-z0-9-]*$/), productionPackage: text(row, "productionPackage", /^[a-z][a-z0-9_-]*$/), alternatePackage: text(row, "alternatePackage", /^[a-z][a-z0-9_-]*$/), manifest, outputName: text(row, "outputName", /^[a-z][a-z0-9_]*\.wasm$/), variants: names(row, "variants"), apps: names(row, "apps") });
+}
+
 /** 🧬️ Validates contributions before a build, browser entry, or provider can be selected. */
 export function parseDevContribution(value: unknown): DevContribution {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid development contribution");
   const row = value as Record<string, unknown>;
-  if (Object.keys(row).some((key) => !["ownerRoot", "viteConfig", "browserEntry", "localHub", "browserSessionFactories"].includes(key))) throw new Error("Unknown development contribution field");
+  if (Object.keys(row).some((key) => !["ownerRoot", "viteConfig", "browserEntry", "prototypeComponent", "localHub", "browserSessionFactories"].includes(key))) throw new Error("Unknown development contribution field");
   const ownerRoot = ownedDevPath(row.ownerRoot), viteConfig = ownedDevPath(row.viteConfig), browserEntry = ownedDevPath(row.browserEntry);
   if (![viteConfig, browserEntry].every((path) => path.startsWith(ownerRoot + "/"))) throw new Error("Development entry escapes its owner");
-  return { ownerRoot, viteConfig, browserEntry, ...(row.browserSessionFactories === undefined ? {} : { browserSessionFactories: parseBrowserSessionFactoriesV1(row.browserSessionFactories) }), ...(row.localHub === undefined ? {} : { localHub: parseDevLocalHubProviderV1(row.localHub) }) };
+  return { ownerRoot, viteConfig, browserEntry, ...(row.prototypeComponent === undefined ? {} : { prototypeComponent: parseDevPrototypeComponentV1(row.prototypeComponent) }), ...(row.browserSessionFactories === undefined ? {} : { browserSessionFactories: parseBrowserSessionFactoriesV1(row.browserSessionFactories) }), ...(row.localHub === undefined ? {} : { localHub: parseDevLocalHubProviderV1(row.localHub) }) };
 }
 

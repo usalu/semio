@@ -32,14 +32,14 @@ test.skipIf(!posix)("a malformed hash never yields a directory",()=>{
  for(const row of corpus.badHash)expect(()=>nativeStorageSiblingDirectoryV1(row.parent,row.hash)).toThrow("hash");
 });
 test("the sibling never lies below the parent directory and never equals it",()=>{
- const parent=join(process.platform==="win32"?"C:\\":"/","w",".cache","b","n"),directory=nativeStorageSiblingDirectoryV1(parent,"a".repeat(40));
+ const parent=join(process.platform==="win32"?"C:\\":"/","w","store","b","n"),directory=nativeStorageSiblingDirectoryV1(parent,"a".repeat(40));
  expect(slash(directory).startsWith(slash(parent)+"/")).toBe(false);expect(directory).not.toBe(parent);expect(nativeStorageSiblingHashV1(parent,directory)).toBe("a".repeat(40));
 });
 
 const GiB=1073741824,line=(value:unknown)=>JSON.stringify(value)+"\n",bytes=(text:string)=>new TextEncoder().encode(text);
 const childRow=(id:string,directory:string)=>({id,owner:"repository:nx-namespace",kind:"compiler-state",bytes:167903232,phase:"reserved",child:{version:1,allocation:id,parentIdentity:"[\"linux\",1,2,1610612736,\"mapping\"]",directory,filesystemBytes:166723584,maximumPhysicalBytes:167772160,policySha256:"a".repeat(64)}});
 test("reclaim retires a sibling before its parent: the parent journal keeps the funded charge until the sibling is retired",()=>{
- const id="b".repeat(32),directory=nativeStorageSiblingDirectoryV1("/w/.cache/b/n","c".repeat(40)),held=line({type:"reserved",allocation:childRow(id,directory)})+line({type:"committed",id});
+ const id="b".repeat(32),directory=nativeStorageSiblingDirectoryV1("/w/store/b/n","c".repeat(40)),held=line({type:"reserved",allocation:childRow(id,directory)})+line({type:"committed",id});
  expect(()=>nativeSuccessfulChildJournalV1(bytes(held),GiB)).toThrow("child custody remains held");
  expect(()=>nativeSuccessfulChildJournalV1(bytes(held+line({type:"retiring",id})+line({type:"retired",id})),GiB)).not.toThrow();
  expect(nativeRecomputableRetirementVerdictV1([{id:"a".repeat(32)},childRow(id,directory)])).toBe("foreign-charge");

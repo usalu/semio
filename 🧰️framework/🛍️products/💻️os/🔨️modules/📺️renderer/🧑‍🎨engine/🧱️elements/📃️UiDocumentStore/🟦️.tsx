@@ -429,7 +429,7 @@ export function builtNodeToSnapshot(surface: SurfaceId, root: BuiltNode, revisio
 type Listener = () => void;
 
 /** 🟰️ Structural equality over plain JSON-like data, bigint and typed arrays, so a resynchronising snapshot keeps the previous record reference of every unchanged node. */
-function sameUiStructure(a: unknown, b: unknown): boolean {
+export function sameUiStructure(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
   if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {

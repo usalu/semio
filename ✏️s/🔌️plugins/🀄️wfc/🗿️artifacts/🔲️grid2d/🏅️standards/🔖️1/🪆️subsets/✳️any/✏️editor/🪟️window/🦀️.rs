@@ -1,10 +1,6 @@
 //! 🪟️ Exact-instance persisted and ephemeral ownership for the two 2D-grid panes.
 //!
-//! One `Grid2dWindowConfig` instance PER pane: the grid pane owns the camera, the grid chrome and
-//! the ACTIVE TILE the pin utility paints; the preview pane owns its own camera and `solve_json` —
-//! the last committed `Grid2dInferenceCommit`, written ONLY by the `solve` command. That cache is
-//! window config, never document state: the law "the solve is an inference, never persisted in the
-//! artifact" is about `Grid2dSnapshot`, which never gains an assignment field.
+//! Each pane owns its camera and grid controls; solve results belong to app transient state.
 
 use crate::editor::grid2d::modes::edit::windows::{grid, preview};
 
@@ -24,14 +20,11 @@ pub struct Grid2dWindowConfig {
     pub grid_factor: f64,
     /// 🀄️ The tile id the `pin` utility writes into a clicked cell. Empty means "the first tile".
     pub active_tile_id: String,
-    /// 🏁 The last `Grid2dInferenceCommit`, JSON-encoded — a derived cache the `solve` command
-    /// refreshes, bounded by `MAXIMUM_PUBLICATION_BYTES`, never part of the document.
-    pub solve_json: String,
 }
 
 impl Default for Grid2dWindowConfig {
     fn default() -> Self {
-        Self { camera_x: 0.0, camera_y: 0.0, camera_zoom: 1.0, grid_visible: true, grid_snap_enabled: true, grid_factor: 1.0, active_tile_id: String::new(), solve_json: String::new() }
+        Self { camera_x: 0.0, camera_y: 0.0, camera_zoom: 1.0, grid_visible: true, grid_snap_enabled: true, grid_factor: 1.0, active_tile_id: String::new() }
     }
 }
 
@@ -66,12 +59,11 @@ pub struct Grid2dWindowConfigDiff {
     pub grid_snap_enabled: Option<bool>,
     pub grid_factor: Option<f64>,
     pub active_tile_id: Option<String>,
-    pub solve_json: Option<String>,
 }
 
 impl protocol::DiffAlgebra<Grid2dWindowConfig> for Grid2dWindowConfigDiff {
     fn is_empty(&self) -> bool {
-        self.camera_x.is_none() && self.camera_y.is_none() && self.camera_zoom.is_none() && self.grid_visible.is_none() && self.grid_snap_enabled.is_none() && self.grid_factor.is_none() && self.active_tile_id.is_none() && self.solve_json.is_none()
+        self.camera_x.is_none() && self.camera_y.is_none() && self.camera_zoom.is_none() && self.grid_visible.is_none() && self.grid_snap_enabled.is_none() && self.grid_factor.is_none() && self.active_tile_id.is_none()
     }
 }
 
@@ -85,7 +77,6 @@ impl protocol::ColdDiffAlgebra<Grid2dWindowConfig> for Grid2dWindowConfigDiff {
             grid_snap_enabled: self.grid_snap_enabled.as_ref().map(|_| base.grid_snap_enabled.clone()),
             grid_factor: self.grid_factor.as_ref().map(|_| base.grid_factor.clone()),
             active_tile_id: self.active_tile_id.as_ref().map(|_| base.active_tile_id.clone()),
-            solve_json: self.solve_json.as_ref().map(|_| base.solve_json.clone()),
         }
     }
 }
@@ -115,9 +106,6 @@ impl protocol::ColdMutationDiff<Grid2dWindowConfig> for Grid2dWindowConfigDiff {
         if later.active_tile_id.is_some() {
             self.active_tile_id = later.active_tile_id;
         }
-        if later.solve_json.is_some() {
-            self.solve_json = later.solve_json;
-        }
     }
 
     fn apply(&self, unpublished: &mut Grid2dWindowConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -143,9 +131,6 @@ impl protocol::ColdMutationDiff<Grid2dWindowConfig> for Grid2dWindowConfigDiff {
         }
         if let Some(value) = &self.active_tile_id {
             next.active_tile_id.clone_from(value);
-        }
-        if let Some(value) = &self.solve_json {
-            next.solve_json.clone_from(value);
         }
         *unpublished = next;
         Ok(())
@@ -189,13 +174,6 @@ pub struct Grid2dWindowConfigSetGridFactor {
     pub factor: f64,
 }
 
-/// 🧩️ Payload of [`Grid2dWindowConfigMutation::SetSolveJson`]: the absolute value of exactly its fields.
-#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
-pub struct Grid2dWindowConfigSetSolveJson {
-    pub solve_json: String,
-}
-
 /// 🪟️ The 2D grid window configuration's mutation vocabulary: one absolute setter per field group.
 #[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -205,7 +183,6 @@ pub enum Grid2dWindowConfigMutation {
     SetGridVisible(Grid2dWindowConfigSetGridVisible),
     SetGridSnapEnabled(Grid2dWindowConfigSetGridSnapEnabled),
     SetGridFactor(Grid2dWindowConfigSetGridFactor),
-    SetSolveJson(Grid2dWindowConfigSetSolveJson),
 }
 semio_os_kernel::original_pack_value_operation_receiving!(Grid2dWindowConfigMutation);
 
@@ -234,16 +211,11 @@ impl semio_plugin::WindowConfigApplyMutation<Grid2dWindowConfig> for Grid2dWindo
                 std::mem::swap(&mut factor, &mut post.grid_factor);
                 Self::SetGridFactor(Grid2dWindowConfigSetGridFactor { factor })
             }
-            Self::SetSolveJson(Grid2dWindowConfigSetSolveJson { mut solve_json }) => {
-                std::mem::swap(&mut solve_json, &mut post.solve_json);
-                Self::SetSolveJson(Grid2dWindowConfigSetSolveJson { solve_json })
-            }
         })
     }
     fn payload_bytes(&self) -> usize {
         match self {
             Self::SetActiveTile(Grid2dWindowConfigSetActiveTile { tile_id }) => tile_id.len(),
-            Self::SetSolveJson(Grid2dWindowConfigSetSolveJson { solve_json }) => solve_json.len(),
             _ => 0,
         }
     }
@@ -332,22 +304,6 @@ impl protocol::Mutation<Grid2dWindowConfig> for Grid2dWindowConfigMutation {
             composition: protocol::MutationComposition::Atomic,
             required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
         },
-        protocol::MutationLeafDescriptor {
-            schema_version: 1,
-            owner: "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️window",
-            semantic_kind: "set-solve-json",
-            display_name: "Set Solve Json",
-            emoji: "🪟️",
-            aggregate_variant: "SetSolveJson",
-            payload_schema: "wfc.grid2dwindowconfig",
-            text_opcode: None,
-            binary_tag: None,
-            invertibility: protocol::MutationInvertibility::ExplicitMutation,
-            diff_participation: protocol::MutationDiffParticipation::Detect,
-            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
-            composition: protocol::MutationComposition::Atomic,
-            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
-        },
     ];
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
         match self {
@@ -356,7 +312,6 @@ impl protocol::Mutation<Grid2dWindowConfig> for Grid2dWindowConfigMutation {
             Self::SetGridVisible(_) => &Self::DESCRIPTORS[2],
             Self::SetGridSnapEnabled(_) => &Self::DESCRIPTORS[3],
             Self::SetGridFactor(_) => &Self::DESCRIPTORS[4],
-            Self::SetSolveJson(_) => &Self::DESCRIPTORS[5],
         }
     }
 }
@@ -370,7 +325,6 @@ impl protocol::ColdMutation<Grid2dWindowConfig> for Grid2dWindowConfigMutation {
             Self::SetGridVisible(Grid2dWindowConfigSetGridVisible { visible }) => Grid2dWindowConfigDiff { grid_visible: (base.grid_visible != *visible).then(|| visible.clone()), ..Default::default() },
             Self::SetGridSnapEnabled(Grid2dWindowConfigSetGridSnapEnabled { enabled }) => Grid2dWindowConfigDiff { grid_snap_enabled: (base.grid_snap_enabled != *enabled).then(|| enabled.clone()), ..Default::default() },
             Self::SetGridFactor(Grid2dWindowConfigSetGridFactor { factor }) => Grid2dWindowConfigDiff { grid_factor: (base.grid_factor != *factor).then(|| factor.clone()), ..Default::default() },
-            Self::SetSolveJson(Grid2dWindowConfigSetSolveJson { solve_json }) => Grid2dWindowConfigDiff { solve_json: (base.solve_json != *solve_json).then(|| solve_json.clone()), ..Default::default() },
         };
         if protocol::DiffAlgebra::<Grid2dWindowConfig>::is_empty(&diff) {
             return protocol::MutationOutcome::empty().warning("mutation.no-op", "The window configuration already holds that value.");
@@ -384,7 +338,6 @@ impl protocol::ColdMutation<Grid2dWindowConfig> for Grid2dWindowConfigMutation {
             Self::SetGridVisible(_) => Self::SetGridVisible(Grid2dWindowConfigSetGridVisible { visible: base.grid_visible.clone() }),
             Self::SetGridSnapEnabled(_) => Self::SetGridSnapEnabled(Grid2dWindowConfigSetGridSnapEnabled { enabled: base.grid_snap_enabled.clone() }),
             Self::SetGridFactor(_) => Self::SetGridFactor(Grid2dWindowConfigSetGridFactor { factor: base.grid_factor.clone() }),
-            Self::SetSolveJson(_) => Self::SetSolveJson(Grid2dWindowConfigSetSolveJson { solve_json: base.solve_json.clone() }),
         }])
     }
 }
@@ -422,6 +375,14 @@ impl pack::snapshot::ArtifactPack for Grid2dWindowConfig {
             return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as pack::snapshot::ArtifactDsl>::envelope_id(), envelope.binary_token()))));
         }
         let (record, _) = store::pack_rt::decode_document(&body, &Self::__dsl_spec(), options)?;
+        Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
+    }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        let (envelope, body) = store::semio_format::unwrap_binary_source(source).map_err(|error| store::PackError::from(error.into_value_error()))?;
+        if !envelope.matches_identity(<Self as pack::snapshot::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1) {
+            return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as pack::snapshot::ArtifactDsl>::envelope_id(), envelope.binary_token()))));
+        }
+        let (record, _) = store::pack_rt::decode_document_from_source(&body, &Self::__dsl_spec(), options)?;
         Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
     }
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {

@@ -22,7 +22,8 @@
           {"packageName":"semio-framework","name":"kernel_event_receiving","kind":"test","megabytes":2150},
           {"packageName":"semio-framework-repo-cli","name":"semio_framework_repo_cli","kind":"library","megabytes":1536},
           {"packageName":"semio-framework-kernel","name":"semio_framework_kernel","kind":"library","megabytes":1450},
-          {"packageName":"semio-framework-repo-cli","name":"repo","kind":"binary","megabytes":1450}
+          {"packageName":"semio-framework-repo-cli","name":"repo","kind":"binary","megabytes":1450},
+          {"packageName":"semio-framework-canvas-font-assets","name":"pack_typst_font_assets","kind":"binary","megabytes":114}
         ],
         "typicalUnitMegabytes": 1088,
         "subcommandUnitMegabytes": {"check": 640},

@@ -23,7 +23,9 @@ test("an image command honors the derived adapter signal under the Original cont
  }
 }),60_000);
 
-test("no image command of the maintenance hands the derived adapter signal to the capture beside its control",()=>{
- const source=readFileSync(new URL("../../🧰️maintenance/🟦️.ts",import.meta.url),"utf8");
- expect(source.match(/captureOwnedCommandV1\([^)]*\{[^}]*\.\.\.signal===undefined\?\{\}:\{signal\},control/gu)??[]).toEqual([]);
+test("no image command of the maintenance or the refresh hands the derived adapter signal to the capture beside its control",()=>{
+ for(const module of["../../🧰️maintenance/🟦️.ts","../../../🔄️refresh/🟦️.ts"]){
+  const source=readFileSync(new URL(module,import.meta.url),"utf8");
+  expect(source.match(/captureOwnedCommandV1\([^)]*\{[^}]*\.\.\.signal===undefined\?\{\}:\{signal\},control/gu)??[],module).toEqual([]);
+ }
 });

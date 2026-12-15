@@ -71,7 +71,6 @@ func outcomeProjection(outcome tickets.TicketOutcome) map[string]any {
 		"relPath":  outcome.RelPath,
 		"status":   outcome.Status,
 		"document": outcome.Document,
-		"journal":  outcome.Journal.Trace(),
 		"warnings": warnings,
 	}
 }
@@ -114,7 +113,7 @@ func anOpenMaterialisesTheFolderAndEmits(ctx *host.Context) (host.Outcome, error
 	}}, nil
 }
 
-func aCloseConsumesTheImportantDocument(ctx *host.Context) (host.Outcome, error) {
+func aCloseRecordsTheSummaryAndFiles(ctx *host.Context) (host.Outcome, error) {
 	vectors, err := loadLifecycleVectors(ctx)
 	if err != nil {
 		return host.Outcome{}, err
@@ -138,7 +137,7 @@ func aCloseConsumesTheImportantDocument(ctx *host.Context) (host.Outcome, error)
 	}}, nil
 }
 
-func aReopenRestoresTheImportantDocument(ctx *host.Context) (host.Outcome, error) {
+func aReopenAppendsAReopenInteraction(ctx *host.Context) (host.Outcome, error) {
 	vectors, err := loadLifecycleVectors(ctx)
 	if err != nil {
 		return host.Outcome{}, err
@@ -258,8 +257,8 @@ func fileInputsAreNormalisedBeforeTheyAreRecorded(ctx *host.Context) (host.Outco
 func Adapter() *host.Adapter {
 	return host.NewAdapter("go").
 		Subject("an-open-materialises-the-folder-and-emits", anOpenMaterialisesTheFolderAndEmits).
-		Subject("a-close-consumes-the-important-document", aCloseConsumesTheImportantDocument).
-		Subject("a-reopen-restores-the-important-document", aReopenRestoresTheImportantDocument).
+		Subject("a-close-records-the-summary-and-files", aCloseRecordsTheSummaryAndFiles).
+		Subject("a-reopen-appends-a-reopen-interaction", aReopenAppendsAReopenInteraction).
 		Subject("a-change-renames-the-folder", aChangeRenamesTheFolder).
 		Subject("a-close-refuses-a-ticket-that-is-not-open", aCloseRefusesATicketThatIsNotOpen).
 		Subject("file-inputs-are-normalised-before-they-are-recorded", fileInputsAreNormalisedBeforeTheyAreRecorded)

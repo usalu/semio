@@ -102,5 +102,12 @@
       "y": 1,
       "z": 1
     }
-  ]
+  ],
+  "solver": {
+    "heuristic": "weighted-entropy",
+    "restart": {
+      "kind": "never"
+    },
+    "maxAttempts": 1
+  }
 }

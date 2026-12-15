@@ -1,0 +1,28 @@
+--- /Volumes/semio-store/v1/blobs/1d/1d0ea3487651d1913a7592a2a2a3095ec124a2b69bf572f78b368bfc5d7b3f57	2026-12-14 12:34:07
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts	2026-12-14 12:39:33
+@@ -7,7 +7,7 @@
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ import {ReplicaBookV1} from "../../🔁️replica/🟦️.ts";
+-import {olderCopyVerdictV1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
++import {olderCopyVerdictV1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
+ 
+ const readAndAcknowledge=async(root:string,limit?:number):Promise<string[]>=>{
+  const receipts=await readHintsV1(root,limit);
+@@ -474,8 +474,16 @@
+ for(const row of fixture.heldPuts)test(`held put vector: ${row.name}`,()=>{
+  expect(heldPutVerdictV1(row.heldHlc,row.heldSha256,row.head)).toBe(row.verdict);
+  expect(heldFastForwardV1(row.base,row.headAtHold)).toBe(row.fastForward);
++});
++
++for(const row of fixture.incomingFates)test(`incoming fate vector: ${row.name}`,()=>{
++ expect(incomingFateV1(row.differs,row.same,row.base,row.older)).toBe(row.fate);
+ });
+ 
++for(const row of fixture.unprovenReverts)test(`unproven revert vector: ${row.name}`,()=>{
++ expect(unprovenRevertIsStaleV1(row.head,row.sha256,row.known,row.row,row.fileMtimeMs)).toBe(row.stale);
++});
++
+ for(const row of fixture.probationPuts)test(`probation put vector: ${row.name}`,()=>{
+  expect(probationPutVerdictV1(row.retirement,row.nowMs,row.hlc,row.head,row.sha256,row.base,row.baseHeld)).toEqual({admit:row.admit,reason:row.reason as never});
+ });

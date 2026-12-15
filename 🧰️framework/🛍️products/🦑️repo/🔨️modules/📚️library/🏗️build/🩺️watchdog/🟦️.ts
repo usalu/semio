@@ -85,5 +85,7 @@ export function fleetFindingsOfWatchV1(findings:readonly WatchFindingV1[],langua
 /** 🛑 Raised by a step that found its operation cancelled; the step did no work. */
 export class WatchCancelledErrorV1 extends Error{
  readonly code="cancelled";
- constructor(readonly stage:string,readonly operation:string,text:Readonly<{en:string;de:string}>){super(`${text.en} / ${text.de}`);this.name="WatchCancelledErrorV1";}
+ readonly stage: string;
+ readonly operation: string;
+ constructor(stage:string,operation:string,text:Readonly<{en:string;de:string}>){super(`${text.en} / ${text.de}`); this.stage=stage;this.operation=operation;this.name="WatchCancelledErrorV1";}
 }

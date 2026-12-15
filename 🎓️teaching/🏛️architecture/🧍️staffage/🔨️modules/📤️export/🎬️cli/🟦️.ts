@@ -67,8 +67,10 @@ const USAGE_MODEL: Text = { en: `3D models: ${SYNTAX_MODEL}`, de: `3D-Modelle: $
 
 /** 🚫️ Thrown for a malformed command line: the message carries English then German, `reason` both. */
 export class CliUsageError extends Error {
-  constructor(readonly reason: Text) {
+  readonly reason: Text;
+  constructor(reason: Text) {
     super(`${reason.en}\n${reason.de}`);
+    this.reason = reason;
     this.name = "CliUsageError";
   }
 }

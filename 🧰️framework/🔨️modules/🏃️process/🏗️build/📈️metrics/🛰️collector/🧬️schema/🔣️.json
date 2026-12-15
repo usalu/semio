@@ -214,11 +214,28 @@
             "cache.refused.gateway",
             "cache.refused.timeout",
             "cache.refused.unreachable",
+            "cache.refused.healing",
             "cache.refused.other"
           ],
           "label": {
             "en": "Why the remote cache refused the clients of this machine (closed reasons: credential, role, throttle, busy, full, gateway, deadline, connection)",
             "de": "Warum der Remote-Cache die Clients dieser Maschine abgelehnt hat (geschlossene Gründe: Berechtigung, Rolle, Drosselung, ausgelastet, voll, Gateway, Frist, Verbindung)"
+          },
+          "scope": "origin"
+        },
+        {
+          "name": "remote-cache-misses",
+          "cadence": "slow",
+          "source": "remote-cache-misses",
+          "ids": [
+            "cache.remote.ac.miss.new",
+            "cache.remote.ac.miss.evicted",
+            "cache.remote.ac.miss.stale",
+            "cache.remote.ac.miss.other"
+          ],
+          "label": {
+            "en": "Why the remote cache missed the action lookups of this machine's clients (closed reasons: new key, evicted, stale entry)",
+            "de": "Warum der Remote-Cache die Aktionssuchen der Clients dieser Maschine verfehlt hat (geschlossene Gründe: neuer Schlüssel, verworfen, veralteter Eintrag)"
           },
           "scope": "origin"
         },
@@ -284,6 +301,14 @@
             "exec.decline.local-slot",
             "exec.decline.cheap",
             "exec.decline.unmapped-path",
+            "exec.decline.local-slot.fleet-idle",
+            "exec.decline.local-slot.fleet-busy",
+            "exec.decline.unmapped-path.module-dir",
+            "exec.decline.unmapped-path.working-dir",
+            "exec.decline.unmapped-path.outside-manifest",
+            "exec.decline.unmapped-path.environment",
+            "exec.decline.unmapped-path.manifest",
+            "exec.decline.unmapped-path.argument",
             "exec.decline.infrastructure",
             "exec.decline.unmeasured",
             "exec.decline.pin-failed",

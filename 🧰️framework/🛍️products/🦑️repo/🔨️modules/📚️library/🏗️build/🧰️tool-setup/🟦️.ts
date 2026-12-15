@@ -8,6 +8,7 @@ import {pythonInterpreterDirectoryV1} from "../../../../../../🔨️modules/�
 import schema from "./🧬️schema/🔣️.json" with {type: "json"};
 import bootstrapPins from "../../../🔩️native/🥾️bootstrap/🧬️schema/🔣️.json" with {type: "json"};
 import document from "./🔣️.json" with {type: "json"};
+import {toolchainMissingV1, toolchainQueriesV1, type ToolCompleteResultsV1, type ToolCompleteSpecV1, type ToolQueryResultV1} from "./🧩️complete/🟦️.ts";
 import {toolSetupRefusalLinesV1} from "./🛑️refusal/🟦️.ts";
 import {toolReceiptCurrentV1, toolReceiptKeptLineV1, type ToolReceiptStoreV1} from "./🧾️receipts/🟦️.ts";
 import {ToolStepStalledV1, retryToolStepV1, runToolStepV1, toolStepAttemptsV1, type ToolStepPortsV1, type ToolStepReporterV1} from "./📈️step-progress/🟦️.ts";
@@ -37,7 +38,7 @@ export type ToolSetupKindV1 =
 /** 🔥️ One preparation of the table that is not a pinned tool. */
 export type ToolStepV1 = (typeof document.steps)[number];
 /** 🏓️ One row of the table. */
-export type ToolRowV1 = Omit<(typeof document.tools)[number], "pin" | "locate" | "setup" | "platforms"> & Readonly<{platforms?: readonly ("darwin" | "linux" | "win32")[]; pin: ToolPinV1; locate: readonly ToolLocateV1[]; setup: ToolSetupKindV1}>;
+export type ToolRowV1 = Omit<(typeof document.tools)[number], "pin" | "locate" | "setup" | "platforms" | "complete"> & Readonly<{platforms?: readonly ("darwin" | "linux" | "win32")[]; complete?: ToolCompleteSpecV1; pin: ToolPinV1; locate: readonly ToolLocateV1[]; setup: ToolSetupKindV1}>;
 /** 🧾️ The authored table of every pinned tool: pins as pointers, probes, locations and provisioners. */
 export const TOOL_SETUP_V1: Omit<typeof document, "tools"> & Readonly<{tools: readonly ToolRowV1[]}> = document as unknown as Omit<typeof document, "tools"> & Readonly<{tools: readonly ToolRowV1[]}>;
 /** 🩺️ The verdict on one tool. */
@@ -236,7 +237,33 @@ export function finishToolProbeV1(row:ToolRowV1,observed:ToolReportV1|ToolProbeO
 
 /** 🎯️ Verifies one selected tool before returning a report. */
 export async function verifyToolV1(row: ToolRowV1, context: ToolContextV1, signal: AbortSignal): Promise<ToolReportV1> {
-  return finishToolProbeV1(row,await observeToolV1(row,context,signal),signal);
+  const report = finishToolProbeV1(row,await observeToolV1(row,context,signal),signal);
+  return report.status === "ok" && row.complete !== undefined && report.location !== null ? completeToolV1(row, row.complete, report, context, signal) : report;
+}
+
+/** 🧩️ Requires an installed copy that matches its pin to hold what the row declares (programs that run, the components and targets of its manifest); an incomplete copy is reported missing and names what it lacks. */
+export async function completeToolV1(row: ToolRowV1, spec: ToolCompleteSpecV1, report: ToolReportV1, context: ToolContextV1, signal: AbortSignal): Promise<ToolReportV1> {
+  const location = report.location!, queries = toolchainQueriesV1(spec, report.pin);
+  const ask = async (args: readonly string[]): Promise<ToolQueryResultV1> => {
+    try {
+      return {exit: 0, output: await context.capture(location, args, context.root, signal)};
+    } catch (error) {
+      signal.throwIfAborted();
+      return {exit: 1, output: (error as Error).message};
+    }
+  };
+  const programs: Record<string, ToolQueryResultV1> = {};
+  for (const query of queries.programs) programs[query.program] = await ask(query.arguments);
+  const results: ToolCompleteResultsV1 = {programs, components: await ask(queries.components), targets: await ask(queries.targets)};
+  const pin = row.pin as Extract<ToolPinV1, {format: "regex"}>;
+  let manifest = "";
+  try {
+    manifest = context.read(join(context.root, ...pin.file.split("/")));
+  } catch {
+    return report;
+  }
+  const missing = toolchainMissingV1(spec, manifest, results);
+  return missing.length === 0 ? report : Object.freeze({...report, status: "missing" as const, message: toolSetupMessageV1("incomplete", {tool: row.id, pin: report.pin, missing: missing.join(", ")}, context.environment)});
 }
 
 /** ✅️ Verifies every row of a selection one after the other; a cancelled signal stops between tools. */
@@ -287,7 +314,7 @@ export async function setupToolsV1(rows: readonly ToolRowV1[], context: ToolCont
   await options.cleanup?.(signal).catch(() => undefined);
   const receipts = options.receipts;
   const kept = (row: ToolRowV1): ToolReportV1 | undefined => {
-    if (receipts === undefined) return undefined;
+    if (receipts === undefined || row.complete !== undefined) return undefined;
     try {
       const pin = resolvePinV1(row, context), receipt = receipts.store.read(row.id), nowMs = receipts.now();
       if (receipt === undefined || !toolReceiptCurrentV1(receipt, {id: row.id, pin, fingerprint: receipts.fingerprint(row, receipt.location), nowMs})) return undefined;

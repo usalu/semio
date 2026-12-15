@@ -7,7 +7,8 @@
       "contradiction": false,
       "cancelled": false,
       "admitted": true,
-      "commit": true
+      "publishPreview": true,
+      "pinAllowed": true
     },
     {
       "id": "bounded-wire-refusal",
@@ -16,7 +17,8 @@
       "contradiction": false,
       "cancelled": false,
       "admitted": false,
-      "commit": false
+      "publishPreview": false,
+      "pinAllowed": false
     },
     {
       "id": "cancelled-final",
@@ -25,7 +27,8 @@
       "contradiction": false,
       "cancelled": true,
       "admitted": false,
-      "commit": false
+      "publishPreview": false,
+      "pinAllowed": false
     },
     {
       "id": "contradiction-final",
@@ -34,7 +37,8 @@
       "contradiction": true,
       "cancelled": false,
       "admitted": true,
-      "commit": false
+      "publishPreview": true,
+      "pinAllowed": false
     }
   ]
 }

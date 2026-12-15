@@ -29,14 +29,12 @@ export function nativeImageRefreshProbeDueV1(volumeAvailableBytes:number,hostFre
  return volumeAvailableBytes<refresh.probeBelowBytes&&hostFreeBytes-volumeAvailableBytes>nativeImageAvailabilityToleranceV1(hostFreeBytes);
 }
 /** 🧭️ Names how an operating system escalates a refused detach of a quiescent image, or null where no volume of the repository can go stale. */
-export function nativeImageRefreshMechanismV1(platform:string):Readonly<{forceUnmountProgram:string;forceUnmountArguments:readonly string[]}>|null{
- const row=(refresh.mechanisms as Record<string,{forceUnmountProgram:string;forceUnmountArguments:readonly string[]}>)[platform==="win32"?"windows":platform];
- return row===undefined?null:Object.freeze({forceUnmountProgram:row.forceUnmountProgram,forceUnmountArguments:Object.freeze([...row.forceUnmountArguments])});
+export function nativeImageRefreshMechanismV1(platform:string):Readonly<{escalation:string}>|null{
+ const row=(refresh.mechanisms as Record<string,{escalation:string}>)[platform==="win32"?"windows":platform];
+ return row===undefined?null:Object.freeze({escalation:row.escalation});
 }
 /** ⏳️ Names how long a cycle that did not cure the figure waits before another may start. */
 export const nativeImageRefreshRetryMillisecondsV1:number=refresh.retryMilliseconds;
-/** 🧯️ Names the closed arguments of the forced detach that only a latched volume may use, because its transactions can never flush and a polite detach reports busy forever. See https://ss64.com/mac/hdiutil.html */
-export const nativeImageForceDetachArgumentsV1:readonly string[]=Object.freeze([...policy.forceDetachArguments]);
 /** 🔎️ Reads the free bytes of the APFS container from the plist of `diskutil info -plist <mount>`; undefined when the document has none. */
 export function nativeImageContainerFreeBytesV1(plist:string):number|undefined{
  try{const value=nativeImageInformationV1(plist)[diskInfo.containerFreeKey];return typeof value==="number"&&Number.isSafeInteger(value)&&value>=0?value:undefined;}catch{return undefined;}

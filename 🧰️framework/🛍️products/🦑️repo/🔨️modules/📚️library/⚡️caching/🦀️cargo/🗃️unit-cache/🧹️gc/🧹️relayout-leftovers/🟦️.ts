@@ -47,7 +47,7 @@ export async function collectRelayoutLeftoversV1(root:string,options:CargoGcCont
   if(options.dryRun!==true){
    const again=measureRelayoutLeftoversV1(root,options.alive).find(row=>row.path===path);
    if(again===undefined||planRelayoutLeftoversV1({nowMs,leftovers:[again]}).length===0)continue;
-   await removeCargoGcTreeV1(path,options);
+   await removeCargoGcTreeV1(path,options,root);
   }
   removed++;freedBytes+=Number.isSafeInteger(bytes)?bytes:0;await options.progress?.(++done,planned.length,"remove",path);
  }

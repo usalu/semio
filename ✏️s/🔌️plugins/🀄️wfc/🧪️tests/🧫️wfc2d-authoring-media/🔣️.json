@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "accepted": [
+    { "id": "square", "shape": "square", "color": "#336699", "kind": "Vector", "fill": [51, 102, 153, 255], "segments": 5 },
+    { "id": "diamond-without-hash", "shape": "diamond", "color": "336699", "kind": "Vector", "fill": [51, 102, 153, 255], "segments": 5 },
+    { "id": "triangle-with-alpha", "shape": "triangle", "color": "#33669980", "kind": "Vector", "fill": [51, 102, 153, 128], "segments": 4 },
+    { "id": "shape-with-default-colour", "shape": "square", "color": "", "kind": "Vector", "fill": [148, 163, 184, 255], "segments": 5 },
+    { "id": "flat-bitmap", "shape": "bitmap", "color": "#ff8800", "kind": "Bitmap", "fill": [255, 136, 0, 255] },
+    { "id": "empty-shape", "shape": "empty", "color": "#336699", "kind": "Empty" },
+    { "id": "blank-shape", "shape": "", "color": "", "kind": "Empty" }
+  ],
+  "refused": [
+    { "id": "unknown-shape", "shape": "sphere", "color": "#336699" },
+    { "id": "named-colour", "shape": "square", "color": "blue" },
+    { "id": "short-colour", "shape": "square", "color": "#12345" },
+    { "id": "non-hex-colour", "shape": "square", "color": "#12345g" }
+  ]
+}

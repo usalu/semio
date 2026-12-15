@@ -11,12 +11,11 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 const DIFF_FACET: &str = "\u{1F53A}\u{FE0F}diff";
-const TICKET_IMPORTANT_LEAF: &str = "\u{1F4DD}\u{FE0F}.md";
 const TAXONOMY: &str = "\u{1F9F0}\u{FE0F}framework/\u{1F6CD}\u{FE0F}products/\u{1F991}\u{FE0F}repo/\u{1F528}\u{FE0F}modules/\u{1F4DA}\u{FE0F}library/\u{1F523}\u{FE0F}taxonomy.json";
 
-/// 🏷️ The zero-byte marker filenames declared by the taxonomy plus the ticket lifecycle leaf.
+/// 🏷️ The zero-byte marker filenames declared by the taxonomy.
 pub fn marker_filenames(taxonomy: &Value) -> Result<HashSet<String>, Stop> {
-    let mut names = HashSet::from([TICKET_IMPORTANT_LEAF.to_owned()]);
+    let mut names = HashSet::new();
     for (id, kind) in taxonomy["fileKinds"].as_object().into_iter().flatten() {
         if kind["role"] != "marker" { continue; }
         let chains = kind["extensionChains"].as_array().map(Vec::as_slice).unwrap_or_default();

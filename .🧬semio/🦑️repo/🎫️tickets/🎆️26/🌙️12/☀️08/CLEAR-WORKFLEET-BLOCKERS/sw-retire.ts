@@ -20,5 +20,5 @@ if(undo&&force!=="force"){
  const incoming=attestation.queue?.incoming;
  if((attestation.publishCode??0)<2||incoming===undefined||incoming>200){console.error(`refused: ${origin} must attest publishCode 2 and an inbound queue of at most 200 paths before its retirement is lifted (incoming=${incoming}, publishCode=${attestation.publishCode}); its unapplied tree would publish old copies as blind puts (lane SWD, 12/11). Pass "force" as the third argument to override.`);process.exit(1);}
 }
-await writeRetirementV1(store,{version:1,originId:origin!,by,hlc,wallMs:parseHlcV1(hlc).ms,reason:undo?"":"stale-base-write: old publisher code with a snapshot-jumped, half-applied tree republishes old file contents over newer edits (lane SW); paused until it runs the stale-base guard (publish level 2). Undo: bun sw-retire.ts "+origin+" undo",retired:!undo});
-console.log(undo?"undone":"retired",origin);
+await writeRetirementV1(store,{version:1,originId:origin!,by,hlc,wallMs:parseHlcV1(hlc).ms,reason:undo?"":"stale-base-write: old publisher code with a snapshot-jumped, half-applied tree republishes old file contents over newer edits (lane SW); paused until it runs the stale-base guard (publish level 2). Undo: bun sw-retire.ts "+origin+" undo",retired:!undo,...undo?{probation:{untilMs:now+3_600_000}}:{}});
+console.log(undo?"undone (on probation for one hour)":"retired",origin);

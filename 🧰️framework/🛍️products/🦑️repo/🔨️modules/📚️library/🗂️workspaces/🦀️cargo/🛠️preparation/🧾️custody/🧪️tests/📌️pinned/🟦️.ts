@@ -42,7 +42,7 @@ test("a pinned parent retries a child's implementation edit in place instead of 
     const wire = custody.cargoPreparationSourceEditDiagnosticV1(await recheck("source", false));
     expect(wire).toContain('"implementation":true');
     for (const row of fixture.childWire) {
-      const read = () => custody.readCargoPreparationSourceEditV1({ status: 1, signal: null, stderr: wire!, stdout: "" }, root, root);
+      const read = () => custody.readCargoPreparationSourceEditV1({ status: 1, signal: null, stderr: wire! }, root, root);
       const restored = await (row.parentPinned ? withImplementationPinV1(async () => read()) : read());
       const oracle = sql.query("SELECT CASE WHEN ?1 THEN 'edit' ELSE 'stale' END AS outcome").get(Number(row.parentPinned)) as { outcome: string };
       expect(oracle.outcome, row.name).toBe(row.outcome);

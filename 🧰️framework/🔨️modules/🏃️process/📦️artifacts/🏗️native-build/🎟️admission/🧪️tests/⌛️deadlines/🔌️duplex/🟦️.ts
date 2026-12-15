@@ -2,6 +2,7 @@ import { once } from "node:events";
 import { createServer, type Socket } from "node:net";
 import { createInterface } from "node:readline";
 import { brokerEndpointV1 } from "../../../🟦️.ts";
+import { hermeticEnvironmentV1 } from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 
 /** 🔌️ Exercises the scheduler over a native duplex endpoint with a broker independent of the Rust scheduler. */
@@ -36,7 +37,7 @@ export async function exchangeSchedulerBrokerV1(scheduler: string, node: string,
   await listening;
   try {
     const child = Bun.spawn([scheduler, node, "-e", `setTimeout(() => {}, ${fixture.compilerMilliseconds})`, "--", "--crate-name", "broker_duplex", "--crate-type", "lib", "broker_duplex.rs", "--out-dir", directory], {
-      env: { ...process.env, SEMIO_BUILD_BROKER: endpoint, SEMIO_BUILD_PASS: "broker-duplex" },
+      env: hermeticEnvironmentV1({ SEMIO_BUILD_BROKER: endpoint, SEMIO_BUILD_PASS: "broker-duplex" }),
       stdout: "ignore",
       stderr: "pipe",
     });

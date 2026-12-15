@@ -142,10 +142,8 @@ func everyOwnedPathHangsOffTheFolder(ctx *host.Context) (host.Outcome, error) {
 			return host.Outcome{}, err
 		}
 		projection[id.ID()] = map[string]any{
-			"folder":            layout.TicketDir(id),
-			"document":          layout.DocumentPath(id),
-			"importantDir":      layout.ImportantDir(id),
-			"importantDocument": layout.ImportantPath(id),
+			"folder":   layout.TicketDir(id),
+			"document": layout.DocumentPath(id),
 		}
 	}
 	return host.Outcome{Projection: projection}, nil

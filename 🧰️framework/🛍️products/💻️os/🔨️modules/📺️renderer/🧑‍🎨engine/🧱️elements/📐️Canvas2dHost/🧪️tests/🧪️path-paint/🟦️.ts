@@ -30,7 +30,8 @@ const cases = corpus.cases as unknown as readonly CorpusCase[];
 type Recording = { svg?: string; transform?: readonly number[]; fillRule?: string; stroked: boolean; lineWidth?: number; lineCap?: string; lineJoin?: string; dash?: readonly number[] };
 
 class RecordedPath {
-  constructor(readonly svg?: string) {}
+  readonly svg?: string;
+  constructor(svg?: string) {this.svg=svg;}
 }
 
 function record(layer: CanvasSceneNode): Recording {

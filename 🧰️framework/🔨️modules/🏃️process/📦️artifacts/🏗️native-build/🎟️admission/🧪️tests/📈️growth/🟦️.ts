@@ -143,13 +143,13 @@ test("only a unit no machine of the fleet can hold is refused, with a bilingual 
  });
 });
 
-test("a growth that is not granted in time ends as the old refusal, and a vanished client cancels the wait",async()=>{
+test("a growth that is not granted in time queues the unit under its parent grant instead of refusing it, and a vanished client cancels the wait",async()=>{
  await scenario({peakMiB:4894,parentMiB:1536,local:host("g1-server",32768,20000),fleet:[],acquire:async()=>({granted:false,reason:"timeout"})},async({client,lines})=>{
   expect(await client.next()).toMatchObject({op:"verdict",admitted:false});
-  const refusal=await client.next();
-  expect(refusal).toMatchObject({op:"refused",reason:"parent-memory"});expect(refusal,"a growth that timed out may succeed later: retryable").not.toHaveProperty("retryable");
+  const answer=await client.next();
+  expect(answer,"a growth that timed out never ends the unit as a refusal: it is queued alone under its grant and runs").toMatchObject({op:"verdict",admitted:true});
   expect(lines.some(line=>line.includes("got no grant growth")&&line.includes("kein Zuteilungswachstum"))).toBe(true);
-  expect(lines.some(line=>line.includes("alone")||line.includes("allein"))).toBe(false);
+  expect(lines.some(line=>line.includes("alone")||line.includes("allein")),"the queued run names that it runs one at a time under its grant").toBe(true);
  });
  let signal:AbortSignal|undefined;
  await scenario({peakMiB:4894,parentMiB:1536,local:host("g1-server",32768,3000),fleet:[],acquire:ask=>new Promise(accept=>{signal=ask.signal;ask.signal.addEventListener("abort",()=>accept({granted:false,reason:"cancelled"}),{once:true});})},async({broker,client,asks})=>{
@@ -268,4 +268,17 @@ test("a partly paid native growth is counted exactly and is not released before 
   }finally{settled();}
   expect(await eventually(()=>released.length===2)).toBe(true);
  });
+});
+
+test("nested build-script and compiler units under a low-memory decision wait for admission and run, none ends as a refusal",async()=>{
+ for(const crate of ["big","build_script_build"]){
+  const request={...unit(crate),...crate==="build_script_build"?{version:"1.0.0"}:{}} as AdmitRequestV1;
+  await scenario({request,peakMiB:4894,parentMiB:1536,local:host("g1-server",32768,1500),fleet:[],acquire:async()=>({granted:false,reason:"timeout"})},async({client,broker})=>{
+   const first=await client.next();
+   expect(first,crate).not.toMatchObject({op:"refused"});
+   const second=first.admitted===true?first:await client.next();
+   expect(second,crate).toMatchObject({op:"verdict",admitted:true});
+   expect(broker.stats(),crate).toMatchObject({running:1,waiting:0});
+  });
+ }
 });

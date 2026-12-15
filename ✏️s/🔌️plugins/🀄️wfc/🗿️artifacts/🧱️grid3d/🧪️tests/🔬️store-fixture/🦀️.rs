@@ -1,7 +1,7 @@
 //! 🏪️ Store fixture — a real `Grid3dStore` takes every mutation of the roster against a bundled
 //! example and lands on a document that still round-trips, with every store closed before drop.
 
-use crate::mutations::{change_seed, create_tile, delete_tile, inverse_grid3d_mutation, mask_cell, pin_cell, unmask_cell, unpin_cell};
+use crate::mutations::{change_solver, change_rule, change_tile_label, rename_tile, change_seed, create_tile, delete_tile, inverse_grid3d_mutation, mask_cell, pin_cell, unmask_cell, unpin_cell};
 use crate::schema::snapshot::{Grid3dCell, Grid3dPinnedCell, Grid3dSnapshot, Grid3dTile};
 use pack::snapshot::ArtifactPack;
 
@@ -10,7 +10,8 @@ fn a_mounted_sequence_of_edits_lands_on_a_document_that_still_round_trips() {
     let mut document = crate::examples::blocks::snapshot();
     let steps = vec![
         change_seed(4_242),
-        create_tile(Grid3dTile { id: "zzz-glass".into(), label: Some("Glass".into()), weight: 0.5, media: Default::default() }),
+        change_solver(crate::schema::snapshot::Grid3dSolver { heuristic: crate::schema::snapshot::Grid3dHeuristic::Mrv, max_backtracks: Some(7), restart: crate::schema::snapshot::Grid3dRestart { kind: crate::schema::snapshot::Grid3dRestartKind::Luby, base: Some(3), factor: None }, max_attempts: 2 }),
+                create_tile(Grid3dTile { id: "zzz-glass".into(), label: Some("Glass".into()), weight: 0.5, media: Default::default() }),
         pin_cell(Grid3dPinnedCell { x: 1, y: 0, z: 0, tile_id: "wall".into() }),
         mask_cell(Grid3dCell { x: 2, y: 2, z: 3 }),
         unmask_cell(3, 2, 3),
@@ -31,7 +32,8 @@ fn undoing_the_whole_sequence_returns_the_document_to_the_committed_example() {
     let base = crate::examples::blocks::snapshot();
     let steps = vec![
         change_seed(4_242),
-        create_tile(Grid3dTile { id: "zzz-glass".into(), label: None, weight: 0.5, media: Default::default() }),
+        change_solver(crate::schema::snapshot::Grid3dSolver { heuristic: crate::schema::snapshot::Grid3dHeuristic::Mrv, max_backtracks: Some(7), restart: crate::schema::snapshot::Grid3dRestart { kind: crate::schema::snapshot::Grid3dRestartKind::Luby, base: Some(3), factor: None }, max_attempts: 2 }),
+                create_tile(Grid3dTile { id: "zzz-glass".into(), label: None, weight: 0.5, media: Default::default() }),
         pin_cell(Grid3dPinnedCell { x: 1, y: 0, z: 0, tile_id: "wall".into() }),
         mask_cell(Grid3dCell { x: 2, y: 2, z: 3 }),
     ];
@@ -78,4 +80,42 @@ async fn authored_seed_and_pins_survive_actual_pack_spr_replay() {
         turns += 1;
         assert!(turns < 100_000, "replay store retirement terminates");
     }
+}
+
+/// ⏪️ Undo and redo of the three authored-edit mutations: each inverse restores the base exactly, and re-applying the forward step after an undo lands on the same document as the first application.
+#[test]
+fn rule_label_and_rename_edits_undo_and_redo_exactly() {
+    let base = crate::examples::blocks::snapshot();
+    let rule = base.rules.first().expect("the example authors rules").clone();
+    let tile = base.tiles.first().expect("the example authors tiles").id.clone();
+    let steps = vec![
+        change_rule(rule.id.clone(), rule.tile_a_id.clone(), rule.tile_b_id.clone(), rule.direction, !rule.allowed),
+        change_tile_label(tile.clone(), Some("Undo-Label".into())),
+        rename_tile(tile.clone(), "zz-renamed".into()),
+    ];
+    for step in &steps {
+        let inverse = inverse_grid3d_mutation(&base, step).expect("the step inverts");
+        let (forward, _) = vcs::apply_mutation(&base, step).expect("forward applies");
+        assert_ne!(forward, base, "the edit changes the document");
+        let mut undone = forward.clone();
+        for undo in inverse.iter().rev() {
+            vcs::apply_mutation(&undone, undo).map(|(applied, _)| undone = applied).expect("undo applies");
+        }
+        assert_eq!(undone, base, "undo restores the document exactly");
+        let (redone, _) = vcs::apply_mutation(&undone, step).expect("redo applies");
+        assert_eq!(redone, forward, "redo reproduces the first application");
+    }
+    let mut stack = base.clone();
+    let mut inverses = Vec::new();
+    for step in &steps {
+        inverses.push(inverse_grid3d_mutation(&stack, step).expect("the step inverts in sequence"));
+        vcs::apply_mutation(&stack, step).map(|(applied, _)| stack = applied).expect("sequence applies");
+    }
+    assert!(stack.tiles.iter().any(|candidate| candidate.id == "zz-renamed") && stack.rules.iter().all(|candidate| candidate.tile_a_id != tile && candidate.tile_b_id != tile), "the rename cascades into rules");
+    for inverse in inverses.iter().rev() {
+        for undo in inverse.iter().rev() {
+            vcs::apply_mutation(&stack, undo).map(|(applied, _)| stack = applied).expect("undo applies");
+        }
+    }
+    assert_eq!(stack, base, "undoing the whole sequence returns the base");
 }

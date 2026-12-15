@@ -42,6 +42,11 @@
       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔄️transaction-v2/🟦️.ts",
       "megabytes": 4600,
       "reason": "measured process-tree peak 3411 MB and 3641 MB (loaded host): 62 concurrent cases, spawned crash-driver children and fixture git trees; 4600 MB = 3641 MB plus 25 percent headroom"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🟦️.ts",
+      "megabytes": 3300,
+      "reason": "measured process-tree peak 2371 MB (3187 MB held in a stopped run at the unlisted 3072 MB ceiling): 62 tests start boot-stage shims, daemons and sealed code copies as bun children"
     }
   ]
 }

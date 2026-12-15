@@ -169,6 +169,9 @@ impl<P:OriginalArtifactPackReceiving> Drop for OriginalArtifactPairReceiving<P> 
 mod original_failure_projection;
 #[path="🌱️staged/🦀️.rs"]
 mod staged_birth;
+#[path="🧩️job/🦀️.rs"]
+mod job;
+pub use job::*;
 pub use staged_birth::OriginalArtifactPairBirth;
 
 #[cfg(test)]

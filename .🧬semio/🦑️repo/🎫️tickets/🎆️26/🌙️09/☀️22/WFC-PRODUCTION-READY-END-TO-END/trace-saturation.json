@@ -1,0 +1,32 @@
+{
+  "limit": 512,
+  "before": 512,
+  "flips": [
+    {
+      "node": 512,
+      "pattern": 0,
+      "discarded": false
+    },
+    {
+      "node": 512,
+      "pattern": 0,
+      "discarded": true
+    },
+    {
+      "node": 513,
+      "pattern": 7,
+      "discarded": false
+    }
+  ],
+  "fresh": 2,
+  "last": [
+    [
+      512,
+      false
+    ],
+    [
+      512,
+      true
+    ]
+  ]
+}

@@ -18,6 +18,10 @@ import {captureFleetInstallHardlinksV1,fleetInstallPathFitsV1,fleetInstallRelati
 import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🔒️ The tarball integrities a lockfile pins: `name@version integrity` for every entry of the lockfile that has one, sorted, with their count and digest. */
+/** ⏱️ How long a wait for a peer's upload still sleeps: nothing for a stored answer, else the rest of the minimum poll pace after the `spent` milliseconds the answer took, so the wait never spins.
+ * @see ../🧪️tests/⏱️await-pace/🟦️.ts */
+export function fleetInstallAwaitPaceV1(spent:number,outcome:string|undefined):number{return outcome==="stored"?0:Math.max(0,policy.installPollMinimumMilliseconds-spent);}
+
 export function fleetInstallLockV1(text:string):Readonly<{packages:number;sha256:string}>{
  const lines:string[]=[];
  const parsed=JSON.parse(text.replace(/,(\s*[}\]])/gu,"$1")) as {packages?:Record<string,unknown[]>};
@@ -49,8 +53,8 @@ export function fleetInstallRuntimeV1(base:FleetInstallRuntimeV1,host:FleetInsta
 /** 📋️ The published description of one installed state. */
 export type FleetInstallManifestV1=Readonly<{version:1;key:string;projectionSha256:string;runtime:FleetInstallRuntimeV1;installed:string;shape:FleetInstallShapeV1;storeRoot:string;fingerprint:string;roots:readonly string[];index:Readonly<{sha256:string;bytes:number;units:number;links:number;packedBytes:number}>;lock:Readonly<{packages:number;sha256:string}>;publisher:Readonly<{origin:string;signature:string}>;createdAtMs:number}>;
 
-/** 📣️ A progress or outcome event; the caller turns it into its own report. */
-export type FleetInstallEventV1=Readonly<{stage:"restore"|"publish"|"wait"|"claim"|"skip";detail:string;bytes?:number}>;
+/** 📣️ A progress or outcome event; the caller turns it into its own report. `wait` is emitted once and then every `installWaitNoticeMilliseconds` with the elapsed `milliseconds`; `fallback` says why the acquisition stopped waiting for the fleet and lets the caller build locally (`detail` is `stored-unrestorable` or `wait-exceeded`). */
+export type FleetInstallEventV1=Readonly<{stage:"restore"|"publish"|"wait"|"claim"|"skip"|"fallback";detail:string;bytes?:number;milliseconds?:number}>;
 
 /** 🌳️ Everything one install state needs from its host. */
 export type FleetInstallRequestV1=Readonly<{
@@ -532,14 +536,15 @@ export async function fleetInstallAcquireV1(request:FleetInstallRequestV1):Promi
  const attempt=async():Promise<boolean>=>{const manifest=await fleetInstallManifestV1(context,key,request.space);if(!manifest)return false;if(await fleetInstallRestoreV1(request,manifest))return true;stale=true;return false;};
  if(await attempt())return {...none,restored:true};
  if(stale||context.remote?.authenticated!==true)return {restored:false,publish:()=>fleetInstallPublishV1(request,stale),release:async()=>{}};
- const deadline=context.now()+policy.installWaitMaximumMilliseconds;
- let timer:ReturnType<typeof setInterval>|undefined,held=false;
+ const started=context.now(),deadline=started+policy.installWaitMaximumMilliseconds;
+ let noticed=-Infinity,timer:ReturnType<typeof setInterval>|undefined,held=false;
  const release=async():Promise<void>=>{if(timer){clearInterval(timer);timer=undefined;}if(held){held=false;await callClaim(context,key,"release",{owner});}};
  try{
   for(;;){
    request.check();
    const claim=await callClaim(context,key,"claim",{owner,ttlMilliseconds:policy.installClaimTtlMilliseconds});
-   if(claim===undefined||claim.state==="full"||context.now()>deadline)return {restored:false,publish:()=>fleetInstallPublishV1(request,stale),release};
+   if(claim===undefined||claim.state==="full")return {restored:false,publish:()=>fleetInstallPublishV1(request,stale),release};
+   if(context.now()>deadline){request.event?.({stage:"fallback",detail:"wait-exceeded",milliseconds:context.now()-started});return {restored:false,publish:()=>fleetInstallPublishV1(request,stale),release};}
    if(claim.state==="granted"){
     held=true;
     let beats=0;
@@ -549,10 +554,17 @@ export async function fleetInstallAcquireV1(request:FleetInstallRequestV1):Promi
     if(await attempt()){await release();return {...none,restored:true};}
     return {restored:false,publish:()=>fleetInstallPublishV1(request,stale),release};
    }
-   request.event?.({stage:"wait",detail:key});
+   const at=context.now();
+   if(at-noticed>=policy.installWaitNoticeMilliseconds){noticed=at;request.event?.({stage:"wait",detail:key,milliseconds:at-started});}
    const outcome=await awaitStored(context,key);
    if(outcome===undefined)return {restored:false,publish:()=>fleetInstallPublishV1(request,stale),release};
-   if(outcome==="stored"&&await attempt())return {...none,restored:true};
+   if(outcome==="stored"){
+    if(await attempt())return {...none,restored:true};
+    stale=true;request.event?.({stage:"fallback",detail:"stored-unrestorable",milliseconds:context.now()-started});
+    return {restored:false,publish:()=>fleetInstallPublishV1(request,true),release};
+   }
+   const pause=fleetInstallAwaitPaceV1(context.now()-at,outcome);
+   if(pause>0)await new Promise<void>(resolve=>setTimeout(resolve,pause));
   }
  }catch(error){await release();throw error;}
 }

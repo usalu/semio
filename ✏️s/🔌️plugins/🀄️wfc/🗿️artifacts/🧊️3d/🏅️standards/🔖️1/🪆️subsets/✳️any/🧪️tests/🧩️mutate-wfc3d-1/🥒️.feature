@@ -4,9 +4,9 @@
 @mutations-wfc3d-1-any
 Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python — and require the same answer
   This case is a CROSS-LANGUAGE DIFFERENTIAL. The reference is `🐍️.py` in this directory: a second
-  implementation of the `s.wfc.wfc3d` document and all seventeen typed mutations, written in Python from
+  implementation of the `s.wfc.wfc3d` document and all twenty typed mutations, written in Python from
   `../../🧬️schema/📸️snapshot/🔣️.json`, `../../🧬️schema/🧬️mutations/🔣️.json` and each
-  `../../🧬️schema/🧬️mutations/<kind>/🧬️schema/🔣️.json`, plus the eighteen committed quintets. It
+  `../../🧬️schema/🧬️mutations/<kind>/🧬️schema/🔣️.json`, plus the twenty-one committed quintets. It
   imports nothing from this repository's Rust, so a bug that lives in the Rust diff builder cannot
   also live in the reference.
 
@@ -49,7 +49,7 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
       }
       """
     Then the committed mutation payload declares the <id> kind
-    And the after-snapshot differs from the before-snapshot, or the committed outcome declares the vector a no-op
+    And the after-snapshot differs from the before-snapshot, or the committed outcome declares the vector a no-op or a refusal
     Examples:
       | id                 | vector                                                     |
       | change-seed        | 🎲️change-seed/🎲️reseeds             |
@@ -70,6 +70,12 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
       | change-tile-media  | 🖼️change-tile-media/🖼️swaps   |
       | create-rule        | 🚦️create-rule/🚦️forbids             |
       | delete-rule        | 🚫️delete-rule/🚫️drops            |
+      | change-tile-label  | 🏷️change-tile-label/🏷️relabels |
+      | change-rule        | ⛓️change-rule/⛓️forbids-corridor |
+      | change-edge        | 🔀️change-edge/🔀️rewires |
+      | change-solver      | ⚙️change-solver/⚙️retunes |
+      | change-solver      | ⚙️change-solver/⛔️rejects-zero-attempts |
+      | change-solver      | ⚙️change-solver/💤️keeps-the-default-solver |
 
   @id-inverse
   @level-exhaustive
@@ -109,6 +115,12 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
       | change-tile-media  | 🖼️change-tile-media/🖼️swaps   |
       | create-rule        | 🚦️create-rule/🚦️forbids             |
       | delete-rule        | 🚫️delete-rule/🚫️drops            |
+      | change-tile-label  | 🏷️change-tile-label/🏷️relabels |
+      | change-rule        | ⛓️change-rule/⛓️forbids-corridor |
+      | change-edge        | 🔀️change-edge/🔀️rewires |
+      | change-solver      | ⚙️change-solver/⚙️retunes |
+      | change-solver      | ⚙️change-solver/⛔️rejects-zero-attempts |
+      | change-solver      | ⚙️change-solver/💤️keeps-the-default-solver |
 
   @id-identity-round-trip
   @level-long

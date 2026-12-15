@@ -11,7 +11,7 @@ import serviceSchema from "../../../🕸️graph/🏁️startup/🧬️lifetime/
 import callerSchema from "../../../🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧬️schema/📥️native-caller.json" with { type: "json" };
 import buildCallerSchema from "../../../../🏗️build/🧬️schema/📥️caller.json" with { type: "json" };
 import {isAbsolute,join,relative,resolve,sep} from "node:path";
-import {machineRootOfV1,ownedWorkspaceOfV1,sameCheckoutRootsV1} from "./🧊️frozen-origin/🟦️.ts";
+import {laneHeldPathV1,machineRootOfV1,ownedWorkspaceOfV1,sameCheckoutRootsV1} from "./🧊️frozen-origin/🟦️.ts";
 import {checkScriptInvocation,advanceScriptInvocation,scriptResourceProcessEnvironmentV1,requireIssuedResourceControlInvocationV1,createRenewableIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {progressDeadlinePolicyV1,type ProgressDeadlinePolicyV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -94,11 +94,12 @@ export function callerSourcePathV1(value:unknown,path:string):string{
  const local=relative(resolve(original),resolve(path));
  return local===".."||local.startsWith(".."+sep)||isAbsolute(local)?path:join(root,local);
 }
-/** 🧭️ Projects only the already-admitted runtime script, leaving every literal owner argument and machine path intact. */
+/** 🧭️ Projects only the already-admitted runtime script, leaving every literal owner argument and machine path intact: a script baked into the declaration below a source snapshot lane of the caller's original checkout is read as the same script of that checkout first, so it runs in the caller's own source and never in a lane another run holds.
+ * @see ./🧪️tests/🏠️source-path/🟦️.ts */
 export function callerSourceCommandArgumentsV1(value:unknown,program:string,args:readonly string[]):string[]{
  const result=[...args],repo=/(?:^|[\\/])repo(?:\.exe)?$/u.test(program),bun=/(?:^|[\\/])bun(?:\.exe)?$/u.test(program),node=/(?:^|[\\/])node(?:\.exe)?$/u.test(program);if(!repo&&!bun&&!node)return result;
  let index=bun&&result[0]==="run"?1:0;if(repo)while(index<result.length){if(result[index]==="--watch"||result[index]!.startsWith("--cwd="))index++;else if(result[index]==="--cwd")index+=2;else break;}
- const path=result[index];if(path&&isAbsolute(path)&&path.endsWith("📜️script.ts"))result[index]=callerSourcePathV1(value,path);return result;
+ const path=result[index];if(path&&isAbsolute(path)&&path.endsWith("📜️script.ts"))result[index]=callerSourcePathV1(value,laneHeldPathV1(callerOriginalRootV1(value),path));return result;
 }
 /** 🪞️ Whether `path` is the checkout of the caller: its issued repository root (command snapshot or live checkout) or the original checkout that snapshot copies, read from the issued capabilities and never from the environment. The single law behind every "this workspace belongs to the caller" check; foreign checkouts, parents and paths below the root are refused. */
 export function sameCallerCheckoutV1(value:unknown,path:string):boolean{return sameCheckoutRootsV1({root:callerRepositoryRootV1(value),original:callerOriginalRootV1(value)},path);}

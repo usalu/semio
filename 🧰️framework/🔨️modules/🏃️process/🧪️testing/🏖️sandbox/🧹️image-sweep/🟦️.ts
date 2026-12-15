@@ -119,13 +119,13 @@ export function classifyAttachedImagesV1(images: readonly Readonly<{ image: stri
 }
 
 /** 🧹️ Detaches the images of dead test sandboxes, nested ones first, and removes the dead sandbox directories below the given parents; images of live sandboxes, of the checkout and foreign ones are never touched. */
-export function sweepLeakedSandboxImagesV1(options: Readonly<{ parents?: readonly string[]; images?: () => readonly Readonly<{ image: string; target: string; device: string }>[]; detach?: (target: string) => boolean; under?: string; alive?: (root: string) => boolean; remove?: boolean }> = {}): ImageSweepReportV1 {
+export function sweepLeakedSandboxImagesV1(options: Readonly<{ parents?: readonly string[]; images?: () => readonly Readonly<{ image: string; target: string; device: string }>[]; detach?: (target: string, image: string) => boolean; under?: string; alive?: (root: string) => boolean; remove?: boolean }> = {}): ImageSweepReportV1 {
   const all = options.images ?? attachedDiskImagesV1, list = () => all().filter(row => options.under === undefined || row.image.startsWith(options.under + "/")), alive = options.alive ?? sandboxRootAliveV1;
-  const detach = options.detach ?? (target => detachDiskImageGuardedV1(target, list().find(row => row.device === target || row.target === target)?.target ?? target));
+  const detach = options.detach ?? ((target: string, image: string) => detachDiskImageGuardedV1(target, { image, root: sandboxRootOfImageV1(image) ?? "/nonexistent-sandbox-root", list }));
   const before = classifyAttachedImagesV1(list(), alive);
   let detached = 0, failed = 0;
   for (const row of [...before].filter(item => item.kind === "leaked").sort((left, right) => right.image.length - left.image.length)) {
-    if (detach(row.device === "" ? row.target : row.device)) detached++; else failed++;
+    if (detach(row.target, row.image)) detached++; else failed++;
   }
   const after = classifyAttachedImagesV1(list(), alive), busy = new Set(after.filter(item => item.sandbox !== undefined).map(item => item.sandbox!)), stillLeaked = [...new Set(after.filter(item => item.kind === "leaked").map(item => item.sandbox!))].sort();
   let removed = 0, kept = 0;

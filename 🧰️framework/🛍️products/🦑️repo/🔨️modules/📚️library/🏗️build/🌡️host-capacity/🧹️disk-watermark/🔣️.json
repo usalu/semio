@@ -164,6 +164,7 @@
   },
   "reclaimMode": "enforce",
   "escalateStallMilliseconds": 120000,
+  "failureMaximumMilliseconds": 1800000,
   "unmanaged": {
     "roots": [
       "{home}/t"
@@ -206,12 +207,12 @@
     "sparseImages": [
       {
         "id": "overlay",
-        "backing": "{home}/.lv.asif",
+        "backing": "{home}/.lv.sparseimage",
         "mount": "{home}/.lv"
       },
       {
         "id": "cas",
-        "backing": "{home}/.cache/semio/cas.dmg",
+        "backing": "{home}/.cache/semio/cas.sparsebundle",
         "mount": "{home}/.cache/semio/cas"
       }
     ]

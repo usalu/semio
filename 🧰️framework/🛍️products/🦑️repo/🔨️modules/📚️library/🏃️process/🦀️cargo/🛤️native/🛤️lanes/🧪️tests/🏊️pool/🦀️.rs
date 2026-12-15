@@ -29,12 +29,12 @@ fn scratch(name: &str) -> PathBuf {
 
 fn request_of(row: &Value) -> Request {
     let source = if row["request"].is_null() { row } else { &row["request"] };
-    Request { workspace: source["workspace"].as_str().map(str::to_owned), crate_key: source["crateKey"].as_str().unwrap_or("").to_owned(), owner: source["owner"].as_str().map(str::to_owned), flavour: source["flavour"].as_str().map(str::to_owned) }
+    Request { workspace: source["workspace"].as_str().map(str::to_owned), crate_key: source["crateKey"].as_str().unwrap_or("").to_owned(), owner: source["owner"].as_str().map(str::to_owned), flavour: source["flavour"].as_str().map(str::to_owned), share: source["share"].as_bool().unwrap_or(false) }
 }
 
 fn choice_of(choice: &Choice) -> Value {
     match choice {
-        Choice::Warm(id) | Choice::Lru(id) => serde_json::json!({"kind": choice.kind(), "id": id}),
+        Choice::Warm(id) | Choice::Kin(id) | Choice::Lru(id) => serde_json::json!({"kind": choice.kind(), "id": id}),
         Choice::Busy(Some(id)) => serde_json::json!({"kind": "busy", "twin": id}),
         _ => serde_json::json!({"kind": choice.kind()}),
     }
@@ -61,6 +61,7 @@ fn the_pool_laws_equal_the_typescript_vectors() {
         let bounds: PoolBounds = serde_json::from_value(row["bounds"].clone()).unwrap();
         let chosen = lanes::plan_acquire(&lanes_of(&row["lanes"]), &request_of(row), &bounds, &BTreeSet::new());
         assert_eq!(choice_of(&chosen)["kind"], row["expect"]["kind"], "{}", row["id"]);
+        if row["expect"]["kind"] == "kin" { assert_eq!(choice_of(&chosen)["id"], row["expect"]["id"], "{}", row["id"]); }
     }
     for row in json(&POOL_ADMISSION)["duplicates"].as_array().unwrap() {
         let requested: Vec<String> = row.get("requested").map(list).unwrap_or_default();
@@ -99,8 +100,34 @@ fn the_keys_of_lanes_are_stable_digests() {
     assert_eq!(lanes::workspace_key(std::path::Path::new("/a/./b")), lanes::workspace_key(std::path::Path::new("/a/b")));
 }
 
+fn shared<'a>(crates: &'a [String]) -> Acquire<'a> { Acquire { share: true, ..acquire(crates) } }
+
+#[test]
+fn a_request_without_incremental_state_continues_in_the_lane_of_another_crate_set() {
+    let root = scratch("kin");
+    let (one, two, three) = (vec!["a".to_owned()], vec!["b".to_owned()], vec!["c".to_owned()]);
+    let first = lanes::acquire_pooled_lane(&root, &acquire(&one), &|| false, &mut |_| {}).unwrap().unwrap();
+    let id = first.paths.id.clone();
+    first.release();
+    let apart = lanes::acquire_pooled_lane(&root, &acquire(&two), &|| false, &mut |_| {}).unwrap().unwrap();
+    assert_eq!(apart.choice.as_str(), "new");
+    assert_ne!(apart.paths.id, id);
+    let apart_id = apart.paths.id.clone();
+    apart.release();
+    let kin = lanes::acquire_pooled_lane(&root, &shared(&three), &|| false, &mut |_| {}).unwrap().unwrap();
+    assert_eq!(kin.choice.as_str(), "kin");
+    assert!(kin.paths.id == id || kin.paths.id == apart_id);
+    assert_eq!(lanes::read_lane(&root, &kin.paths.id).unwrap().crates, Some(three.clone()));
+    let four = vec!["d".to_owned()];
+    let beside = lanes::acquire_pooled_lane(&root, &shared(&four), &|| false, &mut |_| {}).unwrap().unwrap();
+    assert_ne!(beside.paths.id, kin.paths.id);
+    assert_eq!(beside.choice.as_str(), "kin");
+    beside.release();
+    kin.release();
+}
+
 fn acquire<'a>(crates: &'a [String]) -> Acquire<'a> {
-    Acquire { workspace: None, crates, quota_bytes: 1 << 40, capacity_bytes: 1 << 42, ledger: None, owner: None, flavour: None, fresh: false }
+    Acquire { share: false, workspace: None, crates, quota_bytes: 1 << 40, capacity_bytes: 1 << 42, ledger: None, owner: None, flavour: None, fresh: false, host: None }
 }
 
 #[test]
@@ -180,12 +207,25 @@ fn room_of(row: &Value) -> Value {
     let need = &row["need"];
     let requested: Vec<String> = list(&need["requested"]);
     let volume = need["volume"].as_array().map(|pair| (pair[0].as_u64().unwrap(), pair[1].as_u64().unwrap()));
-    let room = lanes::plan_room(&lanes, &bounds, &lanes::Need { capacity_bytes: need["capacityBytes"].as_u64().unwrap(), requested: &requested, flavour: need["flavour"].as_str(), wanted_bytes: need["wantedBytes"].as_u64().unwrap(), placing: need["placing"].as_bool().unwrap(), volume, floor_bytes: need["floorBytes"].as_u64().unwrap_or(0) });
+    let room = lanes::plan_room(&lanes, &bounds, &lanes::Need { capacity_bytes: need["capacityBytes"].as_u64().unwrap(), requested: &requested, flavour: need["flavour"].as_str(), wanted_bytes: need["wantedBytes"].as_u64().unwrap(), placing: need["placing"].as_bool().unwrap(), volume, floor_bytes: need["floorBytes"].as_u64().unwrap_or(0), host_free_bytes: need["hostFreeBytes"].as_u64() });
     serde_json::json!({
         "victims": room.victims,
         "shortage": room.shortage.map(|row| serde_json::json!({"wantedBytes": row.wanted_bytes, "keptBytes": row.kept_bytes, "capacityBytes": row.capacity_bytes, "freeBytes": row.free_bytes, "reclaimableBytes": row.reclaimable_bytes, "growthBytes": row.growth_bytes})),
-        "cannotHold": room.cannot_hold.map(|(need, high)| serde_json::json!({"needBytes": need, "highBytes": high})),
+        "waiting": room.waiting.map(|row| serde_json::json!({"wantedBytes": row.wanted_bytes, "keptBytes": row.kept_bytes, "capacityBytes": row.capacity_bytes, "freeBytes": row.free_bytes, "reclaimableBytes": row.reclaimable_bytes, "growthBytes": row.growth_bytes})),        "cannotHold": room.cannot_hold.map(|(need, high)| serde_json::json!({"needBytes": need, "highBytes": high})),
     })
+}
+
+#[test]
+fn a_lane_that_fits_alone_waits_for_running_lanes_and_one_that_never_fits_is_refused_like_the_typescript_twin() {
+    let vectors = json(&ROOM);
+    let rows = vectors["verdict"].as_array().unwrap();
+    assert!(rows.len() >= 7);
+    for row in rows {
+        let free = row["freeBytes"].as_u64();
+        let verdict = lanes::room_verdict(row["wantedBytes"].as_u64().unwrap(), row["keptBytes"].as_u64().unwrap(), row["reclaimableBytes"].as_u64().unwrap(), row["capacityBytes"].as_u64().unwrap(), free, 0);
+        let name = match verdict { lanes::Verdict::Place => "place", lanes::Verdict::Wait => "wait", lanes::Verdict::Refuse => "refuse" };
+        assert_eq!(name, row["expect"].as_str().unwrap(), "{}", row["name"]);
+    }
 }
 
 #[test]
@@ -251,7 +291,7 @@ fn grow(lane: &lanes::PooledLane, bytes: usize) { std::fs::write(lane.paths.targ
 fn exists(root: &std::path::Path, id: &str) -> bool { lanes::lane_paths(root, id).unwrap().base.exists() }
 fn take(root: &std::path::Path, name: &str, capacity: u64, ledger: &std::path::Path, said: &mut Vec<String>) -> std::io::Result<Option<lanes::PooledLane>> {
     let crates = vec![name.to_owned()];
-    let request = Acquire { workspace: None, crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(ledger.to_owned()), owner: None, flavour: None, fresh: false };
+    let request = Acquire { share: false, workspace: None, crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(ledger.to_owned()), owner: None, flavour: None, fresh: false, host: None };
     lanes::acquire_pooled_lane(root, &request, &|| false, &mut |fact| if let lanes::Report::Pool { text } = fact { said.push(text.to_owned()) })
 }
 fn ledger_points(ledger: &std::path::Path) -> Vec<(String, String, String)> {
@@ -302,7 +342,7 @@ fn child_the_pool_makes_room_before_a_lane_is_placed_and_after_it_ran() {
 
 #[test]
 #[ignore = "driven by the_capacity_environment_bounds_the_pool with SEMIO_CARGO_LANE_CAPACITY_BYTES set"]
-fn child_a_pool_that_cannot_hold_the_lane_even_fully_trimmed_refuses_it() {
+fn child_a_lane_that_fits_alone_waits_for_the_running_lane_and_one_that_never_fits_is_refused() {
     let base = scratch("refuse");
     let (root, ledger) = (base.join("u"), base.join("timing").join("cargo-phases.jsonl"));
     let capacity = lanes::capacity_of(&root);
@@ -313,13 +353,20 @@ fn child_a_pool_that_cannot_hold_the_lane_even_fully_trimmed_refuses_it() {
     let id = first.paths.id.clone();
     first.release();
     let held = take(&root, "a", capacity, &ledger, &mut said).unwrap().unwrap();
-    let refused = take(&root, "b", capacity, &ledger, &mut said).err().expect("the pool refuses the lane");
-    assert_eq!(refused.kind(), std::io::ErrorKind::StorageFull, "a refusal is told apart from an unwritable pool");
+    let refused = take(&root, "b", 50_000, &ledger, &mut said).err().expect("a lane larger than the image is refused for good");
     let text = refused.to_string();
-    assert!(text.contains(" / ") && text.contains("cannot hold a new lane") && text.contains("kann keine neue Lane halten"), "{text}");
+    assert!(refused.kind() == std::io::ErrorKind::StorageFull && text.contains(" / ") && text.contains("cannot hold a new lane") && text.contains("kann keine neue Lane halten"), "{text}");
+    assert!(exists(&root, &id) && lanes::lane_ids(&root).len() == 1, "nothing was removed and no lane was placed for the refused lane");
+    let polls = std::cell::Cell::new(0u32);
+    let crates = vec!["b".to_owned()];
+    let request = Acquire { share: false, workspace: None, crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(ledger.clone()), owner: None, flavour: None, fresh: false, host: None };
+    let mut told = Vec::new();
+    let waited = lanes::acquire_pooled_lane(&root, &request, &|| { polls.set(polls.get() + 1); polls.get() > 3 }, &mut |fact| if let lanes::Report::Pool { text } = fact { told.push(text.to_owned()) });
+    assert!(waited.unwrap().is_none(), "a lane that fits alone waits for the running lane and holds nothing while it waits");
+    assert_eq!(told.len(), 1, "the wait is said once: {told:?}");
+    assert!(told[0].contains(" / ") && told[0].contains("waits for room") && told[0].contains("wartet auf Platz"), "{}", told[0]);
     assert!(exists(&root, &id) && lanes::lane_ids(&root).len() == 1, "nothing was removed and no lane was placed");
     held.release();
-    assert_eq!(ledger_points(&ledger), vec![("cargo:lane-pool".to_owned(), "store".to_owned(), "error".to_owned())]);
     let ok = take(&root, "b", 10_000_000, &ledger, &mut said).unwrap();
     assert!(ok.is_some(), "the same pool holds the lane when the capacity allows it");
 }
@@ -333,7 +380,7 @@ fn child(name: &str, capacity: &str) {
 #[test]
 fn the_capacity_environment_bounds_the_pool() {
     child("child_the_pool_makes_room_before_a_lane_is_placed_and_after_it_ran", "1000000");
-    child("child_a_pool_that_cannot_hold_the_lane_even_fully_trimmed_refuses_it", "150000");
+    child("child_a_lane_that_fits_alone_waits_for_the_running_lane_and_one_that_never_fits_is_refused", "150000");
 }
 
 fn orphan_grace() -> u64 {
@@ -420,4 +467,37 @@ fn holder_lease_agrees_with_the_unit_cache_corpus_and_frees_an_idle_alive_holder
     assert!(lanes::lane_live_with(&paths, later, Vec::new));
     held.release();
     let _ = std::fs::remove_dir_all(&root);
+}
+
+fn host_room_vectors() -> Value { json(&disk("🛤️lanes/🧪️tests/🧫️fixtures/💽️host-room.json")) }
+
+#[test]
+fn the_room_of_the_pool_is_the_free_disk_above_the_recovery_floor_and_running_lanes_owe_only_what_they_have_not_written_like_the_oracle() {
+    let vectors = host_room_vectors();
+    assert!(vectors["room"].as_array().unwrap().len() >= 10);
+    for row in vectors["room"].as_array().unwrap() {
+        let mut row = row.clone();
+        row["bounds"] = vectors["bounds"].clone();
+        assert_eq!(room_of(&row), row["expect"], "{}", row["name"]);
+    }
+    for row in vectors["owed"].as_array().unwrap() { assert_eq!(lanes::owed_bytes(row["expected"].as_u64().unwrap(), row["recorded"].as_u64(), row["written"].as_u64()), row["expect"].as_u64().unwrap(), "{}", row["name"]); }
+    for row in vectors["host"].as_array().unwrap() {
+        let found = lanes::host_disk_of(&row["publication"], row["now"].as_u64().unwrap()).map(|host| serde_json::json!({"freeBytes": host.free_bytes, "floorBytes": host.floor_bytes}));
+        assert_eq!(found.unwrap_or(Value::Null), row["expect"], "{}", row["name"]);
+    }
+}
+
+#[test]
+fn the_wait_names_the_exact_numbers_in_both_languages_and_a_dead_holder_owes_nothing() {
+    let lanes_row = |id: &str, claimed: bool| PoolLane { id: id.into(), claimed, flavour: Some("f".into()), bytes: claimed.then_some(1 << 30), written_bytes: Some(1 << 30), ..PoolLane::default() };
+    let pool: Vec<PoolLane> = vec![lanes_row("a", true), lanes_row("b", false)];
+    let bounds = lanes::pool_bounds(1 << 50);
+    let need = lanes::Need { capacity_bytes: 80 << 30, requested: &[], flavour: Some("f"), wanted_bytes: 3 << 30, placing: true, volume: None, floor_bytes: 10 << 30, host_free_bytes: Some(14 << 30) };
+    let room = lanes::plan_room(&pool, &bounds, &need);
+    let waiting = room.waiting.expect("2 GiB owed by the live holder only, the idle lane owes nothing");
+    assert_eq!((waiting.growth_bytes, waiting.written_bytes, waiting.running, waiting.floor_bytes), (2 << 30, 1 << 30, 1, 10 << 30));
+    let values = [("wantedMib", "3072".to_owned()), ("freeMib", "14336".to_owned()), ("floorMib", "10240".to_owned()), ("roomMib", "4096".to_owned()), ("runningCount", "1".to_owned()), ("writtenMib", "1024".to_owned()), ("growthMib", "2048".to_owned())];
+    let (english, german) = lanes::bilingual(&crate::NATIVE["definitions"]["Messages"]["const"], "poolWaiting", &values);
+    assert!(english.contains("14336 MiB are free on the disk, 10240 MiB of them stay free") && english.contains("the room is 4096 MiB") && english.contains("1 running lanes of the flavour hold 1024 MiB already") && english.contains("2048 MiB more"), "{english}");
+    assert!(german.contains("14336 MiB sind auf der Platte frei, davon bleiben 10240 MiB") && german.contains("der Platz beträgt also 4096 MiB") && german.contains("1 laufende Lanes der Variante halten schon 1024 MiB") && german.contains("noch 2048 MiB schreiben"), "{german}");
 }

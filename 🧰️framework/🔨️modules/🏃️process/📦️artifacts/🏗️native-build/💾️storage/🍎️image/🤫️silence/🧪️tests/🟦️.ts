@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
 import{chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync}from"node:fs";
@@ -17,7 +18,7 @@ const logs=(root:string,count:number,size=1000)=>{const directory=join(root,prot
 const settle=async(path:string)=>{for(let attempt=0;attempt<20&&!existsSync(path);attempt++)await new Promise(resolve=>setTimeout(resolve,250));return existsSync(path);};
 const scratchRoot=()=>realpathSync(mkdtempSync(join(testScratchRootV1("silence"),"silence-")));
 test("observation tolerates a discovered log disappearing and retains cancellation",async()=>{
- const root=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"silence-"))),row=fixture.observationRace,directory=join(root,protocol.serviceDirectory);
+ const root=realpathSync(mkdtempSync(join(hermeticScratchRootV1("native-build")!,"silence-"))),row=fixture.observationRace,directory=join(root,protocol.serviceDirectory);
  try{
   logs(root,row.logs,row.bytesPerLog);let checks=0;
   const facts=observeNativeImageVolumeSilenceV1(root,()=>{if(++checks===1)rmSync(join(directory,hex(row.removed)));});

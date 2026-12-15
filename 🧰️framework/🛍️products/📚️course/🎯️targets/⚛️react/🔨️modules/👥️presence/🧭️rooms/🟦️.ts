@@ -148,7 +148,8 @@ export class CoursePresence {
   private focus: Anchor | undefined;
   private dragged: string | undefined;
 
-  constructor(private readonly options: CoursePresenceOptions) {}
+  private readonly options: CoursePresenceOptions;
+  constructor(options: CoursePresenceOptions) {this.options=options;}
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);

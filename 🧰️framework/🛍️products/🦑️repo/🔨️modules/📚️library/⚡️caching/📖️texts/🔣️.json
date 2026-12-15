@@ -1246,6 +1246,14 @@
       "en": "Closed selection retirement plan required",
       "de": "Geschlossener Auswahl-Stilllegungsplan erforderlich"
     },
+    "storage.closed-progress-retirement-plan-required": {
+      "en": "Closed progress retirement plan required",
+      "de": "Geschlossener Fortschritts-Stilllegungsplan erforderlich"
+    },
+    "storage.unique-progress-identity-required": {
+      "en": "Unique progress identity required",
+      "de": "Eindeutige Fortschrittsidentität erforderlich"
+    },
     "storage.closed-graph-retirement-state-required": {
       "en": "Closed graph retirement state required",
       "de": "Geschlossener Graph-Stilllegungszustand erforderlich"

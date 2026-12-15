@@ -53,7 +53,7 @@ def ordered(paths):
     return sorted(paths, key=lambda p: (-len(p), p))
 
 tax = json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), *([".."] * 3), "🔣️taxonomy.json"), encoding="utf8"))
-names = {k["emoji"] + k["extensionChains"][0] for k in tax["fileKinds"].values() if k["role"] == "marker"} | {"📝️.md"}
+names = {k["emoji"] + k["extensionChains"][0] for k in tax["fileKinds"].values() if k["role"] == "marker"}
 if sorted(names) != sorted(corpus["marker"]["expectedNames"]):
     failures.append("names")
 

@@ -36,9 +36,12 @@ test("the gate answers the ping verb without a census and a probe round records 
  const call=async(input:{peer:{originId:string};verb:string})=>{calls.push(input.peer.originId+":"+input.verb);return outcomes[input.peer.originId]??{status:255,error:""};};
  const first=await meshProbeRoundV1({self:"g1-a",roster,probes:{},nowMs:5_000_000,call,directory:"/nowhere"});
  expect(calls).toEqual(["g1-b:ping","g1-c:ping"]);
- expect(first).toEqual({"g1-b":{atMs:5_000_000,ok:true,reason:"login"},"g1-c":{atMs:5_000_000,ok:false,reason:"refused",error:"ssh: connect to host 10.0.0.1 port 22977: Connection refused"}});
+ expect(first).toEqual({"g1-b":{atMs:5_000_000,ok:true,reason:"login",failures:0,nextMs:5_900_000},"g1-c":{atMs:5_000_000,ok:false,reason:"refused",error:"ssh: connect to host 10.0.0.1 port 22977: Connection refused",failures:1,nextMs:5_030_000}});
  const second=await meshProbeRoundV1({self:"g1-a",roster,probes:first,nowMs:5_060_000,call,directory:"/nowhere"});
  expect(Object.keys(second).sort()).toEqual(["g1-b","g1-c","g1-d","g1-e"]);
+ expect(calls.slice(2)).toEqual(["g1-d:ping","g1-e:ping"]);expect(second["g1-b"]).toEqual(first["g1-b"]);expect(second["g1-c"]).toEqual(first["g1-c"]);
+ const third=await meshProbeRoundV1({self:"g1-a",roster,probes:second,nowMs:5_061_000,call,directory:"/nowhere"});
+ expect(calls.slice(4)).toEqual(["g1-c:ping"]);expect(third["g1-c"]).toMatchObject({failures:2,nextMs:5_121_000});expect(third["g1-b"]).toEqual(first["g1-b"]);
  expect(second["g1-d"]).toMatchObject({ok:false,reason:"denied"});expect(second["g1-e"]).toMatchObject({ok:false,reason:"timeout"});
  const gone=await meshProbeRoundV1({self:"g1-a",roster:roster.slice(0,2),probes:second,nowMs:5_120_000,call,directory:"/nowhere"});
  expect(Object.keys(gone)).toEqual(["g1-b"]);

@@ -4220,6 +4220,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-brep-engine-session-cursors"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-native-registry",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-engine-solid-exchange"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+]
+
+[[package]]
 name = "semio-framework-3d-brep-intersect"
 version = "0.1.0"
 dependencies = [
@@ -9537,6 +9555,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-async-sync",
  "semio-framework-job",
+ "semio-framework-job-native-turn",
  "semio-framework-job-payload",
  "semio-framework-job-worker",
  "semio-framework-job-worker-authority",
@@ -11329,6 +11348,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-commit-witness"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-plugin-component-receipt"
 version = "0.1.0"
 dependencies = [
@@ -11453,6 +11480,7 @@ dependencies = [
  "semio-plugin-operation",
  "semio-plugin-ownership",
  "semio-plugin-window-config",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde",
@@ -13085,6 +13113,7 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin-child",
+ "semio-plugin-commit-witness",
  "semio-plugin-composition-publication",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -13502,6 +13531,7 @@ dependencies = [
  "semio-plugin-mounted-owner",
  "semio-plugin-operation",
  "semio-plugin-ownership",
+ "semio-plugin-publication-mounted",
  "semio-plugin-result-page",
  "semio-plugin-window-config",
  "semio-plugin-window-config-original",
@@ -56965,6 +56995,7 @@ dependencies = [
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-engine-solid-exchange",
  "semio-framework-3d-brep-queries",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-solid-boundaries",
@@ -57188,6 +57219,7 @@ dependencies = [
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-engine-solid-exchange",
  "semio-framework-3d-brep-queries",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-solid-boundaries",
@@ -61672,6 +61704,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-engine-session-cursors",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-tessellation",
  "semio-framework-3d-brep-validation",

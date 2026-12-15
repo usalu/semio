@@ -156,7 +156,8 @@ export class PresenceRoom<S, W = never> {
   private flushTimer: ReturnType<typeof setTimeout> | undefined;
   private lifetime: AbortController | undefined;
 
-  constructor(private readonly options: PresenceRoomOptions<S, W>) {}
+  private readonly options: PresenceRoomOptions<S, W>;
+  constructor(options: PresenceRoomOptions<S, W>) {this.options=options;}
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);

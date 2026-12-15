@@ -5,7 +5,8 @@ import manifestPolicy from "../📜️manifest/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import {snapshotInClosureV1} from "../⏩️advance/🟦️.ts";
 import {readUsedRecordV1,recordUsedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
-import {SNAPSHOT_OWN_BACKUP_SUFFIX_V1,snapshotEnumerateV1,snapshotObservedFilesV1,snapshotLeasedDeltaV1,snapshotFingerprintV1,snapshotRequirePackedManifestV1,validateSnapshotDocumentV1,type SnapshotPolicyV1,type SnapshotToolV1} from "../🟦️.ts";
+import {snapshotEnumerateV1,snapshotObservedFilesV1,snapshotLeasedDeltaV1,snapshotFingerprintV1,snapshotRequirePackedManifestV1,validateSnapshotDocumentV1,type SnapshotToolV1} from "../🟦️.ts";
+import {SNAPSHOT_OWN_BACKUP_SUFFIX_V1,type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const rules=policy as SnapshotPolicyV1;

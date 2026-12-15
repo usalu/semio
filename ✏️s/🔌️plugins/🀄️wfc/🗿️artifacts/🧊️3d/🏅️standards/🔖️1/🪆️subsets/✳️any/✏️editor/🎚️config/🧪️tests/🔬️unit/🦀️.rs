@@ -6,7 +6,7 @@ use protocol::{ColdMutation, Mutation};
 
 #[test]
 fn the_config_round_trips_through_its_own_text_and_pack_envelopes() {
-    let config = Wfc3dConfig { camera_x: 1.5, camera_y: -2.0, camera_zoom: 3.0, active_tile_id: "room".into() };
+    let config = Wfc3dConfig { camera_x: 1.5, camera_y: -2.0, camera_zoom: 3.0, active_tile_id: "room".into(), orbit_target_x: 1.0, orbit_target_y: 2.0, orbit_target_z: 3.0, orbit_yaw: 0.5, orbit_pitch: 0.25, orbit_distance: 8.0 };
     let text = <Wfc3dConfig as pack::snapshot::ArtifactDsl>::print_dsl(&config);
     assert_eq!(<Wfc3dConfig as pack::snapshot::ArtifactDsl>::parse_dsl(&text).expect("config text parses"), config);
     let bytes = <Wfc3dConfig as pack::snapshot::ArtifactPack>::encode_pack(&config);
@@ -18,15 +18,17 @@ fn the_default_pane_looks_through_an_unzoomed_camera_with_nothing_armed() {
     let config = Wfc3dConfig::default();
     assert_eq!((config.camera_x, config.camera_y, config.camera_zoom), (0.0, 0.0, 1.0));
     assert!(config.active_tile_id.is_empty());
+    assert_eq!(config.orbit_distance, 0.0, "no orbit is authored until the pane is orbited");
 }
 
 /// ↩️ Every config operation is VCS'd like document content, so each one has to restore the prior
 /// pane state exactly.
 #[test]
 fn every_config_operation_inverts_back_to_the_prior_pane_state() {
-    let base = Wfc3dConfig { camera_x: 1.0, camera_y: 2.0, camera_zoom: 3.0, active_tile_id: "room".into() };
+    let base = Wfc3dConfig { camera_x: 1.0, camera_y: 2.0, camera_zoom: 3.0, active_tile_id: "room".into(), orbit_distance: 4.0, ..Default::default() };
     let cases = vec![
         (Wfc3dConfigMutation::ChangeCamera(ChangeCamera { x: 9.0, y: 8.0, zoom: 7.0 }), Wfc3dConfigMutation::ChangeCamera(ChangeCamera { x: 1.0, y: 2.0, zoom: 3.0 })),
+        (Wfc3dConfigMutation::ChangeOrbit(ChangeOrbit { target_x: 1.0, target_y: 2.0, target_z: 3.0, yaw: 0.5, pitch: 0.25, distance: 9.0 }), Wfc3dConfigMutation::ChangeOrbit(ChangeOrbit { target_x: 0.0, target_y: 0.0, target_z: 0.0, yaw: 0.0, pitch: 0.0, distance: 4.0 })),
         (Wfc3dConfigMutation::ChangeActiveTile(ChangeActiveTile { tile_id: "corridor".into() }), Wfc3dConfigMutation::ChangeActiveTile(ChangeActiveTile { tile_id: "room".into() })),
         (Wfc3dConfigMutation::ReplaceConfig(ReplaceConfig { config: Wfc3dConfig::default() }), Wfc3dConfigMutation::ReplaceConfig(ReplaceConfig { config: base.clone() })),
     ];

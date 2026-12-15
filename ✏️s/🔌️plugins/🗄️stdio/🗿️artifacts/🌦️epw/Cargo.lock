@@ -3230,6 +3230,15 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-owned",
+ "semio-framework-value-snapshot-read-registry",
+]
+
+[[package]]
+name = "semio-framework-value-snapshot-read-registry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
 ]
 
 [[package]]
@@ -5451,6 +5460,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-commit-witness"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-plugin-component-receipt"
 version = "0.1.0"
 dependencies = [
@@ -5575,6 +5592,7 @@ dependencies = [
  "semio-plugin-operation",
  "semio-plugin-ownership",
  "semio-plugin-window-config",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde",
@@ -6874,6 +6892,7 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin-child",
+ "semio-plugin-commit-witness",
  "semio-plugin-composition-publication",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -7293,6 +7312,7 @@ dependencies = [
  "semio-plugin-mounted-owner",
  "semio-plugin-operation",
  "semio-plugin-ownership",
+ "semio-plugin-publication-mounted",
  "semio-plugin-result-page",
  "semio-plugin-window-config",
  "semio-plugin-window-config-original",
@@ -7665,7 +7685,6 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-os-store-engine-bundle",
- "semio-os-store-snapshot-clone",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",

@@ -1,6 +1,6 @@
 /// 📂️ Source windows: browsing, saving, conflicts, guided file commands and worker settlement through the real view.
 
-use dashboard_terminal::testing::{Body, Dashboard, Kind, Place};
+use dashboard_terminal::testing::{Body, Controls, Dashboard, Kind, Place};
 use dashboard_source_view::{EntryAction, Request};
 use semio_framework_filesystem_workspace::commands::{self, DocumentBuffer, HistoryAction, Message, Response};
 use semio_framework_filesystem_workspace::{Entry, Error, ErrorKind, Progress, Stage, Workspace};

@@ -37,7 +37,8 @@ export interface Puzzle5dSnapshot { schema: string; domain: string; label: strin
 
 /** 🛂️ Report the literal persisted field that failed admission. */
 export class Puzzle5dGuardRefusal extends Error {
-  constructor(readonly at: string, readonly why: string) { super(at + ": " + why); }
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) { super(at + ": " + why);this.at=at;this.why=why; }
 }
 const fail = (at: string, why: string): never => { throw new Puzzle5dGuardRefusal(at, why); };
 const object = (value: unknown, at: string): Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : fail(at, "requires an object");

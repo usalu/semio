@@ -3,7 +3,7 @@ import {afterAll,expect,test} from "bun:test";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {formatHostCapacityErrorV1,hostAncestorDeadlockV1,newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostRequestV1,type HostSampleV1} from "../../🟦️.ts";
+import {formatHostCapacityErrorV1,hostAncestorDeadlockV1,hostAncestorOverrideV1,newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostRequestV1,type HostSampleV1} from "../../🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🔣️.json";
 import fixtureSchema from "./🧬️schema/🔣️.json";
@@ -20,7 +20,29 @@ const options=(directory:string,asked:HostRequestV1,over:Partial<HostCapacityOpt
 test("the fixture follows its schema",()=>{expect(validateJsonSchemaSubset(fixtureSchema,fixture)).toEqual([]);});
 
 for(const row of fixture.cases)test(`Law: ${row.name}`,()=>{
- expect(hostAncestorDeadlockV1(policy,{totalMegabytes:row.totalMegabytes,floorMegabytes:row.floorMegabytes,minimumMegabytes:row.minimumMegabytes,ancestors:row.ancestors,ancestorMegabytes:row.ancestorMegabytes,otherRunning:1,waitedMilliseconds:0})).toEqual({deadlocked:row.deadlocked,possibleMegabytes:row.possibleMegabytes});
+ expect(hostAncestorDeadlockV1(policy,{totalMegabytes:row.totalMegabytes,floorMegabytes:row.floorMegabytes,minimumMegabytes:row.minimumMegabytes,ancestors:row.ancestors,ancestorMegabytes:row.ancestorMegabytes})).toEqual({deadlocked:row.deadlocked,possibleMegabytes:row.possibleMegabytes});
+ const waits=(row as {waitedMilliseconds?:number}).waitedMilliseconds??0,others=(row as {otherRunning?:number}).otherRunning??1;
+ expect(hostAncestorOverrideV1(policy,{kin:row.ancestors,foreignRunning:others,waitedMilliseconds:waits,needMegabytes:row.minimumMegabytes,availableMegabytes:6803,soft:false,quiet:false,elastic:false})).toBe(row.override&&!row.deadlocked);
+});
+
+test("the build whose graph-plan waited 121 s on an idle host (6817 MB available, 512 MB held by the enclosing build, 2048 MB asked) is overridden, never refused",()=>{
+ const asked={kin:1,foreignRunning:0,waitedMilliseconds:121000,needMegabytes:2048,availableMegabytes:6817,soft:false,quiet:false,elastic:false};
+ expect(hostAncestorDeadlockV1(policy,{totalMegabytes:16384,floorMegabytes:3276,minimumMegabytes:2048,ancestors:1,ancestorMegabytes:512}).deadlocked).toBe(false);
+ expect(hostAncestorOverrideV1({...policy,load:{...policy.load,overrideAfterMilliseconds:120000}},asked)).toBe(true);
+ expect(hostAncestorOverrideV1({...policy,load:{...policy.load,overrideAfterMilliseconds:120000}},{...asked,waitedMilliseconds:119000})).toBe(false);
+ expect(hostAncestorOverrideV1({...policy,load:{...policy.load,overrideAfterMilliseconds:120000}},{...asked,foreignRunning:1})).toBe(false);
+ expect(hostAncestorOverrideV1({...policy,load:{...policy.load,overrideAfterMilliseconds:120000}},{...asked,availableMegabytes:1000})).toBe(false);
+});
+
+/** 🪢️ The graph service waits for its own plan beside its standing grant: both grants belong to one process, so only kin runs and nothing can free memory by waiting longer. */
+test("the graph-plan of 6231 MB wanted and 1726 MB least, held back for 679 s beside the standing grant of its own service on an idle host (6759 MB available), is admitted at its least, never starved",()=>{
+ const slow={...policy,load:{...policy.load,overrideAfterMilliseconds:120000}};
+ const asked={kin:2,foreignRunning:0,waitedMilliseconds:679000,needMegabytes:1726,availableMegabytes:6759,soft:false,quiet:false,elastic:false};
+ expect(hostAncestorOverrideV1(slow,asked)).toBe(true);
+ expect(hostAncestorOverrideV1(slow,{...asked,waitedMilliseconds:119000})).toBe(false);
+ expect(hostAncestorOverrideV1(slow,{...asked,foreignRunning:1})).toBe(false);
+ expect(hostAncestorOverrideV1(slow,{...asked,needMegabytes:6231,availableMegabytes:1000})).toBe(false);
+ expect(hostAncestorOverrideV1(slow,{...asked,kin:0})).toBe(false);
 });
 
 /** 🪢️ The enclosing grant uses its whole reservation (`resident`): memory the ancestor does not use is credited to the nested request (the nested-grant credit), so only a fully used reservation can leave too little. */
@@ -61,6 +83,28 @@ test("transient contention keeps a nested request that fits the reachable ceilin
   const outcome=await Promise.race([waiting.then(()=>"admitted",error=>String(error.message)),new Promise<string>(done=>setTimeout(()=>done("still waiting"),500))]);
   abort.abort(new Error("stop"));await waiting.catch(()=>undefined);
   expect(outcome).not.toMatch(/wait for itself/u);
+ });
+});
+
+test("a nested request on an idle host whose spare memory stays below its need is admitted by override once only its ancestor runs, never refused as waiting for itself",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"anc-"));roots.push(directory);
+ const eager=readHostCapacityPolicyV1({...policy,load:{...policy.load,overrideAfterMilliseconds:100}});
+ const outer=request(512,"outer");
+ await withHostCapacityV1(options(directory,outer),async()=>{
+  let ran=false;
+  await withHostCapacityV1(options(directory,request(2048,"nested"),{policy:eager,parentGrant:outer.id,resident:async()=>512,sample:async()=>({host:{...host(),availableMegabytes:3900},swappedOutMegabytes:0})}),async()=>{ran=true;});
+  expect(ran).toBe(true);
+ });
+});
+
+test("a request without ancestors that waits beside a grant of its own process is admitted at its least after the override time, never starved by its own service",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"anc-"));roots.push(directory);
+ const eager=readHostCapacityPolicyV1({...policy,load:{...policy.load,overrideAfterMilliseconds:100}});
+ await withHostCapacityV1(options(directory,request(1536,"standing")),async()=>{
+  const asked={...request(6231,"graph-plan"),minimumMegabytes:1726};
+  let ran=false;
+  await withHostCapacityV1(options(directory,asked,{policy:eager,sample:async()=>({host:{...host(),availableMegabytes:1800},swappedOutMegabytes:0})}),async()=>{ran=true;});
+  expect(ran).toBe(true);
  });
 });
 

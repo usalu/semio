@@ -1,6 +1,7 @@
 import {copyFileSync,existsSync,linkSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {randomBytes} from "node:crypto";
 import {basename,dirname,isAbsolute,join,normalize,relative,resolve,sep} from "node:path";
+import {checkoutSnapshotRootOfV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧭️place/🟦️.ts";
 
 /** 🧭️ One `--remap-path-prefix=FROM=TO` of a compiler command line. */
 export type RemapV1=Readonly<{from:string;to:string}>;
@@ -133,7 +134,7 @@ function codegenPathV1(value:string,base:string):string{
 
 const CARGO_SOURCE_V1=/(?:^|[\\/])(?:registry[\\/]src|git[\\/]checkouts)[\\/]/u;
 
-/** 🧭️ The checkout whose root is the one frame of a unit: the declared root when it holds the package (the launcher states it, or a retained snapshot is selected), else the nearest ancestor of the package that is a checkout (it holds `.cargo/config.toml` and `Cargo.toml`, the markers of the repository), whatever its place: a seal, a task view, a scratch overlay or a second clone. Without it a unit compiled in a checkout the launcher did not name kept Cargo's package frame (its directory remapped to `<name>-<version>`, its source named `src/lib.rs`), so the same bytes keyed differently from the unit compiled in the declared checkout and the cache served neither to the other. A package of the Cargo registry or of a git checkout never has a checkout frame: those are named by the registry, in every place alike. `declared` when no checkout is found.
+/** 🧭️ The checkout whose root is the one frame of a unit: the declared root when it holds the package (the launcher states it, or a retained snapshot is selected), else the nearest ancestor of the package that is a checkout (it holds `.cargo/config.toml` and `Cargo.toml`, the markers of the repository), else the retained cut (`<state>/c/<digest>`) that holds it, whatever its place: a seal, a task view, a scratch overlay or a second clone. Without it a unit compiled in a checkout the launcher did not name kept Cargo's package frame (its directory remapped to `<name>-<version>`, its source named `src/lib.rs`), so the same bytes keyed differently from the unit compiled in the declared checkout and the cache served neither to the other. A package of the Cargo registry or of a git checkout never has a checkout frame: those are named by the registry, in every place alike. `declared` when no checkout is found.
  * @see https://doc.rust-lang.org/cargo/reference/config.html */
 export function frameRootV1(declared:string|undefined,cwd:string,manifest:string|undefined,exists:(path:string)=>boolean=existsSync):string|undefined{
  const place=manifest!==undefined&&isAbsolute(manifest)?manifest:cwd;
@@ -142,7 +143,7 @@ export function frameRootV1(declared:string|undefined,cwd:string,manifest:string
  for(let directory=resolve(place);;){
   if(exists(join(directory,".cargo","config.toml"))&&exists(join(directory,"Cargo.toml")))return directory;
   const parent=dirname(directory);
-  if(parent===directory)return declared;
+  if(parent===directory)return checkoutSnapshotRootOfV1(place)??declared;
   directory=parent;
  }
 }
@@ -152,12 +153,13 @@ export function frameRootV1(declared:string|undefined,cwd:string,manifest:string
 export function workspaceFrameV1(input:Readonly<{args:readonly string[];cwd:string;manifest:string|undefined;workspace:string|undefined;source:string}>):FrameV1|undefined{
  const {args,cwd,manifest,workspace,source}=input;
  if(manifest===undefined||workspace===undefined||!isAbsolute(manifest)||!isAbsolute(workspace)||!isAbsolute(cwd)||source===""||!source.endsWith(".rs"))return undefined;
+ if(CARGO_SOURCE_V1.test(manifest.split(sep).join("/")+"/"))return undefined;
  const here=realPathV1(cwd),package_=realPathV1(manifest),root=realPathV1(workspace);
  if(here!==package_||here===root||!inFrameV1(root,here))return undefined;
  const crate=resolve(cwd,source),real=realPathV1(crate);
  if(!inFrameV1(root,real))return undefined;
  const named=relative(root,real).split(sep).join("/"),rewritten:string[]=[];
- const remapFrom=(spec:string):string=>{const cut=spec.lastIndexOf("=");if(cut<=0)return spec;const from=spec.slice(0,cut).replace(/[\\/]+$/u,"");return realPathV1(from)===here||from===cwd?workspace.replace(/[\\/]+$/u,"")+spec.slice(cut):spec;};
+ const remapFrom=(spec:string):string=>{const cut=spec.lastIndexOf("=");if(cut<=0)return spec;const from=spec.slice(0,cut).replace(/[\\/]+$/u,"");return realPathV1(from)===here||from===cwd?root.replace(/[\\/]+$/u,"")+spec.slice(cut):spec;};
  for(let index=0;index<args.length;index++){
   const argument=args[index]!;
   if(argument===source&&!isAbsolute(argument)){rewritten.push(named);continue;}

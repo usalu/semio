@@ -1,6 +1,7 @@
 import {existsSync,readdirSync,readFileSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import {TranspilerV1} from "../../../../../../../🔨️modules/⚙️runtime/🔬️source/🟦️.ts";
+import {optionalModuleSpecifiersV1} from "../../🧮️task-model/🔎️module-references/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const P=schema.definitions.Policy.const,T=schema.definitions.Texts.const;
@@ -33,9 +34,9 @@ export function unresolvedImportsOfSourceV1(path:string,text:string,exists:(targ
   let specs:string[];
   try{transpiler??=new TranspilerV1({loader:"ts"});specs=transpiler.scanImports(text).map(record=>record.path);}
   catch{specs=[...text.matchAll(IMPORT)].map(hit=>hit[1]!);}
-  const rows:string[]=[],directory=dirname(path);
+  const rows:string[]=[],directory=dirname(path),optional=optionalModuleSpecifiersV1(text);
   for(const spec of specs){
-    if(!/^\.{1,2}\//u.test(spec))continue;
+    if(!/^\.{1,2}\//u.test(spec)||optional.has(spec))continue;
     const target=join(directory,spec).split("\\").join("/");
     if(!exists(target)&&!rows.includes(spec))rows.push(spec);
   }

@@ -4,7 +4,8 @@ import type { ToolRunTick } from "../../🎞️tick/🟦️.ts";
 type Root={original:ToolRunTick,aliases:number};
 class TickCapture<T>{
  private root:Root|undefined;
- constructor(root:Root,private projection:(original:ToolRunTick)=>T){this.root=root;root.aliases++;}
+ private projection:(original:ToolRunTick)=>T;
+ constructor(root:Root,projection:(original:ToolRunTick)=>T){this.projection=projection;this.root=root;root.aliases++;}
  get borrowed(){if(!this.root)throw Error("Original Tick child has returned");return this.projection(this.root.original);}
  close(items:number){if(items<=0||!this.root)return 0;this.root.aliases--;this.root=undefined;return 1;}
 }

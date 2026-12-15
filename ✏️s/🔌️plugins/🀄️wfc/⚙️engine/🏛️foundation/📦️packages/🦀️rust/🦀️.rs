@@ -16,6 +16,8 @@ pub mod ids;
 pub mod model;
 #[path = "../../../📣️propagate/🦀️.rs"]
 pub mod propagate;
+#[path = "../../../🎰️restart/🦀️.rs"]
+pub mod restart;
 #[path = "../../../🎲️sample/🦀️.rs"]
 pub mod sample;
 #[path = "../../../🪶️soft/🦀️.rs"]

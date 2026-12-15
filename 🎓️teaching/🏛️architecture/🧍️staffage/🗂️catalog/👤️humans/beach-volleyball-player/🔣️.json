@@ -389942,7 +389942,8 @@
          -0.022946
         ]
        ],
-       "closed": true
+       "closed": true,
+       "penMm": 0.32
       },
       {
        "id": "upper-arm-l-part-2",
@@ -389998,7 +389999,8 @@
          -0.053952
         ]
        ],
-       "closed": true
+       "closed": true,
+       "penMm": 0.32
       },
       {
        "id": "sleeve-l",
@@ -394218,7 +394220,8 @@
         "axisX": 0.002819,
         "axisZ": -0.002923,
         "mirror": true
-       }
+       },
+       "penMm": 0.32
       },
       {
        "id": "upper-arm-r",
@@ -397025,7 +397028,8 @@
         "axisX": 0.002819,
         "axisZ": -0.002923,
         "mirror": true
-       }
+       },
+       "penMm": 0.32
       },
       {
        "id": "upper-arm-r",
@@ -398705,8 +398709,8 @@
       "de": "Auge, Braue, Ohr, Mundlinie, Finger, Nähte und Haarsträhnen. Sonnenbrille und die einzelnen Zeichenfinger."
      },
      "thinElements": {
-      "en": "The sun visor is one 0.13 mm detail line; the thumb stays a separate form (about 0.25 mm).",
-      "de": "Das Sonnenschirm ist eine 0,13-mm-Detaillinie; der Daumen bleibt eine eigene Form (etwa 0,25 mm)."
+      "en": "The sun visor is one 0.13 mm detail line; the thumb stays a separate form (about 0.25 mm). Firmer outlines so that thin parts print to both ends of the band: upper-arm-l 0.32 mm, upper-arm-l-part-2 0.32 mm.",
+      "de": "Das Sonnenschirm ist eine 0,13-mm-Detaillinie; der Daumen bleibt eine eigene Form (etwa 0,25 mm). Kräftigere Umrisse, damit dünne Teile bis zu beiden Enden des Bands drucken: upper-arm-l 0,32 mm, upper-arm-l-part-2 0,32 mm."
      },
      "hatching": {
       "en": "No body hatching: tone fills carry the materials.",
@@ -403006,39 +403010,15 @@
        "region": "leg-clothing",
        "material": "shorts-fabric",
        "kind": "poly",
-       "points": [
-        [
-         -0.124231,
-         0.046195
-        ],
-        [
-         -0.119335,
-         -0.056572
-        ],
-        [
-         -0.080186,
-         -0.090824
-        ],
-        [
-         0.140015,
-         -0.09572
-        ],
-        [
-         0.130234,
-         0.109814
-        ],
-        [
-         -0.045934,
-         0.144066
-        ]
-       ],
+       "points": [[-0.124231, 0.046195], [-0.119335, -0.056572], [-0.080186, -0.090824], [0.140015, -0.09572], [0.130234, 0.109814], [-0.045934, 0.144066]],
        "closed": true,
        "solid": {
         "kind": "extruded",
         "sweep": "w",
         "z0": -0.08769,
         "z1": 0.08769
-       }
+       },
+       "penMm": 0.18
       },
       {
        "id": "shirt",
@@ -403989,51 +403969,16 @@
        "region": "leg-clothing",
        "material": "shorts-fabric",
        "kind": "poly",
-       "points": [
-        [
-         -0.124231,
-         0.035808
-        ],
-        [
-         -0.110659,
-         0.109511
-        ],
-        [
-         -0.041758,
-         0.175385
-        ],
-        [
-         0.140934,
-         0.152418
-        ],
-        [
-         0.140934,
-         -0.152418
-        ],
-        [
-         -0.041758,
-         -0.175385
-        ],
-        [
-         -0.110659,
-         -0.109511
-        ],
-        [
-         -0.124231,
-         -0.035808
-        ]
-       ],
+       "points": [[-0.124231, 0.035808], [-0.110659, 0.109511], [-0.041758, 0.175385], [0.140934, 0.152418], [0.140934, -0.152418], [-0.041758, -0.175385], [-0.110659, -0.109511], [-0.124231, -0.035808]],
        "closed": true,
        "solid": {
         "kind": "extruded",
         "sweep": "v",
         "z0": -0.110659,
         "z1": 0.144066,
-        "zTip": [
-         -0.108467,
-         0.120368
-        ]
-       }
+        "zTip": [-0.108467, 0.120368]
+       },
+       "penMm": 0.18
       },
       {
        "id": "shirt",
@@ -405031,50 +404976,15 @@
        "material": "shorts-fabric",
        "kind": "poly",
        "closed": true,
-       "points": [
-        [
-         0.051049,
-         -0.175385
-        ],
-        [
-         -0.041863,
-         -0.165571
-        ],
-        [
-         -0.105544,
-         -0.077462
-        ],
-        [
-         -0.105544,
-         0.079027
-        ],
-        [
-         -0.022341,
-         0.172044
-        ],
-        [
-         0.085396,
-         0.162231
-        ],
-        [
-         0.139159,
-         0.079027
-        ],
-        [
-         0.129346,
-         -0.111808
-        ]
-       ],
+       "points": [[0.051049, -0.175385], [-0.041863, -0.165571], [-0.105544, -0.077462], [-0.105544, 0.079027], [-0.022341, 0.172044], [0.085396, 0.162231], [0.139159, 0.079027], [0.129346, -0.111808]],
        "solid": {
         "kind": "extruded",
         "sweep": "u",
         "z0": -0.102516,
         "z1": 0.135401,
-        "zTip": [
-         -0.081846,
-         0.10972
-        ]
-       }
+        "zTip": [-0.081846, 0.10972]
+       },
+       "penMm": 0.18
       },
       {
        "id": "shirt-core",
@@ -405741,8 +405651,8 @@
       "de": "Gesicht, Ohren, Finger, Daumen, das Sonnenschirm, Nähte und der Umriss der fernen Hand."
      },
      "thinElements": {
-      "en": "Fingers fall far below the pen width (0.15 mm = 7.5 cm) and are dropped.",
-      "de": "Finger liegen weit unter der Stiftbreite (0,15 mm = 7,5 cm) und entfallen."
+      "en": "Fingers fall far below the pen width (0.15 mm = 7.5 cm) and are dropped. Firmer outlines so that thin parts print to both ends of the band: shorts 0.18 mm.",
+      "de": "Finger liegen weit unter der Stiftbreite (0,15 mm = 7,5 cm) und entfallen. Kräftigere Umrisse, damit dünne Teile bis zu beiden Enden des Bands drucken: shorts 0,18 mm."
      },
      "hatching": {
       "en": "No hatching: the figure is solid.",

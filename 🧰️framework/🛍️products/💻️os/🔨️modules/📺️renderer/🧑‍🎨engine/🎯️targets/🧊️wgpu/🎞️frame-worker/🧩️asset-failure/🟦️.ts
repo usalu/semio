@@ -10,8 +10,10 @@ export function browserAssetFailureDisposition(error: unknown, referenceImage: b
 }
 
 export class BrowserAssetTransportFailure extends Error {
-  constructor(detail: string, readonly retryable: boolean) {
+  readonly retryable: boolean;
+  constructor(detail: string, retryable: boolean) {
     super(detail);
+    this.retryable = retryable;
   }
 }
 

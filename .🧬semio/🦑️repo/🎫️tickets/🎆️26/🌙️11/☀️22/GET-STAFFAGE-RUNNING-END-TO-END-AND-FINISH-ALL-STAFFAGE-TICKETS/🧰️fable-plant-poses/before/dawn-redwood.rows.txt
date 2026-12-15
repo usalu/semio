@@ -1,0 +1,16 @@
+BEFORE dawn-redwood 1:500 calm | elevation iou 0.995 h 0.0750 | front iou 0.994 h 0.0265 | plan iou 0.998 h 0.0187 PASS
+BEFORE dawn-redwood 1:500 windy | elevation iou 0.995 h 0.0750 | front iou 0.994 h 0.0419 | plan iou 0.998 h 0.0187 PASS
+BEFORE dawn-redwood 1:500 storm | elevation iou 0.995 h 0.0750 | front iou 0.994 h 0.0750 | plan iou 0.998 h 0.0187 PASS
+BEFORE dawn-redwood 1:500 rain-laden | elevation iou 0.995 h 0.0750 | front iou 0.994 h 0.0265 | plan iou 0.998 h 0.0187 PASS
+BEFORE dawn-redwood 1:200 calm | elevation iou 0.998 h 0.0309 | front iou 0.998 h 0.0150 | plan iou 0.999 h 0.0075 PASS
+BEFORE dawn-redwood 1:200 windy | elevation iou 0.998 h 0.0168 | front iou 0.998 h 0.0225 | plan iou 0.999 h 0.0075 PASS
+BEFORE dawn-redwood 1:200 storm | elevation iou 0.998 h 0.0437 | front iou 0.997 h 0.0300 | plan iou 0.998 h 0.0106 PASS
+BEFORE dawn-redwood 1:200 rain-laden | elevation iou 0.998 h 0.0309 | front iou 0.998 h 0.0150 | plan iou 0.999 h 0.0075 PASS
+BEFORE dawn-redwood 1:100 calm | elevation iou 0.999 h 0.0084 | front iou 0.999 h 0.0112 | plan iou 0.999 h 0.0037 PASS
+BEFORE dawn-redwood 1:100 windy | elevation iou 0.999 h 0.0084 | front iou 0.999 h 0.0084 | plan iou 0.999 h 0.0053 PASS
+BEFORE dawn-redwood 1:100 storm | elevation iou 0.999 h 0.0375 MISS | front iou 0.998 h 0.0228 | plan iou 0.999 h 0.0075 FAIL
+BEFORE dawn-redwood 1:100 rain-laden | elevation iou 0.999 h 0.0084 | front iou 0.999 h 0.0112 | plan iou 0.999 h 0.0037 PASS
+BEFORE dawn-redwood 1:50 calm | elevation iou 1.000 h 0.0096 | front iou 0.999 h 0.0077 | plan iou 0.999 h 0.0037 PASS
+BEFORE dawn-redwood 1:50 windy | elevation iou 0.999 h 0.0131 | front iou 0.999 h 0.0094 | plan iou 0.999 h 0.0042 PASS
+BEFORE dawn-redwood 1:50 storm | elevation iou 0.999 h 0.0150 | front iou 0.998 h 0.0188 MISS | plan iou 0.999 h 0.0059 FAIL
+BEFORE dawn-redwood 1:50 rain-laden | elevation iou 1.000 h 0.0096 | front iou 0.999 h 0.0077 | plan iou 0.999 h 0.0037 PASS

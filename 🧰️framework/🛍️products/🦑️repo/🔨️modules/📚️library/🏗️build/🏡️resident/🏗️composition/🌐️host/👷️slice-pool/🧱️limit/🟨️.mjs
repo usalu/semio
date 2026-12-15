@@ -115,10 +115,12 @@ export function sliceClosureMegabytesV1({projects,baseMegabytes=0,megabytesPerPr
  return Number.isFinite(projects)&&projects>0&&megabytesPerProject>0?Math.max(floorMegabytes,Math.ceil(baseMegabytes+projects*megabytesPerProject)):fallbackMegabytes;
 }
 
-/** 📐️ What a load of a scope never measured and of unknown size books up front: the configured guess, or the share of the memory the host measurably has available beyond the plan reserve when that is larger, so a first read books what the machine can carry and is admitted with whatever of it is free (its minimum is the lean part) instead of starting at the guess and growing in stopped steps (seven growths and 419 s of silence on 18 GB free); unknown available memory books the guess.
- * @see ../🟨️.mjs */
-export function sliceUnmeasuredShareV1({unmeasuredMegabytes,availableMegabytes,reserveMegabytes=0,shareBasisPoints=0}){
- return Number.isFinite(availableMegabytes)?Math.max(unmeasuredMegabytes,Math.floor(Math.max(0,availableMegabytes-reserveMegabytes)*shareBasisPoints/10000)):unmeasuredMegabytes;
+/** 🪶️ What a load of a scope never measured books up front: its prior (the closure estimate or the configured guess) raised to `floorMegabytes` (`hostFloorMegabytes` of the schema, the least a slice is ever booked at) and capped at the share of the headroom the host measurably has beyond the plan reserve, never below zero, so a first read never books what the machine cannot give (the cap wins where the headroom lies below the floor); unknown available memory books the prior at least at the floor.
+ * @see ../../../../../🧬️schema/🔣️.json `sliceHostElasticity`
+ * @see ./🧪️tests/🪶️unmeasured/🔣️.json */
+export function sliceUnmeasuredBookingV1({unmeasuredMegabytes,availableMegabytes,floorMegabytes=0,reserveMegabytes=0,shareBasisPoints=0}){
+ const wanted=Math.max(floorMegabytes,unmeasuredMegabytes);
+ return Number.isFinite(availableMegabytes)?Math.min(wanted,Math.max(0,Math.floor((availableMegabytes-reserveMegabytes)*shareBasisPoints/10000))):wanted;
 }
 
 /** 🔒️ What a reservation is cut to while the plan runs: the cut the idle watch proposed, but during the prelude window of the load (`elapsedMilliseconds` below `preludeMilliseconds`) never below the peak this scope has been measured to need before, capped at `capMegabytes` (what the host can ever book a slice at: a stored peak above it never held a grant) so a long quiet prelude such as the tree inventory does not hand the memory back and make the owner phase wait to regrow it; after the prelude the learned peak no longer holds the grant (a load quiet for a long tail at 2.5 to 4 GB held 7546 MB for an hour and starved every cargo) and the cut goes down to what the watch proposed, the grow request regrows it; `undefined` when nothing worth giving back is left above the floor.

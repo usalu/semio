@@ -12,7 +12,7 @@ import { type MutableJournalRecord, durableRemove, durableRename, fsyncDirectory
 import { type TaxonomyBackupExpectedPreimage, TaxonomyGeneratorInputDriftError, TaxonomyMoveSourceInputDriftError, TaxonomyStartedRegenerationPartialError, type TransactionBinaryWritePreparation, expectedBackupRecord, resumeGeneratorInputAuthority, resumeGeneratorInputPhysicalPath, resumeGeneratorInputView, transactionBackupAuthorities, writeTransactionBinaryCandidate } from "../🩹️recovery-authorities/🟦️.ts";
 import { generatorInputPaths, generatorNodeRecord, generatorTreeInventory } from "../🏭️generator-inputs/🟦️.ts";
 import { applyEditsToContent } from "../✂️reference-edits/🟦️.ts";
-import { assertTicketImportantExactRemovalAuthority, assertTicketImportantRemovalAuthority, hashPath, leafPathPreimage, leafPreimage, retargetedMovePreimage } from "../🧐️preimage-assertions/🟦️.ts";
+import { assertGeneratedSourceRemovalAuthority, hashPath, leafPathPreimage, leafPreimage, retargetedMovePreimage } from "../🧐️preimage-assertions/🟦️.ts";
 import { isTransactionRepositoryAuthorityError } from "../🏛️repository-authority/🟦️.ts";
 import { noFollowTreeDigest, noFollowTreeDigestExcluding } from "../🌳️tree-digests/🟦️.ts";
 import { TRANSACTION_LEASE_TOKEN } from "../🔐️transaction-lease/🟦️.ts";
@@ -81,8 +81,7 @@ export function reconcileTransactionOwnedTuples(repoRoot: string, plan: Taxonomy
             : absolutePath(repoRoot, owningMove.sourcePath)
         : absolutePath(repoRoot, member.finalPath);
       if (!lstatOrNull(retained) || canonicalJson(leafPreimage(retained)) !== canonicalJson(member.preimage)) throw new Error(`resume-state-drift: retained evidence ${member.finalPath}`);
-    } else if (entry.authority.kind === "exact-path-mutation") assertTicketImportantExactRemovalAuthority(repoRoot, entry);
-    else assertTicketImportantRemovalAuthority(repoRoot, entry, taxonomy);
+    } else assertGeneratedSourceRemovalAuthority(repoRoot, entry, taxonomy);
   }
   for (const root of plan.embeddedTicketRoots) {
     const states = present(absolutePath(repoRoot, root.sourceMetadataRoot), join(absolutePath(repoRoot, journal.stagingRoot), `root-${root.operationId}`));

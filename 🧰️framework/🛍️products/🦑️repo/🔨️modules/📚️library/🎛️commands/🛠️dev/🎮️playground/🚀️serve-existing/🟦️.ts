@@ -23,8 +23,10 @@ export type NativeServeExistingVerdictV1 =
 /** 🚀️ Typed refusal of the launch-only native route: names what is missing or unattested instead of rebuilding it.
  * @see ./🧬️schema/🔣️.json */
 export class NativeServeExistingRefusalV1 extends Error {
-  constructor(readonly code: NativeServeExistingRefusalCodeV1, readonly subjects: readonly string[] = []) {
-    super(`--serve-existing refused (${code}): ${schema.$defs.Protocol.const.refusals[code]}${subjects.length ? ` [${subjects.join(", ")}]` : ""}`);
+  readonly code: NativeServeExistingRefusalCodeV1;
+  readonly subjects: readonly string[];
+  constructor(code: NativeServeExistingRefusalCodeV1, subjects: readonly string[] = []) {
+    super(`--serve-existing refused (${code}): ${schema.$defs.Protocol.const.refusals[code]}${subjects.length ? ` [${subjects.join(", ")}]` : ""}`); this.code=code;this.subjects=subjects;
     this.name = "NativeServeExistingRefusalV1";
   }
 }

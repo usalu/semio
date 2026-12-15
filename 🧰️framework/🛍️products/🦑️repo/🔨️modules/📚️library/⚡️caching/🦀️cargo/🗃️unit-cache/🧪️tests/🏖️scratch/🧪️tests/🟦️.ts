@@ -1,13 +1,14 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,realpathSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,writeFileSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import scratch from "../🔣️.json" with {type:"json"};
-import {cargoAncestorFileV1,cargoScratchBaseV1} from "../🟦️.ts";
+import {tmpdir} from "node:os";
+import {cargoAncestorFileV1,cargoScratchBaseV1,cargoScratchCandidatesV1,cargoScratchSessionV1} from "../🟦️.ts";
 
 /** 🧱️ Scratch Cargo workspaces of the unit-cache tests sit where no enclosing configuration, workspace manifest or toolchain file reaches them. The language-agnostic table names each file and what it plants; Cargo and rustup themselves are the oracle: a build below a reached directory obeys the planted file, a build below the chosen base does not.
  * @see ../🟦️.ts */
-const root=realpathSync(mkdtempSync(join(cargoScratchBaseV1(),"uc-scratch-"))),cargo=process.env.SEMIO_TEST_CARGO??"cargo",isolated={CARGO_HOME:join(root,"cargo-home")};
+const root=realpathSync(cargoScratchSessionV1()),cargo=process.env.SEMIO_TEST_CARGO??"cargo",isolated={CARGO_HOME:join(root,"cargo-home")};
 const rustup=spawnSync("rustup",["--version"],{encoding:"utf8"}).status===0;
 const plant=(directory:string,row:(typeof scratch.ancestorFiles)[number]):void=>{const path=join(directory,row.path),plan=scratch.plants[row.kind as keyof typeof scratch.plants];mkdirSync(dirname(path),{recursive:true});writeFileSync(path,row.path==="rust-toolchain"&&"legacyText" in plan?plan.legacyText:plan.text);};
 const crate=(base:string):string=>{const directory=mkdtempSync(join(base,"ws-"));mkdirSync(join(directory,"src"));writeFileSync(join(directory,"Cargo.toml"),'[package]\nname = "scratch"\nversion = "0.1.0"\nedition = "2021"\n');writeFileSync(join(directory,"src","lib.rs"),"pub fn f() -> u8 { 1 }\n");return directory;};
@@ -45,3 +46,27 @@ for(const[index,row]of scratch.ancestorFiles.entries())(row.kind==="toolchain"?t
  const reached=build(crate(art));expect(reached.status).not.toBe(0);expect(reached.stdout+reached.stderr).toContain(evidence);
  const chosen=build(crate(cargoScratchBaseV1([art,join(root,"o"+index,"free")])));expect(chosen.status,chosen.stderr).toBe(0);
 },120_000);
+
+test("the default candidates end in a system temporary directory that no checkout and no home encloses, so a test runner that puts both the artifact and the temporary directory inside a checkout still finds a clean base",()=>{
+ expect(cargoScratchCandidatesV1({SEMIO_TEST_ARTIFACT_DIR:join(root,"art")},join(root,"tmp"),join(root,"system"))).toEqual([join(root,"art"),join(root,"tmp"),join(root,"system")]);
+ const last=cargoScratchCandidatesV1({},tmpdir()).at(-1)!;
+ expect(cargoAncestorFileV1(last,{CARGO_HOME:join(root,"cargo-home")}),"clean even with a foreign cargo home").toBeUndefined();
+ const covered=join(root,"fallback","co");plant(covered,scratch.ancestorFiles[0]!);
+ expect(cargoScratchBaseV1([join(covered,"art"),join(covered,"tmp"),join(root,"fallback-free")],isolated)).toBe(resolve(root,"fallback-free"));
+});
+
+test("a scratch session is a fresh directory below the base that its process removes when it exits, so the system fallback never fills up",()=>{
+ const base=join(root,"session-base"),script=join(root,"session.ts");
+ writeFileSync(script,`import {cargoScratchSessionV1} from ${JSON.stringify(resolve(import.meta.dir,"../🟦️.ts"))};import {writeFileSync} from "node:fs";const session=cargoScratchSessionV1([${JSON.stringify(base)}]);writeFileSync(session+"/probe","x");console.log(session);`);
+ const run=spawnSync(process.execPath,[script],{encoding:"utf8"}),session=run.stdout.trim();
+ expect(run.status,run.stderr).toBe(0);expect(dirname(session)).toBe(resolve(base));expect(existsSync(session),"removed at exit").toBe(false);
+ const mine=cargoScratchSessionV1([base]);expect(existsSync(mine)).toBe(true);
+});
+
+test("a scratch session names the toolchain of the repository, because a workspace outside every checkout has no toolchain file and would build with the default toolchain (another Cargo with another target layout)",()=>{
+ const script=join(root,"toolchain.ts"),pinned=/^\s*channel\s*=\s*"([^"]+)"/mu.exec(readFileSync(resolve(import.meta.dir,"../../../../../../../../../../../rust-toolchain.toml"),"utf8"))![1]!;
+ writeFileSync(script,`import {cargoScratchSessionV1} from ${JSON.stringify(resolve(import.meta.dir,"../🟦️.ts"))};cargoScratchSessionV1([${JSON.stringify(join(root,"toolchain-base"))}]);console.log(process.env.RUSTUP_TOOLCHAIN);`);
+ const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="RUSTUP_TOOLCHAIN"));
+ expect(spawnSync(process.execPath,[script],{encoding:"utf8",env:environment}).stdout.trim()).toBe(pinned);
+ expect(spawnSync(process.execPath,[script],{encoding:"utf8",env:{...environment,RUSTUP_TOOLCHAIN:"custom"}}).stdout.trim(),"an explicit choice wins").toBe("custom");
+});

@@ -208,6 +208,14 @@ class Arch(Part):
         ts = [-self.t0 + 2 * self.t0 * i / self.n for i in range(self.n + 1)]
         return [self.at(t, ARCH_R + PIPE_R) for t in ts] + [self.at(t, ARCH_R - PIPE_R) for t in reversed(ts)]
 
+    def proj(self, view):
+        """🎚️ The projection of the tube: seen from the side it is a bar whose top is the round of the pipe that runs towards the viewer at the apex."""
+        d, px, py, _ = VIEW[view]
+        if d != "z":
+            return super().proj(view)
+        (x0, x1), (y0, y1) = self.rng(px), self.rng(py)
+        return [("poly", [(x0, y0), (x1, y0)] + [(self.x + PIPE_R * math.cos(math.pi * i / 8), y1 - PIPE_R + PIPE_R * math.sin(math.pi * i / 8)) for i in range(9)], [])]
+
     def section(self, view, c, sign):
         """✂️ The oval cut of the tube by a lengthwise plane and the part of the arc beyond it."""
         d, px, py, _ = VIEW[view]
@@ -728,9 +736,9 @@ def render(parts, view, s, facing="forward", plane=None, drawing=False):
             id = p.id if m == 0 else f"{p.id}-far-{m}"
             b = bbox([g])
             w, h = b[2] - b[0], b[3] - b[1]
-            if min(w, h) < need and (g[0] == "rect" or len(g[1]) == 4):
+            if min(w, h) < need and (g[0] == "rect" or len(g[1]) == 4 or isinstance(p, Arch)):
                 line = [((b[0] + b[2]) / 2, b[1]), ((b[0] + b[2]) / 2, b[3])] if w < h else [(b[0], (b[1] + b[3]) / 2), (b[2], (b[1] + b[3]) / 2)]
-                shapes.append({"id": id, **base, "filled": False, "penMm": max(pen, 0.13), "z": n + 1, "kind": "poly", "points": [[R(x - ox), R(y - oy)] for x, y in line], "closed": False})
+                shapes.append({"id": id, **base, "filled": False, "penMm": max(pen, 0.13, round(min(w, h) * 1000 / s, 3)), "z": n + 1, "kind": "poly", "points": [[R(x - ox), R(y - oy)] for x, y in line], "closed": False})
                 continue
             shapes.append({"id": id, **base, "z": n + 1, **geom(g, ox, oy)})
         if p.decor and beyond:

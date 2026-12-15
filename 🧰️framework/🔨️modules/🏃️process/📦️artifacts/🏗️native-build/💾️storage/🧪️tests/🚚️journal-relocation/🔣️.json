@@ -3,10 +3,51 @@
   "rootA": "/machine-a/state/b/n/m",
   "rootB": "/machine-b/elsewhere/deeper/b/n/m",
   "events": [
-    {"type": "reserved", "allocation": {"id": "409b022635334095fee860899563bf62", "owner": "repository:nx-namespace", "kind": "compiler-state", "bytes": 67239936, "phase": "reserved", "child": {"directory": "{root}/bfd9100b4ca1a8c12f7ef2cbc7e14de565cba53c/native", "filesystemBytes": 66060288, "maximumPhysicalBytes": 67108864, "policySha256": "c07a5c3c5bdf1fc49339d3e845f4cad2b8ca8d85b2242a5b04cdaeb63df13b86", "version": 1, "allocation": "409b022635334095fee860899563bf62", "parentIdentity": "[16777229,1548344,1609605120,16777277]"}}}
+    {
+      "type": "reserved",
+      "allocation": {
+        "id": "409b022635334095fee860899563bf62",
+        "owner": "repository:nx-namespace",
+        "kind": "compiler-state",
+        "bytes": 67239936,
+        "phase": "reserved",
+        "child": {
+          "directory": "{root}/bfd9100b4ca1a8c12f7ef2cbc7e14de565cba53c/native",
+          "filesystemBytes": 66060288,
+          "maximumPhysicalBytes": 67108864,
+          "policySha256": "c07a5c3c5bdf1fc49339d3e845f4cad2b8ca8d85b2242a5b04cdaeb63df13b86",
+          "version": 1,
+          "allocation": "409b022635334095fee860899563bf62",
+          "parentIdentity": "[16777229,1548344,1609605120,16777277]"
+        }
+      }
+    },
+    {
+      "type": "reserved",
+      "allocation": {
+        "id": "d45fe8ae243d159d8ca77beadc9a5e99",
+        "owner": "repository:nx-namespace",
+        "kind": "compiler-state",
+        "bytes": 67239936,
+        "phase": "reserved",
+        "child": {
+          "directory": "{siblings}/n-1a4bbf52523edd8f76e7b930da4a46d0b1c3e132",
+          "filesystemBytes": 66060288,
+          "maximumPhysicalBytes": 67108864,
+          "policySha256": "c07a5c3c5bdf1fc49339d3e845f4cad2b8ca8d85b2242a5b04cdaeb63df13b86",
+          "version": 1,
+          "allocation": "d45fe8ae243d159d8ca77beadc9a5e99",
+          "parentIdentity": "[16777229,1548344,1609605120,16777277]"
+        }
+      }
+    }
   ],
   "refused": [
     "/absolute/outside/b/n/m/x/native",
-    "../escape/native"
+    "../escape/native",
+    "{siblings}/n-nothex",
+    "{siblings}/m-1a4bbf52523edd8f76e7b930da4a46d0b1c3e132",
+    "../../n-1a4bbf52523edd8f76e7b930da4a46d0b1c3e132/x",
+    "../../../n-1a4bbf52523edd8f76e7b930da4a46d0b1c3e132"
   ]
 }

@@ -1,6 +1,7 @@
 /** 🚧️ Contract: nothing mounts over, or writes below, a bare mount point. A directory on the same device as its parent is a fake unmounted mount point.
  * @see ../../🟦️.ts
  * @see ./🔣️.json */
+import {hermeticScratchRootV1} from "../../../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -9,7 +10,7 @@ import {nativeImageMountPointMountedV1,requireNativeImageMountPointBareV1,requir
 import {createCasStoreV1} from "../../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🟦️.ts";
 import vectors from "./🔣️.json";
 
-const scratch=()=>mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-bare-"));
+const scratch=()=>mkdtempSync(join(hermeticScratchRootV1("native-build")??tmpdir(),"semio-bare-"));
 
 test("every vector: a fake unmounted directory refuses an attach only when it holds entries, and always refuses a write",()=>{
  const base=scratch();

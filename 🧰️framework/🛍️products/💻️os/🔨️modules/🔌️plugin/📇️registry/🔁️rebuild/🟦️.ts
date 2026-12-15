@@ -65,7 +65,8 @@ export function guestFrameworkCheckArgs(check: GuestFrameworkCheckV1): readonly 
 
 /** 🧊️ Runs supplied guest checks with progress, bounded execution and process-tree cancellation. */
 export class GuestFrameworkCheckScript extends BundleScript {
-  constructor(root: string, repoRoot: string, invocation: ScriptInvocation, private readonly plan: RebuildPlanV1 = readRebuildPlanV1()) { super(root, repoRoot, invocation); }
+  private readonly plan: RebuildPlanV1;
+  constructor(root: string, repoRoot: string, invocation: ScriptInvocation, plan: RebuildPlanV1 = readRebuildPlanV1()) { super(root, repoRoot, invocation);this.plan=plan; }
   async run(segments: string[]): Promise<void> {
     if (segments.length) throw Error("usage: guest-framework-check");
     for (const check of parseRebuildPlanV1(this.plan).guestFrameworkChecks) {
@@ -101,7 +102,8 @@ export interface RebuildExecutionPortsV1 {
 
 /** 🏁️ Executes an explicit chain under one exclusive wasm-build lease. */
 export class RebuildAllScript extends BundleScript {
-  constructor(root: string, repoRoot: string, invocation: ScriptInvocation, private readonly plan: RebuildPlanV1 = readRebuildPlanV1(), private readonly execution?: RebuildExecutionPortsV1) { super(root, repoRoot, invocation); }
+  private readonly plan: RebuildPlanV1;private readonly execution?: RebuildExecutionPortsV1;
+  constructor(root: string, repoRoot: string, invocation: ScriptInvocation, plan: RebuildPlanV1 = readRebuildPlanV1(), execution?: RebuildExecutionPortsV1) { super(root, repoRoot, invocation);this.plan=plan;this.execution=execution; }
   async run(segments: string[]): Promise<void> {
     const chain = parseRebuildPlanV1(this.plan).steps, steps = selectRebuildSteps(chain, segments);
     const signal = this.invocation.control.signal, waited = Date.now();

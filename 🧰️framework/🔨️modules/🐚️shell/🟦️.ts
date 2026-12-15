@@ -85,8 +85,10 @@ const CAPABILITY_ID_BY_COMMAND_TYPE: Record<ShellCommand["type"], string> = {
 //#region 🚨️Rejected
 /** 🚨️ Internal control-flow-only exception carrying a [`ShellError`] — never escapes `reduce()`. */
 class Rejected extends Error {
-  constructor(readonly shellError: ShellError) {
+  readonly shellError: ShellError;
+  constructor(shellError: ShellError) {
     super(shellError.kind);
+    this.shellError = shellError;
   }
 }
 

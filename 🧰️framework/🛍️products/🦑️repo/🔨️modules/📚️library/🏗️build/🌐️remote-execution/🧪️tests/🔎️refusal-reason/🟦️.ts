@@ -65,7 +65,7 @@ test("an output size refusal travels from the worker to the offload client once"
  try{
   cluster.startWorker({cacheFetch,inlineOutputBytes:0});
   const action=await cluster.action({arguments:[process.execPath,"-e",`process.stderr.write(${JSON.stringify(data)})`]});
-  const result=await executeOffloadV1({endpoint:cluster.server.grpcUrl,instance:"main",action,deadlineMilliseconds:15000});
+  const result=await executeOffloadV1({endpoint:cluster.server.grpcUrl,token:undefined,instance:"main",action,deadlineMilliseconds:15000});
   expect(result).toMatchObject({kind:"declined",reason:"infrastructure",detail:expect.stringContaining(`Content store answered 413 for cas/${hash}`)});
   expect(uploads).toBe(1);
  }finally{await cluster.stop();}

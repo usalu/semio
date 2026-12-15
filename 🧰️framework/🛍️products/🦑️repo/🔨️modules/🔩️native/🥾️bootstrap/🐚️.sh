@@ -817,10 +817,13 @@ install_pinned_rust_toolchain() {
     row="$(host_pin rustup)" || return 1
     log "Installing rustup $(pin_field "$row" version)…"
     download="$(mktemp -d)"
-    fetch_pinned "$row" "$download/rustup-init" && chmod 755 "$download/rustup-init" && RUSTUP_INIT_SKIP_PATH_CHECK=yes "$download/rustup-init" -y --no-modify-path --profile minimal --default-toolchain none || {
+    local installed=""
+    command -v rustup >/dev/null 2>&1 && installed="$(rustup --version 2>/dev/null | sed -n 's/^rustup \([0-9][0-9.]*\).*/\1/p' | head -n 1)"
+    if ! { fetch_pinned "$row" "$download/rustup-init" && chmod 755 "$download/rustup-init" && RUSTUP_INIT_SKIP_PATH_CHECK=yes "$download/rustup-init" -y --no-modify-path --profile minimal --default-toolchain none; }; then
       rm -rf "$download"
-      return 1
-    }
+      [ -n "$installed" ] || return 1
+      log "Replacing rustup failed; the installed rustup $installed stays in place. / Das Ersetzen von rustup ist fehlgeschlagen; das installierte rustup $installed bleibt bestehen."
+    fi
     rm -rf "$download"
   fi
   log "Installing the rust-toolchain.toml toolchain…"
@@ -844,6 +847,18 @@ rustup_attempt_toolchain() {
   case "$toolchain" in *[!a-z0-9-]*) return 1 ;; esac
   printf '%s\n' "$toolchain" | grep -Eq "$pattern" || return 1
   printf '%s\n' "$toolchain"
+}
+
+# 🩹️ Whether an installed toolchain directory lacks one of the programs every complete toolchain holds (`requiredPrograms`) or holds one that does not run, as a half-finished installation does. Missing components and targets are no reason to uninstall: `rustup toolchain install -c -t` adds them.
+# @see https://rust-lang.github.io/rustup/concepts/toolchains.html
+rustup_toolchain_incomplete() {
+  local target="$1" programs="$2" toolchain="$3" program
+  [ -n "$programs" ] || return 1
+  for program in $programs; do
+    [ -e "$target/bin/$program" ] || return 0
+    RUSTUP_AUTO_INSTALL=0 rustup run "$toolchain" "$program" --version >/dev/null 2>&1 || return 0
+  done
+  return 1
 }
 
 rustup_attempt_owned() {
@@ -889,13 +904,13 @@ install_rustup_toolchain_with_receipt() {
     target="$tools/$toolchain"
     receipt="$RUSTUP_HOME/$prefix$toolchain"
     if [ ! -L "$tools" ] && { [ ! -e "$tools" ] || [ -d "$tools" ]; } && [ ! -L "$target" ]; then
+      if [ -d "$target" ] && [ ! -L "$target/bin" ] && rustup_toolchain_incomplete "$target" "$(pin_field "$policy" requiredPrograms)" "$toolchain"; then
+        log "Repairing the incomplete installation of ${toolchain}… / Unvollständige Installation von ${toolchain} wird repariert…"
+        rustup toolchain uninstall "$toolchain" || return $?
+        [ ! -e "$target" ] && [ ! -L "$target" ] || return 1
+      fi
       if rustup_attempt_owned "$receipt" "$toolchain"; then
         owned=1
-        if [ -d "$target" ] && [ ! -L "$target/bin" ] && [ ! -e "$target/bin/rustc" ] && [ ! -L "$target/bin/rustc" ]; then
-          log "Repairing the interrupted installation of ${toolchain}… / Unterbrochene Installation von ${toolchain} wird repariert…"
-          rustup toolchain uninstall "$toolchain" || return $?
-          [ ! -e "$target" ] && [ ! -L "$target" ] || return 1
-        fi
       elif [ ! -e "$target" ] && [ ! -e "$receipt" ] && [ ! -L "$receipt" ]; then
         (umask 077; set -o noclobber; printf '%s\n' "$toolchain" > "$receipt") || return 1
         command -p sync || return 1

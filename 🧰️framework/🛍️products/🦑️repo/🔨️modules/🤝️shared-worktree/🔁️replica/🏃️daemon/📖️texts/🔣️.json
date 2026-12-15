@@ -49,6 +49,14 @@
    "en": "Synchronisation is switched on again.",
    "de": "Die Synchronisation ist wieder eingeschaltet."
   },
+  "daemon.retired": {
+   "en": "This origin is retired: the daemon only receives and publishes new paths.",
+   "de": "Dieser Ursprung ist stillgelegt: der Daemon empfängt nur und veröffentlicht nur neue Pfade."
+  },
+  "daemon.unretired": {
+   "en": "This origin is no longer retired.",
+   "de": "Dieser Ursprung ist nicht mehr stillgelegt."
+  },
   "daemon.walk": {
    "en": "Walked {files} paths in {milliseconds} ms: {published} published, {deleted} deleted.",
    "de": "{files} Pfade in {milliseconds} ms durchlaufen: {published} veröffentlicht, {deleted} gelöscht."
@@ -64,6 +72,10 @@
   "daemon.slow-turn": {
    "en": "A loop turn took {milliseconds} ms: {phases}.",
    "de": "Ein Schleifendurchlauf dauerte {milliseconds} ms: {phases}."
+  },
+  "daemon.retired-unpublished": {
+   "en": "{count} local edit(s) of existing paths are NOT published while this origin is retired and exist on this disk only (first: {path}); peer content of these paths replaces them unless the origin is lifted.",
+   "de": "{count} lokale Änderung(en) bestehender Pfade werden NICHT veröffentlicht, solange dieser Ursprung stillgelegt ist, und liegen nur auf dieser Platte (erste: {path}); Inhalt der Peers für diese Pfade ersetzt sie, solange der Ursprung nicht freigegeben ist."
   },
   "daemon.published": {
    "en": "Published {published} change(s), {deleted} delete(s) after {waited} ms.",

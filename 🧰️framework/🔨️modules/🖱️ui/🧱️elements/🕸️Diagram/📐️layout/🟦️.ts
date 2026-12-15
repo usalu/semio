@@ -26,7 +26,9 @@ class DiagramLayoutWireJob implements DiagramLayoutWorkerJob {
   private ingesting = false;
   private faultReason?: string;
 
-  constructor(readonly descriptor: DiagramLayoutDescriptor) {
+  readonly descriptor: DiagramLayoutDescriptor;
+  constructor(descriptor: DiagramLayoutDescriptor) {
+    this.descriptor = descriptor;
     const credits = diagramLayoutCredits(descriptor.nodeCount, descriptor.edgeCount);
     if (
       descriptor.kind !== DIAGRAM_LAYOUT_CODEC_KIND ||

@@ -8,8 +8,8 @@ import {join} from "node:path";
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const real={...namespace};
-let delay=0;
-mock.module("node:fs/promises",()=>({...real,readFile:async(...parameters:Parameters<typeof real.readFile>)=>{if(delay>0)await new Promise<void>(done=>setTimeout(done,delay));return real.readFile(...parameters);}}));
+let delay=0,reads=0,onRead:(count:number)=>void=()=>{};
+mock.module("node:fs/promises",()=>({...real,readFile:async(...parameters:Parameters<typeof real.readFile>)=>{reads++;onRead(reads);if(delay>0)await new Promise<void>(done=>setTimeout(done,delay));return real.readFile(...parameters);}}));
 const {intactSnapshotV1,snapshotsOfV1}=await import("../🛟️supervisor/🟦️.ts");
 
 const sealed=(files:number,damaged=false):string=>{
@@ -20,16 +20,16 @@ const sealed=(files:number,damaged=false):string=>{
  return directory;
 };
 
-test("hashing a sealed snapshot on a slow filesystem keeps the loop beating",async()=>{
- const directory=sealed(40);delay=25;
- let beats=0,last=performance.now(),widest=0;
- const beat=setInterval(()=>{const now=performance.now();widest=Math.max(widest,now-last);last=now;beats++;},5);
- const started=performance.now(),seal=await intactSnapshotV1(directory);
- clearInterval(beat);delay=0;
+test("hashing a sealed snapshot on a slow filesystem hands the loop a turn between any two files",async()=>{
+ const directory=sealed(40);delay=25;reads=0;
+ let turns=0,widest=0,seen=0,hashing=true;
+ const loop=(async()=>{while(hashing){await new Promise<void>(done=>setImmediate(done));widest=Math.max(widest,reads-seen);seen=reads;turns++;}})();
+ const seal=await intactSnapshotV1(directory);
+ hashing=false;await loop;delay=0;
  expect(seal?.files.length).toBe(40);
- expect(performance.now()-started).toBeGreaterThan(500);
- expect(beats).toBeGreaterThan(40);
- expect(widest).toBeLessThan(60);
+ expect(reads).toBe(40);
+ expect(turns).toBeGreaterThanOrEqual(40);
+ expect(widest).toBeLessThanOrEqual(1);
 });
 
 test("intact equals the synchronous reference: sound and damaged snapshots",async()=>{
@@ -39,13 +39,13 @@ test("intact equals the synchronous reference: sound and damaged snapshots",asyn
 });
 
 test("an abort stops hashing between files",async()=>{
- const directory=sealed(40);delay=20;
+ const directory=sealed(40);delay=20;reads=0;
  const control=new AbortController();
- setTimeout(()=>control.abort(Error("shutdown")),50);
- const started=performance.now(),seal=await intactSnapshotV1(directory,control.signal);
- delay=0;
+ onRead=count=>{if(count===3)control.abort(Error("shutdown"));};
+ const seal=await intactSnapshotV1(directory,control.signal);
+ delay=0;onRead=()=>{};
  expect(seal).toBeUndefined();
- expect(performance.now()-started).toBeLessThan(400);
+ expect(reads,"hashing stopped within the files that were already in flight").toBeLessThanOrEqual(4);
  expect(await intactSnapshotV1(directory,control.signal)).toBeUndefined();
  expect((await intactSnapshotV1(directory))?.files.length).toBe(40);
 });

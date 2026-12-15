@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {mkdirSync,mkdtempSync,rmSync,statfsSync,writeFileSync,readFileSync} from "node:fs";
@@ -8,7 +9,7 @@ import {activateNativeDirectoryV1,allocateNativeDirectoryV1,deactivateNativeDire
 import {nativeDirectoryUsedBytesSyncV1,nativePartitionOfV1,nativeStatfsSyncV1,nativeStatfsV1} from "../🟦️.ts";
 
 const protocol=nativeDirectoryProtocolV1();
-const scratch=()=>{const base=process.env.SEMIO_TEST_ARTIFACT_DIR?resolve(process.env.SEMIO_TEST_ARTIFACT_DIR):tmpdir();mkdirSync(base,{recursive:true});return mkdtempSync(join(base,"sfs-"));};
+const scratch=()=>{const base=hermeticScratchRootV1("native-build")?resolve(hermeticScratchRootV1("native-build")):tmpdir();mkdirSync(base,{recursive:true});return mkdtempSync(join(base,"sfs-"));};
 const sh=(...args:string[])=>Bun.spawnSync(args,{stdout:"pipe",stderr:"pipe"});
 const partition=(base:string,name:string,attach:boolean)=>{const directory=join(base,name);mkdirSync(directory,{recursive:true});mkdirSync(join(directory,"m"));allocateNativeDirectoryV1({directory,filesystemBytes:fixture.envelope.filesystemBytes,maximumPhysicalBytes:fixture.envelope.maximumPhysicalBytes},()=>true);if(attach)activateNativeDirectoryV1(directory);return directory;};
 const walk=`import os,stat,sys

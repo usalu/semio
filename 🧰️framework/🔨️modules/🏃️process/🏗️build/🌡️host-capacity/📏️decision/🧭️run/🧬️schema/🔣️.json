@@ -12,6 +12,11 @@
         "operation": "--operation",
         "unit": "--unit",
         "queuedSince": "--queued-since",
+          "class": "--class",
+          "pausable": "--pausable",
+          "classInteractive": "interactive",
+          "classBatch": "batch",
+          "classSpeculative": "speculative",
         "defaultOperation": "command",
         "interactiveService": "interactive-service",
         "defaultJobs": 1,
@@ -93,6 +98,10 @@
         "operation": {
           "en": "Unknown capacity operation: {value}",
           "de": "Unbekannte Kapazitätsoperation: {value}"
+        },
+        "class": {
+          "en": "Unknown capacity class: {value} (interactive, batch or speculative)",
+          "de": "Unbekannte Kapazitätsklasse: {value} (interactive, batch oder speculative)"
         }
       }
     }

@@ -10,6 +10,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🌐️scenarios.json" with {type:"json"};
 import traces from "./🧫️fixtures/🌪️traces.json" with {type:"json"};
 import lineage from "./🧫️fixtures/🧬️lineage.json" with {type:"json"};
+import {REBASELINE_POLICY_V1} from "../../../🎣️tiers/🟦️.ts";
 import {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1,refreshV1,type ReplicaOptionsV1,type ReplicaV1} from "../../🟦️.ts";
 
 setDefaultTimeout(120_000);
@@ -76,6 +77,7 @@ for(const scenario of [...fixture.scenarios,...traces.scenarios,...lineage.scena
     for(const [key,value] of Object.entries(step.expect??{}))expect((result as Record<string,unknown>)[key],`${scenario.name}: ${key}`).toBe(value);
    }
    else if(step.do==="refresh")await refreshV1(who.replica!);
+   else if(step.do==="rebaseline"){const marker=join(who.options.worktree,REBASELINE_POLICY_V1.file);mkdirSync(dirname(marker),{recursive:true});writeFileSync(marker,JSON.stringify({version:1,sequence:1,by:"join",atMs:Date.now()}));}
    else if(step.do==="follow"){for(let round=0;round<3;round++)await followOnceV1(who.replica!,undefined,false,false);}
    else if(step.do==="expect"){
     if(step.tree!==undefined)expect(tree(who.options.worktree),`${scenario.name}: tree of ${name}`).toEqual(step.tree);

@@ -1,0 +1,17 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-prelaunch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The pre-launch check: cargo check over the closure of a launch target, every rustc diagnostic with progress and cancellation before any slow build starts."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cli-launcher-context = { path = "../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

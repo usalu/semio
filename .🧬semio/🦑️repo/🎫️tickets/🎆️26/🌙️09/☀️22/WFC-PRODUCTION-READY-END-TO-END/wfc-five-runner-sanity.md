@@ -1,0 +1,15 @@
+# Five-variant runner sanity
+
+The normal runner selects Bitmap, Grid2D, Graph2D, Grid3D and Graph3D sequentially. A completed failing verdict is caught inside the per-variant try block and sets a nonzero process status while allowing the remaining variants to run. The shared time-travel configure call resets result arrays and per-run state between variants.
+
+The activation receipt read and checks, and Vite createServer call, occur before that try block. A missing or mismatched activation receipt or an exception creating a server therefore exits the whole process before later variants begin, without a per-variant failure summary. The global component/materialization and core-hash checks intentionally precede all variants.
+
+The solve timeout is 120 seconds measured from before Start. It includes user-observation time: the paused branch can spend up to 5 seconds waiting for Pause, two 10-second Step waits, three 8-second stable preview samples and three 1.2-second pause holds, as well as action and startup latency. These are bounded and cancelable only where their underlying helpers support cancellation, but on a slow host they consume a substantial portion of the 120-second solve allowance; this is a timing risk, not a demonstrated failure in a fresh authenticated run. The large-graph reconnect observation has its own 180-second ceiling after the exact archive response.
+
+No browser or build was run during this read-only audit.
+
+The runner now isolates each variant’s activation validation, Vite creation, acceptance and server cleanup. Any of these failures is reported and sets the overall exit code to 1, while the loop continues to later variants. The shared materialization digest and core inventory still run before the loop and remain fail-closed. A lightweight fixture passed setup, acceptance and cleanup failure cases, verified the next variant runs, and verified a failing aggregate exit status (1 test, 4 assertions). No timeout has been changed without fresh browser evidence.
+
+For explicitly numbered `wfc-browser-rN` stages, the runner and staging producer now share the same receipt verifier: capture status, receipt digest and successful native Wasm unit, retained component bytes and Wasm component magic are checked, then the materialized component SHA must equal the receipt artifact SHA. Historical stage names retain their previous behavior. The verifier was run read-only against the actual retained R7 receipt and 316 MB component; it matched the materialization SHA `80f346309c229749ce966347b9acb1f510a598b86f203d9d374771e1b3da1009`. Two lightweight receipt-selection/mismatch and variant-isolation tests passed (12 assertions). No browser or build was run.
+
+The runner now freezes the caller’s `WFC_CANVAS_WITNESS` value before its loop, sets the per-variant value from that original configuration and restores or deletes it in cleanup even if server close fails. A focused regression covers absent, explicit `0`, and explicit `1` settings across Grid2D followed by Graph3D. It failed before implementation and now passes with the existing isolation tests (4 tests, 32 assertions).

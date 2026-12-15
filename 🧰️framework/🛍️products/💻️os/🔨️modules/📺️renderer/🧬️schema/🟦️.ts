@@ -15,12 +15,18 @@ type Node = Readonly<Record<string, unknown>>;
 
 /** 🚨️ A structural refusal carrying the instance path and the keyword that refused it. */
 export class RendererSchemaError extends Error {
+  readonly path: string;
+  readonly keyword: string;
+  readonly detail: string;
   constructor(
-    readonly path: string,
-    readonly keyword: string,
-    readonly detail: string,
+    path: string,
+    keyword: string,
+    detail: string,
   ) {
     super(`${path || "#"}: ${keyword} — ${detail}`);
+    this.path = path;
+    this.keyword = keyword;
+    this.detail = detail;
     this.name = "RendererSchemaError";
   }
 }

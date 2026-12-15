@@ -9,7 +9,7 @@ import {evaluateHostCapacityV1,hostReservationEndMillisecondsV1,readHostCapacity
 import fixture from "./🔣️.json";
 
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),origin=10_000_000;
-const grantOf=(row:(typeof fixture.grants)[number])=>({id:row.id,operation:row.operation,jobs:1,cpu:1,reservedMegabytes:row.reserved,admittedAtMs:origin-row.ageSeconds*1000,arrivedAtMs:origin-row.ageSeconds*1000,observedMegabytes:row.observed,pid:1,bootAtMs:0}) as never;
+const grantOf=(row:(typeof fixture.grants)[number])=>({id:row.id,operation:row.operation,jobs:1,cpu:1,reservedMegabytes:row.reserved,admittedAtMs:origin-row.ageSeconds*1000,arrivedAtMs:origin-row.ageSeconds*1000,observedMegabytes:row.observed,priority:(row.operation)==="command"?"batch":"interactive",pid:1,bootAtMs:0}) as never;
 const request=(id:string,operation:string,megabytes:number,extra:object={})=>({id,operation,priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...extra});
 const decide=(row:(typeof fixture.cases)[number]&{availableMegabytes?:number;planFixedMegabytes?:number;planMinimumMegabytes?:number;planFloorMegabytes?:number})=>{
  const waited=row.waitedSeconds,waiters=[

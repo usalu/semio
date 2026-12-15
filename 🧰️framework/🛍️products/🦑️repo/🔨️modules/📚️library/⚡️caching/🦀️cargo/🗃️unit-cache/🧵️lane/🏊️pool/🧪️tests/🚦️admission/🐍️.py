@@ -1,7 +1,7 @@
 """🚦️ Independent Python oracle of the lane admission rules (standard library only, no code shared with the TypeScript reference).
 usage: 🐍️.py <corpus.json>   prints one verdict list per section as JSON
 
-Rules. Acquire: a free lane of the same workspace and crate set is taken warm (newest first); else, when the request names an owner and a crate set, a lane held by a live process with the same owner, workspace, crate set and flavour is waited for (busy, naming it); else the pool grows. Copies: lanes of one owner, workspace, crate set and flavour (owner and crate set known, not held, not a product lane) keep one lane: a held one, else a requested one, else the newest; every other idle, unrequested lane is a copy, listed oldest first. Trim: copies first, then least recently used until the bounds hold. Admission: least recently used first until the measured bytes cover the host shortage and the capacities cover the commitment shortage; a shortage that all candidates cannot cover is dropped."""
+Rules. Acquire: a free lane of the same workspace and crate set is taken warm (newest first); else, when the request names an owner and a crate set, a lane held by a live process with the same owner, workspace, crate set and flavour is waited for (busy, naming it); else, when the request keeps no incremental session (share), the newest idle lane of the same workspace and flavour (not held, with a known crate set) is taken whatever crate set it was built for (kin); else the pool grows. Copies: lanes of one owner, workspace, crate set and flavour (owner and crate set known, not held, not a product lane) keep one lane: a held one, else a requested one, else the newest; every other idle, unrequested lane is a copy, listed oldest first. Trim: copies first, then least recently used until the bounds hold. Admission: least recently used first until the measured bytes cover the host shortage and the capacities cover the commitment shortage; a shortage that all candidates cannot cover is dropped."""
 import json, sys
 
 
@@ -27,6 +27,10 @@ def acquire(case):
         for l in lanes:
             if l["claimed"] and not l.get("product") and l.get("owner") == req["owner"] and focus(l) == focus(req) and l.get("flavour") == req.get("flavour"):
                 return {"kind": "busy", "id": l["id"]}
+    if req.get("share"):
+        kin = sorted([l for l in free if not l.get("held") and l["crateKey"] != "" and l.get("workspace", "") == req.get("workspace", "") and l.get("flavour") == req.get("flavour")], key=newest)
+        if kin:
+            return {"kind": "kin", "id": kin[0]["id"]}
     return {"kind": "new"}
 
 

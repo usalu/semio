@@ -26,9 +26,31 @@ fn wfc2d_example_arg() -> Vec<ActionArgDef> {
             ActionArgOption::new(crate::examples::hex_ring::ID, crate::examples::hex_ring::label()),
             ActionArgOption::new(crate::examples::terrain_ring::ID, crate::examples::terrain_ring::label()),
         ],
-    )
-    .required()
-    .default_value(&crate::examples::two_room_corridor::ID)]
+    )]
+}
+
+/// 🎯️ One id argument that may stay blank: the verb then acts on the row the human selected in the artifact tree (or the slots selected on the canvas), see `dispatch_selected`.
+fn wfc2d_id_arg(key: &'static str, en: &'static str, de: &'static str) -> ActionArgDef {
+    ActionArgDef::text(key, LocalizedLabel::native(en, de))
+}
+
+/// 🖼️ The look an authoring verb paints: a shape picked from the list and a colour.
+fn wfc2d_media_args() -> Vec<ActionArgDef> {
+    vec![
+        ActionArgDef::select(
+            "shape",
+            LocalizedLabel::native("Shape", "Form"),
+            vec![
+                ActionArgOption::new("empty", LocalizedLabel::native("Empty", "Leer")),
+                ActionArgOption::new("square", LocalizedLabel::native("Square", "Quadrat")),
+                ActionArgOption::new("diamond", LocalizedLabel::native("Diamond", "Raute")),
+                ActionArgOption::new("triangle", LocalizedLabel::native("Triangle", "Dreieck")),
+                ActionArgOption::new("bitmap", LocalizedLabel::native("Flat bitmap", "Flaches Bitmap")),
+            ],
+        )
+        .default_value(&"square"),
+        ActionArgDef::text("color", LocalizedLabel::native("Colour (#rrggbb)", "Farbe (#rrggbb)")).default_value(&"#94a3b8"),
+    ]
 }
 
 /// 📝️ Staged argument forms. An entity-naming verb with no form dispatches an EMPTY id the
@@ -70,36 +92,55 @@ pub fn create_wfc2d_editor() -> semio_plugin::AppDefinition {
         .command(wfc2d_command("delete-tile", "Delete Tile", "Kachel löschen", ActionKind::Mutation))
         .action_destructive("delete-tile")
         .command(wfc2d_command("change-tile-weight", "Change Tile Weight", "Kachelgewicht ändern", ActionKind::Mutation))
-        .command(wfc2d_command("change-tile-media", "Clear Tile Media", "Kachelmedium leeren", ActionKind::Mutation))
+        .command(wfc2d_command("change-tile-label", "Change Tile Label", "Kachelbezeichnung ändern", ActionKind::Mutation))
+        .command(wfc2d_command("change-tile-media", "Change Tile Look", "Kachelaussehen ändern", ActionKind::Mutation))
         .command(wfc2d_command("create-rule", "Create Rule", "Regel erstellen", ActionKind::Mutation))
+        .command(wfc2d_command("change-rule", "Change Rule", "Regel ändern", ActionKind::Mutation))
         .command(wfc2d_command("delete-rule", "Delete Rule", "Regel löschen", ActionKind::Mutation))
+        .command(wfc2d_command("change-edge-relation", "Change Adjacency Relation", "Nachbarschaftsrelation ändern", ActionKind::Mutation))
         .action_destructive("delete-rule")
         .action_with(wfc2d_action("change-camera", "Change Camera", "Kamera ändern", ActionKind::View))
         .action_with(wfc2d_action("change-active-tile", "Arm Tile", "Kachel aktivieren", ActionKind::View))
         .command(wfc2d_command(WFC_2D_NODE_GRAPH_EDIT, "Edit Graph", "Graph bearbeiten", ActionKind::Mutation))
         .action_with(ActionDefinition { in_palette: false, ..wfc2d_action(fill::COMMIT_FILL_ACTION_ID, "Commit Fill", "Füllen übernehmen", ActionKind::Mutation) })
-        .command_args("create-tile", vec![
-            ActionArgDef::text("id", LocalizedLabel::native("Tile", "Kachel")).required(),
+        .command_args("create-tile", [vec![
+            wfc2d_id_arg("id", "Tile (blank: next free id)", "Kachel (leer: nächste freie Kennung)"),
             ActionArgDef::text("label", LocalizedLabel::native("Label", "Bezeichnung")),
             ActionArgDef::number("weight", LocalizedLabel::native("Weight", "Gewicht")).default_value(&1.0),
-        ])
-        .command_args("delete-tile", vec![ActionArgDef::text("id", LocalizedLabel::native("Tile", "Kachel")).required()])
+        ], wfc2d_media_args()].concat())
+        .command_args("delete-tile", vec![wfc2d_id_arg("id", "Tile (blank: selected row)", "Kachel (leer: gewählte Zeile)")])
         .command_args("change-tile-weight", vec![
-            ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required(),
+            wfc2d_id_arg("tileId", "Tile (blank: selected row)", "Kachel (leer: gewählte Zeile)"),
             ActionArgDef::number("weight", LocalizedLabel::native("Weight", "Gewicht")).default_value(&1.0),
         ])
-        .command_args("change-tile-media", vec![ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required()])
+        .command_args("change-tile-label", vec![
+            wfc2d_id_arg("tileId", "Tile (blank: selected row)", "Kachel (leer: gewählte Zeile)"),
+            ActionArgDef::text("label", LocalizedLabel::native("Label (blank: none)", "Bezeichnung (leer: keine)")),
+        ])
+        .command_args("change-tile-media", [vec![wfc2d_id_arg("tileId", "Tile (blank: selected row)", "Kachel (leer: gewählte Zeile)")], wfc2d_media_args()].concat())
         .command_args("create-rule", vec![
-            ActionArgDef::text("id", LocalizedLabel::native("Rule", "Regel")).required(),
-            ActionArgDef::text("tileAId", LocalizedLabel::native("Tile A", "Kachel A")).required(),
-            ActionArgDef::text("tileBId", LocalizedLabel::native("Tile B", "Kachel B")).required(),
+            wfc2d_id_arg("id", "Rule (blank: next free id)", "Regel (leer: nächste freie Kennung)"),
+            wfc2d_id_arg("tileAId", "Tile A (blank: first selected tile)", "Kachel A (leer: erste gewählte Kachel)"),
+            wfc2d_id_arg("tileBId", "Tile B (blank: second selected tile)", "Kachel B (leer: zweite gewählte Kachel)"),
             ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")),
             ActionArgDef::toggle("allowed", LocalizedLabel::native("Allowed", "Erlaubt")).default_value(&true),
         ])
-        .command_args("delete-rule", vec![ActionArgDef::text("id", LocalizedLabel::native("Rule", "Regel")).required()])
-        .action_args("change-active-tile", vec![ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required()])
+        .command_args("change-rule", vec![
+            wfc2d_id_arg("id", "Rule (blank: selected row)", "Regel (leer: gewählte Zeile)"),
+            wfc2d_id_arg("tileAId", "Tile A (blank: first selected tile)", "Kachel A (leer: erste gewählte Kachel)"),
+            wfc2d_id_arg("tileBId", "Tile B (blank: second selected tile)", "Kachel B (leer: zweite gewählte Kachel)"),
+            ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")),
+            ActionArgDef::toggle("allowed", LocalizedLabel::native("Allowed", "Erlaubt")).default_value(&true),
+        ])
+        .command_args("delete-rule", vec![wfc2d_id_arg("id", "Rule (blank: selected row)", "Regel (leer: gewählte Zeile)")])
+        .command_args("change-edge-relation", vec![
+            wfc2d_id_arg("id", "Adjacency (blank: selected row)", "Kante (leer: gewählte Zeile)"),
+            ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")).required(),
+        ])
+        .action_args("change-active-tile", vec![wfc2d_id_arg("tileId", "Tile (blank: selected row)", "Kachel (leer: gewählte Zeile)")])
         .interactive_jobs(InteractiveJobClassification::Migrated)
         .action_describe("change-seed", LocalizedLabel::native("Sets the random seed the solve starts from; the same seed, slots and rules always produce the same assignment.", "Legt den Zufallsstartwert des Lösers fest; derselbe Startwert mit denselben Slots und Regeln ergibt immer dieselbe Belegung."))
+        .action_describe("change-solver", LocalizedLabel::native("Sets how the solve searches: the observation heuristic, an optional backtrack budget, the restart schedule and the number of attempts; the same settings, seed, slots and rules always produce the same assignment.", "Legt fest, wie der Löser sucht: die Beobachtungsheuristik, ein optionales Rücksprung-Budget, den Neustartplan und die Anzahl der Versuche; dieselben Einstellungen mit demselben Startwert, denselben Slots und Regeln ergeben immer dieselbe Belegung."))
         .action_describe("solve", LocalizedLabel::native("Starts the fill tool run that assigns a tile to every slot of the 2D slot graph along its adjacency edges; the result is a preview and does not change the document.", "Startet den Füll-Werkzeuglauf, der jedem Slot des 2D-Slotgraphen entlang seiner Nachbarschaftskanten eine Kachel zuweist; das Ergebnis ist eine Vorschau und ändert das Dokument nicht."))
         .action_describe("commit-fill", LocalizedLabel::native("Receives the result of a finished fill run for the preview window; nothing is written to the document.", "Nimmt das Ergebnis eines fertigen Füll-Laufs für das Vorschaufenster entgegen; ins Dokument wird nichts geschrieben."))
         .action_describe("create-slot", LocalizedLabel::native("Adds a new slot, a 2D box the solve assigns one tile to, with the given id, position and size; refused when the id is taken.", "Fügt einen neuen Slot hinzu, ein 2D-Feld, dem der Löser eine Kachel zuweist, mit der angegebenen Id, Position und Größe; eine vergebene Id wird abgelehnt."))
@@ -110,11 +151,14 @@ pub fn create_wfc2d_editor() -> semio_plugin::AppDefinition {
         .action_describe("disconnect-slots", LocalizedLabel::native("Removes one adjacency edge by id, so its two slots no longer constrain each other.", "Entfernt eine Nachbarschaftskante anhand ihrer Id, sodass sich ihre beiden Slots nicht mehr gegenseitig einschränken."))
         .action_describe("pin-slot", LocalizedLabel::native("Fixes one slot to the given tile, or to the armed tile when none is given; the solve must keep it.", "Legt einen Slot auf die angegebene Kachel fest, ohne Angabe auf die gewählte Kachel; der Löser muss sie beibehalten."))
         .action_describe("unpin-slot", LocalizedLabel::native("Releases the tile pin of one slot so the solve may choose any tile for it again.", "Löst die Kachelanheftung eines Slots, sodass der Löser wieder jede Kachel dafür wählen darf."))
-        .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole document (slots, edges, tiles, rules and seed) with one of the plugin's bundled 2D slot-graph examples, by example id.", "Ersetzt das gesamte Dokument (Slots, Kanten, Kacheln, Regeln und Startwert) durch eines der mitgelieferten 2D-Slotgraph-Beispiele, anhand der Beispiel-Id."))
+        .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole document (slots, edges, tiles, rules and seed) with one of the plugin's bundled 2D slot-graph examples, by example id; with none given it restores the initial example.", "Ersetzt das gesamte Dokument (Slots, Kanten, Kacheln, Regeln und Startwert) durch eines der mitgelieferten 2D-Slotgraph-Beispiele, anhand der Beispiel-Id; ohne Angabe wird das Ausgangsbeispiel wiederhergestellt."))
         .action_describe("create-tile", LocalizedLabel::native("Adds a new placeable tile with the given id, label and weight to the tile catalogue; refused when the id is taken.", "Fügt dem Kachelkatalog eine neue setzbare Kachel mit der angegebenen Id, Bezeichnung und Gewichtung hinzu; eine vergebene Id wird abgelehnt."))
         .action_describe("delete-tile", LocalizedLabel::native("Removes a tile from the catalogue together with every rule that names it and every slot pinned to it.", "Entfernt eine Kachel aus dem Katalog samt aller Regeln, die sie nennen, und aller Slots, die auf sie angeheftet sind."))
         .action_describe("change-tile-weight", LocalizedLabel::native("Sets how strongly the solve favours one tile when several fit a slot; a higher weight makes it more frequent.", "Legt fest, wie stark der Löser eine Kachel bevorzugt, wenn mehrere in einen Slot passen; ein höheres Gewicht macht sie häufiger."))
-        .action_describe("change-tile-media", LocalizedLabel::native("Clears the look of one tile back to the plain default box; its id, weight and rules stay unchanged.", "Setzt das Aussehen einer Kachel auf den schlichten Standardkörper zurück; Id, Gewicht und Regeln bleiben unverändert."))
+        .action_describe("change-tile-label", LocalizedLabel::native("Renames one tile; a blank label removes it so the tile shows its id. Weight, look and rules stay unchanged.", "Benennt eine Kachel um; eine leere Bezeichnung entfernt sie, sodass die Kachel ihre Kennung zeigt. Gewicht, Aussehen und Regeln bleiben unverändert."))
+        .action_describe("change-tile-media", LocalizedLabel::native("Sets the look of one tile to a shape in a colour, or clears it with the empty shape; its id, weight and rules stay unchanged.", "Setzt das Aussehen einer Kachel auf eine Form in einer Farbe oder leert es mit der leeren Form; Id, Gewicht und Regeln bleiben unverändert."))
+        .action_describe("change-rule", LocalizedLabel::native("Rewrites one adjacency rule: its two tiles, its relation and whether the pair is allowed; the rule keeps its id.", "Schreibt eine Nachbarschaftsregel um: ihre zwei Kacheln, ihre Relation und ob das Paar erlaubt ist; die Regel behält ihre Id."))
+        .action_describe("change-edge-relation", LocalizedLabel::native("Sets the relation name of one adjacency edge; the two slots it joins stay the same.", "Setzt den Relationsnamen einer Nachbarschaftskante; die beiden verbundenen Slots bleiben dieselben."))
         .action_describe("create-rule", LocalizedLabel::native("Allows or forbids tile B next to tile A under a named relation; along each edge the solve only places tile pairs the rules allow.", "Erlaubt oder verbietet Kachel B neben Kachel A unter einer benannten Relation; entlang jeder Kante setzt der Löser nur erlaubte Kachelpaare."))
         .action_describe("delete-rule", LocalizedLabel::native("Removes one adjacency rule by id, withdrawing the permission or ban it stated.", "Entfernt eine Nachbarschaftsregel anhand ihrer Id und nimmt die Erlaubnis oder das Verbot zurück, das sie ausdrückte."))
         .action_describe("change-active-tile", LocalizedLabel::native("Arms the tile that a pin gesture in this window assigns; only the editor's view state changes, not the document.", "Wählt die Kachel, die eine Anheften-Geste in diesem Fenster zuweist; nur der Ansichtszustand des Editors ändert sich, nicht das Dokument."))

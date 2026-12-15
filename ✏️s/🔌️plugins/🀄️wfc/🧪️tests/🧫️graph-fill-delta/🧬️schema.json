@@ -1,0 +1,187 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "s.wfc.graph-fill-delta.v1",
+  "title": "Graph fill delta transport cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "tiles",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "tiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "slots",
+          "keyframeInterval",
+          "ticks"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "slots": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "keyframeInterval": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ticks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "flips",
+                "expect"
+              ],
+              "properties": {
+                "flips": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "slot",
+                      "tile",
+                      "discarded"
+                    ],
+                    "properties": {
+                      "slot": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "tile": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "discarded": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                "resync": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "slot",
+                      "tile"
+                    ],
+                    "properties": {
+                      "slot": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "tile": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                },
+                "done": {
+                  "type": "boolean"
+                },
+                "drop": {
+                  "type": "boolean"
+                },
+                "expect": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "revision",
+                    "base",
+                    "assignments",
+                    "removed",
+                    "decided",
+                    "traceLen",
+                    "admitted",
+                    "folded"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "key",
+                        "delta"
+                      ]
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "base": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "assignments": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "removed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "decided": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "traceLen": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "admitted": {
+                      "type": "boolean"
+                    },
+                    "folded": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

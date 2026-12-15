@@ -198,7 +198,8 @@ fn a_pane_losing_the_activation_is_blurred_once() {
 
     shell.windows.active_window_id = Some("second".into());
     shell.windows.arm_window_blur_host_event(&mut shell.settle, &shell.plugins, &shell.docs);
-    let [blur] = shell.settle.deferred_actions.as_slice() else { panic!("one blur: {:?}", shell.settle.deferred_actions) };
+    assert_eq!(shell.settle.deferred_actions.len(), 1);
+    let blur = shell.settle.deferred_actions.first().expect("one blur");
     assert_eq!(blur.action, semio_framework::HOST_EVENT_ACTION_ID);
     let args = blur.args.as_ref().expect("the blur names its window");
     assert_eq!(args.get(semio_framework::HOST_EVENT_ARG_WINDOW_ID).and_then(DslValue::as_str), Some("main"));

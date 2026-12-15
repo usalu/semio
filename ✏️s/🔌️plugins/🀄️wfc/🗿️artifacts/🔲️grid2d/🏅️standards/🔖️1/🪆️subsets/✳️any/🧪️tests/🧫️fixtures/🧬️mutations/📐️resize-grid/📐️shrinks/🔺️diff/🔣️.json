@@ -1,6 +1,7 @@
 {
   "schema": null,
   "seed": null,
+  "solver": null,
   "width": 2,
   "height": 1,
   "cellWidth": null,

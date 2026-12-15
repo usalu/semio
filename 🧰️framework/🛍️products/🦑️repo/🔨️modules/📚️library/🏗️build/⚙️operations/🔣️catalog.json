@@ -76,7 +76,7 @@
       "aliases": ["-c"],
       "value": "required",
       "valueName": "prototype|release",
-      "operations": ["run", "run-many", "affected", "cargo", "stage"],
+      "operations": ["run", "run-many", "affected", "cargo", "stage", "prelaunch"],
       "description": {
         "en": "Compiler configuration; disagreeing values (also a :<configuration> suffix or SEMIO_BUILD_MODE) are refused; cargo takes the full name only; for cargo, prototype builds the dev profile and release builds the optimized release profile (--profile release), and a conflicting --release or --profile is refused.",
         "de": "Compiler-Konfiguration; widersprüchliche Werte (auch ein :<Konfiguration>-Suffix oder SEMIO_BUILD_MODE) werden abgelehnt; cargo nimmt nur den vollen Namen; bei cargo baut prototype das Dev-Profil und release das optimierte Release-Profil (--profile release), und ein widersprechendes --release oder --profile wird abgelehnt."
@@ -132,6 +132,24 @@
       "valueName": "wave",
       "operations": ["land"],
       "description": { "en": "land: the wave named in the landings entry header (default: SEMIO_LAND_WAVE, else Landing).", "de": "land: die Welle im Kopf des Eintrags in den Landungen (Standard: SEMIO_LAND_WAVE, sonst Landing)." }
+    },
+    {
+      "name": "--lib",
+      "value": "none",
+      "operations": ["cargo"],
+      "description": { "en": "cargo check: check the library targets of the workspace (all of --lib, --bins, --tests when none is named).", "de": "cargo check: prüft die Bibliotheks-Ziele des Workspaces (alle von --lib, --bins, --tests, wenn keines genannt ist)." }
+    },
+    {
+      "name": "--bins",
+      "value": "none",
+      "operations": ["cargo"],
+      "description": { "en": "cargo check: check the binary targets of the workspace.", "de": "cargo check: prüft die Binär-Ziele des Workspaces." }
+    },
+    {
+      "name": "--tests",
+      "value": "none",
+      "operations": ["cargo"],
+      "description": { "en": "cargo check: check the test targets of the workspace.", "de": "cargo check: prüft die Test-Ziele des Workspaces." }
     },
     {
       "name": "--no-importers",
@@ -1633,6 +1651,28 @@
       ]
     },
     {
+      "name": "prelaunch",
+      "effect": "command",
+      "kernel": "runtime",
+      "nativeHandlers": ["prelaunch::try_run"],
+      "requires": "none",
+      "synopsis": "prelaunch <project>... [--configuration=prototype|release]",
+      "summary": { "en": "Check the closure of the projects a launch builds or runs with cargo check --keep-going through the repository Cargo gate: every rustc diagnostic is reported with progress before any slow build or launch starts; exits 0 when it compiles, 1 when it does not, 130 when cancelled and 75 when the check could not run.", "de": "Prüft die Abhängigkeiten der Projekte, die ein Start baut oder ausführt, mit cargo check --keep-going über das Cargo-Eingangstor des Repositorys: Jede rustc-Diagnose wird mit Fortschritt gemeldet, bevor ein langsames Bauen oder Starten beginnt; endet mit 0, wenn alles kompiliert, 1, wenn nicht, 130 bei Abbruch und 75, wenn die Prüfung nicht laufen konnte." },
+      "dryRun": false,
+      "progress": true,
+      "cancellable": true,
+      "flags": ["--configuration"],
+      "examples": [
+        {
+          "command": "repo prelaunch @semio-tech/semio-tech-play",
+          "description": { "en": "Report every compile error of the play project and its dependencies in one pass, without building anything.", "de": "Meldet alle Kompilierfehler des Play-Projekts und seiner Abhängigkeiten in einem Durchlauf, ohne etwas zu bauen." }
+        }
+      ],
+      "notes": [
+        { "en": "repo run does not call it by itself; the dashboard requires one check per Rust project before any process of a launch starts, and install and native bootstrap call an installed repo prelaunch, reporting unavailable when none exists.", "de": "repo run ruft sie nicht selbst auf; das Dashboard verlangt vor jedem Prozess eines Starts eine Prüfung je Rust-Projekt, und Installation und nativer Start rufen ein installiertes repo prelaunch auf und melden nicht verfügbar, wenn keines existiert." }
+      ]
+    },
+    {
       "name": "incremental",
       "effect": "command",
       "kernel": "utility",
@@ -1906,13 +1946,14 @@
       "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["cargo_request::try_run"],
+      "remote": {"verb": "check", "mode": "allowed", "execution": "command", "capability": "cargo", "memoryMegabytes": 8192, "seconds": 3600, "arguments": [{"name": "configuration", "kind": "choice", "flag": "--configuration", "values": ["prototype", "release"]}, {"name": "lib", "kind": "flag", "flag": "--lib"}, {"name": "bins", "kind": "flag", "flag": "--bins"}, {"name": "tests", "kind": "flag", "flag": "--tests"}, {"name": "workspace", "kind": "paths", "min": 1, "max": 1}]},
       "requires": "none",
-      "synopsis": "cargo --store=shared|isolated --configuration=prototype|release [--parallelism=<cores>] [--fresh-lane] -- <cargo subcommand> <args>",
+      "synopsis": "cargo --store=shared|isolated --configuration=prototype|release [--parallelism=<cores>] [--fresh-lane] -- <cargo subcommand> <args> | cargo check [--configuration=prototype|release] [--lib] [--bins] [--tests] <workspace>",
       "summary": { "en": "Compile through the repository's Cargo ingress gate.", "de": "Kompiliert über das Cargo-Eingangstor des Repositorys." },
       "dryRun": false,
       "progress": true,
       "cancellable": true,
-      "flags": ["--store", "--configuration", "--parallelism", "--fresh-lane", "--capture", "--hold", "--offload"],
+      "flags": ["--store", "--configuration", "--parallelism", "--fresh-lane", "--capture", "--hold", "--offload", "--lib", "--bins", "--tests"],
       "examples": [
         {
           "command": "repo cargo --store=shared --configuration=prototype -- check -p <crate> --lib",

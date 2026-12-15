@@ -1735,7 +1735,8 @@
           0.683045
          ]
         }
-       ]
+       ],
+       "penMm": 0.36
       },
       {
        "kind": "loft",
@@ -3691,7 +3692,8 @@
           0.537532
          ]
         }
-       ]
+       ],
+       "penMm": 0.36
       },
       {
        "kind": "loft",
@@ -8047,7 +8049,8 @@
           0.74241
          ]
         }
-       ]
+       ],
+       "penMm": 0.47
       },
       {
        "kind": "loft",
@@ -8300,7 +8303,8 @@
           0.74241
          ]
         }
-       ]
+       ],
+       "penMm": 0.47
       },
       {
        "id": "hair",
@@ -16399,7 +16403,8 @@
           0.74241
          ]
         }
-       ]
+       ],
+       "penMm": 0.47
       },
       {
        "kind": "loft",
@@ -16652,7 +16657,8 @@
           0.74241
          ]
         }
-       ]
+       ],
+       "penMm": 0.47
       },
       {
        "id": "nose",
@@ -18486,7 +18492,8 @@
           0.683045
          ]
         }
-       ]
+       ],
+       "penMm": 0.36
       },
       {
        "kind": "loft",
@@ -20442,7 +20449,8 @@
           0.537532
          ]
         }
-       ]
+       ],
+       "penMm": 0.36
       },
       {
        "kind": "loft",
@@ -23911,7 +23919,8 @@
           0.683045
          ]
         }
-       ]
+       ],
+       "penMm": 0.36
       },
       {
        "kind": "loft",
@@ -25867,7 +25876,8 @@
           0.537532
          ]
         }
-       ]
+       ],
+       "penMm": 0.36
       },
       {
        "kind": "loft",
@@ -28966,7 +28976,8 @@
           0.74241
          ]
         }
-       ]
+       ],
+       "penMm": 0.47
       },
       {
        "kind": "loft",
@@ -29219,7 +29230,8 @@
           0.74241
          ]
         }
-       ]
+       ],
+       "penMm": 0.47
       }
      ]
     },
@@ -29241,8 +29253,8 @@
       "de": "Schnürung und Helmkopfband (innerhalb des Umrisses), Stofffalten."
      },
      "thinElements": {
-      "en": "Mouth, jaw, zip and collar lines 0.13 to 0.25 mm; reflective bands drawn at their 50 mm width; blade drawn at its 11 mm dished depth, not at its 2.5 mm sheet.",
-      "de": "Mund-, Kiefer-, Reißverschluss- und Kragenlinien 0,13 bis 0,25 mm; Reflexstreifen in ihrer Breite von 50 mm gezeichnet; Blatt in seiner Wölbungstiefe von 11 mm gezeichnet, nicht in seiner Blechstärke von 2,5 mm."
+      "en": "Mouth, jaw, zip and collar lines 0.13 to 0.25 mm; reflective bands drawn at their 50 mm width; blade drawn at its 11 mm dished depth, not at its 2.5 mm sheet. Firmer outlines so that thin parts print to both ends of the band: chin 0.47 mm, finger-l-0b 0.36 mm, lips 0.47 mm, thumb-l-1 0.36 mm.",
+      "de": "Mund-, Kiefer-, Reißverschluss- und Kragenlinien 0,13 bis 0,25 mm; Reflexstreifen in ihrer Breite von 50 mm gezeichnet; Blatt in seiner Wölbungstiefe von 11 mm gezeichnet, nicht in seiner Blechstärke von 2,5 mm. Kräftigere Umrisse, damit dünne Teile bis zu beiden Enden des Bands drucken: chin 0,47 mm, finger-l-0b 0,36 mm, lips 0,47 mm, thumb-l-1 0,36 mm."
      },
      "hatching": {
       "en": "None on the body.",
@@ -41217,25 +41229,9 @@
        "region": "leg-clothing",
        "material": "cotton-clothing",
        "kind": "poly",
-       "points": [
-        [
-         -0.04811,
-         -0.06649
-        ],
-        [
-         0.41651,
-         -0.06718
-        ],
-        [
-         0.41948,
-         0.0573
-        ],
-        [
-         -0.04584,
-         0.08397
-        ]
-       ],
-       "closed": true
+       "points": [[-0.04811, -0.06649], [0.41651, -0.06718], [0.41948, 0.0573], [-0.04584, 0.08397]],
+       "closed": true,
+       "penMm": 0.14
       },
       {
        "id": "shoe-l",
@@ -41313,54 +41309,28 @@
        "material": "cotton-clothing",
        "sections": [
         {
-         "at": [
-          -0.04386,
-          -0.00395,
-          -0.00445
-         ],
+         "at": [-0.04386, -0.00395, -0.00445],
          "rx": 0.08694,
          "ry": 0.10472,
          "exponent": 2.2,
-         "rotation": [
-          0,
-          -0.70711,
-          0,
-          0.70711
-         ]
+         "rotation": [0, -0.70711, 0, 0.70711]
         },
         {
-         "at": [
-          0.15807,
-          0,
-          -0.00296
-         ],
+         "at": [0.15807, 0, -0.00296],
          "rx": 0.08299,
          "ry": 0.09385,
          "exponent": 2.2,
-         "rotation": [
-          0,
-          -0.70711,
-          0,
-          0.70711
-         ]
+         "rotation": [0, -0.70711, 0, 0.70711]
         },
         {
-         "at": [
-          0.41553,
-          0.00692,
-          -0.00049
-         ],
+         "at": [0.41553, 0.00692, -0.00049],
          "rx": 0.0652,
          "ry": 0.06916,
          "exponent": 2.2,
-         "rotation": [
-          0,
-          -0.70711,
-          0,
-          0.70711
-         ]
+         "rotation": [0, -0.70711, 0, 0.70711]
         }
-       ]
+       ],
+       "penMm": 0.15
       },
       {
        "id": "shank-r",
@@ -41402,29 +41372,9 @@
        "region": "shoes",
        "material": "leather-shoe",
        "kind": "poly",
-       "points": [
-        [
-         -0.0823,
-         -0.09385
-        ],
-        [
-         0.13555,
-         -0.09385
-        ],
-        [
-         0.13555,
-         -0.01828
-        ],
-        [
-         0.02075,
-         0.05355
-        ],
-        [
-         -0.07637,
-         0.02618
-        ]
-       ],
-       "closed": true
+       "points": [[-0.0823, -0.09385], [0.13555, -0.09385], [0.13555, -0.01828], [0.02075, 0.05355], [-0.07637, 0.02618]],
+       "closed": true,
+       "penMm": 0.16
       },
       {
        "id": "shoe-toe-r",
@@ -42118,54 +42068,28 @@
        "material": "cotton-clothing",
        "sections": [
         {
-         "at": [
-          -0.04386,
-          -0.00395,
-          -0.00445
-         ],
+         "at": [-0.04386, -0.00395, -0.00445],
          "rx": 0.08694,
          "ry": 0.10472,
          "exponent": 2.2,
-         "rotation": [
-          0,
-          -0.70711,
-          0,
-          0.70711
-         ]
+         "rotation": [0, -0.70711, 0, 0.70711]
         },
         {
-         "at": [
-          0.15807,
-          0,
-          -0.00296
-         ],
+         "at": [0.15807, 0, -0.00296],
          "rx": 0.08299,
          "ry": 0.09385,
          "exponent": 2.2,
-         "rotation": [
-          0,
-          -0.70711,
-          0,
-          0.70711
-         ]
+         "rotation": [0, -0.70711, 0, 0.70711]
         },
         {
-         "at": [
-          0.41553,
-          0.00692,
-          -0.00049
-         ],
+         "at": [0.41553, 0.00692, -0.00049],
          "rx": 0.0652,
          "ry": 0.06916,
          "exponent": 2.2,
-         "rotation": [
-          0,
-          -0.70711,
-          0,
-          0.70711
-         ]
+         "rotation": [0, -0.70711, 0, 0.70711]
         }
-       ]
+       ],
+       "penMm": 0.15
       },
       {
        "id": "shank-l",
@@ -42177,25 +42101,9 @@
        "region": "leg-clothing",
        "material": "cotton-clothing",
        "kind": "poly",
-       "points": [
-        [
-         0.03132,
-         -0.82977
-        ],
-        [
-         0.14918,
-         -0.8275
-        ],
-        [
-         0.15214,
-         -0.36218
-        ],
-        [
-         0.02173,
-         -0.36514
-        ]
-       ],
-       "closed": true
+       "points": [[0.03132, -0.82977], [0.14918, -0.8275], [0.15214, -0.36218], [0.02173, -0.36514]],
+       "closed": true,
+       "penMm": 0.14
       },
       {
        "id": "shank-r",
@@ -42293,41 +42201,9 @@
        "region": "shoes",
        "material": "leather-shoe",
        "kind": "poly",
-       "points": [
-        [
-         -0.11737,
-         -0.92846
-        ],
-        [
-         -0.06471,
-         -0.92925
-        ],
-        [
-         -0.03883,
-         -0.91365
-        ],
-        [
-         -0.041,
-         -0.81663
-        ],
-        [
-         -0.0655,
-         -0.78176
-        ],
-        [
-         -0.10917,
-         -0.78106
-        ],
-        [
-         -0.12922,
-         -0.79657
-        ],
-        [
-         -0.14473,
-         -0.90554
-        ]
-       ],
-       "closed": true
+       "points": [[-0.11737, -0.92846], [-0.06471, -0.92925], [-0.03883, -0.91365], [-0.041, -0.81663], [-0.0655, -0.78176], [-0.10917, -0.78106], [-0.12922, -0.79657], [-0.14473, -0.90554]],
+       "closed": true,
+       "penMm": 0.16
       },
       {
        "id": "shoe-toe-l",
@@ -43060,29 +42936,9 @@
        "region": "shoes",
        "material": "leather-shoe",
        "kind": "poly",
-       "points": [
-        [
-         0.11035,
-         -0.14404
-        ],
-        [
-         0.13634,
-         -0.14177
-        ],
-        [
-         0.13555,
-         -0.03586
-        ],
-        [
-         -0.0823,
-         -0.04475
-        ],
-        [
-         -0.0823,
-         -0.13219
-        ]
-       ],
-       "closed": true
+       "points": [[0.11035, -0.14404], [0.13634, -0.14177], [0.13555, -0.03586], [-0.0823, -0.04475], [-0.0823, -0.13219]],
+       "closed": true,
+       "penMm": 0.16
       },
       {
        "id": "shoe-toe-l",
@@ -43155,52 +43011,7 @@
        "material": "cotton-clothing",
        "kind": "poly",
        "closed": true,
-       "points": [
-        [
-         -0.0481,
-         0.0653
-        ],
-        [
-         0.0103,
-         0.0873
-        ],
-        [
-         0.0688,
-         0.0858
-        ],
-        [
-         0.1272,
-         0.0842
-        ],
-        [
-         0.1857,
-         0.0826
-        ],
-        [
-         0.2441,
-         0.0811
-        ],
-        [
-         0.3026,
-         0.0795
-        ],
-        [
-         0.361,
-         0.078
-        ],
-        [
-         0.4195,
-         0.0299
-        ],
-        [
-         0.4195,
-         -0.0018
-        ],
-        [
-         -0.0481,
-         -0.0018
-        ]
-       ],
+       "points": [[-0.0481, 0.0653], [0.0103, 0.0873], [0.0688, 0.0858], [0.1272, 0.0842], [0.1857, 0.0826], [0.2441, 0.0811], [0.3026, 0.0795], [0.361, 0.078], [0.4195, 0.0299], [0.4195, -0.0018], [-0.0481, -0.0018]],
        "solid": {
         "kind": "revolved",
         "axisBone": "shank-l",
@@ -43208,7 +43019,8 @@
         "axisX": -0.0018,
         "axisZ": -0.0015,
         "mirror": true
-       }
+       },
+       "penMm": 0.14
       },
       {
        "id": "shank-r",
@@ -43323,54 +43135,28 @@
        "material": "cotton-clothing",
        "sections": [
         {
-         "at": [
-          -0.04386,
-          -0.00395,
-          -0.00445
-         ],
+         "at": [-0.04386, -0.00395, -0.00445],
          "rx": 0.08694,
          "ry": 0.10472,
          "exponent": 2.2,
-         "rotation": [
-          0,
-          -0.70711,
-          0,
-          0.70711
-         ]
+         "rotation": [0, -0.70711, 0, 0.70711]
         },
         {
-         "at": [
-          0.15807,
-          0,
-          -0.00296
-         ],
+         "at": [0.15807, 0, -0.00296],
          "rx": 0.08299,
          "ry": 0.09385,
          "exponent": 2.2,
-         "rotation": [
-          0,
-          -0.70711,
-          0,
-          0.70711
-         ]
+         "rotation": [0, -0.70711, 0, 0.70711]
         },
         {
-         "at": [
-          0.41553,
-          0.00692,
-          -0.00049
-         ],
+         "at": [0.41553, 0.00692, -0.00049],
          "rx": 0.0652,
          "ry": 0.06916,
          "exponent": 2.2,
-         "rotation": [
-          0,
-          -0.70711,
-          0,
-          0.70711
-         ]
+         "rotation": [0, -0.70711, 0, 0.70711]
         }
-       ]
+       ],
+       "penMm": 0.15
       },
       {
        "id": "pelvis",
@@ -44067,8 +43853,8 @@
       "de": "Gesicht, Ohren, Schirm, Streifen, Stulpen."
      },
      "thinElements": {
-      "en": "No body part is drawn thinner than 75 mm (0.15 mm on paper); shaft drawn 76 mm wide (0.15 mm), its real 38 mm thickened to the 75 mm feature.",
-      "de": "Kein Körperteil ist dünner als 75 mm (0,15 mm auf dem Papier) gezeichnet; Stiel 76 mm breit gezeichnet (0,15 mm), seine realen 38 mm auf das Mindestmaß von 75 mm verdickt."
+      "en": "No body part is drawn thinner than 75 mm (0.15 mm on paper); shaft drawn 76 mm wide (0.15 mm), its real 38 mm thickened to the 75 mm feature. Firmer outlines so that thin parts print to both ends of the band: shank-l 0.14 mm, shoe-r 0.16 mm, thigh-r 0.15 mm.",
+      "de": "Kein Körperteil ist dünner als 75 mm (0,15 mm auf dem Papier) gezeichnet; Stiel 76 mm breit gezeichnet (0,15 mm), seine realen 38 mm auf das Mindestmaß von 75 mm verdickt. Kräftigere Umrisse, damit dünne Teile bis zu beiden Enden des Bands drucken: shank-l 0,14 mm, shoe-r 0,16 mm, thigh-r 0,15 mm."
      },
      "hatching": {
       "en": "None.",

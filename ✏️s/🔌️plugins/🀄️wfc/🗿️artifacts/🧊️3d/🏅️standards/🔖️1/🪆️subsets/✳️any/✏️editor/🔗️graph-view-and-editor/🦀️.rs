@@ -39,11 +39,14 @@ impl ArtifactEditor for Wfc3dEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 4]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 7]> = std::sync::LazyLock::new(|| {
             [
             ("wfc3d.tile.unknown-pin", LocalizedLabel::native("This pin does not exist.", "Diese Fixierung existiert nicht.")),
             ("wfc3d.example.unknown", LocalizedLabel::native("This example does not exist.", "Dieses Beispiel existiert nicht.")),
             ("wfc3d.action.unknown", LocalizedLabel::native("This action is not known.", "Diese Aktion ist unbekannt.")),
+            ("wfc3d.args.missing", LocalizedLabel::native("A required argument is missing.", "Ein erforderliches Argument fehlt.")),
+            ("wfc3d.solver.invalid", LocalizedLabel::native("These solver settings are not valid: the attempts must be at least 1, a restart needs a base of at least 1 and a geometric restart a factor above 1.", "Diese Solver-Einstellungen sind ungültig: es braucht mindestens 1 Versuch, ein Neustart eine Basis von mindestens 1 und ein geometrischer Neustart einen Faktor über 1.")),
+            ("wfc3d.args.invalid", LocalizedLabel::native("An argument has an invalid value.", "Ein Argument hat einen ungültigen Wert.")),
             ("wfc3d.retained.extent", LocalizedLabel::native("The document is too large for this action.", "Das Dokument ist für diese Aktion zu groß.")),
             ]
         });
@@ -192,8 +195,8 @@ impl ArtifactEditor for Wfc3dEditor {
         contract: semio_framework::ToolExecutionContract::bounded_first_step(WFC_3D_RETAINED_RAW_BYTES, WFC_3D_RETAINED_WORK_ITEMS, 1, WFC_3D_RETAINED_OUTPUT_BYTES, 7_500),
         tools: [
             "change-seed", "create-slot", "delete-slot", "move-slot", "resize-slot", "connect-slots", "disconnect-slots", "pin-slot", "unpin-slot",
-            "create-tile", "delete-tile", "change-tile-weight", "change-tile-media", "create-rule", "delete-rule",
-            "change-camera", "change-active-tile", "solve", "commit-fill", "setActiveExample", "nodeGraphEdit", "nodeGraphViewport"
+            "create-tile", "delete-tile", "change-tile-weight", "change-tile-label", "change-tile-media", "create-rule", "change-rule", "delete-rule", "change-edge", "change-solver",
+            "change-camera", "change-orbit", "change-active-tile", "solve", "commit-fill", "setActiveExample", "nodeGraphEdit", "nodeGraphViewport"
         ]
     }
 
@@ -205,54 +208,83 @@ impl ArtifactEditor for Wfc3dEditor {
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
         let args = args.as_ref();
-        let text = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_str).map(str::to_string);
-        let number = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_f64);
-        let flag = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_bool);
-        let viewport = |key: &str| args.and_then(|value| value.get("viewport")).and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_f64);
+        let value = |key: &str| args.and_then(|value| value.get(key));
+        let missing = |key: &str| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc3d.args.missing"), format!("wfc3d action '{action}' requires the argument '{key}'"));
+        let text = |key: &str| value(key).and_then(semio_framework_value::DslValue::as_str).map(str::to_string);
+        let need_text = |key: &str| text(key).filter(|text| !text.is_empty()).ok_or_else(|| missing(key));
+        let need_number = |key: &str| value(key).and_then(semio_framework_value::DslValue::as_f64).filter(|number| number.is_finite()).ok_or_else(|| missing(key));
+        let optional_number = |key: &str| value(key).and_then(semio_framework_value::DslValue::as_f64).filter(|number| number.is_finite());
+        let optional_whole = |key: &str| optional_number(key).filter(|number| *number >= 0.0 && number.fract() == 0.0).map(|number| number as u64);
+        let need_flag = |key: &str| value(key).and_then(semio_framework_value::DslValue::as_bool).ok_or_else(|| missing(key));
+        let viewport = |key: &str| args.and_then(|value| value.get("viewport")).and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_f64).filter(|number| number.is_finite());
+        let need_zoom = |key: &str| viewport(key).or_else(|| optional_number(key)).filter(|zoom| *zoom > 0.0).ok_or_else(|| missing(key));
+        let need_axis = |key: &str| viewport(key).or_else(|| optional_number(key)).ok_or_else(|| missing(key));
         match action {
-            "setActiveExample" => Ok(Wfc3dEditorCommand::SetActiveExample { example_id: text("exampleId").or_else(|| text("id")).unwrap_or_default() }),
+            "setActiveExample" => Ok(Wfc3dEditorCommand::SetActiveExample { example_id: text("exampleId").or_else(|| text("id")).ok_or_else(|| missing("exampleId"))? }),
             "nodeGraphEdit" => Ok(Wfc3dEditorCommand::NodeGraphEdit { operations_json: graph_operations_json(args) }),
-            "nodeGraphViewport" => Ok(Wfc3dEditorCommand::NodeGraphViewport {
-                x: viewport("x").or_else(|| number("x")).unwrap_or_default(),
-                y: viewport("y").or_else(|| number("y")).unwrap_or_default(),
-                zoom: viewport("zoom").or_else(|| number("zoom")).filter(|zoom| *zoom > 0.0).unwrap_or(1.0),
-            }),
-            "change-seed" => Ok(Wfc3dEditorCommand::ChangeSeed { seed: number("seed").filter(|seed| *seed >= 0.0).unwrap_or_default() as u64 }),
+            "nodeGraphViewport" => Ok(Wfc3dEditorCommand::NodeGraphViewport { x: need_axis("x")?, y: need_axis("y")?, zoom: need_zoom("zoom")? }),
+            "change-seed" => Ok(Wfc3dEditorCommand::ChangeSeed { seed: need_number("seed").and_then(|seed| if seed >= 0.0 { Ok(seed as u64) } else { Err(missing("seed")) })? }),
             "create-slot" => Ok(Wfc3dEditorCommand::CreateSlot {
-                id: text("id").unwrap_or_default(),
-                x: number("x").unwrap_or_default(),
-                y: number("y").unwrap_or_default(),
-                z: number("z").unwrap_or_default(),
-                width: number("width").unwrap_or(1.0),
-                height: number("height").unwrap_or(1.0),
-                depth: number("depth").unwrap_or(1.0),
+                id: need_text("id")?,
+                x: need_number("x")?,
+                y: need_number("y")?,
+                z: need_number("z")?,
+                width: need_number("width")?,
+                height: need_number("height")?,
+                depth: need_number("depth")?,
             }),
-            "delete-slot" => Ok(Wfc3dEditorCommand::DeleteSlot { id: text("id").unwrap_or_default() }),
-            "move-slot" => Ok(Wfc3dEditorCommand::MoveSlot { id: text("id").unwrap_or_default(), x: number("x").unwrap_or_default(), y: number("y").unwrap_or_default(), z: number("z") }),
-            "resize-slot" => Ok(Wfc3dEditorCommand::ResizeSlot { id: text("id").unwrap_or_default(), width: number("width").unwrap_or(1.0), height: number("height").unwrap_or(1.0), depth: number("depth") }),
+            "delete-slot" => Ok(Wfc3dEditorCommand::DeleteSlot { id: need_text("id")? }),
+            "move-slot" => Ok(Wfc3dEditorCommand::MoveSlot { id: need_text("id")?, x: need_number("x")?, y: need_number("y")?, z: optional_number("z") }),
+            "resize-slot" => Ok(Wfc3dEditorCommand::ResizeSlot { id: need_text("id")?, width: need_number("width")?, height: need_number("height")?, depth: optional_number("depth") }),
             "connect-slots" => Ok(Wfc3dEditorCommand::ConnectSlots {
-                id: text("id").unwrap_or_default(),
-                from_slot_id: text("fromSlotId").unwrap_or_default(),
-                to_slot_id: text("toSlotId").unwrap_or_default(),
+                id: need_text("id")?,
+                from_slot_id: need_text("fromSlotId")?,
+                to_slot_id: need_text("toSlotId")?,
                 relation: text("relation").unwrap_or_default(),
             }),
-            "disconnect-slots" => Ok(Wfc3dEditorCommand::DisconnectSlots { id: text("id").unwrap_or_default() }),
-            "pin-slot" => Ok(Wfc3dEditorCommand::PinSlot { id: text("id").unwrap_or_default(), tile_id: text("tileId").unwrap_or_default() }),
-            "unpin-slot" => Ok(Wfc3dEditorCommand::UnpinSlot { id: text("id").unwrap_or_default() }),
-            "create-tile" => Ok(Wfc3dEditorCommand::CreateTile { id: text("id").unwrap_or_default(), label: text("label").filter(|label| !label.is_empty()), weight: number("weight").unwrap_or(1.0) }),
-            "delete-tile" => Ok(Wfc3dEditorCommand::DeleteTile { id: text("id").unwrap_or_default() }),
-            "change-tile-weight" => Ok(Wfc3dEditorCommand::ChangeTileWeight { tile_id: text("tileId").unwrap_or_default(), weight: number("weight").unwrap_or(1.0) }),
-            "change-tile-media" => Ok(Wfc3dEditorCommand::ChangeTileMedia { tile_id: text("tileId").unwrap_or_default() }),
-            "create-rule" => Ok(Wfc3dEditorCommand::CreateRule {
-                id: text("id").unwrap_or_default(),
-                tile_a_id: text("tileAId").unwrap_or_default(),
-                tile_b_id: text("tileBId").unwrap_or_default(),
-                relation: text("relation").filter(|relation| !relation.is_empty()),
-                allowed: flag("allowed").unwrap_or(true),
+            "disconnect-slots" => Ok(Wfc3dEditorCommand::DisconnectSlots { id: need_text("id")? }),
+            "pin-slot" => Ok(Wfc3dEditorCommand::PinSlot { id: need_text("id")?, tile_id: text("tileId").unwrap_or_default() }),
+            "unpin-slot" => Ok(Wfc3dEditorCommand::UnpinSlot { id: need_text("id")? }),
+            "create-tile" => Ok(Wfc3dEditorCommand::CreateTile { id: need_text("id")?, label: text("label").filter(|label| !label.is_empty()), weight: need_number("weight")? }),
+            "delete-tile" => Ok(Wfc3dEditorCommand::DeleteTile { id: need_text("id")? }),
+            "change-tile-weight" => Ok(Wfc3dEditorCommand::ChangeTileWeight { tile_id: need_text("tileId")?, weight: need_number("weight")? }),
+            "change-tile-label" => Ok(Wfc3dEditorCommand::ChangeTileLabel { tile_id: need_text("tileId")?, label: text("label").filter(|label| !label.is_empty()) }),
+            "change-tile-media" => Ok(Wfc3dEditorCommand::ChangeTileMedia {
+                tile_id: need_text("tileId")?,
+                shape: need_text("shape")?,
+                width: need_number("width")?,
+                height: need_number("height")?,
+                depth: need_number("depth")?,
+                color: text("color").unwrap_or_default(),
             }),
-            "delete-rule" => Ok(Wfc3dEditorCommand::DeleteRule { id: text("id").unwrap_or_default() }),
-            "change-camera" => Ok(Wfc3dEditorCommand::ChangeCamera { x: number("x").unwrap_or_default(), y: number("y").unwrap_or_default(), zoom: number("zoom").filter(|zoom| *zoom > 0.0).unwrap_or(1.0) }),
-            "change-active-tile" => Ok(Wfc3dEditorCommand::ChangeActiveTile { tile_id: text("tileId").unwrap_or_default() }),
+            "create-rule" => Ok(Wfc3dEditorCommand::CreateRule {
+                id: need_text("id")?,
+                tile_a_id: need_text("tileAId")?,
+                tile_b_id: need_text("tileBId")?,
+                relation: text("relation").filter(|relation| !relation.is_empty()),
+                allowed: need_flag("allowed")?,
+            }),
+            "change-rule" => Ok(Wfc3dEditorCommand::ChangeRule { id: need_text("id")?, relation: text("relation").filter(|relation| !relation.is_empty()), allowed: need_flag("allowed")? }),
+            "delete-rule" => Ok(Wfc3dEditorCommand::DeleteRule { id: need_text("id")? }),
+            "change-edge" => Ok(Wfc3dEditorCommand::ChangeEdge { id: need_text("id")?, from_slot_id: need_text("fromSlotId")?, to_slot_id: need_text("toSlotId")?, relation: need_text("relation")? }),
+            "change-solver" => Ok(Wfc3dEditorCommand::ChangeSolver {
+                heuristic: text("heuristic").filter(|heuristic| !heuristic.is_empty()).unwrap_or_else(|| "weighted-entropy".into()),
+                max_backtracks: optional_whole("maxBacktracks"),
+                restart: text("restart").filter(|restart| !restart.is_empty()).unwrap_or_else(|| "never".into()),
+                restart_base: optional_whole("restartBase"),
+                restart_factor: optional_number("restartFactor"),
+                max_attempts: optional_whole("maxAttempts").ok_or_else(|| missing("maxAttempts"))?,
+            }),
+            "change-camera" => Ok(Wfc3dEditorCommand::ChangeCamera { x: need_number("x")?, y: need_number("y")?, zoom: need_zoom("zoom")? }),
+            "change-orbit" => Ok(Wfc3dEditorCommand::ChangeOrbit {
+                target_x: need_number("targetX")?,
+                target_y: need_number("targetY")?,
+                target_z: need_number("targetZ")?,
+                yaw: need_number("yaw")?,
+                pitch: need_number("pitch")?,
+                distance: need_number("distance")?,
+            }),
+            "change-active-tile" => Ok(Wfc3dEditorCommand::ChangeActiveTile { tile_id: need_text("tileId")? }),
             "solve" => Ok(Wfc3dEditorCommand::Solve),
             action if action == fill::COMMIT_FILL_ACTION_ID => {
                 let payload_json = text("payloadJson").or_else(|| text("payload_json")).or_else(|| text("value")).ok_or_else(|| Fault::from("wfc3d-commit-fill-args"))?;
@@ -287,11 +319,14 @@ impl ArtifactEditor for Wfc3dEditor {
         cfg: &ConfigView<'_, Self::Config>,
         view_state: &semio_plugin::ViewModel,
         transient: &semio_plugin::TransientView<'_, Self::Transient>,
-        _interaction: &semio_plugin::app::InteractionView<'_>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
-        render_body(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view_state)
+        let revision = doc.render_operation_ref().map(|operation| operation.canonical_base_revision);
+        let live = preview::live_fill(doc.original_tool_run().filter(|run| revision.is_some_and(|revision| run.identity.base_revision == revision)));
+        let (fill, lane) = live.unzip();
+        render_body_selected(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, fill, lane.flatten(), revision, &interaction.selection(WFC_3D_INTERACTION_GRAPH).ids, view_state)
 
         })();
         rendered.map(Some).map_err(Into::into)
@@ -329,8 +364,15 @@ pub fn command_emit(command: &Wfc3dEditorCommand, document: &Wfc3dSnapshot, conf
                 return Ok(Emit::default());
             }
             Wfc3dEditorCommand::SetActiveExample { example_id } => {
-                let next = example_snapshot(example_id)?;
-                return Ok(Emit::effect(load_document_effect(&next)));
+                if example_id.is_empty() {
+                    return Ok(Emit::default());
+                }
+                let leaves = replace_document_mutations(document, &example_snapshot(example_id)?);
+                return Ok(if leaves.is_empty() { Emit::default() } else { Emit::mutations(leaves) });
+            }
+            Wfc3dEditorCommand::ChangeOrbit { target_x, target_y, target_z, yaw, pitch, distance } => {
+                let emitted = vec![Wfc3dConfigMutation::ChangeOrbit(crate::editor::wfc3d::config::ChangeOrbit { target_x: *target_x, target_y: *target_y, target_z: *target_z, yaw: *yaw, pitch: *pitch, distance: distance.max(0.0) })];
+                return Ok(Emit::config(emitted));
             }
             Wfc3dEditorCommand::NodeGraphEdit { operations_json } => {
                 let gesture = graph_edit_gesture(document, operations_json)?;
@@ -364,7 +406,21 @@ pub fn command_emit(command: &Wfc3dEditorCommand, document: &Wfc3dSnapshot, conf
             Wfc3dEditorCommand::CreateTile { id, label, weight } => create_tile(canonical_tile_index(document, id), Tile { id: id.clone(), label: label.clone(), weight: positive_or(*weight), media: TileMedia3d::default() }),
             Wfc3dEditorCommand::DeleteTile { id } => delete_tile(id.clone()),
             Wfc3dEditorCommand::ChangeTileWeight { tile_id, weight } => change_tile_weight(tile_id.clone(), positive_or(*weight)),
-            Wfc3dEditorCommand::ChangeTileMedia { tile_id } => change_tile_media(tile_id.clone(), crate::unit_box_media(None)),
+            Wfc3dEditorCommand::ChangeTileLabel { tile_id, label } => change_tile_label(tile_id.clone(), label.clone()),
+            Wfc3dEditorCommand::ChangeTileMedia { tile_id, shape, width, height, depth, color } => change_tile_media(tile_id.clone(), primitive_media(shape, [*width, *height, *depth], parse_media_color(color)?)?),
+            Wfc3dEditorCommand::ChangeRule { id, relation, allowed } => change_rule(id.clone(), relation.clone(), *allowed),
+            Wfc3dEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => {
+                let restart_kind = restart.as_str();
+                let (base, factor) = match restart_kind {
+                    "never" => (None, None),
+                    "geometric" => (*restart_base, *restart_factor),
+                    _ => (*restart_base, None),
+                };
+                let solver = Wfc3dSolver::from_parts(heuristic, *max_backtracks, restart_kind, base, factor, *max_attempts)
+                    .map_err(|reason| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc3d.solver.invalid"), reason))?;
+                change_solver(solver)
+            }
+            Wfc3dEditorCommand::ChangeEdge { id, from_slot_id, to_slot_id, relation } => change_edge(id.clone(), from_slot_id.clone(), to_slot_id.clone(), relation.clone()),
             Wfc3dEditorCommand::CreateRule { id, tile_a_id, tile_b_id, relation, allowed } => create_rule(canonical_rule_index(document, id), GraphRule { id: id.clone(), tile_a_id: tile_a_id.clone(), tile_b_id: tile_b_id.clone(), relation: relation.clone(), allowed: *allowed }),
             Wfc3dEditorCommand::DeleteRule { id } => delete_rule(id.clone()),
         };
@@ -379,19 +435,30 @@ pub fn command_emit(command: &Wfc3dEditorCommand, document: &Wfc3dSnapshot, conf
 /// feeding it here made a pan or a wheel on the graph canvas warp the 3d view (measured live:
 /// one graph pan put the preview inside a tile). `camera_json`'s own framing distance is the
 /// pose authority.
-pub fn render_body(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfig, transient: &Wfc3dTransient, tool_run: Option<&ToolRunView>, revision: Option<[u8;32]>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+pub fn render_body(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfig, transient: &Wfc3dTransient, tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, revision: Option<[u8;32]>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    let live = preview::live_fill(tool_run.filter(|run| revision.is_some_and(|revision| run.identity.base_revision == revision)));
+    let (fill, lane) = live.unzip();
+    render_body_selected(body_key, document, config, transient, fill, lane.flatten(), revision, &[], view)
+}
+
+pub fn render_body_with_payload(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfig, transient: &Wfc3dTransient, fill: Option<crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillTickPayload>, revision: Option<[u8;32]>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    render_body_selected(body_key, document, config, transient, fill, None, revision, &[], view)
+}
+
+/// 🖱️ [`render_body_with_payload`] with the slots the shell holds selected: the graph canvas and the 3d preview both
+/// highlight them, so a pick in either pane shows in both.
+#[allow(clippy::too_many_arguments)]
+pub fn render_body_selected(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfig, transient: &Wfc3dTransient, fill: Option<crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillTickPayload>, lane: Option<crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillLane>, revision: Option<[u8;32]>, selected: &[String], view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let locale = view.locale;
     let empty = Wfc3dTransient::default();
     let transient = if crate::editor::wfc3d::transient::source_matches(&transient.source_revision, revision.as_ref()) { transient } else { &empty };
-    let tool_run = tool_run.filter(|run| revision.is_some_and(|revision| run.identity.base_revision == revision));
     match body_key {
         artifact_panel::WFC_3D_BODY_ARTIFACT => artifact_panel::render(document, view).map(semio_plugin::built_to_component_tree),
         graph::WFC_GRAPH_BODY => {
             let camera = graph::GraphCamera { x: config.camera_x, y: config.camera_y, zoom: config.camera_zoom };
-            graph::render(&Wfc3dGraphView(document), camera, &[], locale).map(semio_plugin::built_to_component_tree)
+            graph::render(&Wfc3dGraphView(document), camera, selected, locale).map(semio_plugin::built_to_component_tree)
         }
         preview::WFC_3D_PREVIEW_BODY => {
-            let fill = preview::live_fill_payload(tool_run);
             let paint = fill.as_ref().map(|payload| {
                 let mut paint = payload.clone().into_transient();
                 if !payload.done {
@@ -402,12 +469,12 @@ pub fn render_body(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfi
                 }
                 paint
             }).unwrap_or_else(|| transient.clone());
-            preview::render(document, &paint, 1.0, locale).map(semio_plugin::built_to_component_tree)
+            preview::render_picked(document, &paint, &preview::OrbitPose { target: [config.orbit_target_x, config.orbit_target_y, config.orbit_target_z], yaw: config.orbit_yaw, pitch: config.orbit_pitch, distance: config.orbit_distance }, selected, lane.as_ref(), locale).map(semio_plugin::built_to_component_tree)
         }
-        _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+        _ => semio_plugin::built_text_to_component_tree(Label::data(format!("{}: {body_key}", semio_plugin::surface_name(locale, "Unknown body", "Unbekannter Bereich")))),
     }
 }
 //#endregion 🔖️Editor
 
 /// 🪟️ Projects only cache and run data bound to the mounted render authority.
-pub fn render_with_transient(body_key: &str, doc: &ArtifactView<'_, Wfc3dSnapshot>, cfg: &ConfigView<'_, Wfc3dConfig>, transient: &semio_plugin::TransientView<'_, Wfc3dTransient>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> { render_body(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view) }
+pub fn render_with_transient(body_key: &str, doc: &ArtifactView<'_, Wfc3dSnapshot>, cfg: &ConfigView<'_, Wfc3dConfig>, transient: &semio_plugin::TransientView<'_, Wfc3dTransient>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> { render_body(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.original_tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view) }

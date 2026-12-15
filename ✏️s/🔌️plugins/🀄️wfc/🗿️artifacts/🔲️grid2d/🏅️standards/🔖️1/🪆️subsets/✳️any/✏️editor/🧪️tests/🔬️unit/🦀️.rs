@@ -14,8 +14,10 @@ use semio_plugin::ConfigView;
 use semio_plugin::Editor;
 use semio_plugin::InteractiveJobClassification;
 use semio_plugin::NoConfig;
+use semio_plugin::PluginApp;
 use semio_plugin::ViewModel;
 use crate::editor::grid2d::*;
+use crate::schema::snapshot::{WfcColor, WfcTile2d, WfcTileMedia2d};
 
 #[test]
 fn the_editor_builds_a_definition_for_the_editor_role() {
@@ -69,6 +71,17 @@ fn the_grid_pane_declares_every_mutation_action_as_a_migrated_verb() {
     for command in &definition.commands {
         assert_eq!(command.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "{} would be hard-dead in the interactive app", command.id);
     }
+}
+
+#[test]
+fn completion_is_app_scoped_for_a_fill_started_from_the_grid() {
+    let definition = create_grid2d_editor();
+    let completion = definition.actions.iter().find(|action| action.id == "commit-fill").expect("app owns fill completion");
+    assert!(!completion.in_palette);
+    assert_eq!(completion.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
+    assert!(!definition.window_kinds.iter().any(|window| window.actions.iter().any(|action| action.id == "commit-fill")));
+    let route = super::GRID2D_PUBLICATION_CONTRACTS.iter().find(|route| route.tool_id == "commit-fill").unwrap();
+    assert_eq!(route.lanes, &[ArtifactToolPublicationLane::Transient]);
 }
 
 #[test]
@@ -148,7 +161,7 @@ fn the_command_channel_round_trips_through_its_binary_op_form() {
         Grid2dEditorCommand::PickCell { x: 2, y: 1 },
         Grid2dEditorCommand::SetCamera { x: 1.0, y: 2.0, zoom: 3.0 },
         Grid2dEditorCommand::Solve,
-        Grid2dEditorCommand::CommitFill { solve_json: String::new(), source_revision: Vec::new() },
+        Grid2dEditorCommand::CommitFill { solve_json: String::new() },
     ] {
         let bytes = <Grid2dEditorCommand as protocol::OpBinary>::encode_op(&command).expect("encode");
         assert_eq!(<Grid2dEditorCommand as protocol::OpBinary>::decode_op(&bytes).expect("decode"), command);
@@ -171,11 +184,10 @@ fn the_example_switcher_resolves_exactly_the_bundled_ids() {
     assert!(example_document("not-an-example").is_none());
 }
 
-/// 🌱️ Switching example replaces the whole document through `Effect::LoadDocument`: no artifact
-/// mutation exists for it, so no history patch is journalled and `canUndo` stays exactly where it
-/// was — re-picking the boot example is not an edit.
+/// 🌱️ Switching example is ONE undoable tool transaction of ordinary mutations: applying them carries the authored
+/// document exactly onto the example, and the framework inverses carry it back — no authored work is ever lost.
 #[test]
-fn switching_example_loads_a_document_instead_of_journalling_an_edit() {
+fn switching_example_is_one_undoable_transaction_that_round_trips() {
     let command = <Grid2dEditor as ArtifactEditor>::command_from_action("setActiveExample", &mut Some((semio_framework_value::DslValue::Object(vec![("exampleId".into(), semio_framework_value::DslValue::String("terrain".into()))])).clone()), &mut None).expect("decode");
     assert_eq!(command, Grid2dEditorCommand::SetActiveExample { example_id: "terrain".into() });
     assert_eq!(
@@ -183,8 +195,90 @@ fn switching_example_loads_a_document_instead_of_journalling_an_edit() {
         Grid2dEditorCommand::SetActiveExample { example_id: "pipes".into() },
         "the navbar's alternative argument spelling decodes to the same command"
     );
-    let effect = reset_document_effect(&crate::examples::grid2d::pipes::document());
-    assert!(matches!(effect, semio_framework::kernel::Effect::LoadDocument { .. }), "a document swap rides LoadDocument, never a mutation");
+    let mut authored = crate::examples::grid2d::pipes::document();
+    authored.tiles.push(WfcTile2d { id: "zz-authored".into(), label: Some("Mine".into()), weight: 2.0, media: WfcTileMedia2d::default() });
+    authored.seed = 4242;
+    let target = crate::examples::grid2d::terrain::document();
+    let steps = example_load_mutations(&authored, &target);
+    let mut state = authored.clone();
+    let mut inverses: Vec<Vec<Grid2dMutation>> = Vec::new();
+    for step in &steps {
+        inverses.push(crate::mutations::inverse_grid2d_mutation(&state, step).expect("step inverts"));
+        semio_os_kernel::os_vcs::apply_mutation(&state, step).map(|(applied, _)| state = applied).expect("step applies");
+    }
+    assert_eq!(state, target, "the batch carries the authored document exactly onto the example");
+    for inverse in inverses.iter().rev() {
+        for step in inverse {
+            semio_os_kernel::os_vcs::apply_mutation(&state, step).map(|(applied, _)| state = applied).expect("inverse applies");
+        }
+    }
+    assert_eq!(state, authored, "undo restores every authored tile, rule, pin and mask");
+    assert!(example_load_mutations(&target, &target).iter().all(|step| matches!(step, Grid2dMutation::DeleteTile(_) | Grid2dMutation::CreateTile(_) | Grid2dMutation::CreateRule(_) | Grid2dMutation::PinCell(_) | Grid2dMutation::MaskCell(_) | Grid2dMutation::UnmaskCell(_))));
+}
+
+/// 🌱️ The dispatch publishes the batch as one admitted transaction, publishes nothing when the example is already loaded, and still refuses an unknown id.
+#[test]
+fn the_example_switch_dispatches_one_transaction_and_refuses_unknown_ids() {
+    let document = crate::examples::grid2d::pipes::document();
+    let history = semio_plugin::HistoryView::empty();
+    let admitted = ArtifactView::with_operation(&document, &history, semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "doc".into(), operation_id: 1, generation: 1, canonical_base_revision: [7; 32], retained: semio_plugin::artifact_app_laws::fixture_retained_turn().grant, authoring_seed: "seed".into() });
+    let no_config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &no_config, window: None };
+    let emit = Grid2dEditor::dispatch(&Grid2dEditorCommand::SetActiveExample { example_id: "terrain".into() }, &admitted, &cfg, None).expect("the switch dispatches");
+    assert_eq!(emit.transaction.expect("one tool transaction").tool, format!("{}#load-example", Grid2dEditor::TOOL_APP_ID));
+    assert!(emit.effects.is_empty() && !emit.artifact_mutations.is_empty(), "no LoadDocument effect: the swap rides the history");
+    let same = Grid2dEditor::dispatch(&Grid2dEditorCommand::SetActiveExample { example_id: "pipes".into() }, &admitted, &cfg, None).expect("re-picking dispatches");
+    assert!(same.artifact_mutations.is_empty() && same.transaction.is_none(), "re-picking the loaded example leaves no trace");
+    assert!(Grid2dEditor::dispatch(&Grid2dEditorCommand::SetActiveExample { example_id: "nope".into() }, &admitted, &cfg, None).is_err());
+}
+
+/// 🎨️ The colour control's `0..=1` components and the hex spelling both author the same strict media; a bad colour or kind is refused.
+#[test]
+fn tile_media_is_authored_from_a_kind_and_a_colour() {
+    let vector = solid_media("vector", "#ff8000").expect("vector");
+    let WfcTileMedia2d::Vector { paths } = &vector else { panic!("not a vector") };
+    assert_eq!((paths.len(), paths[0].segments.len(), paths[0].fill), (1, 5, Some(WfcColor { r: 255, g: 128, b: 0, a: 255 })));
+    assert_eq!(solid_media("bitmap", "#00000080").expect("bitmap"), WfcTileMedia2d::Bitmap { width: 1, height: 1, palette: vec![WfcColor { r: 0, g: 0, b: 0, a: 128 }], pixels: "AA==".into() });
+    assert!(solid_media("image", "#000000").is_err() && solid_media("vector", "red").is_err());
+    let args = semio_framework_value::DslValue::Object(vec![("color".into(), semio_framework_value::DslValue::Array([1.0, 0.0, 0.5, 1.0].map(semio_framework_value::DslValue::float).to_vec()))]);
+    assert_eq!(super::arg_color(Some(&args), "color"), "#ff0080ff");
+}
+
+/// 📛️ The rename and rule-edit verbs decode, dispatch their own mutation and refuse a bad direction.
+#[test]
+fn the_label_and_rule_verbs_dispatch_their_own_mutations() {
+    let document = crate::examples::grid2d::pipes::document();
+    let history = semio_plugin::HistoryView::empty();
+    let doc = ArtifactView::new(&document, &history);
+    let no_config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &no_config, window: None };
+    let tile = document.tiles[0].id.clone();
+    let rule = document.rules[0].clone();
+    let emit = Grid2dEditor::dispatch(&Grid2dEditorCommand::ChangeTileLabel { id: tile.clone(), label: Some("Renamed".into()) }, &doc, &cfg, None).expect("rename dispatches");
+    assert_eq!(emit.artifact_mutations, vec![crate::mutations::change_tile_label(tile.clone(), Some("Renamed".into()))]);
+    let cleared = Grid2dEditor::dispatch(&Grid2dEditorCommand::ChangeTileLabel { id: tile.clone(), label: Some("  ".into()) }, &doc, &cfg, None).expect("blank clears");
+    assert_eq!(cleared.artifact_mutations, vec![crate::mutations::change_tile_label(tile, None)]);
+    let edited = Grid2dEditor::dispatch(&Grid2dEditorCommand::ChangeRule { id: rule.id.clone(), direction: "TOP".into(), allowed: false }, &doc, &cfg, None).expect("rule edit dispatches");
+    assert_eq!(edited.artifact_mutations, vec![crate::mutations::change_rule(rule.id.clone(), crate::schema::snapshot::WfcDirection2d::Top, false)]);
+    assert!(Grid2dEditor::dispatch(&Grid2dEditorCommand::ChangeRule { id: rule.id, direction: "UP".into(), allowed: true }, &doc, &cfg, None).is_err());
+}
+
+/// 🎛️ The `change-solver` form maps its tokens onto the typed settings, drops parameters its restart kind does not take, and rejects unknown tokens.
+#[test]
+fn change_solver_dispatches_the_typed_settings_and_refuses_unknown_tokens() {
+    use crate::schema::snapshot::{WfcHeuristic2d, WfcRestart2d, WfcRestartKind2d, WfcSolver2d};
+    let document = crate::examples::grid2d::pipes::document();
+    let history = semio_plugin::HistoryView::empty();
+    let doc = ArtifactView::new(&document, &history);
+    let no_config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &no_config, window: None };
+    let command = |heuristic: &str, restart: &str| Grid2dEditorCommand::ChangeSolver { heuristic: heuristic.into(), max_backtracks: Some(500), restart: restart.into(), restart_base: Some(8), restart_factor: Some(1.5), max_attempts: 3 };
+    let geometric = Grid2dEditor::dispatch(&command("mrv", "geometric"), &doc, &cfg, None).expect("geometric dispatches");
+    assert_eq!(geometric.artifact_mutations, vec![crate::mutations::change_solver(WfcSolver2d { heuristic: WfcHeuristic2d::Mrv, max_backtracks: Some(500), restart: WfcRestart2d { kind: WfcRestartKind2d::Geometric, base: Some(8), factor: Some(1.5) }, max_attempts: 3 })]);
+    let never = Grid2dEditor::dispatch(&command("scanline", "never"), &doc, &cfg, None).expect("never dispatches");
+    assert_eq!(never.artifact_mutations, vec![crate::mutations::change_solver(WfcSolver2d { heuristic: WfcHeuristic2d::Scanline, max_backtracks: Some(500), restart: WfcRestart2d { kind: WfcRestartKind2d::Never, base: None, factor: None }, max_attempts: 3 })]);
+    assert!(Grid2dEditor::dispatch(&command("random", "never"), &doc, &cfg, None).is_err());
+    assert!(Grid2dEditor::dispatch(&command("mrv", "sometimes"), &doc, &cfg, None).is_err());
 }
 
 /// 🖱️ A press on the grid surface runs the armed utility on exactly the cell under the pointer; the
@@ -279,7 +373,98 @@ fn the_solve_command_starts_the_fill_run() {
 }
 
 #[test]
-fn the_commit_fill_command_writes_solve_json() {
+fn fill_effect_survives_host_json_and_decodes_to_a_revision_bound_preview() {
+    let document = crate::examples::grid2d::pipes::document();
+    let commit = crate::host::inferences::solve_with_clock(&document, semio_framework_job::logical_now_us).expect("pipes solves");
+    let revision = [7u8; 32];
+    let effect = fill_tool::commit_effect(commit.clone(), revision);
+    let semio_framework::kernel::Effect::DispatchAction { action, args: Some(args), .. } = effect else { panic!("fill dispatches its commit") };
+    assert_eq!(action, "commit-fill");
+    assert!(args.get("sourceRevision").is_none(), "the effect carries no duplicate numeric revision");
+    let wire = semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(&args));
+    let parsed = semio_framework_pack_json::parse(&wire, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("host JSON decodes");
+    let mut args = Some(semio_framework_pack_json::to_dsl_value(&parsed));
+    let command = <Grid2dEditor as ArtifactEditor>::command_from_action(&action, &mut args, &mut None).expect("commit action decodes");
+    let cached = accepted_solve(&command, Some(&revision)).expect("the current revision admits the cache");
+    assert_eq!(preview::cached_commit(&document, &cached.payload_json, Some(revision)), Some(commit));
+    assert!(accepted_solve(&command, Some(&[8; 32])).is_none());
+}
+
+fn assert_mounted_fill_completion(large: bool) {
+    fn block_on<F: std::future::Future>(future: F) -> F::Output {
+        let mut future = std::pin::pin!(future);
+        let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+        loop { match future.as_mut().poll(&mut cx) { std::task::Poll::Ready(value) => return value, std::task::Poll::Pending => std::thread::yield_now() } }
+    }
+    let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
+    let mut app = block_on(semio_plugin::artifact_app_laws::new_app_with_registry::<semio_plugin::EditorApp<Grid2dEditor>>(
+        || semio_plugin::App { definition: create_grid2d_editor(), examples: Vec::new() },
+        semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),
+        semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,
+        &mut semio_plugin::artifact_app_laws::fixture_identity(),
+    ));
+    block_on(app.bind_instance_id(1));
+    let view = ViewModel { window_instances: vec![semio_plugin::ViewWindowInstance { id: "grid-1".into(), window_kind_id: grid::WINDOW_KIND_ID.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance("grid-1").expect("grid window belongs to app");
+    let meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..semio_plugin::artifact_app_laws::meta("local") };
+    if large {
+        for (action, args) in [
+            ("change-seed", semio_framework::dsl_value!({ "seed": 4001u64 })),
+            ("create-tile", semio_framework::dsl_value!({ "id": "scenario-tile", "weight": 2.0f64 })),
+            ("resize-grid", semio_framework::dsl_value!({ "width": 24u32, "height": 16u32 })),
+        ] {
+            let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: block_on(semio_plugin::ArtifactApp::instance_id(&app.app)).to_string() }, command_id: action.into() };
+            block_on(semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app, &address, Some(args), None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("the authored setup is admitted");
+            block_on(semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx())).expect("the authored setup settles");
+        }
+    }
+    let document = app.snapshot().expect("mounted document");
+    let revision = app.stores.store.content_revision_now();
+    let preview_view = ViewModel { window_instances: vec![semio_plugin::ViewWindowInstance { id: "preview-1".into(), window_kind_id: preview::WINDOW_KIND_ID.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance("preview-1").expect("preview window belongs to app");
+    if large {
+        let body = block_on(semio_plugin::artifact_app_laws::render_registered_fixture_app_over(&mut app, preview::BODY_KEY, None, &preview_view, scope.cx())).expect("the empty preview body renders");
+        let scene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&body).expect("the preview exposes its canvas lanes");
+        assert_eq!(scene.layers_json, preview::layers_json(&document, None), "the mounted preview starts empty");
+    }
+    let commit = crate::host::inferences::solve_with_clock(&document, semio_framework_job::logical_now_us).expect("mounted document solves");
+    if large { assert_eq!(commit.assignments.len(), 383, "the browser workload has 383 unmasked assignments"); }
+    let semio_framework::kernel::Effect::DispatchAction { action, args: Some(args), .. } = fill_tool::commit_effect(commit.clone(), revision) else { panic!("fill dispatches completion") };
+    assert_eq!(block_on(app.stores.transient_store.generation()), 0);
+    let args = if large {
+        let wire = semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(&args));
+        let mut arguments: serde_json::Value = serde_json::from_str(&wire).expect("host arguments serialize");
+        arguments["windowId"] = "grid-1".into();
+        let invocation = serde_json::json!({ "address": { "pluginId": "s.wfc.grid2d", "appId": "editor", "modeId": "edit", "windowKindId": grid::WINDOW_KIND_ID, "windowInstanceId": "grid-1", "actionId": action }, "arguments": arguments }).to_string();
+        let decoded: semio_framework::manifest::ActionInvocation = semio_framework_pack_json::from_json_str(&invocation, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the host invocation decodes");
+        assert!(!decoded.arguments.contains_key("sourceRevision"), "the Pack boundary carries no duplicate numeric revision");
+        assert!(matches!(decoded.arguments.get("solveJson"), Some(semio_framework_value::DslValue::String(_))), "the complete typed cache crosses the host as a string");
+        let packed = semio_os_kernel::os_pack::pack_rt::encode_wire_value(&semio_framework_value::DslValue::Object(decoded.arguments.into_iter().collect()));
+        semio_os_kernel::os_pack::pack_rt::decode_wire_value(&packed).expect("the host Pack payload decodes")
+    } else { args };
+    block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app, &action, Some(args), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("the app-scoped completion is admitted");
+    block_on(semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx())).expect("the retained completion settles");
+    assert_eq!(app.stores.store.content_revision_now(), revision, "completion leaves the document revision unchanged");
+    assert_eq!(app.snapshot().expect("mounted document after completion"), document, "completion leaves the authored snapshot unchanged");
+    assert_eq!(block_on(app.stores.transient_store.generation()), 1, "the completed result reaches the app transient lane");
+    let cached = block_on(app.stores.transient_store.current()).payload_json.clone();
+    if large {
+        let body = block_on(semio_plugin::artifact_app_laws::render_registered_fixture_app_over(&mut app, preview::BODY_KEY, None, &preview_view, scope.cx())).expect("the completed preview body renders");
+        let scene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&body).expect("the completed preview exposes its canvas lanes");
+        assert_eq!(scene.layers_json, preview::layers_json(&document, Some(&commit)), "the mounted preview renders the retained solution with no live run");
+    }
+    assert_eq!(preview::paint_commit_from_payload(&document, &cached, None, Some(revision)), Some(commit), "the preview uses the retained result with no live run");
+    let mut stale = revision; stale[0] ^= 1;
+    assert!(preview::paint_commit_from_payload(&document, &cached, None, Some(stale)).is_none(), "a changed revision hides the old solution");
+    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("the mounted app closes");
+}
+
+#[test]
+fn mounted_fill_completion_retains_preview_without_a_live_tool_run() { assert_mounted_fill_completion(false); }
+
+#[test]
+fn mounted_large_fill_completion_retains_preview_without_a_live_tool_run() { assert_mounted_fill_completion(true); }
+
+#[test]
+fn the_commit_fill_command_publishes_app_transient_from_the_grid() {
     let document = crate::examples::grid2d::pipes::document();
     let commit = crate::host::inferences::solve_with_clock(&document, semio_framework_job::logical_now_us).expect("pipes solves");
     let history = semio_plugin::HistoryView::empty();
@@ -290,8 +475,13 @@ fn the_commit_fill_command_writes_solve_json() {
     view.window_id = Some("preview-1".into());
     view.window_instances = vec![semio_framework::ViewWindowInstance { id: "preview-1".into(), window_kind_id: preview::WINDOW_KIND_ID.into() }];
     let solve_json = semio_framework_pack_json::to_json_string(&fill_tool::Grid2dCachedSolve { source_revision: vec![7; 32], commit });
-    let emit = Grid2dEditor::dispatch(&Grid2dEditorCommand::CommitFill { solve_json: solve_json.clone(), source_revision: vec![7; 32] }, &doc, &cfg, Some(&view)).expect("commit-fill writes");
-    assert_eq!(emit.window_config_mutations.len(), 1);
+    view.window_id = Some("grid-1".into());
+    view.window_instances = vec![semio_framework::ViewWindowInstance { id: "grid-1".into(), window_kind_id: grid::WINDOW_KIND_ID.into() }];
+    let command = Grid2dEditorCommand::CommitFill { solve_json: solve_json.clone() };
+    let emit = Grid2dEditor::dispatch(&command, &doc, &cfg, Some(&view)).expect("commit-fill accepted");
+    assert!(emit.window_config_mutations.is_empty());
+    assert_eq!(accepted_solve(&command, Some(&[7; 32])).unwrap().payload_json, solve_json);
+    assert!(accepted_solve(&command, Some(&[8; 32])).is_none());
 }
 
 /// 🎯️ LAW (design §22.32): a cell click of an armed writing utility is the framework's one-step tool — ONE tool transaction
@@ -464,9 +654,9 @@ fn a_supported_control_grid_fits_the_completion_dispatch_envelope() {
     let cache = fill_tool::Grid2dCachedSolve { source_revision: vec![0; 32], commit };
     let encoded = semio_framework_pack_json::to_json_string(&cache);
     assert_eq!(encoded.len() as u64, fixture["cacheBytes"].as_u64().unwrap());
-    let args = semio_framework::dsl_value!({ "solveJson": encoded, "sourceRevision": vec![0u8; 32] });
+    let args = semio_framework::dsl_value!({ "solveJson": encoded });
     let native = semio_framework_pack_json::to_json_string(&args);
-    let independent = serde_json::to_vec(&serde_json::json!({ "solveJson": semio_framework_pack_json::to_json_string(&cache), "sourceRevision": vec![0u8; 32] })).expect("third-party argument encoding");
+    let independent = serde_json::to_vec(&serde_json::json!({ "solveJson": semio_framework_pack_json::to_json_string(&cache) })).expect("third-party argument encoding");
     assert_eq!(native.as_bytes(), independent.as_slice());
     assert_eq!(native.len() as u64, fixture["argsBytes"].as_u64().unwrap());
     assert!(native.len() > 65_536, "the former envelope refused this supported completion");
@@ -492,9 +682,10 @@ fn completed_cache_callbacks_publish_only_for_current_command_authority() {
         };
         let source_revision: Vec<u8> = serde_json::from_value(case["sourceRevision"].clone()).expect("source");
         let solve_json = semio_framework_pack_json::to_json_string(&fill_tool::Grid2dCachedSolve { source_revision: source_revision.clone(), commit: crate::schema::inferences::Grid2dInferenceCommit { assignments: vec![(0, 0, document.tiles[0].id.clone())], ..Default::default() } });
-        let command = Grid2dEditorCommand::CommitFill { solve_json, source_revision };
+        let command = Grid2dEditorCommand::CommitFill { solve_json };
         let emitted = Grid2dEditor::dispatch(&command, &doc, &cfg, Some(&view)).expect("completion");
-        assert_eq!(emitted.window_config_mutations.len(), usize::from(case["visible"].as_bool().unwrap()), "{}", case["id"]);
+        assert!(emitted.window_config_mutations.is_empty());
+        assert_eq!(accepted_solve(&command, current.as_ref()).is_some(), case["visible"].as_bool().unwrap(), "{}", case["id"]);
         assert!(emitted.artifact_mutations.is_empty());
     }
 }

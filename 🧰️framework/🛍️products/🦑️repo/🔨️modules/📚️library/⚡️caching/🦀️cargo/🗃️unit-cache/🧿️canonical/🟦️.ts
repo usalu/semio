@@ -61,7 +61,7 @@ export function recordCanonicalV1(root:string,key:string,svh:string,origin:Canon
   if(current!==undefined&&(!replace||current.svh===svh&&current.origin===origin))return current.svh===svh;
   mkdirSync(dirname(file),{recursive:true});
   const temporary=file+"."+randomBytes(3).toString("hex");
-  writeFileSync(temporary,JSON.stringify({version:policy.version,svh,origin,atMs:now} satisfies CanonicalRecordV1));renameSync(temporary,file);
+  writeFileSync(temporary,JSON.stringify({version:policy.version as CanonicalRecordV1["version"],svh,origin,atMs:now} satisfies CanonicalRecordV1));renameSync(temporary,file);
   return true;
  }catch{return false;}
 }

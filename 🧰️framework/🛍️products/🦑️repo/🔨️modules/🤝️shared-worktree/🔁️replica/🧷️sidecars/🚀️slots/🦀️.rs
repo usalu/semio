@@ -1,7 +1,7 @@
 //! 🚀️ The supervisor of the sidecar processes: children are crash-isolated from the daemon (their failures only schedule a restart with back-off), start once the daemon is healthy and the delay has passed, follow the wanted set as the platform peers change, write to `.cache/f/sidecars/<name>.log` and run detached under a lease the daemon renews, so a daemon that restarts adopts them.
 //! @see ../🧬️schema/🔣️.json
 
-use super::{backoff, claim_verdict, count_peers_bounded, entry_hash, files, heartbeat_age, lease_of, protocol, read_beat, read_record, read_tail, record_lives, rotate_log, stale_note, stalled_note, wanted, write_lease, Child, Record, Settings, StaleInput};
+use super::{starts_while, Retirement, backoff, claim_verdict, count_peers_bounded, entry_hash, files, heartbeat_age, lease_of, protocol, read_beat, read_record, read_tail, record_lives, rotate_log, stale_note, stalled_note, wanted, write_lease, Child, Record, Settings, StaleInput};
 use std::{
     collections::HashMap,
     fs, io,
@@ -79,15 +79,6 @@ pub fn detached(launch: &Launch) -> io::Result<Process> {
     #[cfg(windows)]
     { use std::os::windows::process::CommandExt; command.creation_flags(0x0000_0008 | 0x0000_0200 | 0x0800_0000); }
     command.spawn()
-}
-
-/// 🔎️ The JavaScript runtime that runs the TypeScript sidecar scripts: the cached bun of the machine, newest first (`SEMIO_FLEET_SIDECAR_RUNTIME` overrides it).
-pub fn runtime(environment: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
-    if let Some(given) = environment("SEMIO_FLEET_SIDECAR_RUNTIME") { return Some(PathBuf::from(given)); }
-    let home = environment("HOME").or_else(|| environment("USERPROFILE")).map(PathBuf::from)?;
-    let cache = [home.join("Library/Caches/semio/runtimes/bun"), PathBuf::from(environment("XDG_CACHE_HOME").unwrap_or_else(|| home.join(".cache").to_string_lossy().into_owned())).join("semio/runtimes/bun"), PathBuf::from(environment("LOCALAPPDATA").unwrap_or_default()).join("semio/runtimes/bun")];
-    let name = if cfg!(windows) { "bun.exe" } else { "bun" };
-    cache.iter().flat_map(|root| fs::read_dir(root).into_iter().flatten().flatten()).map(|entry| entry.path().join(name)).filter_map(|path| Some((fs::metadata(&path).ok()?.modified().ok()?, path))).max().map(|(_, path)| path)
 }
 
 struct Slot { spec: Child, state: State, process: Option<Process>, adopted: Option<Record>, pid: Option<u64>, started_ms: u64, since_ms: u64, failures: u32, restarts: u64, last_exit: Option<String>, next_start_ms: Option<u64>, halt: Option<State>, note: Option<String>, checked_ms: Option<u64>, ended_ms: Option<u64>, stalled: bool }
@@ -250,10 +241,10 @@ impl Sidecars {
     }
 
     /// ⏱️ One round of the daemon: reap ended children, follow the wanted set, claim or start what is due. Never blocks, never panics.
-    pub fn tick(&mut self, healthy: bool, retired: bool) { self.tick_at(healthy, retired, now_ms()); }
+    pub fn tick(&mut self, healthy: bool, retirement: Retirement) { self.tick_at(healthy, retirement, now_ms()); }
 
     /// ⏱️ One round at an explicit time.
-    pub fn tick_at(&mut self, healthy: bool, retired: bool, now: u64) {
+    pub fn tick_at(&mut self, healthy: bool, retirement: Retirement, now: u64) {
         if self.stopping || self.last_tick.is_some_and(|at| now.saturating_sub(at) < 200) { return; }
         self.last_tick = Some(now);
         self.ticked_ms = Some(now);
@@ -294,7 +285,7 @@ impl Sidecars {
             }
             if self.slots[index].next_start_ms.is_some_and(|at| now < at) { continue; }
             if self.slots[index].state == State::Off { Self::set(&mut self.slots[index], State::Waiting, now); }
-            if self.claim(index, now) != "free" || !ready || retired && self.slots[index].spec.on_retired != "run" { continue; }
+            if self.claim(index, now) != "free" || !ready || !starts_while(&self.slots[index].spec.on_retired, retirement) { continue; }
             self.begin(index, now);
         }
     }
@@ -309,10 +300,11 @@ impl Sidecars {
         let (name, pid, started) = (slot.spec.name.clone(), slot.pid, slot.started_ms);
         self.slots[index].checked_ms = Some(now);
         let Some(pid) = pid else { return };
-        let record_silent = read_record(&files(&self.facts.worktree, &name).record).map(|record| now_ms().saturating_sub(record.wall_ms));
+        let record = read_record(&files(&self.facts.worktree, &name).record);
+        let record_silent = record.as_ref().map(|record| now_ms().saturating_sub(record.wall_ms));
         let beat = read_beat(&self.facts.worktree, &name);
         let heartbeat = heartbeat_age(&self.facts.store, &self.facts.origin, &name, now);
-        let beat_ms = [heartbeat.as_ref().map(|(_, age)| now.saturating_sub(*age)), beat.as_ref().map(|beat| beat.at_ms)].into_iter().flatten().max();
+        let beat_ms = [heartbeat.as_ref().map(|(_, age)| now.saturating_sub(*age)), beat.as_ref().map(|beat| beat.at_ms), record.as_ref().map(|record| record.wall_ms)].into_iter().flatten().max();
         let never = stalled_note(started, now, self.timing.start_deadline, beat_ms);
         if never.is_some() { self.slots[index].stalled = true; }
         let note = never.or_else(|| if now.saturating_sub(started) < self.timing.stale { None } else { stale_note(&StaleInput { pid, started_ms: started, now_ms: now, stale_ms: self.timing.stale, record_silent_ms: record_silent, beat: beat.as_ref(), heartbeat: heartbeat.as_ref().map(|(file, age)| (file.as_str(), *age)) }) });
@@ -346,6 +338,7 @@ impl Sidecars {
     /// 🛑️ Ends every child: SIGTERM, then a kill after the grace; returns when they are gone.
     pub fn stop(&mut self) {
         self.stopping = true;
+        for slot in &mut self.slots { if slot.spec.outlives { slot.process = None; slot.adopted = None; slot.pid = None; } }
         let started = now_ms();
         for index in 0..self.slots.len() { if self.slots[index].pid.is_some() { self.signal_slot(index, false); } }
         let grace = self.settings.grace_seconds * 1000;

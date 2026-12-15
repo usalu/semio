@@ -5,8 +5,8 @@ import admission from"./🧬️schema/🔣️.json"with{type:"json"};
 const protocol=admission.$defs.Readmission.const,rules=admission.$defs.Protocol.const,requests=new WeakSet<object>();
 type Texts=typeof rules.texts.en;
 type Revision=Readonly<{path:string;sha256:string}>;
-/** 🧬️ What the Original needs of the private Nx projection: the changes against the sources it loaded, its loaded identity, the changes against another list of revisions and a fresh process that evaluates the current sources. */
-export type ProjectionApiV1=Readonly<{nxBuildDependencyImplementationChangesV1():readonly string[];nxBuildDependencyImplementationV1():string;nxBuildDependencyImplementationChangesFromV1(revisions:readonly Revision[]):readonly string[];nxBuildDependencyImplementationProbeV1(options:Readonly<{timeoutMilliseconds:number;maximumBytes:number}>):Readonly<{identity:string;revisions:readonly Revision[]}>}>;
+/** 🧬️ What the Original needs of the private Nx projection: the changes against the sources it loaded, its loaded identity, the changes against another list of revisions, a fresh process that evaluates the current sources and, for an Original that runs from a seal, the changes of the loaded revisions against the physical disk the Nx plugin reads. */
+export type ProjectionApiV1=Readonly<{nxBuildDependencyImplementationChangesV1():readonly string[];nxBuildDependencyImplementationV1():string;nxBuildDependencyImplementationChangesFromV1(revisions:readonly Revision[]):readonly string[];nxBuildDependencyImplementationProbeV1(options:Readonly<{timeoutMilliseconds:number;maximumBytes:number}>):Readonly<{identity:string;revisions:readonly Revision[]}>;nxBuildDependencySealedV1?():boolean;nxBuildDependencyImplementationRevisionsV1?():readonly Revision[];nxBuildDependencyImplementationLiveChangesFromV1?(revisions:readonly Revision[]):readonly string[]}>;
 /** 💬️ Renders one declared text of the projection admission in one language; every placeholder must be given. */
 export function projectionTextV1(language:"en"|"de",key:keyof Texts,values:Readonly<Record<string,string|number>>={}):string{
  return rules.texts[language][key].replace(/\{([a-z]+)\}/gu,(_,name:string)=>{if(!Object.hasOwn(values,name))throw refuseBuildV1("invalid","source.projection-text-placeholder-required",{name:String(name)});return String(values[name]);});
@@ -33,16 +33,17 @@ export async function withDependencyReadmissionV1(run:()=>Promise<void>,environm
 export function projectionAdmissionV1(api:ProjectionApiV1,{environment=process.env,write=(text:string)=>{process.stderr.write(text);}}:{environment?:NodeJS.ProcessEnv;write?:(text:string)=>void}={}){
  let baseline:{identity:string;revisions:readonly Revision[]}|undefined,handed=false;
  const languages=()=>formatStampLanguagesV1(environment) as readonly ("en"|"de")[],say=(key:keyof Texts,values:(language:"en"|"de")=>Record<string,string|number>)=>write(languages().map(language=>projectionTextV1(language,key,values(language))).join("\n")+"\n");
- const moved=()=>baseline?api.nxBuildDependencyImplementationChangesFromV1(baseline.revisions):api.nxBuildDependencyImplementationChangesV1();
+ const sealed=api.nxBuildDependencySealedV1?.()===true,onDisk=(revisions:readonly Revision[])=>api.nxBuildDependencyImplementationLiveChangesFromV1!(revisions);
+ const moved=()=>sealed?onDisk(baseline?.revisions??api.nxBuildDependencyImplementationRevisionsV1!()):baseline?api.nxBuildDependencyImplementationChangesFromV1(baseline.revisions):api.nxBuildDependencyImplementationChangesV1();
  const restart=(files:readonly string[])=>{say("restart",language=>({files:projectionFilesTextV1(language,files)}));return dependencyReadmissionV1(files,environment);};
  return Object.freeze({
   admit():void{
-   const changes=moved(),action=projectionAdmissionActionV1(changes);
+   const changes=moved(),action=sealed?changes.length===0?"keep":"adopt":projectionAdmissionActionV1(changes);
    if(action==="keep")return;
    if(action==="restart"||handed)throw restart(changes);
    let fresh:Awaited<ReturnType<ProjectionApiV1["nxBuildDependencyImplementationProbeV1"]>>;
    try{fresh=api.nxBuildDependencyImplementationProbeV1({timeoutMilliseconds:rules.probeTimeoutMilliseconds,maximumBytes:rules.maximumProbeBytes});}catch(error){say("probeFailed",()=>({reason:String((error as Error)?.message??error).split("\n")[0]!.slice(0,200)}));throw dependencyReadmissionV1(changes,environment);}
-   const again=api.nxBuildDependencyImplementationChangesFromV1(fresh.revisions);
+   const again=sealed?onDisk(fresh.revisions):api.nxBuildDependencyImplementationChangesFromV1(fresh.revisions);
    if(again.length)throw restart(again);
    baseline=fresh;say("adopted",language=>({files:projectionFilesTextV1(language,changes)}));
   },

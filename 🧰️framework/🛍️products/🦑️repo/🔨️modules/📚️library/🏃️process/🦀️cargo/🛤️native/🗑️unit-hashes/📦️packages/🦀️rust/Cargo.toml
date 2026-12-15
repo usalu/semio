@@ -31,5 +31,6 @@ semio-framework-repo-cas-reclaim = { path = "../../../../../../🏗️build/🗄
 semio-framework-repo-remote-cache-staleness = { path = "../../../../../../🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-lanes = { path = "../../../🛤️lanes/📦️packages/🦀️rust" }
 semio-framework-process-identity = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+semio-framework-hash.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true

@@ -14,12 +14,16 @@ export type OwnerVouchV1=Readonly<{
  record:(owner:string)=>void;
  flush:()=>void;
  clear:()=>void;
- counts:()=>Readonly<{vouched:number;recorded:number;skipped:number;changed:number|undefined}>;
+ counts:()=>Readonly<{vouched:number;recorded:number;skipped:number;changed:number|undefined;reason?:"no-journal"|"no-ledger"|"journal-gap"}>;
 }>;
 
-const NONE:OwnerVouchV1=Object.freeze({cleanFor:async()=>undefined,record:()=>undefined,flush:()=>undefined,clear:()=>undefined,counts:()=>({vouched:0,recorded:0,skipped:0,changed:undefined})});
+const NONE:OwnerVouchV1=Object.freeze({cleanFor:async()=>undefined,record:()=>undefined,flush:()=>undefined,clear:()=>undefined,counts:()=>({vouched:0,recorded:0,skipped:0,changed:undefined,reason:"no-journal" as const})});
 const within=<T>(work:Promise<T>,milliseconds:number):Promise<T|undefined>=>new Promise(resolve=>{const timer=setTimeout(()=>resolve(undefined),milliseconds);work.then(value=>{clearTimeout(timer);resolve(value);},()=>{clearTimeout(timer);resolve(undefined);});});
 const readLedger=(file:string,key:string):LedgerV1|undefined=>{try{const value=JSON.parse(readFileSync(file,"utf8"));return validateJsonSchemaSubset(schema.$defs.Ledger,value,schema).length===0&&value.key===key?value:undefined;}catch{return undefined;}};
+
+/** 📄️ The ledger file of one journal epoch beside `file`: a ledger of another epoch is never read, so each epoch keeps its own name.
+ * @see ./🧪️tests/🟦️.ts */
+export const ownerVouchFileV1=(file:string,epoch:string):string=>file.replace(/\.vouched\.json$/u,"."+epoch+".vouched.json");
 
 /** 🧊️ The change feed of a source that cannot change (the bound snapshot lane of a frozen read): its cursor is the digest of the source identity and nothing ever changed since it, so a restarted worker of the same read keeps every owner it verified vouched, and a ledger of any other source is refused.
  * @see ./🧪️tests/🧊️immutable/🟦️.ts */
@@ -32,11 +36,12 @@ export function immutableJournalFeedV1(identity:string):JournalFeedV1{
  * @see ./🧪️tests/🟦️.ts
  * @see ../🗞️journal-clean/🟦️.ts the same trust model for the rows of an admission memo */
 export async function openOwnerVouchV1(ports:OwnerVouchPortsV1):Promise<OwnerVouchV1>{
- const {feed,root,file,key,timeoutMilliseconds=limits.timeoutMilliseconds,signal,now=Date.now}=ports,legacy=/\.vouched\.json$/u,insensitive=ports.insensitive??(process.platform==="darwin"||process.platform==="win32");
+ const {feed,root,key,timeoutMilliseconds=limits.timeoutMilliseconds,signal,now=Date.now}=ports,legacy=/\.vouched\.json$/u,insensitive=ports.insensitive??(process.platform==="darwin"||process.platform==="win32");
  const fold=(path:string)=>insensitive?path.toLowerCase():path,prefix=fold(root.replaceAll("\\","/").replace(/\/+$/,""))+"/";
- try{for(const name of readdirSync(dirname(file)))if(legacy.test(name)&&name!==basename(file))rmSync(join(dirname(file),name),{force:true});}catch{}
  const at=await within(feed.cursor(signal),timeoutMilliseconds);
  if(at===undefined||(at as JournalRefusedV1).exact===false)return NONE;
+ const file=ownerVouchFileV1(ports.file,(at as JournalCursorV1).epoch);
+ try{for(const name of readdirSync(dirname(file)))if(legacy.test(name)&&name!==basename(file))rmSync(join(dirname(file),name),{force:true});}catch{}
  const stored=readLedger(file,key);
  let answer=stored===undefined?undefined:await within(feed.since({epoch:stored.epoch,seq:stored.seq},[""],signal),timeoutMilliseconds);
  if(answer!==undefined&&answer.exact!==true)answer=undefined;
@@ -69,7 +74,7 @@ export async function openOwnerVouchV1(ports:OwnerVouchPortsV1):Promise<OwnerVou
   },
   flush,
   clear(){try{rmSync(file,{force:true});}catch{}},
-  counts:()=>({vouched:vouched.size,recorded:recorded.size,skipped:state.skipped,changed:usable?answer!.rows.length:undefined}),
+  counts:()=>({vouched:vouched.size,recorded:recorded.size,skipped:state.skipped,changed:usable?answer!.rows.length:undefined,...usable?{}:{reason:stored===undefined?"no-ledger" as const:"journal-gap" as const}}),
  });
 }
 

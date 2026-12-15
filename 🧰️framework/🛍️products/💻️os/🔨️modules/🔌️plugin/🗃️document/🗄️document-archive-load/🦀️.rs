@@ -321,9 +321,9 @@ impl<W: Copy + PartialEq> StallWait<W> {
     }
 }
 
-/// 📊️ The operations done of a whole-document load: the settled count plus the fold, the replacement stages, the member passes and the records its replacement decoded so far.
-pub fn document_archive_load_completed(settled: u64, fold: u64, stage: u64, members_done: u64, decoded: u64) -> u64 {
-    settled.saturating_add(fold).saturating_add(stage).saturating_add(members_done).saturating_add(decoded)
+/// 📊️ The operations done of a whole-document load: the settled count plus the fold, the hydration steps taken after the fold (the witness a stalled-load ceiling reads, so a long hydration of an empty history never looks frozen), the replacement stages, the member passes and the records its replacement decoded so far.
+pub fn document_archive_load_completed(settled: u64, fold: u64, stage: u64, members_done: u64, decoded: u64, hydration_work: u64) -> u64 {
+    settled.saturating_add(fold).saturating_add(hydration_work).saturating_add(stage).saturating_add(members_done).saturating_add(decoded)
 }
 
 /// 🛑️ The encoded fault a status carries: only the terminal `Fault` status reports it, so the host receives the roughly 1.6 KB failure once instead of with every poll while a faulted load still retires what it held. Cases: `🧫️fixtures/🛑️fault-once/🔣️.json`.
@@ -404,7 +404,7 @@ where
             ActiveDocumentArchiveLoadState::Cancelled => protocol::DocumentArchiveLoadState::Cancelled,
             ActiveDocumentArchiveLoadState::Fault => protocol::DocumentArchiveLoadState::Fault,
         };
-        protocol::DocumentArchiveLoadStatus { operation: self.operation, state, completed: document_archive_load_completed(self.completed, self.fold.0, self.stage, self.members_done, decoded), total: self.total.saturating_add(self.fold.1).saturating_add(decoded), ahead: self.ahead, fault: reported_fault(self.state, &self.fault) }
+        protocol::DocumentArchiveLoadStatus { operation: self.operation, state, completed: document_archive_load_completed(self.completed, self.fold.0, self.stage, self.members_done, decoded, self.hydration_sequence), total: self.total.saturating_add(self.fold.1).saturating_add(decoded).saturating_add(self.hydration_sequence), ahead: self.ahead, fault: reported_fault(self.state, &self.fault) }
     }
 
     /// ⏱️ Advances the stall witness for original work inside one reported hydration unit.
@@ -694,10 +694,17 @@ mod progress_laws {
     /// 📊️ LAW: every part of the load adds to `completed` and none can lower it, so one load's progress only moves forward.
     #[test]
     fn completed_adds_fold_stage_and_member_passes_and_never_decreases() {
-        assert_eq!(document_archive_load_completed(1, 127, 0, 0, 0), 128);
-        let walk = [(1, 127, 3, 0, 0), (1, 127, 4, 2, 0), (1, 127, 4, 5, 9), (1, 127, 4, 5, 90_000), (1, 127, 8, 8, 90_000)].map(|(a, b, c, d, e)| document_archive_load_completed(a, b, c, d, e));
+        assert_eq!(document_archive_load_completed(1, 127, 0, 0, 0, 0), 128);
+        let walk = [(1, 127, 3, 0, 0, 0), (1, 127, 4, 2, 0, 0), (1, 127, 4, 5, 9, 0), (1, 127, 4, 5, 90_000, 7), (1, 127, 8, 8, 90_000, 7)].map(|(a, b, c, d, e, f)| document_archive_load_completed(a, b, c, d, e, f));
         assert!(walk.windows(2).all(|pair| pair[0] <= pair[1]), "{walk:?}");
-        assert_eq!(document_archive_load_completed(u64::MAX, 1, 1, 1, 1), u64::MAX);
+        assert_eq!(document_archive_load_completed(u64::MAX, 1, 1, 1, 1, 1), u64::MAX);
+    }
+
+    /// 📊️ LAW: hydration steps after the fold (admission, cursors, retirement) move `completed` and `total` together while the fold counter is frozen, so a status poll never reads a slow hydration as a stall.
+    #[test]
+    fn hydration_steps_advance_completed_while_the_fold_counter_is_frozen() {
+        let steps = (0..40).map(|work| document_archive_load_completed(0, 1, 0, 0, 0, work)).collect::<Vec<_>>();
+        assert!(steps.windows(2).all(|pair| pair[0] < pair[1]), "{steps:?}");
     }
 }
 

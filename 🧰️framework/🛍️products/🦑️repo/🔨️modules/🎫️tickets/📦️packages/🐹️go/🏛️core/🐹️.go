@@ -100,12 +100,6 @@ const TicketsDirName = "🎫️tickets"
 // 🎫️TicketDocumentName is the persisted ticket document.
 const TicketDocumentName = "🎫️ticket.json"
 
-// 📌️ImportantDirName is the directory holding the important document of a ticket.
-const ImportantDirName = "📌️important"
-
-// 📝️ImportantDocumentName is the important document itself.
-const ImportantDocumentName = "📝️.md"
-
 // 🚷️SkippedWalkDirs are the directory names a ticket walk never descends into.
 var SkippedWalkDirs = []string{"node_modules", "dist", "build", "target", "__pycache__"}
 
@@ -263,16 +257,6 @@ func (layout TicketLayout) TicketDir(id TicketID) string {
 // 🎫️DocumentPath returns the persisted document of one ticket.
 func (layout TicketLayout) DocumentPath(id TicketID) string {
 	return JoinPath(layout.TicketDir(id), TicketDocumentName)
-}
-
-// 📌️ImportantDir returns the important directory of one ticket.
-func (layout TicketLayout) ImportantDir(id TicketID) string {
-	return JoinPath(layout.TicketDir(id), ImportantDirName)
-}
-
-// 📝️ImportantPath returns the important document of one ticket.
-func (layout TicketLayout) ImportantPath(id TicketID) string {
-	return JoinPath(layout.ImportantDir(id), ImportantDocumentName)
 }
 
 // ➗️NormalizeSeparators replaces every backslash with a forward slash and collapses repeats.

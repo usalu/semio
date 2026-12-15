@@ -7,7 +7,8 @@ type Frame={left:Node;right:Node;phase:number;index:number;offset:number};
 /** 🧳️ Sources remain caller-owned; logical cursor allocations are released one funded frame at a time. */
 export class RetainedTypedEquality{
  private left:Node|null=null;private right:Node|null=null;private frames:Frame[]=[];private started=false;private closing=false;private result:boolean|null=null;
- constructor(readonly wordBytes:4|8){}
+ readonly wordBytes:4|8;
+ constructor(wordBytes:4|8){this.wordBytes=wordBytes;}
  private get fixed(){return this.wordBytes*12;}
  private get frameBytes(){return this.wordBytes*6;}
  private verify(left:Node,right:Node){if(this.left!==null&&(left!==this.left||right!==this.right))throw Error("foreign original typed source");}

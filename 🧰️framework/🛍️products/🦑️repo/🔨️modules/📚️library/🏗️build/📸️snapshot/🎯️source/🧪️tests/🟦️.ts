@@ -11,7 +11,7 @@ import texts from "../../📖️texts/🔣️.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
 import {snapshotDoorRequestV1,snapshotDoorV1} from "../../🚪️door/🟦️.ts";
 import {snapshotRunV1} from "../../🟦️.ts";
-import type {SnapshotPolicyV1} from "../../🟦️.ts";
+import type {SnapshotPolicyV1} from "../../🪨️lane-store/🟦️.ts";
 import {storeReceiptOutputV1} from "../../../🧾️store-receipt/🟨️.mjs";
 import {snapshotReuseKeyV1} from "../../🔁️reuse/🟦️.ts";
 import {snapshotGeneratedTargetV1,snapshotPublishOutputsV1,snapshotSourceLaneV1,snapshotSourceLimitsV1,snapshotSourcePlanV1,takeSnapshotSourceOptionV1} from "../🟦️.ts";

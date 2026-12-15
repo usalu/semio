@@ -5,7 +5,8 @@ export type PublicationOutcomePhase="uncaptured"|"captured"|"released"|"delivere
 export class PublicationOutcomeCursor{
  private phase:PublicationOutcomePhase="uncaptured";
  private report:string|null=null;
- constructor(private readonly lane:PublicationLane,private readonly reason:string|null,private readonly carrierCopyBytes:number){if(!Number.isSafeInteger(carrierCopyBytes)||carrierCopyBytes<=0)throw new RangeError("Publication report carrier needs its concrete native extent");}
+ private readonly lane:PublicationLane;private readonly reason:string|null;private readonly carrierCopyBytes:number;
+ constructor(lane:PublicationLane,reason:string|null,carrierCopyBytes:number){this.lane=lane;this.reason=reason;this.carrierCopyBytes=carrierCopyBytes;if(!Number.isSafeInteger(carrierCopyBytes)||carrierCopyBytes<=0)throw new RangeError("Publication report carrier needs its concrete native extent");}
  get state():PublicationOutcomePhase{return this.phase;}
  get nextCopyBytes():number{return (this.phase==="uncaptured"&&this.reason!==null&&this.lane!=="windowTransient")||(this.phase==="released"&&this.report!==null)?this.carrierCopyBytes:0;}
  capture(items:number,copyBytes:number,depth:number):boolean{if(this.phase!=="uncaptured"||items<1||copyBytes<this.nextCopyBytes||depth<1)return false;if(this.reason!==null&&this.lane!=="windowTransient")this.report=createCompletionFault({origin:"framework",code:"interactive-job.publication-rejected",severity:"error",message:this.reason,retryable:false}).report;this.phase="captured";return true;}

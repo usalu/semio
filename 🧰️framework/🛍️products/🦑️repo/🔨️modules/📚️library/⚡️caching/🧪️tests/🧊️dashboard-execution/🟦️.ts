@@ -1,3 +1,4 @@
+import{detachTestMountV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 /**
  * 🧊️ Adapter of the dashboard execution case: the bootstrap library installs the native dashboard as immutable bytes, decides
  * from a source digest and a compiled freshness basis whether the installation is current, and starts it with the original
@@ -90,7 +91,7 @@ async function cleanupFixtureRoot(ctx: AdapterContext, root: string): Promise<vo
   const control = scriptCompilerAdmissionControlV1(ctx.invocation, "dashboard:fixture-cleanup", 120000);
   if (process.platform === "darwin") for (const partition of ["r", "t", "l"]) {
     const mounted = join(root, ".cache/b", partition, "m");
-    if (existsSync(mounted) && statSync(mounted).dev !== statSync(dirname(mounted)).dev) await captureOwnedCommandV1("hdiutil", ["detach", mounted], process.cwd(), { control, env: process.env });
+    if (existsSync(mounted) && statSync(mounted).dev !== statSync(dirname(mounted)).dev) detachTestMountV1(mounted, false);
   }
   rmSync(root, { recursive: true, force: true });
 }
@@ -173,7 +174,7 @@ async function launchRows(vectors: Json): Promise<Json[]> {
     const ports = {
       process: { execPath: process.execPath, env: { SEMIO_BUILD_MODE: "ambient-other-mode" } }, join, dashboardPackageRoot: packageRoot, AbortController, AbortSignal, setTimeout, clearTimeout, console: { log: () => {} },
       readBuildMode: (mode: string) => { expect(mode).toBe(row.mode); return mode; },
-      compilerAdmissionBudgetV1: (value: unknown) => { expect<unknown>([control, preparation]).toContain(value); return value === preparation ? row.preparationBudget : row.originalBudget; },
+      compilerAdmissionBudgetV1: (value: unknown) => { expect([control, preparation]).toContain(value); return value === preparation ? row.preparationBudget : row.originalBudget; },
       startOwnedCommandTimeoutV1: (budget: number, expire: () => void) => { expect(budget).toBe(row.originalBudget); expect(typeof expire).toBe("function"); timers++; return () => { retired++; }; },
       buildPreparationBudgetMs: () => BUDGET,
       progressDeadlinePolicyV1: (kind: string, units: number, env: unknown, limits: unknown) => { expect([kind, units, env, limits]).toEqual(["native-child", 0, { SEMIO_BUILD_MODE: "ambient-other-mode" }, { maximumMilliseconds: BUDGET }]); return policy; },

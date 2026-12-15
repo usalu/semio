@@ -5,6 +5,13 @@ import fixture from "../🧫️fixtures/encode-cursor.json";
 import schema from "../🧫️fixtures/encode-cursor.schema.json";
 import contract from "../../🧬️schema/🔣️.json";
 import {Base64EncodeCursor,base64StandardEncode} from "../../🟦️.ts";
+import {Base64EncodeCursor as PublicCursor,Base64EncodeWork,Base64EncodedBytes} from "../../📦️packages/🟦️typescript/🟦️.ts";
+
+test("the public package exposes the owned encoder implementations",()=>{
+ expect(PublicCursor).toBe(Base64EncodeCursor);
+ expect(typeof Base64EncodeWork).toBe("function");
+ expect(typeof Base64EncodedBytes).toBe("function");
+});
 
 test("base64 encode cursor honors grants and withholds partial output",()=>{
  expect(new Ajv({strict:true}).compile(schema)(fixture)).toBe(true);

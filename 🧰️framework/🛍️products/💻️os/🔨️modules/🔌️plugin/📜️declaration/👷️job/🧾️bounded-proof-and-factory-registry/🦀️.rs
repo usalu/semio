@@ -65,6 +65,8 @@ pub enum ArtifactToolPublicationLane {
     /// (`interaction_store`, `HistoryLane::Interaction`). Never a document/config lane: it is
     /// persisted-local and excluded from undo/redo by declaration.
     Interaction,
+    /// 🪶️ This tool's emit may carry window-owned ephemeral writes: latest-wins transient replacements with no journal row and no persistence.
+    EphemeralWrite,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,6 +82,7 @@ pub trait ArtifactOwnedToolJobFactory: semio_framework::ToolJobFactory {
     const TOOL_IDS: &'static [&'static str];
     const DOCUMENT_SCHEMA: &'static str;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[];
+    const DOCUMENT_ORIGINAL_READ_TOOLS: &'static [&'static str] = &[];
 
     fn latest_wins_target(_command: &<Self::Owner as ArtifactApp>::Command) -> Option<&str> {
         None
@@ -101,6 +104,12 @@ pub struct ArtifactToolRegistration {
     pub publication_lanes: &'static [ArtifactToolPublicationLane],
     pub latest_wins_target: for<'a> fn(&'a dyn std::any::Any) -> Option<&'a str>,
     pub latest_wins_command_disposer: fn() -> Option<Box<dyn std::any::Any + Send>>,
+    document_original_read: bool,
+}
+
+impl ArtifactToolRegistration {
+    /// 📥️ Reports the read authority explicitly declared by the exact registered factory.
+    pub fn permits_document_original_read(&self) -> bool { self.document_original_read }
 }
 
 /// 🧾️ Public predecode projection of one exact app-contributed registration. It contains no
@@ -154,6 +163,10 @@ impl<'a, A: ArtifactApp> ArtifactToolFactoryRegistry<'a, A> {
         if factory.classification() != semio_framework::InteractiveJobClassification::Migrated {
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.owner-classification"), "app-owned factory must be explicitly Migrated"));
         }
+        let original_read_tools = F::DOCUMENT_ORIGINAL_READ_TOOLS.iter().copied().collect::<BTreeSet<_>>();
+        if original_read_tools.len() != F::DOCUMENT_ORIGINAL_READ_TOOLS.len() || !original_read_tools.is_subset(&expected) {
+            return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.document-original-read-contract"), "app-owned factory declares Original reads for an undeclared or repeated tool"));
+        }
         let owner = ToolOwnerWitness::of::<A>();
         let schema_id = factory.payload_schema_id().to_string();
         let factory_type_id = std::any::TypeId::of::<F>();
@@ -166,6 +179,7 @@ impl<'a, A: ArtifactApp> ArtifactToolFactoryRegistry<'a, A> {
                 return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.owner-duplicate"), format!("duplicate app-owned tool {}", key.tool_id)));
             }
             let contract = factory_contracts.remove(&key.tool_id).expect("contract of every validated key");
+            let document_original_read = original_read_tools.contains(key.tool_id.as_str());
             let publication_lanes = publication.get(key.tool_id.as_str()).copied().expect("validated exact tool publication contract");
             self.registrations.insert(
                 key.tool_id.clone(),
@@ -179,6 +193,7 @@ impl<'a, A: ArtifactApp> ArtifactToolFactoryRegistry<'a, A> {
                     publication_lanes,
                     latest_wins_target: |command| command.downcast_ref::<<F::Owner as ArtifactApp>::Command>().and_then(F::latest_wins_target),
                     latest_wins_command_disposer: || F::build_latest_wins_command_disposer().map(|owner| Box::new(owner) as Box<dyn std::any::Any + Send>),
+                    document_original_read,
                 },
             );
         }

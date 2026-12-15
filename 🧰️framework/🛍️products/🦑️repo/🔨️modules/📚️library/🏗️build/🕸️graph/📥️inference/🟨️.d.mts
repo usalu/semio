@@ -5,18 +5,23 @@ import type{ResourceLeaseControl}from"../../../../../../../🔨️modules/🏃�
 export function prepareSourceAnalysesV1():Readonly<Record<string,unknown>>;
 /** 🚦️ Separates erased runtime edges from the complete compiler and production import projections. */
 export interface ModuleSourceFactsV1{readonly imports:readonly string[];readonly runtimeImports:readonly string[];readonly productionImports:readonly string[]}
+export function prepareOwnerRowsV1(workspaceRoot:string,rows:readonly unknown[]):Promise<void>;
 export function createScriptInputCache(context?:ScriptInputContextV1):ScriptInputCacheV1;
 export function nativeSourceWatchPlanV1(root:string,workspaceRoot:string):Promise<unknown>;
 export function inferReadOnlyBuildProjectSourcesV1(json:unknown,root:string,workspaceRoot:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl):Promise<GeneratedProjectV1&{root:string;namedInputs:Record<string,unknown[]>}>;
 /** 🔁️ Opens the answer of derived facts (the command walks a project record named) against the live files. */
 export function openGenerationDeriverV1(host:{workspaceRoot:string;registry:unknown}):Promise<(row:{kind:string;path:string;fact:unknown},signal?:AbortSignal)=>Promise<{fact:unknown;rows:readonly {kind:string;path:string;fact:unknown}[]}>>;
-export function discoverBuildOwnerAdmissionFactsV1(owner:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1["owners"][number],targets:readonly string[],registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,context:BuildInferenceContextV1,inputNames?:readonly string[],mode?:"split"|"inputs"|"targets"|"whole",effects?:import("../🚪️admission/🟦️.ts").BuildOwnerInputEffectsV1):Promise<import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1&{project:GeneratedProjectV1&{name:string}}>;
+export function discoverBuildOwnerAdmissionFactsV1(owner:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1["owners"][number],targets:readonly string[],registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,context:BuildInferenceContextV1,inputNames?:readonly string[],mode?:"split"|"inputs"|"commands"|"targets"|"whole",effects?:import("../🚪️admission/🟦️.ts").BuildOwnerInputEffectsV1,commands?:import("../🚪️admission/🟦️.ts").BuildOwnerCommandResourcesV1):Promise<import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1&{project:GeneratedProjectV1&{name:string}}>;
 /** 🧪️ Observes one owner in a single pass, the reference the split observation is proven equal to. */
 export function discoverBuildOwnerAdmissionFactsUnsplitV1(owner:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1["owners"][number],targets:readonly string[],registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,context:BuildInferenceContextV1,inputNames?:readonly string[]):Promise<import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1&{project:GeneratedProjectV1&{name:string}}>;
-/** 🧬️ Joins the target half of an owner with its input half. */
-export function mergeOwnerAdmissionFactsV1(base:import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1,input:import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1|undefined):import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1;
+/** 🧬️ Joins the target half of an owner with its input half and its command halves. */
+export function mergeOwnerAdmissionFactsV1(base:import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1,input:import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1|undefined,commands?:readonly import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1[]):import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1;
 /** 🚪️ The effects of no requested input set. */
 export const EMPTY_OWNER_INPUT_EFFECTS_V1:import("../🚪️admission/🟦️.ts").BuildOwnerInputEffectsV1;
+/** 🚪️ The command resources of no target. */
+export const EMPTY_COMMAND_RESOURCES_V1:import("../🚪️admission/🟦️.ts").BuildOwnerCommandResourcesV1;
+/** 🧮️ What the target half needs of the command halves of an owner. */
+export function commandResourcesOfV1(halves:readonly import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1[]):import("../🚪️admission/🟦️.ts").BuildOwnerCommandResourcesV1;
 export function readBuildOwnerRegistrySourceV1(workspaceRoot:string,policy?:"current"):string;
 export function settleBuildOwnerRegistrySourceV1(workspaceRoot:string,text:string|undefined):void;
 /** 🔏️ Names the revision of the Source this module has on disk right now. */
@@ -78,6 +83,7 @@ export interface BuildInferenceInternalsV1 extends Readonly<Record<string,unknow
  projectInputs(json:Readonly<Record<string,unknown>>,root:string,workspaceRoot:string,facts:Map<string,unknown>,cache?:ScriptInputCacheV1,representation?:"source"|"hash",sourceGroups?:unknown,inputNames?:readonly string[],commandGroups?:Readonly<Record<string,unknown[]>>):Promise<Record<string,unknown[]>>;
  declaredSourceInputs(json:Readonly<Record<string,unknown>>,workspaceRoot:string,context?:ScriptInputContextV1,inputNames?:readonly string[]):Promise<Record<string,unknown[]>>;
  projectWithDefaults<T extends Readonly<Record<string,unknown>>>(json:T,root:string,projectDir:string,workspaceRoot:string,contracts?:Readonly<Record<string,unknown>>,facts?:Map<string,unknown>,commandInputs?:readonly string[],cache?:ScriptInputCacheV1,sourceGroups?:Readonly<Record<string,unknown[]>>,representation?:"source"|"hash",selectedTargets?:readonly string[],inputNames?:readonly string[]):Promise<T&GeneratedProjectV1>;
+ catalogBuildContributionsV1(workspaceRoot:string,providers:readonly import("./🔎️owner-discovery/🟨️.mjs").CatalogProviderV1[]):Promise<readonly import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts").CatalogBuildContributionV1[]>;
  workspaceCatalogBuildContributionsV1(workspaceRoot:string):Promise<readonly import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts").CatalogBuildContributionV1[]>;
  playgroundPreparationTargets(configFiles:readonly string[],workspaceRoot:string,projectRoot:string,contracts:Readonly<Record<string,unknown>>,contributions:readonly import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts").CatalogBuildContributionV1[],context:BuildInferenceContextV1,selectedTargets?:readonly string[]):Promise<Record<string,GeneratedTargetV1>>;
  createDependenciesImplementation(options:Readonly<{analyzeLockfile?:boolean}>,context:BuildDependencyContextV1):Promise<BuildInferenceEdgeV1[]>;
@@ -88,7 +94,7 @@ export interface BuildInferenceInternalsV1 extends Readonly<Record<string,unknow
  nativeTargetCommandInputs(target:GeneratedTargetV1,workspaceRoot:string,fallback:readonly string[]|undefined,cache:ScriptInputCacheV1|undefined,projectRoot?:string):Promise<string[]>;
  targetScriptClosure(target:GeneratedTargetV1,workspaceRoot:string,cache?:ScriptInputCacheV1,projectRoot?:string):Promise<string[]|undefined>;
  nativeDependencyRoots(root:string,workspaceRoot:string,tests?:boolean,cache?:Map<string,unknown>,closures?:Map<string,unknown>):string[];
- catalogNativeManifestCandidatesV1(workspaceRoot:string,registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,select:(manifest:string)=>unknown,context:BuildInferenceContextV1):Promise<string[]>;
+ catalogNativeManifestCandidatesV1(workspaceRoot:string,registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,select:(manifest:string)=>unknown,context:BuildInferenceContextV1,roots:readonly string[]):Promise<string[]>;
  bunLockGraph(lock:Readonly<Record<string,unknown>>,patches?:Readonly<Record<string,Uint8Array|string>>):BunLockGraphV1;
  cargoTargets(root:string,workspaceRoot:string,commandInputs?:readonly string[],scripts?:ScriptInputCacheV1):Promise<Record<string,GeneratedTargetV1>>;
  collectPlaygroundCatalog(configFiles:readonly string[],workspaceRoot:string,catalogContributions?:readonly import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts").CatalogBuildContributionV1[]):readonly PlaygroundCatalogRowV1[];
@@ -125,3 +131,7 @@ export function unclassifiedImplementationCodeV1(rows:readonly ImplementationRow
 export function inferenceProtocolV1():InferenceProtocolV1;
 export const loadedImplementationRowsV1:readonly {readonly kind:"digest";readonly path:string;readonly fact:{readonly sha256:string;readonly size:number;readonly mtimeMs:number}}[];
 export { ownerBoundaryFailureV1 } from "./📦️project-nodes/🚧️source-failure/🟨️.mjs";
+export {adoptHalfV1,storeHalfV1} from "../💽️persist/🟨️.mjs";
+export {fetchFleetHalfV1,publishAfterReadV1} from "../💽️persist/📤️publish/🟦️.ts";
+export {fleetFetchContextV1} from "../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
+export {flushClosureGraphsV1} from "./🧭️script-inputs/🟨️.mjs";

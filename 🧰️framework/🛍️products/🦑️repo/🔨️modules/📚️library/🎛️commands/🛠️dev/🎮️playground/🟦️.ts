@@ -27,6 +27,7 @@ import { FONT_ASSET } from "../../../../../../../🔨️modules/🖼️canvas/�
 import { fontAssetPublicationRootV1 } from "../../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/📦️publication/🟦️.ts";
 import { repositoryCachePartitionRootDataV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 import { rootDevPlaygroundRequestV1 } from "../🌱️birth/📨️playground-request/🟦️.ts";
+import { runPlaygroundStageV1 } from "./🧱️stages/🟦️.ts";
 import { playgroundActivationRequiredV1, playgroundComponentPassesV1, runPlaygroundComponentPassesV1 } from "./🧮️passes/🟦️.ts";
 import { nativeHostFilesystemViewV1, nativeHostTaskV1, playgroundNativeHostArtifactV1 } from "../../../🎮️playground/🖥️native-host/🟦️.ts";
 import { createNativeHostSourceEditReceiverV1 } from "../../../🎮️playground/🖥️native-host/🔁️churn/🟦️.ts";
@@ -53,6 +54,11 @@ function publicationMissing(root: string, files: readonly string[]): boolean {
   return kinds.includes(null);
 }
 
+/** 🎯️ The indexes of the candidate roots a selected root names; every index when nothing is selected. */
+export function matchingCatalogRootIndexesV1(candidates: readonly string[], selected: string | undefined): readonly number[] {
+  return candidates.flatMap((root, index) => selected === undefined || root === selected ? [index] : []);
+}
+
 async function selectPlaygroundCatalogProviderV1(workspace: string, configured: string | undefined) {
   if (configured !== undefined && (!configured || configured.includes("\0"))) throw refuseDevV1("invalid","playground.explicit-catalog-root-required");
   const selected = configured === undefined ? undefined : resolve(configured);
@@ -63,8 +69,8 @@ async function selectPlaygroundCatalogProviderV1(workspace: string, configured: 
     kind: path => physicalKind(join(workspace, path)),
     load: path => import(pathToFileURL(join(workspace, path)).href),
   });
-  const matches = providers.filter(owner => selected === undefined || join(workspace, owner.publication.outputRoot) === selected);
-  if (matches.length !== 1) throw refuseDevV1("failed","playground.select-one-declared-playground-catalog-publication-throu");
+  const roots = providers.map(owner => join(workspace, owner.publication.outputRoot)), matches = matchingCatalogRootIndexesV1(roots, selected).map(index => providers[index]!);
+  if (matches.length !== 1) throw refuseDevV1("failed","playground.select-one-declared-playground-catalog-publication-throu", { selected: selected ?? "", candidates: roots.join(", "), count: String(providers.length), workspace });
   return matches[0]!;
 }
 
@@ -136,7 +142,41 @@ export async function ensurePlaygroundCatalogV1(workspace: string, invocation: S
   return root;
 }
 
-async function ensureBrowserSupport(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release"): Promise<void> {
+/** 🗓️ Validates the retained playground session against the current catalog projection and stages it again when it is absent or stale; answers whether it was staged. */
+export async function ensurePlaygroundSessionV1(workspace: string, invocation: ScriptInvocation, variant: string, profile: "prototype" | "release"): Promise<boolean> {
+  const sessionRoot = join(playgroundSessionsRootV1(workspace, profile), variant);
+  const { refreshPlaygroundSessionPublicationV1, stagePlaygroundSession } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/🟦️.ts");
+  const projection = readGeneratedCatalogProjection();
+  if (!projection.playgrounds.some(row => row.variant === variant)) throw refuseDevV1("failed","playground.selected-playground-requires-current-compiled-descriptor",{variant:String(variant)});
+  return refreshPlaygroundSessionPublicationV1(projection, async () => {
+    await advanceScriptInvocation(invocation, "playground:session-validation", "loading");
+    if (publicationMissing(sessionRoot, [".semio-artifact.json"])) return undefined;
+    const { retainedPlaygroundSessionProjectionV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts");
+    return retainedPlaygroundSessionProjectionV1(workspace, invocation, variant);
+  }, async current => {
+    await advanceScriptInvocation(invocation, "playground:session-staging", "running");
+    const { session } = await stagePlaygroundSession(workspace, invocation, variant, current);
+    sayDevV1("playground.playground-session-plugins-staged",{variant:String(variant),count:session.plugins.length});
+  });
+}
+
+/** 🏭️ Scans the declared generated inputs of the mounted Rust modules that are missing: the closure of the React playground (`react`) or every generated owner (`all`). Reports through the launch when there is one. */
+export async function playgroundGeneratedArgumentsV1(workspace: string, variant: string, scan: "react" | "all", configured: string | undefined, invocation?: ScriptInvocation): Promise<readonly (readonly string[])[]> {
+  const { generatedScanPortsV1 } = await import("../📡️scan-feed/🟦️.ts");
+  const ports = {
+    ...generatedScanPortsV1(workspace),
+    ...invocation === undefined ? {} : {
+      signal: invocation.control.signal,
+      report: (stage: import("../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🟦️.ts").ScriptProgress["stage"]) => advanceScriptInvocation(invocation, "playground:generated-inputs", stage),
+    },
+  };
+  if (scan === "react") return reactPlaygroundGeneratedArgumentsV1(workspace, variant, configured, ports);
+  const { generatedPrerequisiteArgumentsV1 } = await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts");
+  return generatedPrerequisiteArgumentsV1(workspace, ports);
+}
+
+/** 🌐️ Publishes the browser support files (preview2 vendor, shard worker, infinite fonts) when missing. */
+export async function ensureBrowserSupport(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release"): Promise<void> {
   const moduleRoot = builtPluginModulesRootIn(workspace, mode);
   if (publicationMissing(moduleRoot, [join(PREVIEW2_VENDOR_RELATIVE, ".semio-artifact.json"), join(MODULE_SHARD_DIRECTORY, SHARD_WORKER_FILE)]) || shardWorkerPublicationV1(readFileSync(join(moduleRoot, MODULE_SHARD_DIRECTORY, SHARD_WORKER_FILE), "utf8")) !== "current") {
     const { SupportScript } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts");
@@ -146,7 +186,8 @@ async function ensureBrowserSupport(workspace: string, invocation: ScriptInvocat
   await ensureInfiniteFontPublicationV1(workspace, invocation, mode);
 }
 
-async function ensureRendererEngines(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", deferPuzzle = false): Promise<void> {
+/** 🕸️ Publishes the declared renderer engine deliveries of the playground that are missing. */
+export async function ensureRendererEngines(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", deferPuzzle = false): Promise<void> {
   const contribution = loadDevContribution(workspace, resolvePlaygroundFilter(variant));
   const facet = frameworkOsEngineFacetV1(contribution?.browserSessionFactories ?? []);
   const products = repositoryCachePartitionRootDataV1(workspace, "products");
@@ -165,7 +206,7 @@ async function ensureRendererEngines(workspace: string, invocation: ScriptInvoca
 
 /** 🕸️ Produces the wasm bindings of every engine the playground row declares beside its sources, through the engine's own `wasm` producer script, and refuses with the engine's `wasm` target named when they stay absent.
  * @see ../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️produced-outputs/🟦️.ts */
-async function ensurePlaygroundEngines(workspace: string, invocation: ScriptInvocation, variant: string): Promise<void> {
+export async function ensurePlaygroundEngines(workspace: string, invocation: ScriptInvocation, variant: string): Promise<void> {
   const playground = playgroundCatalog().find(row => row.variant === variant);
   if (!playground) throw refuseDevV1("failed","playground.missing-generated-playground",{variant:String(variant)});
   for (const engine of playground.engines) {
@@ -251,7 +292,7 @@ export async function preparePlaygroundModelPassesV1(workspace: string, invocati
 }
 
 /** 📦️ Builds missing browser boot components through their managed driver using the original launch. */
-async function ensureBootComponents(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", generated: readonly (readonly string[])[], emitterPin?: DescriptorEmitterPinV1, freshLane = false, strategy: "grouped" | "per-component" = "grouped"): Promise<Readonly<{ componentIds: ReadonlySet<string>; restaged: boolean }>> {
+export async function ensureBootComponents(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", generated: readonly (readonly string[])[], emitterPin?: DescriptorEmitterPinV1, freshLane = false, strategy: "grouped" | "per-component" = "grouped"): Promise<Readonly<{ componentIds: ReadonlySet<string>; restaged: boolean }>> {
   const { playgroundComponentClosureV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts");
   const { stagedComponentFacts } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔍️freshness/🟦️.ts");
   const modules = builtPluginModulesRootIn(workspace, mode);
@@ -710,38 +751,18 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
       if (outcome.status === "failed") throw serveExistingHostActivationErrorV1(outcome.error);
       return;
     }
-    process.env.SEMIO_PLUGIN_CATALOG = await ensurePlaygroundCatalogV1(workspace, invocation);
-    const sessionRoot = join(playgroundSessionsRootV1(workspace, request.profile), request.variant);
+    const stage = { invocation };
+    process.env.SEMIO_PLUGIN_CATALOG = (await runPlaygroundStageV1(workspace, "catalog", {}, stage)).root;
     await advanceScriptInvocation(invocation, "playground:catalog-projection", "loading");
-    const { refreshPlaygroundSessionPublicationV1, stagePlaygroundSession } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/🟦️.ts");
-    const projection = readGeneratedCatalogProjection();
-    if (!projection.playgrounds.some(row => row.variant === request.variant)) throw refuseDevV1("failed","playground.selected-playground-requires-current-compiled-descriptor",{variant:String(request.variant)});
-    const sessionRefreshed = await refreshPlaygroundSessionPublicationV1(projection, async () => {
-      await advanceScriptInvocation(invocation, "playground:session-validation", "loading");
-      if (publicationMissing(sessionRoot, [".semio-artifact.json"])) return undefined;
-      const { retainedPlaygroundSessionProjectionV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts");
-      return retainedPlaygroundSessionProjectionV1(workspace, invocation, request.variant);
-    }, async current => {
-      await advanceScriptInvocation(invocation, "playground:session-staging", "running");
-      const { session } = await stagePlaygroundSession(workspace, invocation, request.variant, current);
-      sayDevV1("playground.playground-session-plugins-staged",{variant:String(request.variant),count:session.plugins.length});
-    });
-    const { generatedPrerequisiteArgumentsV1 } = await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts");
-    const { generatedScanPortsV1 } = await import("../📡️scan-feed/🟦️.ts");
-    const generatedPorts = {
-      ...generatedScanPortsV1(workspace),
-      signal: invocation.control.signal,
-      report: (stage: import("../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🟦️.ts").ScriptProgress["stage"]) => advanceScriptInvocation(invocation, "playground:generated-inputs", stage),
-    };
-    const generated = request.renderer === "react"
-      ? await reactPlaygroundGeneratedArgumentsV1(workspace, request.variant, runtimeCatalogProjectionRootV1(), generatedPorts)
-      : await generatedPrerequisiteArgumentsV1(workspace, generatedPorts);
+    const { refreshed: sessionRefreshed } = await runPlaygroundStageV1(workspace, "session", { variant: request.variant, profile: request.profile }, stage);
+    const configuredCatalog = runtimeCatalogProjectionRootV1();
+    const { generated } = await runPlaygroundStageV1(workspace, "generated", { variant: request.variant, scan: request.renderer === "react" ? "react" : "all", ...configuredCatalog === undefined ? {} : { configured: configuredCatalog } }, stage);
     if (request.renderer === "native") {
       await prepareNativeRuntimeAssets(workspace, invocation);
       await runNativePlayground(workspace, invocation, request.variant, request.profile, generated, request.freshLane === true, readNativeCallerAuthorityV1(invocation.capabilities).sourceRoot);
       return;
     }
-    await ensureBrowserSupport(workspace, invocation, request.profile);
+    await runPlaygroundStageV1(workspace, "browser-support", { profile: request.profile }, stage);
     let wgpuRendererDigest: string | undefined;
     if (request.renderer === "wgpu") {
       if (request.variant === "generation3d") await ensureWgpuBrowserInputsV1(workspace, invocation, generated);
@@ -749,8 +770,9 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
     }
     const emitterPin = request.publishedEmitter === undefined ? undefined : descriptorEmitterPinArgumentsV1(request.publishedEmitter, request.profile, process.platform);
     const componentPassStrategy = request.renderer === "react" && request.profile === "prototype" ? "per-component" : "grouped";
-    const { componentIds, restaged } = await ensureBootComponents(workspace, invocation, request.variant, request.profile, generated, emitterPin, request.freshLane === true, componentPassStrategy);
-    await ensurePlaygroundEngines(workspace, invocation, request.variant);
+    const { componentIds: bootComponentIds, restaged } = await runPlaygroundStageV1(workspace, "boot-components", { variant: request.variant, profile: request.profile, generated, ...emitterPin === undefined ? {} : { emitterPin }, freshLane: request.freshLane === true, strategy: componentPassStrategy }, stage);
+    const componentIds: ReadonlySet<string> = new Set(bootComponentIds);
+    await runPlaygroundStageV1(workspace, "playground-engines", { variant: request.variant }, stage);
     const activationRoot = join(developmentRuntimeRoot(workspace, request.variant, request.profile, request.renderer), "activation");
     const receipt = publicationMissing(activationRoot, [ACTIVATION_RECEIPT_FILE]) ? undefined : readActivationReceipt(activationRoot);
     let activationRequired = restaged || sessionRefreshed || playgroundActivationRequiredV1(request.variant, request.profile, componentIds, receipt);
@@ -778,7 +800,7 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
     const puzzle = request.variant === "s" && facet === "play" ? frameworkOsEngineDeliveriesV1(products, {version: 1, mode: request.profile, facet}).find(delivery => delivery.id === "puzzle") : undefined;
     if (request.variant === "s" && facet === "play" && !puzzle) throw refuseDevV1("invalid","playground.declared-puzzle-engine-required");
     const deferPuzzle = puzzle !== undefined && publicationMissing(puzzle.root, [".semio-artifact.json", ...puzzle.files]);
-    await ensureRendererEngines(workspace, invocation, request.variant, request.profile, deferPuzzle);
+    await runPlaygroundStageV1(workspace, "renderer-engines", { variant: request.variant, profile: request.profile, deferPuzzle }, stage);
     const bundle = join(workspace, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript");
     const lane = [request.variant, request.renderer, request.profile];
     const hostId = playgroundCatalog().find(row => row.variant === request.variant)?.pluginId ?? request.variant;
@@ -811,13 +833,14 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
       });
       if (outcome.status === "failed") throw outcome.error;
     };
+    const runModelPasses = (passes: readonly Readonly<{ selected: ReadonlySet<string>; freshLane: boolean }>[]) => runPlaygroundStageV1(workspace, "model-passes", { profile: request.profile, facet: "browser", generated, ...emitterPin === undefined ? {} : { emitterPin }, passes: passes.map(pass => ({ selected: [...pass.selected], freshLane: pass.freshLane })) }, stage);
     const refresh = async () => {
       if (required) {
         const rows = verdicts(), decision = requiredBootDecisionV1(required, rows);
         if (decision.action === "refuse") requireBootVerdictsV1(required, rows, pathFor);
         const selected = new Set(decision.stale);
-        await preparePlaygroundModelPassesV1(workspace, invocation, playgroundComponentPassesV1(hostId, selected, request.freshLane === true && selected.has(hostId), componentPassStrategy), request.profile, "browser", generated, emitterPin);
-      } else await preparePlaygroundModelPassesV1(workspace, invocation, [{ selected: new Set([hostId]), freshLane: request.freshLane === true }], request.profile, "browser", generated, emitterPin);
+        await runModelPasses(playgroundComponentPassesV1(hostId, selected, request.freshLane === true && selected.has(hostId), componentPassStrategy));
+      } else await runModelPasses([{ selected: new Set([hostId]), freshLane: request.freshLane === true }]);
       activate = true;
     };
     if (required) await retryRequiredActivationV1(required, attempt, refresh, {signal: invocation.control.signal});

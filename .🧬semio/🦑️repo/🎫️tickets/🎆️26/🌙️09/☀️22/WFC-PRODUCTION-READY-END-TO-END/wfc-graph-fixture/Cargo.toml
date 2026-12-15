@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "wfc-graph-archive-fixture"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "wfc-graph-archive-fixture"
+path = "../wfc-graph-archive-fixture.rs"
+
+[dependencies]
+semio-s-artifact-wfc-2d-schema = { path = "../../../../../../../../✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust" }
+semio-s-artifact-wfc-3d-snapshot = { path = "../../../../../../../../✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-os-spr = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📦️packages/🦀️rust" }

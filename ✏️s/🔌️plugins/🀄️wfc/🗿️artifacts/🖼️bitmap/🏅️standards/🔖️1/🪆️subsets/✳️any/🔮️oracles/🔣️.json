@@ -73,7 +73,8 @@
         "unpin-pixel",
         "paint-input-stroke",
         "pin-solution",
-        "restore-pins"
+        "restore-pins",
+        "change-solver"
       ],
       "vectors": [
         {
@@ -95,6 +96,10 @@
             {
               "id": "grows-the-sample-to-6-by-4",
               "directoryName": "📐️grows"
+            },
+            {
+              "id": "shrinks-the-sample-to-3-by-2",
+              "directoryName": "📐️shrinks"
             }
           ]
         },
@@ -150,6 +155,10 @@
             {
               "id": "shrinks-the-output-and-cascades-a-pin",
               "directoryName": "🖼️shrinks"
+            },
+            {
+              "id": "grows-the-output-to-8-by-6",
+              "directoryName": "🖼️grows"
             }
           ]
         },
@@ -161,6 +170,25 @@
             {
               "id": "widens-the-window-to-three",
               "directoryName": "⚙️widens"
+            },
+            {
+              "id": "narrows-the-window-and-drops-the-ground",
+              "directoryName": "⚙️narrows"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-solver",
+          "sourceMutationDirectoryName": "⚙️change-solver",
+          "mutationDirectoryName": "⚙️change-solver",
+          "scenarios": [
+            {
+              "id": "tightens-the-solver-to-mrv-with-a-geometric-restart",
+              "directoryName": "⚙️tightens"
+            },
+            {
+              "id": "relaxes-the-solver-back-to-the-defaults",
+              "directoryName": "⚙️relaxes"
             }
           ]
         },
@@ -268,6 +296,27 @@
             "operation": "change-model",
             "bridgeVersion": 1,
             "variant": "ChangeModel"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-bitmap-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-solver",
+          "capability": "wfc-bitmap-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-solver",
+            "bridgeVersion": 1,
+            "variant": "ChangeSolver"
           },
           "oracleRequirements": [
             {

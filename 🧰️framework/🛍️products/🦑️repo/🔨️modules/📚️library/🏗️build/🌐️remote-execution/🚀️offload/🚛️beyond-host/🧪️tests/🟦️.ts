@@ -36,7 +36,7 @@ test("the wait ends at the claim deadline with the local fallback, announced in 
 });
 
 test("a reason no larger machine can fix falls back at once instead of waiting",async()=>{
- for(const reason of ["no-compatible-worker","remote-failed-local-redo","incomplete-inputs","not-portable","pin-failed"]){
+ for(const reason of ["no-compatible-worker","remote-failed-local-redo","incomplete-inputs","not-portable","pin-failed","no-credential"]){
   let tries=0;
   const answer=await awaitBeyondHostV1<Row>({crate:"c",attempt:async()=>{tries++;return local(reason,"x");},queue:async()=>undefined,report:()=>undefined});
   expect(answer,reason).toMatchObject({kind:"local",reason:"beyond-host-local"});

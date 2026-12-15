@@ -2424,15 +2424,7 @@
           {
             "t": 0,
             "pose": "first-position",
-            "ease": "smooth",
-            "bones": {
-              "foot-l": {
-                "angleDeg": 0.99996
-              },
-              "foot-r": {
-                "angleDeg": 0.99996
-              }
-            }
+            "ease": "smooth"
           },
           {
             "t": 0.083333,

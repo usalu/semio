@@ -1,0 +1,40 @@
+ReferenceError: runToolSyncV1 is not defined
+(fail) Bun preserves independent ordered query results while reusing only the preflight basis [319.79ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) TypeScript preserves independent ordered query results while reusing only the preflight basis [167.58ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) fresh witness rejects only unowned authority drift: added-candidate [14.32ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) fresh witness rejects only unowned authority drift: removed-candidate [11.65ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) fresh witness rejects only unowned authority drift: deleted-file-retains-index-membership [1.82ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) fresh witness rejects only unowned authority drift: late-reference-in-existing-file [29.06ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) fresh witness rejects only unowned authority drift: mode-change [7.15ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) fresh witness rejects only unowned authority drift: file-becomes-symlink [8.27ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) fresh witness rejects only unowned authority drift: fake-marker-appears [15.71ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) fresh witness rejects only unowned authority drift: nested-marker-replaced [10.74ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) fresh witness rejects only unowned authority drift: same-content-marker-file-replaced [14.99ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) fresh witness rejects only unowned authority drift: exact-owned-journal-publication [1.50ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) fresh witness rejects only unowned authority drift: neighbor-ticket-is-not-owned [1.06ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) late temporary content changes stay rejected even when restored before final validation [1.10ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) raw marker bytes cannot drift behind identical UTF-8 replacement characters [1.31ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) marker checks retain exact skipped paths, fake-marker behavior and symlink rejection [1.10ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) freshness does not share projected bytes, target indexes or frozen checks between queries [1.13ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) cancellation is observed during capture, every query and final validation [2.60ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) explicit ignored-ticket and untracked consumers remain in the shared authority [2.68ms]
+ReferenceError: runToolSyncV1 is not defined
+(fail) query callbacks can cancel without bypassing the final or next-candidate check [3.58ms]

@@ -21,7 +21,7 @@ const request=(over:object={})=>({id:newHostCapacityIdV1(),operation:"run",prior
 const options=(directory:string,over:Partial<HostCapacityOptionsV1>={}):HostCapacityOptionsV1=>({directory,policy,request:request(),control:control(),environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:host(),swappedOutMegabytes:0}),...over});
 const entry=fileURLToPath(new URL("../../../🟦️.ts",import.meta.url));
 const grantRow=(directory:string,id:string)=>JSON.parse(readFileSync(join(directory,"grants",`${id}.json`),"utf8")) as HostGrantV1;
-const until=async(check:()=>boolean):Promise<void>=>{for(let poll=0;poll<250;poll++){if(check())return;await sleep(20);}throw Error("Expected capacity ledger observation was not published");};
+const until=async(check:()=>boolean):Promise<void>=>{for(const stop=Date.now()+25000;Date.now()<stop;){if(check())return;await sleep(20);}throw Error("Expected capacity ledger observation was not published");};
 const queued=(directory:string):HostWaiterV1[]=>readdirSync(join(directory,"queue")).filter(file=>file.endsWith(".json")).flatMap(file=>{
  try{return[JSON.parse(readFileSync(join(directory,"queue",file),"utf8")) as HostWaiterV1];}catch{return[];}
 });
@@ -42,6 +42,7 @@ test("a rebuild phase observation alone cannot increase a full grant behind an e
 },30000);
 
 test("a full rebuild replacement lends before custody and books the exact footprint after the earlier waiter",async()=>{
+ while(processStartV1(process.pid)===undefined)await sleep(20);
  const directory=fresh(),stop=new AbortController(),floor=hostFloorMegabytesV1(policy,host());
  let available=24000,waiting=false,earlierRunning=false,booked=false;let releaseEarlier:()=>void=()=>undefined;
  const sample=async()=>({host:{...host(),availableMegabytes:available},swappedOutMegabytes:0});
@@ -82,7 +83,7 @@ test("a lent owner replacement credits its resident memory exactly once and igno
  const database=new Database(":memory:"),now=Date.now(),strict=readHostCapacityPolicyV1({...policy,memory:{...policy.memory,floorBasisPoints:1000,floorMinimumMegabytes:1000,floorMaximumMegabytes:1000,budgetBasisPoints:10000}});
  try{for(const row of rebuildFixture.lentReplacement){
   const sample={...host(),totalMegabytes:row.totalMegabytes,availableMegabytes:row.availableMegabytes},id="rebuild-owner";
-  const grant:HostGrantV1={id,operation:"show",jobs:1,cpu:1,reservedMegabytes:row.observedMegabytes,observedMegabytes:row.observedMegabytes,admittedAtMs:now-1000,lentSinceMs:now-100,pid:1234,startMs:1,bootAtMs:1,rebuildScope:"funding-current"};
+  const grant:HostGrantV1={id,operation:"show",jobs:1,cpu:1,reservedMegabytes:row.observedMegabytes,observedMegabytes:row.observedMegabytes,admittedAtMs:now-1000,lentSinceMs:now-100,priority:"interactive",pid:1234,startMs:1,bootAtMs:1,rebuildScope:"funding-current"};
   const waiter:HostWaiterV1={request:request({id,fixedMegabytes:row.requiredMegabytes}),arrivedAtMs:now-50,pid:grant.pid,startMs:1,upgrade:true,rebuild:row.current?grant.rebuildScope:"funding-old"};
   expect(grant.rebuildScope).toBeDefined();
   const expected=database.query("select case when ?1=0 then 'stale' when ?2>?3-?4 then 'never' when ?2-?5>?6-?4 then 'memory' else 'fits' end as reason").get(Number(row.current),row.requiredMegabytes,row.totalMegabytes,hostFloorMegabytesV1(strict,sample),row.observedMegabytes,row.availableMegabytes)as{reason:string};

@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {test,expect} from "bun:test";
 import {createHash} from "node:crypto";
 import {mkdtempSync,mkdirSync,renameSync,writeFileSync} from "node:fs";
@@ -8,7 +9,7 @@ import {CargoCompilationSnapshotPoolV1} from "../../📥️snapshot/🟦️.ts";
 import {createScriptProcessEnvelope,createIssuedResourceControlV1,withScriptProcessEnvelope} from "../../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../🔒️leases/🎛️control/🟦️.ts";
 
-const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;
+const artifacts=hermeticScratchRootV1("native-build");
 if(!artifacts)throw Error("Original test artifact directory required");
 
 /** 🪟️ Retaining N files reproves the kernel image and mapping guard once per recheck window, not N times: a persistent image port gates its full strict check exactly like the gate below, and the pool opens the window around every per-file storage recheck. @see ../../📥️snapshot/🟦️.ts */

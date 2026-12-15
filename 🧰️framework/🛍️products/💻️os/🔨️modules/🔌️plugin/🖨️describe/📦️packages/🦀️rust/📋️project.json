@@ -15,22 +15,21 @@
         "command": "repo ./📜️script.ts build --host-platform={hostPlatform}",
         "forwardAllArgs": false
       },
-      "cache": true,
+      "cache": false,
       "outputs": [],
       "metadata": {
         "semio": {
+          "cache": {
+            "version": 1,
+            "class": "driver-owned",
+            "reason": "freshness-owned-by-driver"
+          },
           "hostPlatformOutputsV1": {
             "version": 1,
             "outputs": {
-              "darwin": [
-                "{workspaceRoot}/.cache/b/p/m/browser/{options.env.SEMIO_BUILD_MODE}/tools/descriptor-emitter/darwin"
-              ],
-              "linux": [
-                "{workspaceRoot}/.cache/b/p/m/browser/{options.env.SEMIO_BUILD_MODE}/tools/descriptor-emitter/linux"
-              ],
-              "win32": [
-                "{workspaceRoot}/.cache/b/p/m/browser/{options.env.SEMIO_BUILD_MODE}/tools/descriptor-emitter/win32"
-              ]
+              "darwin": [],
+              "linux": [],
+              "win32": []
             }
           }
         }

@@ -11,6 +11,6 @@ test("the retirement mode equals the independent model on every combination",()=
 print(json.dumps(["idle" if r["idle"] or r["background"]=="1" else "foreground" for r in json.load(sys.stdin)]))`;
  const run=spawnSync(testPythonV1()??"python3",["-I","-c",model],{input:JSON.stringify(rows),encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
- const expected=JSON.parse(run.stdout) as string[];
+ const expected=JSON.parse(run.stdout) as ReturnType<typeof cacheImageRetirementModeV1>[];
  rows.forEach((row,index)=>expect(cacheImageRetirementModeV1(row.idle,row.background??undefined),JSON.stringify(row)).toBe(expected[index]));
 });

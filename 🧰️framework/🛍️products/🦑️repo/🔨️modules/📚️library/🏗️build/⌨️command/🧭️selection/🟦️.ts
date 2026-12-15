@@ -46,6 +46,12 @@ export function repositoryCommandReadsGraphV1(args: readonly string[], environme
  return readsGraph(selection(args, environment));
 }
 
+/** 🪆️ Whether a kernel kind runs other repo commands as children, so its front door pins every kernel of the table instead of its own: a nested front door is admitted strictly to the group its parent pinned, never to a moving pointer, and `repo test-file` (runtime) that runs `repo run` (task) must therefore pin the task kernel too. Declared by `nesting` of the schema.
+ * @see ../../🏛️sealed/🚦️trampoline/🟦️.ts the front door that pins, ./🧪️tests/🟦️.ts */
+export function repositoryCommandKindNestsV1(kind: string): boolean {
+ return (schema.properties.nesting.const.kinds as readonly string[]).includes(kind);
+}
+
 /** 🐏️ Selects the declared memory cap for this kernel and graph operation. */
 export function repositoryCommandMemoryCappedV1(args: readonly string[], environment: Readonly<Record<string,string|undefined>> = process.env): boolean {
  const route = selection(args, environment);

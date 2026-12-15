@@ -352,24 +352,38 @@ impl<'ctx> FramePumpsCtx<'ctx> {
     /// dispatch. A drain `fault` is told through the dispatch-fault funnel; `resync` re-reads the whole projection.
     /// `true` when the session, the rows or the owed refresh changed, or a fault was told.
     pub async fn drain_operation_publications(&mut self) -> bool {
-        let publications = self.docs.session.as_ref().and_then(|session| self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).map(|plugin| plugin.take_operation_publications(session.instance_id))).unwrap_or_default();
+        let mut publications = Vec::new();
+        for (spawned, session) in [(false, self.docs.session.as_ref()), (true, self.docs.spawned_session.as_ref())] {
+            let Some(session) = session else { continue };
+            if spawned && !self.plugins.space_mode { continue; }
+            if spawned && self.docs.session.as_ref().is_some_and(|active| active.plugin_id == session.plugin_id && active.instance_id == session.instance_id) { continue; }
+            if let Some(plugin) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id) {
+                let controller_id = session.app.controller_id.clone();
+                let owner = (session.plugin_id.clone(), session.instance_id);
+                publications.extend(plugin.take_operation_publications(session.instance_id).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), publication)));
+            }
+        }
         if publications.is_empty() {
             return false;
         }
         let before = (self.history.history_time_travel.clone(), self.history.history_reprojection.clone(), self.history.history_cursor, self.history.history_entries.len());
         let mut owed = UiDirtyScope::None;
         let mut told = false;
-        for publication in &publications {
+        for (spawned, controller_id, owner, mut publication) in publications {
+            if !publication.requested_effects.is_empty() {
+                self.as_window_actions().queue_owned_host_effects(&controller_id, core::mem::take(&mut publication.requested_effects), Some(owner));
+                told = true;
+            }
             if let Some(fault) = publication.fault.as_deref() {
                 debug_log(&format!("[TRACE] wgpu shell operation publication fault: {fault}"));
                 self.prefs.note_dispatch_fault(fault, &mut self.chrome);
                 told = true;
             }
-            if publication.resync {
-                self.as_session().reread_history_projection().await;
+            if !spawned {
+                if publication.resync { self.as_session().reread_history_projection().await; }
+                self.as_actions().observe_invocation_history(publication.history_patch.as_ref()).await;
             }
-            self.as_actions().observe_invocation_history(publication.history_patch.as_ref()).await;
-            owed = owed.merged_with(operation_publication_refresh(publication));
+            owed = owed.merged_with(operation_publication_refresh(&publication));
         }
         let owes = !owed.asks_for_nothing();
         self.settle.owe_refresh(owed);

@@ -3,7 +3,7 @@ export interface DenseSolveBudget {items:number;copyBytes:number;depth:number;ca
 export type DenseSolveFault="dimensions"|"non-finite-input"|"singular"|"non-finite-arithmetic"|"invalid-snapshot";
 export type DenseSolveStatus={kind:"pending"}|{kind:"complete"}|{kind:"fault";fault:DenseSolveFault}|{kind:"refused";demand:DenseSolveBudget};
 export interface DenseSolveTurn {status:DenseSolveStatus;receipt:DenseSolveBudget}
-enum Phase {Validate,Pivot,SwapMatrix,SwapRhs,Factor,Eliminate,UpdateRhs,BackBegin,BackSum,BackDivide,Complete,Fault}
+const Phase={Validate:0,Pivot:1,SwapMatrix:2,SwapRhs:3,Factor:4,Eliminate:5,UpdateRhs:6,BackBegin:7,BackSum:8,BackDivide:9,Complete:10,Fault:11} as const;type Phase=(typeof Phase)[keyof typeof Phase];
 const faults:DenseSolveFault[]=["dimensions","non-finite-input","singular","non-finite-arithmetic","invalid-snapshot"];
 const zero=():DenseSolveBudget=>({items:0,copyBytes:0,depth:0,capacityBytes:0});
 const bits=(value:number):bigint=>{const view=new DataView(new ArrayBuffer(8));view.setFloat64(0,value,true);return view.getBigUint64(0,true);};
@@ -12,7 +12,8 @@ const scalar=(word:bigint):number=>{const view=new DataView(new ArrayBuffer(8));
 /** 🧭️ Every accepted turn reads or writes a bounded number of original scalars. */
 export class DenseSolveCursor {
  private pivot=0;private row=0;private column=0;private best=0;private scan=0;private phase:Phase;private magnitude=0;private factor=0;private sum=0;private fault?:DenseSolveFault;
- constructor(private n:number,matrixLength:number,rhsLength:number){const valid=Number.isSafeInteger(n)&&n>=0&&Number.isSafeInteger(n*n)&&n*n===matrixLength&&rhsLength===n;this.phase=!valid?Phase.Fault:n===0?Phase.Complete:Phase.Validate;if(!valid)this.fault="dimensions";}
+ private n:number;
+ constructor(n:number,matrixLength:number,rhsLength:number){this.n=n;const valid=Number.isSafeInteger(n)&&n>=0&&Number.isSafeInteger(n*n)&&n*n===matrixLength&&rhsLength===n;this.phase=!valid?Phase.Fault:n===0?Phase.Complete:Phase.Validate;if(!valid)this.fault="dimensions";}
  order():number{return this.n;}
  private accesses():[number,number]{switch(this.phase){case Phase.Validate:case Phase.BackBegin:return[1,0];case Phase.Pivot:return this.row<this.n?[1,0]:[0,0];case Phase.SwapMatrix:case Phase.SwapRhs:return[2,2];case Phase.Factor:return this.row<this.n?[2,1]:[0,0];case Phase.Eliminate:case Phase.UpdateRhs:return[2,1];case Phase.BackSum:return this.column<this.n?[2,0]:[0,0];case Phase.BackDivide:return[1,1];default:return[0,0];}}
  demand():DenseSolveBudget{if(this.phase===Phase.Complete||this.phase===Phase.Fault)return zero();const[reads,writes]=this.accesses();return{items:1,copyBytes:8*(reads+writes),depth:1,capacityBytes:0};}
@@ -43,10 +44,10 @@ export class DenseSolveCursor {
  static fromSnapshot(words:readonly bigint[]):DenseSolveCursor{
   const invalid=()=>{throw Error("invalid-snapshot");};if(words.length!==12||words.some(x=>typeof x!=="bigint"||x<0n||x>0xffffffffffffffffn)||words[0]!==1n)invalid();
   const value=(index:number):number=>{const x=Number(words[index]);if(!Number.isSafeInteger(x))invalid();return x;};
-  const n=value(1),cursor=new DenseSolveCursor(n,n*n,n);cursor.pivot=value(2);cursor.row=value(3);cursor.column=value(4);cursor.best=value(5);cursor.scan=value(6);cursor.phase=value(7);cursor.magnitude=scalar(words[8]!);cursor.factor=scalar(words[9]!);cursor.sum=scalar(words[10]!);const fault=value(11);cursor.fault=fault?faults[fault-1]:undefined;
+  const n=value(1),cursor=new DenseSolveCursor(n,n*n,n);cursor.pivot=value(2);cursor.row=value(3);cursor.column=value(4);cursor.best=value(5);cursor.scan=value(6);cursor.phase=value(7) as Phase;cursor.magnitude=scalar(words[8]!);cursor.factor=scalar(words[9]!);cursor.sum=scalar(words[10]!);const fault=value(11);cursor.fault=fault?faults[fault-1]:undefined;
   if(cursor.phase>Phase.Fault||fault>faults.length||!Number.isSafeInteger(n*n+n)||cursor.pivot>n||cursor.row>n||cursor.column>n||cursor.best>=Math.max(n,1)||cursor.scan>n*n+n||!Number.isFinite(cursor.magnitude)||cursor.magnitude<0||!Number.isFinite(cursor.factor)||!Number.isFinite(cursor.sum)||(cursor.phase===Phase.Fault)!==!!cursor.fault)invalid();
   if(cursor.phase!==Phase.Complete&&cursor.phase!==Phase.Fault&&(n===0||cursor.phase<=Phase.UpdateRhs&&cursor.pivot>=n||cursor.phase===Phase.Validate&&cursor.scan>=n*n+n))invalid();
   if((cursor.phase===Phase.SwapMatrix||cursor.phase===Phase.Eliminate)&&(cursor.column>=n||cursor.phase===Phase.Eliminate&&cursor.row>=n))invalid();
-  if([Phase.UpdateRhs,Phase.BackBegin,Phase.BackSum,Phase.BackDivide].includes(cursor.phase)&&cursor.row>=n)invalid();return cursor;
+  if(([Phase.UpdateRhs,Phase.BackBegin,Phase.BackSum,Phase.BackDivide] as readonly number[]).includes(cursor.phase)&&cursor.row>=n)invalid();return cursor;
  }
 }

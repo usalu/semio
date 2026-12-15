@@ -170,6 +170,42 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/unmask-cell/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeTileLabel"
+      ],
+      "properties": {
+        "ChangeTileLabel": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/change-tile-label/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeRule"
+      ],
+      "properties": {
+        "ChangeRule": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/change-rule/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeSolver"
+      ],
+      "properties": {
+        "ChangeSolver": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/change-solver/schema.json"
+        }
+      }
     }
   ]
 }

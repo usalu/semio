@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Framework Pixels Vp8l Huffman Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-framework-pixels-vp8l-huffman` (Cargo.toml) no longer compiles its tests check at revision tree-20261215T0000: E0433 cannot find `job` in `crate` (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:79). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-process-stdio -p semio-framework-physical-lock -p semio-framework-process-lease-status -p semio-framework-process-lease-transaction -p semio-framework-process-identity -p semio-framework-tool-registry -p semio-framework-process-owned-child -p semio-framework-agent-sessions -p semio-framework-agent-sessions-tests -p semio-framework-filesystem-file-claims -p semio-framework-filesystem-folder-watch -p semio-framework-watch-policy -p semio-framework-event-log -p semio-framework-store-gate -p semio-framework-toml-syntax -p semio-framework-ecma-syntax -p semio-framework-rust-syntax -p semio-framework-pixels-gif -p semio-framework-pixels-png -p semio-framework-pixels-jpeg -p semio-framework-pixels-image -p semio-framework-pixels-vp8l-job -p semio-framework-pixels-vp8l-entropy -p semio-framework-pixels-vp8l-huffman`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-15 01:50:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "`semio-framework-pixels-vp8l-huffman` (Cargo.toml) no longer compiles its tests check at revision tree-20261215T0000: E0433 cannot find `job` in `crate` (🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️description/🦀️.rs:79). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-process-stdio -p semio-framework-physical-lock -p semio-framework-process-lease-status -p semio-framework-process-lease-transaction -p semio-framework-process-identity -p semio-framework-tool-registry -p semio-framework-process-owned-child -p semio-framework-agent-sessions -p semio-framework-agent-sessions-tests -p semio-framework-filesystem-file-claims -p semio-framework-filesystem-folder-watch -p semio-framework-watch-policy -p semio-framework-event-log -p semio-framework-store-gate -p semio-framework-toml-syntax -p semio-framework-ecma-syntax -p semio-framework-rust-syntax -p semio-framework-pixels-gif -p semio-framework-pixels-png -p semio-framework-pixels-jpeg -p semio-framework-pixels-image -p semio-framework-pixels-vp8l-job -p semio-framework-pixels-vp8l-entropy -p semio-framework-pixels-vp8l-huffman`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

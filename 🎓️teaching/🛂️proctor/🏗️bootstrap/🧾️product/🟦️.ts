@@ -120,8 +120,11 @@ export function proctorProductMessage(code: ProctorProductFailure, values: Reado
 
 /** 🚨️ The one error of an unusable product: `message` says it in English and German. */
 export class ProctorProductError extends Error {
-  constructor(readonly code: ProctorProductFailure, message: string, readonly reason?: ProctorProductReason) {
+  readonly code: ProctorProductFailure;readonly reason?: ProctorProductReason;
+  constructor(code: ProctorProductFailure, message: string, reason?: ProctorProductReason) {
     super(message);
+    this.code = code;
+    this.reason = reason;
     this.name = "ProctorProductError";
   }
 }

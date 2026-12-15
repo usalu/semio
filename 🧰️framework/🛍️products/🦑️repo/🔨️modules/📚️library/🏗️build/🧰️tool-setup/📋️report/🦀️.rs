@@ -8,10 +8,15 @@ use std::{io::{self, Read},path::Path,process::Command,sync::LazyLock};
 pub mod native_probe;
 
 pub mod chromium;
+pub mod complete;
 
 #[cfg(test)]
 #[path = "🧪️tests/native-version.rs"]
 mod native_version_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/complete.rs"]
+mod complete_tests;
 
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("authored verification report schema"));
 static TABLE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🔣️.json")).expect("authored tool table"));
@@ -267,6 +272,22 @@ impl VersionProbe {
         Some((capacity["operation"].as_str()?, capacity["kind"].as_str()?))
     }
 
+    /// 🔒 Whether the probe is a pinned Rustup query that cannot install anything: the registry mode is `none` and the arguments equal the authored read-only query of the tool.
+    pub fn read_only_verification(&self, entry: &Value, arguments: &[String]) -> bool {
+        let policy = &native_version()["runtimeProbe"]["rustup"];
+        self.placement == Placement::Rustup
+            && entry["capacity"]["mode"] == policy["registryMode"]
+            && policy["readOnly"][self.id()].as_array().is_some_and(|query| {
+                query.len() == arguments.len() && query.iter().zip(arguments).all(|(authored, argument)| authored.as_str() == Some(argument.as_str()))
+            })
+    }
+
+    /// ⏱ How long a Rustup verification probe may run before it is cancelled.
+    pub fn probe_timeout(&self) -> Option<std::time::Duration> {
+        if self.placement != Placement::Rustup { return None; }
+        native_version()["runtimeProbe"]["rustup"]["probeTimeoutMilliseconds"].as_u64().map(std::time::Duration::from_millis)
+    }
+
     /// 🧭 Names the installation locator whose authority this row requires.
     pub fn placement(&self) -> Placement { self.placement }
 
@@ -298,6 +319,11 @@ impl VersionProbe {
         Report(json!({"id":id,"pin":"-","status":"failed","message":message}))
     }
 
+    /// 🧩 Returns the authored completeness declaration of an installed copy that must hold more than its name.
+    pub fn completeness(&self) -> Option<&'static Value> {
+        self.row.get("complete").filter(|_| self.placement == Placement::Rustup)
+    }
+
     /// 🧾 Records one owned version observation.
     pub fn observe(&self, observation: Observation<'_>) -> Report {
         let id = self.id();
@@ -316,6 +342,10 @@ impl VersionProbe {
             Observation::AddonUnavailable { pin, language } =>
                 json!({"id":id,"pin":pin,"status":"missing","message":native_version()["runtimeProbe"]["nodeAddon"]["observationFailed"][language]}),
             Observation::Print { pin, verified: false, message } => json!({"id":id,"pin":pin,"status":"missing","message":message}),
+            Observation::Incomplete { pin, path, missing, language } => {
+                let message = text(language, "incomplete", &[("tool", id), ("pin", pin), ("missing", missing)]);
+                json!({"id":id,"pin":pin,"found":pin,"status":"missing","location":path,"message":message})
+            }
             Observation::ProbeFailed { pin, message } => json!({"id":id,"pin":pin,"status":"failed","message":message}),
             Observation::Captured { pin, path, output } => match self.pattern {
                 Some(pattern) => version_verdict(id, pattern, pin, path, output),
@@ -350,6 +380,7 @@ pub enum Observation<'a> {
     AddonUnavailable { pin: &'a str, language: &'a str },
     Print { pin: &'a str, verified: bool, message: &'a str },
     ProbeFailed { pin: &'a str, message: &'a str },
+    Incomplete { pin: &'a str, path: &'a str, missing: &'a str, language: Option<&'a str> },
     Captured { pin: &'a str, path: &'a str, output: &'a str },
 }
 
@@ -360,6 +391,11 @@ pub struct Report(Value);
 pub struct Verification {
     pub exit: i32,
     pub lines: Vec<String>,
+}
+
+impl Report {
+    /// 🟢 Whether the observed copy matches its pin.
+    pub fn passed(&self) -> bool { self.0["status"] == "ok" }
 }
 
 /// 🖨 Renders the public report from the ordered owned observations.

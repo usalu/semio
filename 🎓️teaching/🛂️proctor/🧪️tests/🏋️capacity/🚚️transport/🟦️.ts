@@ -42,13 +42,18 @@ export class Room {
   private watching: readonly string[] | undefined;
   private gone = false;
 
+  private readonly base: string;
+  private readonly address: string;
+  private readonly scope: string;
+  private readonly surface: string;
+  private readonly into: () => Measurements;
   constructor(
-    private readonly base: string,
-    private readonly address: string,
-    private readonly scope: string,
-    private readonly surface: string,
-    private readonly into: () => Measurements,
-  ) {}
+    base: string,
+    address: string,
+    scope: string,
+    surface: string,
+    into: () => Measurements,
+  ) {this.base = base;this.address = address;this.scope = scope;this.surface = surface;this.into = into;}
 
   /** 🔌️ Join the room as the quiz client's room does: a join that got no answer is made again after the client's own
    * backoff, and the time until the `welcome` — the waits included — is what the learner waited. */

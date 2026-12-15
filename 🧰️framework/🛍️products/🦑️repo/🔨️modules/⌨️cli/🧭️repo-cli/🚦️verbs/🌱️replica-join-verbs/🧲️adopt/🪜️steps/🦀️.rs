@@ -271,7 +271,7 @@ pub fn adopt(replica: &mut Replica, options: &Options<'_>, cancelled: &dyn Fn() 
     if !reached(&marker, "objects") {
         if let Some(found) = &found {
             for (path, mtime) in &found.same {
-                if let Some(entry) = replica.manifest.get(path).filter(|entry| !matches!(entry.operation, Operation::Delete)).cloned() { replica.files.insert(path.clone(), Known { entry, mtime_ms: *mtime, seen_ms: Some(now as f64) }); }
+                if let Some(entry) = replica.manifest.get(path).filter(|entry| !matches!(entry.operation, Operation::Delete)).cloned() { replica.files.insert(path.clone(), Known { entry, mtime_ms: *mtime, seen_ms: Some(now as f64) }); replica.queue.remove(path); }
             }
         }
         if worktree.join(".git").join("HEAD").exists() && replica.manifest.contains_key(".git/HEAD") {

@@ -38,7 +38,7 @@ impl CanvasPaintOrder {
 
 /// 🧩️ Whether React paints `layer` through `drawSceneNode`: it carries `segments`, a `text` or an `image.src`.
 pub(super) fn canvas_layer_is_scene_node(layer: &CanvasLayer) -> bool {
-    layer.segments.as_ref().is_some_and(|segments| !segments.is_empty()) || layer.text.is_some() || layer.image.as_ref().is_some_and(|image| image.asset_id.is_some() || image.src.as_deref().is_some_and(|src| !src.is_empty()))
+    layer.segments.as_ref().is_some_and(|segments| !segments.is_empty()) || layer.text.is_some() || layer.image.as_ref().is_some_and(|image| image.asset_id.as_deref().is_some_and(|id| !id.is_empty()) || image.src.as_deref().is_some_and(|src| !src.is_empty()))
 }
 
 /// 🎨️ `rgbaToCss`: an `[r, g, b, a?]` channel list with its alpha times `opacity`; the slate fallback below three channels.
@@ -411,3 +411,19 @@ fn refuse_raster_admission(surface_id: &str, reject: impl FnOnce(PreparedRasterR
     })
 }
 //#endregion Canvas2d
+
+#[cfg(test)]
+mod image_reference_tests {
+    use super::*;
+
+    #[test]
+    fn canvas_image_reference_is_a_scene_node() {
+        let layer: CanvasLayer = serde_json::from_str(r#"{"id":"image","kind":"image","image":{"assetId":"asset","width":8,"height":4}}"#).unwrap();
+        assert_eq!(layer.image.as_ref().and_then(|image| image.asset_id.as_deref()), Some("asset"));
+        assert!(canvas_layer_is_scene_node(&layer));
+        let direct: CanvasLayer = serde_json::from_str(r#"{"image":{"src":"data:image/png;base64,AA=="}}"#).unwrap();
+        assert!(canvas_layer_is_scene_node(&direct));
+        let empty: CanvasLayer = serde_json::from_str(r#"{"image":{"assetId":"","src":""}}"#).unwrap();
+        assert!(!canvas_layer_is_scene_node(&empty));
+    }
+}

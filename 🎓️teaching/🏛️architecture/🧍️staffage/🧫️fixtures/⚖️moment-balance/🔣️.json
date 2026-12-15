@@ -1,25 +1,175 @@
 {
  "case": "⚖️moment-balance",
- "description": "One leg of 8 kg whose foot (patch 0.25 m by 0.1 m) stands 0.09 m to the left of the line of the body; a 62 kg torso (pelvis) opens the sideways channel of its joint. The scenarios are the sway dz of the torso; the moment residual about the centre of mass is the normal force times the distance by which the resultant lies outside the patch.",
+ "description": "One leg of 8 kg whose foot (patch 0.25 m by 0.1 m, friction 0.6) stands 0.09 m to the left of the line of the body; a 62 kg torso (pelvis) opens the sideways channel of its joint. Scenarios: the sway dz of the torso (the contacts must give the wrench of weight: the centre of pressure stays inside the hull of the patches), a heel and a ball patch with the centre of mass in the gap between them (feasible inside the hull), and a couple about the vertical (the free moment of the torsional friction, up to mu N r).",
  "gravityMS2": 9.81,
  "dynamics": "quasi-static",
  "kind": "anatomical",
  "materials": [],
- "root": { "x": 0, "y": 0.95, "angleDeg": -90 },
+ "root": {
+  "x": 0,
+  "y": 0.95,
+  "angleDeg": -90
+ },
  "bones": [
-  { "id": "leg", "parent": null, "x": 0, "y": 0, "angleDeg": 0, "lengthM": 0.95, "mass": { "kg": 8.0, "comX": 0, "comY": 0, "distribution": "uniform" } },
-  { "id": "torso", "parent": "leg", "x": 0, "y": 0, "angleDeg": 0, "lengthM": 0, "joint": "revolute", "sway": { "minM": -0.25, "maxM": 0.25 }, "mass": { "kg": 62.0, "comX": 0, "comY": 0, "distribution": "point" } }
+  {
+   "id": "leg",
+   "parent": null,
+   "x": 0,
+   "y": 0,
+   "angleDeg": 0,
+   "lengthM": 0.95,
+   "mass": {
+    "kg": 8.0,
+    "comX": 0,
+    "comY": 0,
+    "distribution": "uniform"
+   }
+  },
+  {
+   "id": "torso",
+   "parent": "leg",
+   "x": 0,
+   "y": 0,
+   "angleDeg": 0,
+   "lengthM": 0,
+   "joint": "revolute",
+   "sway": {
+    "minM": -0.25,
+    "maxM": 0.25
+   },
+   "mass": {
+    "kg": 62.0,
+    "comX": 0,
+    "comY": 0,
+    "distribution": "point"
+   }
+  }
  ],
  "anchors": [
-  { "id": "foot", "bone": "leg", "x": 0.95, "y": 0, "z": 0.09, "kind": "contact", "support": "contact", "normalDeg": 90, "footprintLengthM": 0.25, "footprintWidthM": 0.1, "frictionCoefficient": 0.6 }
+  {
+   "id": "foot",
+   "bone": "leg",
+   "x": 0.95,
+   "y": 0,
+   "z": 0.09,
+   "kind": "contact",
+   "support": "contact",
+   "normalDeg": 90,
+   "footprintLengthM": 0.25,
+   "footprintWidthM": 0.1,
+   "frictionCoefficient": 0.6
+  },
+  {
+   "id": "heel",
+   "bone": "leg",
+   "x": 0.95,
+   "y": -0.1,
+   "z": 0.09,
+   "kind": "contact",
+   "support": "contact",
+   "normalDeg": 90,
+   "footprintLengthM": 0.07,
+   "footprintWidthM": 0.065,
+   "frictionCoefficient": 0.6
+  },
+  {
+   "id": "ball",
+   "bone": "leg",
+   "x": 0.95,
+   "y": 0.1,
+   "z": 0.09,
+   "kind": "contact",
+   "support": "contact",
+   "normalDeg": 90,
+   "footprintLengthM": 0.1,
+   "footprintWidthM": 0.1,
+   "frictionCoefficient": 0.6
+  }
  ],
- "contacts": ["foot"],
+ "contacts": [
+  "foot"
+ ],
  "supports": [],
  "loads": [],
  "toleranceM": 0.001,
  "scenarios": [
-  { "id": "rest", "offsets": { "torso": { "dz": 0 } } },
-  { "id": "over-foot", "offsets": { "torso": { "dz": 0.09 } } },
-  { "id": "past-foot", "offsets": { "torso": { "dz": 0.2 } } }
+  {
+   "id": "rest",
+   "offsets": {
+    "torso": {
+     "dz": 0
+    }
+   }
+  },
+  {
+   "id": "over-foot",
+   "offsets": {
+    "torso": {
+     "dz": 0.09
+    }
+   }
+  },
+  {
+   "id": "past-foot",
+   "offsets": {
+    "torso": {
+     "dz": 0.2
+    }
+   }
+  },
+  {
+   "id": "gap",
+   "contacts": [
+    "heel",
+    "ball"
+   ],
+   "offsets": {
+    "torso": {
+     "dz": 0.09
+    }
+   }
+  },
+  {
+   "id": "yaw-within",
+   "offsets": {
+    "torso": {
+     "dz": 0.09
+    }
+   },
+   "loads": [
+    {
+     "id": "twist",
+     "bone": "torso",
+     "at": {
+      "x": 0,
+      "y": 0.95
+     },
+     "fxN": 0,
+     "fyN": 0,
+     "momentYNm": 20
+    }
+   ]
+  },
+  {
+   "id": "yaw-beyond",
+   "offsets": {
+    "torso": {
+     "dz": 0.09
+    }
+   },
+   "loads": [
+    {
+     "id": "twist",
+     "bone": "torso",
+     "at": {
+      "x": 0,
+      "y": 0.95
+     },
+     "fxN": 0,
+     "fyN": 0,
+     "momentYNm": 60
+    }
+   ]
+  }
  ]
 }

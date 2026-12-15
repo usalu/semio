@@ -4,7 +4,8 @@ export interface BirthRetirement<S>{demand(birth:LayoutDrawingBirth<S>):Demand;c
 const empty=():Progress=>({copiedItems:0,copiedBytes:0,retainedCapacityBytes:0,releasedBytes:0}),demand=(capacityBytes=0,releaseBytes=0):Demand=>({copyBytes:512,capacityBytes,releaseBytes,depth:1}),fields=<S>(b:LayoutDrawingBirth<S>)=>[b.member.handle.childId,b.member.handle.target.artifactId,b.member.handle.target.dialect.artifactKind,b.member.handle.target.dialect.standard,b.member.handle.target.dialect.subset]as const;
 /** 🌱️ Logical portable custody mirrors native original authority extraction; typed payload retirement stays with its caller owner. */
 export class DrawingBirthPreparation<S>{private source:LayoutDrawingBirth<S>|undefined;private parent:LayoutDrawingMember|undefined;private copies=['','','','',''];private phase=0;private index=0;private offset=0;private bytes=0;private copiedCapacity=0;private sourceCapacity=128;private closing=false;
- private constructor(birth:LayoutDrawingBirth<S>,private retirement:BirthRetirement<S>){this.source=birth}
+ private retirement:BirthRetirement<S>;
+ private constructor(birth:LayoutDrawingBirth<S>,retirement:BirthRetirement<S>){this.retirement=retirement;this.source=birth}
  static admissionDemand():Demand{return{copyBytes:512,capacityBytes:128,releaseBytes:0,depth:2}}
  static admit<S>(birth:LayoutDrawingBirth<S>,retirement:BirthRetirement<S>,g:Grant){const d=DrawingBirthPreparation.admissionDemand();if(!childAdmissionAdmits(g,d))return{owner:undefined,progress:empty()};return{owner:new DrawingBirthPreparation(birth,retirement),progress:{copiedItems:1,copiedBytes:d.copyBytes,retainedCapacityBytes:d.capacityBytes,releasedBytes:0}}}
  ready(){return this.phase===6&&!this.closing}

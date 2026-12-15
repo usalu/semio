@@ -113,6 +113,10 @@ impl<T: Topology + Clone> WfcJob<T> {
             compatibility_edges: 0,
             backtracks: 0,
             observed: Vec::new(),
+            attempt: 0,
+            attempt_backtracks: 0,
+            restarting: false,
+            failure: None,
         };
         Self { operation, model, topology, config, initial_domains, fixed, state, checkpoint_build: None, final_checkpoint: None, commit_build: None, completed_commit: None, preview_units: 0, last_preview_ms: None, publication: None, publish_intermediate: true, closing: false, visible: Vec::new() }
     }

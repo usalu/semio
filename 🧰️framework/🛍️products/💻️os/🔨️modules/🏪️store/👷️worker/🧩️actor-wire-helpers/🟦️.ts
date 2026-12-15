@@ -356,8 +356,10 @@ export type BrowserActorActionPublication = { readonly kind: "ui-intent" | "app-
 /** 🚫️ The guest refused the action (a typed-operation fault page or its `AppFrame::Error` reply) — raised only after the
  * whole turn was answered, so the actor stays open; `detail` is the guest's first fault as the shell displays it. */
 export class BrowserActorGuestRefusalV1 extends Error {
-  constructor(readonly detail: string | null) {
+  readonly detail: string | null;
+  constructor(detail: string | null) {
     super("action-guest-refused");
+    this.detail = detail;
   }
 }
 

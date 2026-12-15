@@ -1,0 +1,7 @@
+{
+ "stat": "5:1",
+ "cases": [
+  {"name": "plain unit", "args": ["--crate-name","serde_core","--edition=2021","src/lib.rs","--crate-type","lib","--out-dir","out","-C","extra-filename=-abc"], "environment": {"CARGO_MANIFEST_DIR": "/w/serde_core", "B": "2", "A": "1"}, "cwd": "/w", "recorded": ["/w/z.rs","/w/a.rs"], "witness": ["/w/src/lib.rs","/w/out/serde_core-abc.d","/w/serde_core/Cargo.toml"]},
+  {"name": "no manifest directory", "args": ["--crate-name","c","src/main.rs","--out-dir","/o"], "environment": {"A": "1"}, "cwd": "/w", "recorded": [], "witness": ["/w/src/main.rs","/o/c.d"]}
+ ]
+}

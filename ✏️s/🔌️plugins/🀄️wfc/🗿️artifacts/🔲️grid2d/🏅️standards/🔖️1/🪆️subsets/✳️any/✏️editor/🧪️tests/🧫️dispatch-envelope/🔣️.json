@@ -4,7 +4,7 @@
   "height": 64,
   "tileId": "tile",
   "cacheBytes": 60306,
-  "argsBytes": 68607,
+  "argsBytes": 68524,
   "tickCases": [
     {
       "cells": 100,

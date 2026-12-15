@@ -4,7 +4,7 @@ import{lstat}from"node:fs/promises";
 import{dirname,join}from"node:path";
 import{requireNativePlatformImageV1,requireNativePlatformImageBindingV1}from"../🌐️platform/🟦️.ts";
 import type{NativeImageStorageV1}from"../🌐️platform/📋️contract/🟦️.ts";
-import{nativeStorageSchemaV1,readNativeStorageDataV1,nativeStorageStateV1,nativeStorageEventV1,parseNativeStorageJournalLineV1,snapshotNativeStorageStateV1,type NativeStoragePolicyV1,type NativeStorageStateV1}from"../📜️journal/🟦️.ts";
+import{nativeStorageSchemaV1,readNativeStorageDataV1,nativeStorageStateV1,nativeStorageEventV1,parseNativeStorageJournalLineV1,snapshotNativeStorageStateV1,type NativeStorageEventV1,type NativeStoragePolicyV1,type NativeStorageStateV1}from"../📜️journal/🟦️.ts";
 import{acquireQueuedResourceLease,checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{requireIssuedResourceControlV1}from"../../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{readPhysicalFileV1}from"../../../../../📁️filesystem/🧾️observation/🟦️.ts";
@@ -18,7 +18,7 @@ const same=(left:Awaited<ReturnType<typeof lstat>>,right:Awaited<ReturnType<type
 /** 📜️ Replays complete existing bytes afresh; no receipt or journal projection cache participates. */
 export async function replayExistingNativeStorageJournalV1(text:string,root:string,capacityBytes:number,control:ResourceLeaseControl,progress?:(value:ProgressV1)=>void|Promise<void>):Promise<Readonly<{state:NativeStorageStateV1;events:number}>>{
  requireIssuedResourceControlV1(control);checkResourceLeaseControl(control);if(!text||!text.endsWith("\n")||Buffer.byteLength(text)>protocol.journalMaximumBytes)throw refuseNativeBuildV1("invalid","storage.complete-existing-native-journal-required");
- let state=nativeStorageStateV1(),events=0,bytes=0;for(const line of text.slice(0,-1).split("\n")){checkResourceLeaseControl(control);if(!line)throw refuseNativeBuildV1("invalid","storage.unknown-existing-native-journal-bytes");state=nativeStorageEventV1(state,parseNativeStorageJournalLineV1(line,root),capacityBytes);bytes+=Buffer.byteLength(line)+1;events++;if(events%schema.definitions.Protocol.const.progressEvents===0){await progress?.({phase:"replay",bytes,events});await control.yieldContinuation();checkResourceLeaseControl(control);}}
+ let state=nativeStorageStateV1(),events=0,bytes=0;for(const line of text.slice(0,-1).split("\n")){checkResourceLeaseControl(control);if(!line)throw refuseNativeBuildV1("invalid","storage.unknown-existing-native-journal-bytes");state=nativeStorageEventV1(state,parseNativeStorageJournalLineV1(line,root)as NativeStorageEventV1,capacityBytes);bytes+=Buffer.byteLength(line)+1;events++;if(events%schema.definitions.Protocol.const.progressEvents===0){await progress?.({phase:"replay",bytes,events});await control.yieldContinuation();checkResourceLeaseControl(control);}}
  return Object.freeze({state:snapshotNativeStorageStateV1(state),events});
 }
 

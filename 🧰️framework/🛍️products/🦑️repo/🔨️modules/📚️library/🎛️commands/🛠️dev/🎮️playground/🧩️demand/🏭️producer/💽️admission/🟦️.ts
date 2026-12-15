@@ -37,7 +37,7 @@ export async function withRetainedBrowserAdmissionV1<T>(invocation:ScriptInvocat
    stats:()=>Object.freeze({running,waiting:0,peakRunning,peakBytes})
   });
   scopes.set(memory,{invocation,source,model,control,component:held.model.intent.pluginId});
-  try{const result=await body(memory,Object.freeze({...isolated,...admitted}));while(pending.size)await Promise.allSettled([...pending]);if(failed)throw failure;requireRetainedBrowserAdmissionV1(memory,invocation,source,model,control);return result;}finally{live=false;while(pending.size)await Promise.allSettled([...pending]);scopes.delete(memory);}
+  try{const result=await body(memory,Object.freeze(Object.fromEntries(Object.entries({...isolated,...admitted}).filter((row):row is [string,string]=>row[1]!==undefined))));while(pending.size)await Promise.allSettled([...pending]);if(failed)throw failure;requireRetainedBrowserAdmissionV1(memory,invocation,source,model,control);return result;}finally{live=false;while(pending.size)await Promise.allSettled([...pending]);scopes.delete(memory);}
  },{environment:isolated,megabytes,signal:control.signal,retainReservation:true});
 }
 

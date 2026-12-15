@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import { Database } from "bun:sqlite";
 import { closeReleaseProvenanceV1 } from "../../🧩️component-pass/📦️partial-provenance/🟦️.ts";
 import { expect, test } from "bun:test";
@@ -37,7 +38,7 @@ import { progressDeadlinePolicyV1 } from "../../../../⏱️budget/🟦️.ts";
 
 const fixture = JSON.parse(readFileSync(new URL("🧫️fixtures/🔣️.json", import.meta.url), "utf8"));
 const schema = JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json", import.meta.url), "utf8"));
-const artifacts = process.env.SEMIO_TEST_ARTIFACT_DIR;
+const artifacts = hermeticScratchRootV1("native-build");
 if (!artifacts) throw Error("Caller-owned SEMIO_TEST_ARTIFACT_DIR is required");
 const admit = new Ajv({ strict: true }).compile(schema);
 const sha256 = (value: Uint8Array | string): string => createHash("sha256").update(value).digest("hex");

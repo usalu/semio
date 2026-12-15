@@ -9,6 +9,9 @@ pub mod tool_streams;
 #[path = "capture-text.rs"]
 pub mod capture_text;
 
+#[path = "../🪜️priority/🦀️.rs"]
+pub mod priority;
+
 #[path = "🧾️kill-record/🦀️.rs"]
 pub mod kill_record;
 
@@ -123,6 +126,7 @@ pub fn drive_tool(command: &mut Command, timeout: Option<Instant>, cancelled:Opt
         if signals.0.contains(&usize::MAX){return Err(io::Error::last_os_error());}
         Some(signals)
     }else{None};
+    priority::lower_build(command);
     unsafe{command.pre_exec(||if setsid()>=0{Ok(())}else{Err(io::Error::last_os_error())});}
     let child=command.spawn()?;
     let group=child.id() as i32;

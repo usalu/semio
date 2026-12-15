@@ -1,0 +1,38 @@
+{
+  "schema": null,
+  "seed": null,
+  "solver": null,
+  "slots": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "edges": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "edge-ab",
+        "patch": {
+          "fromSlotId": null,
+          "toSlotId": null,
+          "relation": "above"
+        }
+      }
+    ]
+  },
+  "tiles": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "rules": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

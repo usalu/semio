@@ -7,12 +7,15 @@
  * @see ../../📍️placed/🟦️.tsx — the figure of a frieze
  * @see ../../🧮️pipeline/🟦️.ts — `STATE_BUDGET_POINTS`, `statePoints`
  * @see ../../⏱️clock/🏁️frames/🟦️.ts — the frame driver of a live figure
+ * @see ../../🧮️pipeline/🏁️drawing/queue.ts — the pool of drawing workers, which serves the highest `rank` first
+ * @see ../📊️progress/🟦️.ts — the count of previews drawn so far
  */
 import type { Asset, DepictionOptions, EvaluationQuery } from "@teaching/staffage";
 import { driveFigure } from "../../⏱️clock/🏁️frames/🟦️.ts";
 import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { drawFigure, type Drawing } from "../../🧮️pipeline/🏁️drawing/🟦️.ts";
 import { retainDrawing, type DrawingLease } from "../../🧮️pipeline/🏁️drawing/queue.ts";
+import { previewProgress } from "../📊️progress/🟦️.ts";
 
 /** ⚖️ The evaluated side-elevation points all live previews may weigh together. */
 export const PREVIEW_LIVE_BUDGET_POINTS = 8_000;
@@ -21,7 +24,7 @@ export const PREVIEW_LIVE_BUDGET_POINTS = 8_000;
 export type PreviewTarget = { readonly element: Element; readonly live: (live: boolean) => void };
 
 /** 🎟️ The seat of a preview: `weigh` states what its drawing weighs (a preview is not live before it was weighed), `release` gives the seat back. */
-export type PreviewSeat = { readonly weigh: (points: number) => void; readonly release: () => void };
+export type PreviewSeat = { readonly weigh: (points: number) => void; readonly release: () => void; readonly rank: () => number };
 
 type Seat = { readonly target: PreviewTarget; readonly order: number; points: number | null; inside: boolean; near: boolean; urged: boolean; live: boolean };
 
@@ -40,7 +43,8 @@ export class PreviewLiveSet {
   #unsettled = false;
   #listening: Document | null = null;
 
-  constructor(readonly budget: number = PREVIEW_LIVE_BUDGET_POINTS) {}
+  readonly budget: number;
+  constructor(budget: number = PREVIEW_LIVE_BUDGET_POINTS) {this.budget=budget;}
 
   /** 📊️ How many previews are seated, how many are live and what the live ones weigh. */
   get load(): { readonly seats: number; readonly live: number; readonly points: number } {
@@ -60,6 +64,7 @@ export class PreviewLiveSet {
     if (observed) (this.#inside ??= new IntersectionObserver((records) => this.#seen(records, "inside"))).observe(element);
     margin?.observe(element);
     return {
+      rank: () => (seat.urged ? 3 : seat.inside ? 2 : seat.near ? 1 : 0),
       weigh: (points) => {
         if (seat.points === points || !this.#seats.has(element)) return;
         seat.points = points;
@@ -215,11 +220,18 @@ export function runFigure(run: FigureRun): { readonly redraw: () => void; readon
   let asked = "";
   let drawn = false;
   let stopped = false;
+  let paused = false;
+  const progress = liveness === "always" ? null : previewProgress.track({
+    hold: () => { paused = true; asked = ""; lease?.cancelPending(); },
+    resume: () => { paused = false; asked = ""; if (!stopped) step(held ?? time()); },
+  });
+  const failed = (error: Error): void => { progress?.stop(); fail(error); };
   const mark = (): void => { if (liveness !== "always") element.dataset.previewState = live ? "live" : "still"; };
   const rest = (): void => { lease?.release(); lease = null; };
   const receive = (drawing: Drawing, at: EvaluationQuery): void => {
     if (stopped) return;
     drawn = true;
+    progress?.drawn();
     paint(drawing, at);
     if (liveness === "always") return;
     element.dataset.previewWeight = String(drawing.points);
@@ -228,16 +240,17 @@ export function runFigure(run: FigureRun): { readonly redraw: () => void; readon
   };
   const step = (timeS: number): void => {
     held = timeS;
+    if (paused) return;
     const at = query(timeS);
     const key = JSON.stringify(at);
     if (key === asked) return;
     asked = key;
     try {
-      if (clock.drawBudgetMs > 0) lease ??= retainDrawing(asset, options, wrapLoops, receive, fail);
+      if (clock.drawBudgetMs > 0) lease ??= retainDrawing(asset, options, wrapLoops, receive, failed, () => seat?.rank() ?? (liveness === "always" ? 4 : 2));
       if (lease) lease.request(at);
       else receive(drawFigure(asset, options, at, wrapLoops), at);
     } catch (error) {
-      fail(error instanceof Error ? error : new Error(String(error)));
+      failed(error instanceof Error ? error : new Error(String(error)));
     }
   };
   const drive = (): void => { off ??= driveFigure(clock, { element, animated, step: () => step(time()), cancelPending: () => { asked = ""; lease?.cancelPending(); } }); };
@@ -262,6 +275,7 @@ export function runFigure(run: FigureRun): { readonly redraw: () => void; readon
     redraw: () => { if (!stopped) step(held ?? time()); },
     stop: () => {
       stopped = true;
+      progress?.stop();
       off?.();
       off = null;
       seat?.release();

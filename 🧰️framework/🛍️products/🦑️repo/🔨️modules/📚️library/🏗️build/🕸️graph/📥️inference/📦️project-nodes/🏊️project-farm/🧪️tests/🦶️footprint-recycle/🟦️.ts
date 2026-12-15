@@ -5,7 +5,8 @@ import{createFarmV1,GRAPH_FARM_POLICY_V1}from"../../🏊️pool/🟨️.mjs";
 
 class Child extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;pid=4242;
- runs=0;constructor(readonly rss:number[]){super();queueMicrotask(()=>this.emit("message",{type:"ready",pid:4242,identity:"law"}));}
+ runs=0;readonly rss: number[];
+constructor(rss:number[]){super(); this.rss=rss;queueMicrotask(()=>this.emit("message",{type:"ready",pid:4242,identity:"law"}));}
  send(message:{type:string;id?:number}){
   if(message.type==="run")queueMicrotask(()=>this.emit("message",{type:"result",id:message.id,reply:7,rssMegabytes:this.rss[Math.min(this.runs++,this.rss.length-1)]}));
   if(message.type==="shutdown")queueMicrotask(()=>this.finish());

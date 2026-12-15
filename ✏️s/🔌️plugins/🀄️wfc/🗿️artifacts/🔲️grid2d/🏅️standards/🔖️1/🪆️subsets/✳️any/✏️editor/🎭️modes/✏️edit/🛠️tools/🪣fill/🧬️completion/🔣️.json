@@ -4,23 +4,12 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "solveJson",
-    "sourceRevision"
+    "solveJson"
   ],
   "properties": {
     "solveJson": {
       "type": "string",
       "minLength": 1
-    },
-    "sourceRevision": {
-      "type": "array",
-      "minItems": 32,
-      "maxItems": 32,
-      "items": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 255
-      }
     }
   }
 }

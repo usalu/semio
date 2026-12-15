@@ -19,12 +19,12 @@ import {foreignLanePathV1,lookupBuildRunV1,missingLinkSearchPathV1,pruneEntriesV
 import {admissionMemoKeyV1,recallAdmissionV1,rememberAdmissionV1,unitAdmissionMemoV1} from "../📖️admission/🟦️.ts";
 import {checkoutRootFromV1,ensureUnitCacheShimV1,focusFromCargoArgumentsV1,unitCacheChainEnvironmentV1,laneMessageV1,sealedUnitCacheV1,unitCacheEnvironmentV1,unitCacheRootV1,unitCacheShimPathV1,unitCacheShimSourceV1,unitCacheSealedShimIdV1} from "../🚪️launch/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
-import {cargoScratchBaseV1} from "./🏖️scratch/🟦️.ts";
+import {cargoScratchSessionV1} from "./🏖️scratch/🟦️.ts";
 import {CATALOG_LANGUAGES_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 
 /** 🏁️ Every Cargo child runs in a scratch workspace below `cargoScratchBaseV1`, outside every enclosing Cargo configuration, workspace manifest and toolchain file, so no repository `.cargo/config.toml` can leak in even when the test artifact directory lies inside a checkout. Separate OS processes prove the claims, the slot queue and the cache: three sessions build disjoint crates of one workspace at once and compile each shared unit exactly once, a fourth session gets only hits, and no wait exceeds its bound. sccache (hit/miss counts; it keys on the output directory, so its runs reuse one wiped directory while ours cross lanes) and a plain Cargo build (artifact bytes) are the independent oracles; the key, dependency-file, lane and cleanup vectors are language-agnostic JSON. */
 const here=fileURLToPath(new URL(".",import.meta.url)),script=resolve(here,"../📜️script.ts"),worker=resolve(here,"📥️worker/🟦️.ts"),slow=resolve(here,"⏳️slow/🟦️.ts"),policy=UNIT_CACHE_POLICY_V1;
-const base=cargoScratchBaseV1();
+const base=cargoScratchSessionV1();
 const pinnedToolchain=/^\s*channel\s*=\s*"([^"]+)"/mu.exec(readFileSync(resolve(import.meta.dir,"../../../../../../../../../rust-toolchain.toml"),"utf8"))![1]!;
 process.env.RUSTUP_TOOLCHAIN??=pinnedToolchain;
 const toolchainEnvironment=Object.fromEntries(["RUSTUP_HOME","CARGO_HOME","RUSTUP_TOOLCHAIN"].filter(name=>process.env[name]!==undefined).map(name=>[name,process.env[name]!]));

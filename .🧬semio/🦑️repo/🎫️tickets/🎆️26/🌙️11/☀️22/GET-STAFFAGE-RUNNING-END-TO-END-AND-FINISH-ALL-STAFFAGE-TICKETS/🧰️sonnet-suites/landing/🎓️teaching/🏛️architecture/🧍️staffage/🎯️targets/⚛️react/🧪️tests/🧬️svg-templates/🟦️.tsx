@@ -2,6 +2,7 @@
  * @see ./🥒️.feature — the scenarios
  * @see ../../🔨️modules/🧮️pipeline/🧬️svg/🟦️.ts — the template cache */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { drawingScene } from "../../../../🧪️tests/🧰️support/🧰️.ts";
 import { writeSvg } from "../../../../🔨️modules/📤️export/🖼️svg/🟦️.ts";
 import { SVG_TEMPLATE_BUDGET_CHARACTERS, svgTemplateLoad, writeSvgMarkup } from "../../🔨️modules/🧮️pipeline/🧬️svg/🟦️.ts";
 
@@ -45,7 +46,15 @@ describe("🧬️ svg templates", () => {
 
   it("gives the patterns of every figure instance ids of its own, so a hidden figure cannot take the pattern of a visible one", () => {
     const markup = writeSvg(
-      { widthMm: 10, heightMm: 10, background: null, layers: [{ id: "fill", title: { en: "Fill", de: "Fläche" }, items: [{ kind: "path", id: "tone:a", commands: [{ op: "M", x: 0, y: 0 }, { op: "L", x: 10, y: 0 }, { op: "L", x: 10, y: 10 }, { op: "Z" }], fill: { color: "#001117", screen: { spacingMm: 1, angleDeg: 45, radiusMm: 0.2, origin: { x: 0, y: 0 } } } }] }], legends: [], metadata: { origin: { xMm: 0, yMm: 0 } } } as never,
+      {
+        ...drawingScene(),
+        metadata: { ...drawingScene().metadata, representation: { kind: "scale", denominator: 50, requested: 50, exact: true }, resolution: "authored", profile: "style-paint", omittedValues: 0, style: "goofy" },
+        widthMm: 10,
+        heightMm: 10,
+        background: null,
+        legends: [],
+        layers: [{ id: "fill", title: { en: "Fill", de: "Füllung" }, items: [{ kind: "path", id: "tone:a", commands: [{ op: "M", x: 0, y: 0 }, { op: "L", x: 10, y: 0 }, { op: "L", x: 10, y: 10 }, { op: "Z" }], fill: { color: "#001117", screen: { spacingMm: 1, angleDeg: 45, radiusMm: 0.2, origin: { x: 0, y: 0 } } } }] }],
+      },
       { compact: true },
     );
     const hidden = document.createElement("div");
@@ -59,7 +68,7 @@ describe("🧬️ svg templates", () => {
     expect(new Set(ids).size).toBe(2);
     for (const host of [hidden, visible]) {
       const own = host.querySelector("pattern")!.id;
-      expect(host.querySelector("path[fill]")!.getAttribute("fill")).toBe(`url(#${own})`);
+      expect(host.querySelector(`path[fill^="url("]`)!.getAttribute("fill")).toBe(`url(#${own})`);
       expect(document.getElementById(own)).toBe(host.querySelector("pattern"));
     }
     writeSvgMarkup(visible, markup);

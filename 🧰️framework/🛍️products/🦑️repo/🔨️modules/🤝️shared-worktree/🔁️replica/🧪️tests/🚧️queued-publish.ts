@@ -17,7 +17,7 @@ async function publishedOver(local:string,elsewhere?:string,stamp:number=1_700_0
  const store=temp("store"),source=temp("blobs"),tree=temp("tree"),now=Date.now();
  const put=async(text:string,offset:number,base:string|null,at:string=path):Promise<void>=>{const file=join(source,sha(text));writeFileSync(file,text);await writeBlobV1(store,"good",sha(text),file);await appendEventsV1(store,"good",[{version:1,hlc:formatHlcV1({ms:now+offset,counter:0},"good"),operation:"put",path:at,sha256:sha(text),bytes:text.length,executable:false,base}]);};
  await put("one\n",-9000,null);if(elsewhere!==undefined)await put(elsewhere,-9500,null,"🎣️tiers/other.txt");await put("two\n",-8000,sha("one\n"));await put("three\n",-7000,sha("two\n"));
- const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()},event=>{if(event.event==="published")announced+=event.count;});
+ const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()},event=>{if(event.event==="published")announced+=event.count??0;});
  try{
   await refreshV1(replica);
   const file=join(tree,path);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,local);utimesSync(file,stamp,stamp);

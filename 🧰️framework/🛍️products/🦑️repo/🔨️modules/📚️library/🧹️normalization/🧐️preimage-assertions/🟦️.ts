@@ -7,13 +7,13 @@ import { lstatSync, readFileSync, readdirSync, readlinkSync } from "node:fs";
 import { canonicalJson } from "../../🧾️serialization/🔣️json/🟦️.ts";
 import { generatorPreviewExecution } from "../../🔍️discovery/✅️owned-file-approvals/🟦️.ts";
 import { semanticPackageProjectionCatalog } from "../../🔍️discovery/🎁️package-projection/🟦️.ts";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { type TaxonomyEvidenceRemoval, type TaxonomyGeneratorNodeRecord, type TaxonomyInventoryEntry, type TaxonomyLeafPreimage, type TaxonomyMove, type TaxonomyPathPreimage, type TaxonomyPlan, type TaxonomyRegeneration, type TaxonomyRemovalAuthority, type TaxonomySymlinkTargetEdit, requireTaxonomyValue } from "../📜️plan-contracts/🟦️.ts";
 import { absolutePath, isExcluded } from "../🏷️file-kind-matching/🟦️.ts";
 import { generatorPathCompare, generatorPreviewJson, parseGeneratorPreviewManifest } from "../🧾️plan-parsing/🟦️.ts";
 import { transactionBackupAuthorities } from "../🩹️recovery-authorities/🟦️.ts";
 import { compilerPreviewInputRecords, previewNodeRecords, validatePreviewPreState } from "../🏭️generator-inputs/🟦️.ts";
-import { exactOwnedFileCatalog, ticketImportantExactMutationCases, ticketManifestState } from "../🗺️artifact-projection-catalogs/🟦️.ts";
+import { exactOwnedFileCatalog } from "../🗺️artifact-projection-catalogs/🟦️.ts";
 
 export function hashPath(path: string): string {
   const stat = lstatSync(path);
@@ -154,18 +154,16 @@ function assertRegenerationContract(regeneration: TaxonomyRegeneration, taxonomy
 
 export function removalAuthorityPaths(authority: TaxonomyRemovalAuthority): readonly string[] {
   if (authority.kind === "byte-and-mode-identical") return authority.members.flatMap((member) => [member.sourcePath, member.finalPath]);
-  if (authority.kind === "owner-manifest-status") return [authority.manifestPath];
-  if (authority.kind === "exact-path-mutation" || authority.kind === "exact-owner-generated-source" || authority.kind === "nested-cargo-generated-source") return [authority.catalogPath];
+  if (authority.kind === "exact-owner-generated-source" || authority.kind === "nested-cargo-generated-source") return [authority.catalogPath];
   throw Error("Closed taxonomy removal authority required");
 }
 
 export function removalIncomingIgnoredSourceRoots(removal: TaxonomyEvidenceRemoval): readonly string[] {
-  if (removal.authority.kind === "exact-path-mutation" || removal.authority.kind === "exact-owner-generated-source" || removal.authority.kind === "nested-cargo-generated-source") return [removal.sourcePath, removal.authority.catalogPath];
-  
+  if (removal.authority.kind === "exact-owner-generated-source" || removal.authority.kind === "nested-cargo-generated-source") return [removal.sourcePath, removal.authority.catalogPath];
   return [removal.sourcePath];
 }
 
-export function assertTicketImportantRemovalAuthority(repoRoot: string, removal: TaxonomyEvidenceRemoval, taxonomy: LoadedTaxonomy): void {
+export function assertGeneratedSourceRemovalAuthority(repoRoot: string, removal: TaxonomyEvidenceRemoval, taxonomy: LoadedTaxonomy): void {
   if (removal.authority.kind === "nested-cargo-generated-source") {
     const contract = taxonomy.discoverySchema.semanticPackageProjectionContracts["nested-cargo-packages-v1"], authority = removal.authority;
     const row = semanticPackageProjectionCatalog(repoRoot, taxonomy.discoverySchema)?.packages.find((entry) => entry.id === authority.packageId);
@@ -178,25 +176,7 @@ export function assertTicketImportantRemovalAuthority(repoRoot: string, removal:
     const owner = exactOwnedFileCatalog(repoRoot, taxonomy)?.entries.find((entry) => entry.sourcePath === removal.sourcePath);
     const authority = removal.authority;
     if (contract?.contractKind !== "exact-owner-path-catalog" || !owner || owner.generatorOwnerId !== authority.generatorContractId || owner.destinationPath !== authority.destinationPath || contract.authorityCatalogPath !== authority.catalogPath || contract.authorityCatalogSha256 !== authority.catalogContentHash || canonicalJson(removal.preimage) !== canonicalJson(authority.outputPreimage) || owner.preimage.sha256 !== authority.outputPreimage.contentHash || owner.preimage.size !== authority.outputPreimage.size || Number.parseInt(owner.preimage.mode, 8) !== authority.outputPreimage.mode) throw new Error("Exact generated owner retirement authority changed: " + removal.sourcePath);
-    return;
   }
-  if (removal.authority.kind !== "owner-manifest-status") return;
-  const authority = removal.authority;
-  if (dirname(removal.sourcePath) !== authority.ownerPath || basename(removal.sourcePath) !== "📌️important.md" || authority.manifestPath !== `${authority.ownerPath}/🎫️ticket.json`) throw new Error(`Ticket important removal escapes its owner: ${removal.sourcePath}`);
-  if (!taxonomy.pathMatcher.matches(authority.ownerPath, requireTaxonomyValue(taxonomy.schema.fixedDirectoryContracts["ticket-slug"],"ticket directory contract").pathPattern) || !taxonomy.pathMatcher.matches(authority.manifestPath, requireTaxonomyValue(taxonomy.schema.fixedFilenameContracts["ticket-manifest"],"ticket manifest contract").pathPattern)) throw new Error(`Ticket important removal owner contracts changed: ${removal.sourcePath}`);
-  assertLeafPreimage(repoRoot, authority.manifestPath, authority.manifestPreimage);
-  if (ticketManifestState(readFileSync(absolutePath(repoRoot, authority.manifestPath), "utf8")) !== "closed") throw new Error(`Ticket important removal manifest status changed: ${authority.manifestPath}`);
-  const { authorityDigest: _digest, ...digestible } = authority;
-  if (authority.authorityDigest !== sha256(canonicalJson(digestible))) throw new Error(`Ticket important removal authority digest changed: ${removal.sourcePath}`);
-}
-
-export function assertTicketImportantExactRemovalAuthority(repoRoot: string, removal: TaxonomyEvidenceRemoval): void {
-  if (removal.authority.kind !== "exact-path-mutation") return;
-  const authority = removal.authority;
-  const exact = ticketImportantExactMutationCases(repoRoot).find((entry) => entry.caseId === authority.caseId);
-  if (!exact || exact.disposition !== "remove" || exact.catalogPath !== authority.catalogPath || exact.catalogContentHash !== authority.catalogContentHash || exact.sourcePath !== removal.sourcePath || canonicalJson(exact.sourcePreimage) !== canonicalJson(removal.preimage)) throw new Error(`Ticket important exact mutation authority changed: ${authority.caseId}`);
-  const { authorityDigest: _digest, ...digestible } = authority;
-  if (authority.authorityDigest !== sha256(canonicalJson(digestible))) throw new Error(`Ticket important exact mutation digest changed: ${authority.caseId}`);
 }
 
 export function assertPlanOutsideTransaction(plan: TaxonomyPlan, transactionRoot: string, taxonomy: LoadedTaxonomy, repoRoot: string): void {

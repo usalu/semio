@@ -84,10 +84,7 @@ impl Domain {
     /// 📊️ Incremental weighted Shannon entropy in nats: `ln(Σw) - Σ(w·ln w)/Σw`. `0.0` for an
     /// empty or singleton domain (a determined or contradictory variable carries no uncertainty).
     pub fn entropy(&self) -> f64 {
-        if self.sum_w <= 0.0 {
-            return 0.0;
-        }
-        self.sum_w.ln() - self.sum_w_ln_w / self.sum_w
+        crate::heuristics::shannon_entropy(self.sum_w, self.sum_w_ln_w)
     }
 
     fn apply_removed(&mut self, removed: &PatternSet, w: &WeightTable) -> u32 {

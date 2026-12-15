@@ -511,7 +511,89 @@
                             "order": 50
                           }
                         }
-                      }
+                      },
+                      "additionalProperties": false,
+                      "oneOf": [
+                        {
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "moveTo"
+                              ]
+                            },
+                            "to": {}
+                          },
+                          "required": [
+                            "kind",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "lineTo"
+                              ]
+                            },
+                            "to": {}
+                          },
+                          "required": [
+                            "kind",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "quadTo"
+                              ]
+                            },
+                            "ctrl": {},
+                            "to": {}
+                          },
+                          "required": [
+                            "kind",
+                            "ctrl",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "cubicTo"
+                              ]
+                            },
+                            "ctrl1": {},
+                            "ctrl2": {},
+                            "to": {}
+                          },
+                          "required": [
+                            "kind",
+                            "ctrl1",
+                            "ctrl2",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "close"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
                     },
                     "x-semio-ui": {
                       "role": "value",
@@ -754,7 +836,61 @@
             },
             "group": "record",
             "order": 40
-          }
+          },
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "bitmap"
+                  ]
+                },
+                "width": {},
+                "height": {},
+                "palette": {},
+                "pixels": {}
+              },
+              "required": [
+                "kind",
+                "width",
+                "height",
+                "palette",
+                "pixels"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "vector"
+                  ]
+                },
+                "paths": {}
+              },
+              "required": [
+                "kind",
+                "paths"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "image"
+                  ]
+                },
+                "child": {}
+              },
+              "required": [
+                "kind",
+                "child"
+              ],
+              "additionalProperties": false
+            }
+          ]
         }
       },
       "x-semio-ui": {

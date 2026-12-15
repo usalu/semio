@@ -10,12 +10,12 @@ import { refuseBuildV1 } from "../../../../../📖️texts/🟦️.ts";
 
 const MiB=1048576;
 
-/** 📖 The measures of one sample: `full` (PSI full avg10, percent), `high` (cumulative `high` events) and `freeBytes`; each only where the host offers it. */
-export function cgroupMeasuresV1({root="/sys/fs/cgroup",read=path=>readFileSync(path,"utf8"),own=()=>read("/proc/self/cgroup").split("\n").map(line=>/^0::(.*)$/u.exec(line)?.[1]).find(path=>path!==undefined)??"",free=hostAvailableBytesV1}={}){
+/** 📖 The measures of one sample: `full` (PSI full avg10, percent), `high` (cumulative `high` events), `freeBytes` and, on macOS without a cgroup, `critical` (the kernel reports critical memory pressure); each only where the host offers it. */
+export function cgroupMeasuresV1({root="/sys/fs/cgroup",read=path=>readFileSync(path,"utf8"),own=()=>read("/proc/self/cgroup").split("\n").map(line=>/^0::(.*)$/u.exec(line)?.[1]).find(path=>path!==undefined)??"",free=hostAvailableBytesV1,platform=osPlatform(),level=hostPressureLevelV1}={}){
  return()=>{
   const measures={};
   let directory;try{directory=join(root,own().trim());read(join(directory,"memory.events"));}catch{directory=undefined;}
-  if(directory===undefined)return{freeBytes:free()};
+  if(directory===undefined)return platform==="darwin"?{freeBytes:free(),critical:level()==="critical"}:{freeBytes:free()};
   try{const match=/^full avg10=([0-9.]+)/mu.exec(read(join(directory,"memory.pressure")));if(match)measures.full=Number(match[1]);}catch{}
   try{const match=/^high ([0-9]+)/mu.exec(read(join(directory,"memory.events")));if(match)measures.high=Number(match[1]);}catch{}
   return measures;
@@ -24,10 +24,14 @@ export function cgroupMeasuresV1({root="/sys/fs/cgroup",read=path=>readFileSync(
 
 /** 🌡 A watch for one load: `sample()` reads the measures and answers `{tripped,kind,value,limit,seconds}` (`kind` is `psi`, `events` or `free`); tripped once the measure has stayed over its limit for `sustainedSeconds`. */
 export function createPressureWatchV1({measures=cgroupMeasuresV1(),policy=HOST_POLICY_V1.memoryPressure,now=()=>performance.now()}={}){
- let over,previous;
+ let over,previous,critical;
  return{
   sample(){
    const at=now(),row=measures();let kind,value,limit,hot;
+   if(row.critical===true){
+    critical??=at;
+    if(at-critical>=policy.criticalSeconds*1000)return{tripped:true,kind:"critical",value:1,limit:policy.criticalSeconds,seconds:Math.round((at-critical)/1000)};
+   }else critical=undefined;
    if(row.full!==undefined){kind="psi";value=row.full;limit=policy.fullAvg10Percent;hot=value>=limit;}
    else if(row.high!==undefined){
     kind="events";limit=policy.throttleEventsPerSecond;
@@ -37,6 +41,20 @@ export function createPressureWatchV1({measures=cgroupMeasuresV1(),policy=HOST_P
    if(!hot){over=undefined;return{tripped:false,kind,value,limit,seconds:0};}
    over??=at;const seconds=Math.round((at-over)/1000);
    return{tripped:at-over>=policy.sustainedSeconds*1000,kind,value,limit,seconds};
+  },
+ };
+}
+
+/** 🌡 A watch over an oversized slice: its tree is above its limit while the kernel warns and the host has less than `reserveBasisPoints` of the plan reserve available; `sample({pressure,treeMegabytes,limitMegabytes,availableMegabytes,reserveMegabytes})` trips only once that has held for `seconds`, and a calm, funded or unknown sample clears it, so a short warning never stops a load.
+ * @see ../🟨️.mjs */
+export function createOverBudgetWarnWatchV1({now=()=>performance.now(),seconds,reserveBasisPoints}){
+ let over;
+ return{
+  sample({pressure,treeMegabytes,limitMegabytes,availableMegabytes,reserveMegabytes}){
+   const at=now(),hot=pressure==="warn"&&treeMegabytes>limitMegabytes&&availableMegabytes!==undefined&&availableMegabytes*10000<reserveMegabytes*reserveBasisPoints;
+   if(!hot){over=undefined;return{tripped:false};}
+   over??=at;
+   return{tripped:at-over>=seconds*1000};
   },
  };
 }

@@ -8,7 +8,9 @@ export class CargoHostStreamV1 {
  private dropping=false;
  private truncated=false;
  private readonly part:number;
- constructor(maximumBytes:number,private readonly manifest:string,private readonly record?:(value:unknown)=>boolean){this.part=Math.max(1,Math.floor(maximumBytes/4));}
+ private readonly manifest: string;
+ private readonly record?: (value:unknown)=>boolean;
+ constructor(maximumBytes:number,manifest:string,record?:(value:unknown)=>boolean){ this.manifest=manifest;this.record=record;this.part=Math.max(1,Math.floor(maximumBytes/4));}
  private diagnostic(bytes:Buffer):void{
   const combined=Buffer.concat([this.tail,bytes.subarray(Math.max(0,bytes.length-this.part))]);
   if(combined.length>this.part||bytes.length>this.part)this.truncated=true;

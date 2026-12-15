@@ -34,6 +34,8 @@ semio-framework-dsl-record-derive = { path = "../../../../../../../../../🧰️
 semio-framework-geometry = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-os-kernel = { workspace = true }
+semio-os-command = { path = "../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
+semio-os-store-one-item = { path = "../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-plugin = { workspace = true }
 semio-framework-schema = { workspace = true }

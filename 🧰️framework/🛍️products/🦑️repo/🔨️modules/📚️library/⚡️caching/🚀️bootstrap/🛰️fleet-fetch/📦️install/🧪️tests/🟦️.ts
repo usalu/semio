@@ -14,7 +14,7 @@ import {measureNativeDirectoryUsageV1} from "../../../../../../../../../🔨️m
 import {startRemoteCacheServerV1} from "../../../../../🏗️build/🌐️remote-cache/🖥️server/🟦️.ts";
 import {FLEET_FETCH_POLICY_V1,fleetFetchContextV1} from "../../🟦️.ts";
 import {signFleetDocumentV1,syncFleetIdentityV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {blobPathOf,fleetInstallIndexV1,fleetInstallSeedV1,fleetInstallFingerprintV1,fleetInstallLinkBindingV1,fleetInstallLinkTextV1,pruneFleetInstallsV1,fleetInstallAcquireV1,fleetInstallKeyV1,fleetInstallManifestV1,fleetInstallPublishV1,fleetInstallRestoreV1,fleetInstallScopeV1,fleetInstallHostV1,fleetInstallRuntimeV1,type FleetInstallRuntimeV1,type FleetInstallRequestV1,type FleetInstallShapeV1} from "../🟦️.ts";
+import {blobPathOf,fleetInstallIndexV1,fleetInstallSeedV1,fleetInstallFingerprintV1,fleetInstallLinkBindingV1,fleetInstallLinkTextV1,pruneFleetInstallsV1,fleetInstallAcquireV1,fleetInstallKeyV1,fleetInstallManifestV1,fleetInstallPublishV1,fleetInstallRestoreV1,fleetInstallScopeV1,fleetInstallHostV1,fleetInstallRuntimeV1,type FleetInstallRuntimeV1,type FleetInstallEventV1,type FleetInstallRequestV1,type FleetInstallShapeV1} from "../🟦️.ts";
 import installSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import hardlinkCorpus from "./🔗️.json" with {type:"json"};
 import metadataCorpus from "./📋️metadata.json" with {type:"json"};
@@ -557,7 +557,7 @@ test("authenticated install indexes refuse forged hard link targets and unsafe a
   mkdirSync(dirname(file),{recursive:true});writeFileSync(file,bytes);
   const edited={...manifest,index:{...manifest.index,sha256:digest,bytes:bytes.length}};
   if(row.resign){
-   const origin=manifest.publisher.origin,text=JSON.stringify([version,origin,edited.key,digest,edited.fingerprint,installSchema.definitions.InstallShapeSignedFields.const.map(field=>edited.shape[field]),edited.lock.sha256,edited.projectionSha256,edited.installed,edited.roots,edited.storeRoot]);
+   const origin=manifest.publisher.origin,text=JSON.stringify([version,origin,edited.key,digest,edited.fingerprint,installSchema.definitions.InstallShapeSignedFields.const.map(field=>edited.shape[field as keyof typeof edited.shape]),edited.lock.sha256,edited.projectionSha256,edited.installed,edited.roots,edited.storeRoot]);
    const signed=signFleetDocumentV1(publisher,"cache-write","install-pack",text)!;edited.publisher={origin:signed.origin,signature:signed.signature};
   }
   expect(await fleetInstallRestoreV1(physical,edited),row.change).toBe(false);
@@ -643,4 +643,29 @@ print(hashlib.sha256(chr(10).join(rows).encode()).hexdigest())`,JSON.stringify([
    expect(await fleetInstallFingerprintV1(generation,["node_modules"],storage,()=>{}),row.id).toBe(independent);
   }
  }
+});
+
+const fakeFleet=(generation:string,store:string,awaitState:string,step:number)=>{
+ let clock=Date.now(),polls=0;const events:FleetInstallEventV1[]=[];
+ const fetch=(async(url:string|URL|Request)=>{const text=String(url);if(text.includes("/await")){polls++;clock+=step;return Response.json({state:awaitState});}return Response.json({state:"held"},{status:409});}) as unknown as typeof globalThis.fetch;
+ const base=request(generation,store);
+ return {events,polls:()=>polls,request:{...base,context:fleetFetchContextV1({},generation,{storeRoot:store,remote:{endpoint:"http://fleet.invalid",instance:"main",token:"t",authenticated:true},fetch,now:()=>clock}),event:(event:FleetInstallEventV1)=>events.push(event)} as FleetInstallRequestV1};
+};
+
+test("a claim that is held and a store that lists the output without a restorable record ends the wait at once and builds locally",async()=>{
+ const one=directory("one"),fleet=fakeFleet(one,directory("store"),"stored",1000),started=performance.now();
+ const acquired=await fleetInstallAcquireV1(fleet.request);
+ expect(acquired.restored).toBe(false);expect(fleet.polls()).toBe(1);expect(performance.now()-started).toBeLessThan(5000);
+ expect(fleet.events.filter(event=>event.stage==="wait").length).toBe(1);
+ expect(fleet.events.filter(event=>event.stage==="fallback").map(event=>event.detail)).toEqual(["stored-unrestorable"]);
+});
+
+test("a claimant that never delivers is waited for at most the schema bound, the notice is throttled and the acquisition then builds locally",async()=>{
+ const one=directory("one"),fleet=fakeFleet(one,directory("store"),"timeout",FLEET_FETCH_POLICY_V1.installAwaitMilliseconds);
+ const acquired=await fleetInstallAcquireV1(fleet.request);
+ const bound=Math.ceil(FLEET_FETCH_POLICY_V1.installWaitMaximumMilliseconds/FLEET_FETCH_POLICY_V1.installAwaitMilliseconds)+1;
+ expect(acquired.restored).toBe(false);expect(fleet.polls()).toBeLessThanOrEqual(bound);
+ const waits=fleet.events.filter(event=>event.stage==="wait"),notices=Math.ceil(FLEET_FETCH_POLICY_V1.installWaitMaximumMilliseconds/FLEET_FETCH_POLICY_V1.installWaitNoticeMilliseconds)+1;
+ expect(waits.length).toBeGreaterThanOrEqual(2);expect(waits.length).toBeLessThanOrEqual(notices);expect(waits.length).toBeLessThan(fleet.polls());
+ expect(fleet.events.filter(event=>event.stage==="fallback").map(event=>event.detail)).toEqual(["wait-exceeded"]);
 });

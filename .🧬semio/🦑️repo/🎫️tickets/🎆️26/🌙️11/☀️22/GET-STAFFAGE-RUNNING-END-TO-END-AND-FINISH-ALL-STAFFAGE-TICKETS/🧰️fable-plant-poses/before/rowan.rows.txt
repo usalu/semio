@@ -1,0 +1,20 @@
+BEFORE rowan 1:500 late-summer-calm | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE rowan 1:500 fresh-breeze | elevation iou 1.000 h 0.0187 | front iou 0.996 h 0.0375 | plan iou 0.991 h 0.0375 PASS
+BEFORE rowan 1:500 gale | elevation iou 1.000 h 0.0187 | front iou 0.988 h 0.0938 | plan iou 0.974 h 0.1186 PASS
+BEFORE rowan 1:500 berry-laden | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE rowan 1:500 early-wet-snow | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE rowan 1:200 late-summer-calm | elevation iou 0.998 h 0.0212 | front iou 0.997 h 0.0212 | plan iou 0.996 h 0.0270 PASS
+BEFORE rowan 1:200 fresh-breeze | elevation iou 0.998 h 0.0168 | front iou 0.997 h 0.0270 | plan iou 0.996 h 0.0168 PASS
+BEFORE rowan 1:200 gale | elevation iou 0.997 h 0.0225 | front iou 0.997 h 0.0404 | plan iou 0.997 h 0.0168 PASS
+BEFORE rowan 1:200 berry-laden | elevation iou 0.997 h 0.0237 | front iou 0.997 h 0.0168 | plan iou 0.996 h 0.0586 PASS
+BEFORE rowan 1:200 early-wet-snow | elevation iou 0.997 h 0.0225 | front iou 0.997 h 0.0212 | plan iou 0.995 h 0.1082 MISS FAIL
+BEFORE rowan 1:100 late-summer-calm | elevation iou 0.998 h 0.0191 | front iou 0.997 h 0.0191 | plan iou 0.996 h 0.0159 PASS
+BEFORE rowan 1:100 fresh-breeze | elevation iou 0.999 h 0.0187 | front iou 0.998 h 0.0191 | plan iou 0.997 h 0.0237 PASS
+BEFORE rowan 1:100 gale | elevation iou 0.998 h 0.0187 | front iou 0.997 h 0.0300 | plan iou 0.995 h 0.1260 MISS FAIL
+BEFORE rowan 1:100 berry-laden | elevation iou 0.998 h 0.0191 | front iou 0.998 h 0.0191 | plan iou 0.996 h 0.0879 MISS FAIL
+BEFORE rowan 1:100 early-wet-snow | elevation iou 0.998 h 0.0191 | front iou 0.998 h 0.0191 | plan iou 0.996 h 0.1057 MISS FAIL
+BEFORE rowan 1:50 late-summer-calm | elevation iou 0.999 h 0.0096 | front iou 0.999 h 0.0077 | plan iou 0.999 h 0.0106 PASS
+BEFORE rowan 1:50 fresh-breeze | elevation iou 0.999 h 0.0214 MISS | front iou 0.978 h 0.1725 MISS | plan iou 0.973 h 0.3000 MISS FAIL
+BEFORE rowan 1:50 gale | elevation iou 0.999 h 0.0101 | front iou 0.947 h 0.2922 MISS | plan iou 0.945 h 0.3848 MISS FAIL
+BEFORE rowan 1:50 berry-laden | elevation iou 0.999 h 0.0075 | front iou 0.989 h 0.1786 MISS | plan iou 0.990 h 0.1074 MISS FAIL
+BEFORE rowan 1:50 early-wet-snow | elevation iou 0.999 h 0.0096 | front iou 0.972 h 0.3143 MISS | plan iou 0.979 h 0.2202 MISS FAIL

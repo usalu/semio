@@ -52,7 +52,11 @@ class BrowserActorChild {
     return this.lastRejection;
   }
 
-  constructor(private readonly admission: ChildAdmission, private readonly release: () => void, private readonly signal?: AbortSignal) {
+  private readonly admission: ChildAdmission;private readonly release: () => void;private readonly signal?: AbortSignal;
+  constructor(admission: ChildAdmission, release: () => void, signal?: AbortSignal) {
+    this.admission = admission;
+    this.release = release;
+    this.signal = signal;
     this.binding = Object.freeze({ schema: BROWSER_ACTOR_CHILD_SCHEMA, nonce: crypto.randomUUID(), generation: admission.activationGeneration.toString() });
     this.ready = new Promise((resolve, reject) => { this.operation = { resolve, reject }; });
     void this.ready.catch(() => {});

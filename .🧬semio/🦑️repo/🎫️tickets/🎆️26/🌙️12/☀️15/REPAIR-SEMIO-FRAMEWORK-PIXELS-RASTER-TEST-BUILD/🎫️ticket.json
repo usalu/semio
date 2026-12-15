@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Framework Pixels Raster Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-framework-pixels-raster` (Cargo.toml) no longer compiles its tests check at revision tree-20261215T0000: E0433 cannot find `png_encoding` in `crate` (🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧱️raster/📦️packages/🦀️rust/../../../../♻️retirement/🖼️image/🦀️.rs:34). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-pixels-vp8l -p semio-framework-pixels-raster -p semio-framework-io-sqlite-snapshot-testing-backing -p semio-framework-test-transient-preparation-law -p semio-framework-test-typed-input-law -p semio-framework-test-original-snapshot-owners -p semio-framework-pets -p semio-framework-pets-kinematics -p semio-framework-pets-staging -p semio-framework-pets-character -p semio-framework-pets-contract -p semio-framework-pets-staging-draft -p semio-framework-pets-interaction -p semio-framework-pets-clearance -p semio-framework-pets-traversal -p semio-os-config -p semio-os-config-tests-1 -p semio-os-config-tests-2 -p semio-os-config-merge-policy -p semio-os-kernel -p semio-os-infinite-world-bridge -p semio-os-infinite-world-host -p semio-os-infinite-world-model -p semio-os-infinite-world-components`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-15 02:01:18",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "`semio-framework-pixels-raster` (Cargo.toml) no longer compiles its tests check at revision tree-20261215T0000: E0433 cannot find `png_encoding` in `crate` (🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧱️raster/📦️packages/🦀️rust/../../../../♻️retirement/🖼️image/🦀️.rs:34). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-pixels-vp8l -p semio-framework-pixels-raster -p semio-framework-io-sqlite-snapshot-testing-backing -p semio-framework-test-transient-preparation-law -p semio-framework-test-typed-input-law -p semio-framework-test-original-snapshot-owners -p semio-framework-pets -p semio-framework-pets-kinematics -p semio-framework-pets-staging -p semio-framework-pets-character -p semio-framework-pets-contract -p semio-framework-pets-staging-draft -p semio-framework-pets-interaction -p semio-framework-pets-clearance -p semio-framework-pets-traversal -p semio-os-config -p semio-os-config-tests-1 -p semio-os-config-tests-2 -p semio-os-config-merge-policy -p semio-os-kernel -p semio-os-infinite-world-bridge -p semio-os-infinite-world-host -p semio-os-infinite-world-model -p semio-os-infinite-world-components`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

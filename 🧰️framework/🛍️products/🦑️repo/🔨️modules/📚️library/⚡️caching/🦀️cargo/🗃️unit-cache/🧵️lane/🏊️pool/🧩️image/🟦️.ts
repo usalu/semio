@@ -1,14 +1,16 @@
 import { refuseCachingV1 } from "../../../../../📖️texts/🟦️.ts";
-import{execFile}from"node:child_process";
-import{existsSync,readdirSync}from"node:fs";
+import{existsSync,readdirSync,renameSync}from"node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import{dirname,join,sep}from"node:path";
-import{NATIVE_IMAGE_SHARD_V1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,createNativeImageShardDarwinLifecycleV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardSizedBytesV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardMountedV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,reclaimLeakedNativeImageShardsV1,repairNativeImageShardsV1,retireNativeImageShardV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
-import{createNativeImageDetachPortV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts";
+import{NATIVE_IMAGE_SHARD_V1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,createNativeImageShardDarwinLifecycleV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardKeyV1,nativeImageShardSizedBytesV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardMountedV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,reclaimLeakedNativeImageShardsV1,repairNativeImageShardsV1,retireNativeImageShardV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import{createNativeImageDetachPortV1,createNativeImageExecRunnerV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts";
 import{growNativeImageShardPlannedV1,nativeImageGrowthPlanV1,nativeImageLaneSizingV1,shrinkNativeImageShardPlannedV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🟦️.ts";
 import{measureNativeImageCommitmentV1,nativeImageCommitmentDeclarableBytesV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
 import{NATIVE_IMAGE_RELIEF_V1,NativeImageWritesRefusedErrorV1,nativeImageClampV1,nativeImageReliefTextV1,nativeImageRightSizeV1,nativeImageShrinkV1,probeNativeImageWritesV1,type NativeImageWritesIoV1,type NativeImageWritesRefusedFactsV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
+import{machineStateDirectoryV1}from"../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import{moveRelayoutTreeV1,REPOSITORY_RELAYOUT_ASIDE_V1,RepositoryRelayoutSpaceErrorV1,relayoutTreeBytesV1}from"../../../../../💾️storage/🔒️enforcement/📦️budget/🧩️images/🚚️move/🟦️.ts";
 import{claimHeldV1,sleepV1,tryClaimV1}from"../../../🔒️lock/🟦️.ts";
+import{LANE_PLACEMENT_POLICY_V1,laneAsideActionV1,laneBirthCapacityV1,lanePlacementTextV1,laneRelocationPickV1}from"../📍️placement/🟦️.ts";
 import{UNIT_CACHE_POLICY_V1}from"../../../🔏️key/🟦️.ts";
 import{laneAffinityV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRetainedV1,laneUsedMsV1,readLaneSizeV1,readLaneV1,readLanePeaksV1}from"../../🟦️.ts";
 
@@ -33,8 +35,18 @@ export function laneImageHostRoomBytesV1(ports:Pick<LaneImagePortsV1,"hostCommit
 export type LaneImageWorldV1=Readonly<{exists(path:string):boolean;entries(path:string):readonly string[];mounted(path:string):boolean;available?(path:string):number|undefined}>;
 const REAL_WORLD:LaneImageWorldV1=Object.freeze({exists:existsSync,entries:path=>{try{return readdirSync(path);}catch{return[];}},mounted:nativeImageShardMountedV1,available:path=>{try{const row=nativeStatfsSyncV1(path);return Number(row.bavail)*row.bsize;}catch{return undefined;}}});
 
+const relocations=new Map<string,Promise<readonly string[]>>();
+/** 🚚️ Starts the relocation of the idle home lanes of a cache root in the background, one run per root at a time in this process (a second call while one runs answers the same promise); cancelled by `check`, never raises except through the promise it returns, which a caller may ignore.
+ * @see ../📍️placement/🔣️.json */
+export function relocateIdleHomeLanesInBackgroundV1(root:string,ports:LaneImagePortsV1|undefined,options:LaneRelocationOptionsV1={}):Promise<readonly string[]>{
+ const running=relocations.get(root);if(running!==undefined)return running;
+ const run=relocateIdleHomeLanesV1(root,ports,Date.now(),options).catch(()=>[] as readonly string[]).finally(()=>{relocations.delete(root);});
+ relocations.set(root,run);
+ return run;
+}
+
 /** 🌱️ Makes the image of one lane exist before its first byte is written: an existing shard is mounted again (after a reboot), a lane that has no files yet gets a shard of its own when the rule, the platform and the host allow it, a lane whose files already live in the home image stays there (mounting over them would hide them; a re-layout needs the quiet image). The lane never fails because of its image: every refusal and every error leaves it in the home image. */
-export async function ensureLaneImageV1(root:string,id:string,ports:LaneImagePortsV1|undefined,world:LaneImageWorldV1=REAL_WORLD,minimumFreeBytes?:number):Promise<LaneImageOutcomeV1>{
+async function ensureLaneImageCoreV1(root:string,id:string,ports:LaneImagePortsV1|undefined,world:LaneImageWorldV1,minimumFreeBytes?:number):Promise<LaneImageOutcomeV1>{
  if(minimumFreeBytes!==undefined&&(!Number.isSafeInteger(minimumFreeBytes)||minimumFreeBytes<=0||minimumFreeBytes>Number.MAX_SAFE_INTEGER-NATIVE_IMAGE_SHARD_V1.alignBytes))throw refuseCachingV1("invalid","cargo.a-bounded-compiler-lane-free-space-minimum");
  const{exists,entries,mounted}=world;
  if(ports===undefined||!ports.rule.enabled)return{kind:"off"};
@@ -53,7 +65,21 @@ export async function ensureLaneImageV1(root:string,id:string,ports:LaneImagePor
    const need=born?.();
    return need===undefined?undefined:nativeImageShardWantBytesV1(sizedRule,need);
   };
-  const birth=()=>ensureNativeImageShardV1({directory:ports.directory,rule:birthRule,platform:ports.platform,path,hostFreeBytes:ports.hostFreeBytes,...ports.budgetBytes===undefined?{}:{budgetBytes:ports.budgetBytes},...ports.hostCommitment===undefined?{}:{hostRoomBytes:()=>laneImageHostRoomBytesV1(ports)},...measuredBirth===undefined?{}:{measuredNeedBytes:measuredBirth},now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock});
+  let birthNow=birthRule,measuredNow=measuredBirth;
+  const cutBirth=():boolean=>{
+   const percent=ports.rule.hostFreeReservePercent;
+   if(percent===undefined||shardId!==undefined)return true;
+   const at=nativeImageShardKeyV1(birthRule,path)?.root??0,measured=measuredBirth?.(),wanted=nativeImageShardSizedBytesV1(ports.platform,birthRule,{needBytes:birthRule.roots[at]?.needBytes??0,...measured===undefined?{}:{measuredBytes:measured}});
+   const fitted=laneBirthCapacityV1({wantedBytes:wanted,hostFreeBytes:ports.hostFreeBytes(),hostKeepBytes:ports.hostFreeFloorBytes?.()??0,reservePercent:percent,alignBytes:NATIVE_IMAGE_SHARD_V1.alignBytes,...minimumCapacity>0?{requiredBytes:minimumCapacity}:{}});
+   if(fitted.kind==="short")return false;
+   if(fitted.capacityBytes<wanted){birthNow={...birthRule,headroomPercent:0,roots:birthRule.roots.map((row,index)=>index===at?{...row,needBytes:fitted.capacityBytes}:row)};measuredNow=undefined;}
+   return true;
+  };
+  if(!cutBirth()){
+   await reclaimIdleLaneImagesForHostFreeV1(root,ports,ports.now(),LANE_PLACEMENT_POLICY_V1.minimumBirthBytes);
+   if(!cutBirth())return{kind:"refused",id,detail:"host-free"};
+  }
+  const birth=()=>ensureNativeImageShardV1({directory:ports.directory,rule:birthNow,platform:ports.platform,path,hostFreeBytes:ports.hostFreeBytes,...ports.budgetBytes===undefined?{}:{budgetBytes:ports.budgetBytes},...ports.hostCommitment===undefined?{}:{hostRoomBytes:()=>laneImageHostRoomBytesV1(ports)},...measuredNow===undefined?{}:{measuredNeedBytes:measuredNow},now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock});
   let made=await birth();
   if(made.kind==="refused"&&made.reason==="commitment"&&(await reclaimIdleLaneImageCommitmentV1(root,ports,ports.now())).length>0)made=await birth();
   if(made.kind==="refused"&&made.reason==="host-free"&&(await reclaimIdleLaneImagesForHostFreeV1(root,ports,ports.now(),nativeImageShardWantBytesV1(birthRule,birthRule.roots[0]?.needBytes??0))).length>0)made=await birth();
@@ -79,6 +105,74 @@ export async function ensureLaneImageV1(root:string,id:string,ports:LaneImagePor
   }
   return{kind:made.kind,id:made.layout.id};
  }catch(error){return{kind:"failed",id,detail:String((error as Error)?.message??error).slice(0,300)};}
+}
+
+/** 🏷️ The aside directory of a lane whose files are on their way into its image (`<root>/<lanes>/.relayout-<id>`, the directory the relayout-leftovers collector reads). */
+export const laneAsidePathV1=(root:string,id:string):string=>join(root,layout.lanes,REPOSITORY_RELAYOUT_ASIDE_V1+id);
+
+/** 🚚️ What a move of a lane into its image reports and may replace: the cancellation check, the bilingual progress lines, the bytes moved so far, the move itself and whether it is a fresh relocation (its end is told as `relocated`, not as an interrupted move `completed`). */
+export type LaneRelayoutOptionsV1=Readonly<{check?:()=>void;report?:(line:string)=>void;progress?:(movedBytes:number,totalBytes:number)=>void;language?:"en"|"de"|"both";move?:(from:string,to:string)=>number;fresh?:boolean}>;
+/** 🚚️ How a move ended: no aside (`none`), the files are in the image (`completed`), no image was possible and the files are back in the lane directory (`restored`) or no room to finish, the aside whole and resumable (`pending`). */
+export type LaneRelayoutOutcomeV1=Readonly<{kind:"none"|"completed"|"restored"|"pending";detail?:string;bytes?:number}>;
+const gigabytes=(bytes:number):string=>(bytes/1073741824).toFixed(1);
+
+/** 🧵️ Finishes the interrupted move of a lane into its image before the lane is taken: the image is made or found and the aside moved in, resumable and cancellable, file by file with progress; when no image can be made the aside is moved back into the lane directory; without room the aside stays whole (`pending`). A lane is never rebuilt from scratch over an aside. The caller holds the lane claim.
+ * @see ../📍️placement/🔣️.json */
+export async function resumeLaneRelayoutV1(root:string,id:string,ports:LaneImagePortsV1|undefined,world:LaneImageWorldV1=REAL_WORLD,options:LaneRelayoutOptionsV1={}):Promise<LaneRelayoutOutcomeV1>{
+ const aside=laneAsidePathV1(root,id),base=lanePathsV1(root,id).base,language=options.language??"en";
+ if(laneAsideActionV1({asideExists:world.exists(aside),imageReady:true})==="none")return{kind:"none"};
+ const say=(key:Parameters<typeof lanePlacementTextV1>[0],values:Readonly<Record<string,string|number>>)=>options.report?.(lanePlacementTextV1(key,language,{lane:id,...values})),total=relayoutTreeBytesV1(aside),check=options.check??(()=>{});
+ let ready=false,done=0;
+ if(ports!==undefined&&ports.rule.enabled){
+  const needed=Math.ceil(total*(10000+LANE_PLACEMENT_POLICY_V1.projection.headroomBasisPoints)/10000),made=await ensureLaneImageCoreV1(root,id,ports,world,needed>0?needed:undefined);
+  ready=made.kind==="birth"||made.kind==="existing"||made.kind==="grown";
+ }
+ const free=()=>{if(ports!==undefined)return ports.hostFreeBytes();const row=nativeStatfsSyncV1(root);return Number(row.bavail)*row.bsize;};
+ const progress=(bytes:number)=>{done+=bytes;options.progress?.(done,total);};
+ try{
+  if(laneAsideActionV1({asideExists:true,imageReady:ready})==="complete"){
+   const bytes=(options.move??((from,to)=>moveRelayoutTreeV1(from,to,{check,free,reserveBytes:ports?.hostFreeFloorBytes?.()??0,progress})))(aside,base);
+   say(options.fresh===true?"relocated":"completed",{gib:gigabytes(total)});
+   return{kind:"completed",bytes};
+  }
+  const bytes=world.exists(base)?moveRelayoutTreeV1(aside,base,{check,free:()=>Infinity,reserveBytes:0,progress}):(renameSync(aside,base),total);
+  say("restored",{});
+  return{kind:"restored",bytes};
+ }catch(error){
+  if(error instanceof RepositoryRelayoutSpaceErrorV1)return{kind:"pending",detail:"relayout-space"};
+  throw error;
+ }
+}
+
+/** 🚚️ What one pass of relocation may use: the lane `own` of the command about to take it, the `pressure` of a short home image (queued lanes then move too), the workspace keys queued in the disk ledger and the world. */
+export type LaneRelocationOptionsV1=LaneRelayoutOptionsV1&Readonly<{own?:string;pressure?:boolean;queuedWorkspaces?:()=>ReadonlySet<string>;world?:LaneImageWorldV1}>;
+/** 🚚️ Moves the idle lanes of the home image into images of their own (see `laneRelocationPickV1` for which and how many): each lane is claimed, renamed in one step to its aside and then moved in by `resumeLaneRelayoutV1`, so a stop at any point is an interrupted move that the next acquisition finishes. Cancellable through `check`. Returns the ids moved.
+ * @see ../📍️placement/🔣️.json */
+export async function relocateIdleHomeLanesV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,options:LaneRelocationOptionsV1={}):Promise<readonly string[]>{
+ if(ports===undefined||!ports.rule.enabled)return[];
+ const world=options.world??REAL_WORLD;
+ if(!world.mounted(nativeImageShardHomeLayoutV1(ports.directory).mountPoint))return[];
+ const locks=join(root,layout.locks),shards=new Set([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].map(record=>record.path)),queued=options.queuedWorkspaces?.()??new Set<string>();
+ const lanes=laneIdsV1(root).map(id=>({id,bytes:readLaneSizeV1(root,id)?.bytes??0,lastUsedMs:laneUsedMsV1(root,id),live:laneLiveV1(lanePathsV1(root,id),nowMs),claimed:claimHeldV1(locks,"lane-"+id),queued:queued.has(readLaneV1(root,id)?.workspace??""),inShard:shards.has(laneImagePathV1(id)),aside:world.exists(laneAsidePathV1(root,id))}));
+ const picks=laneRelocationPickV1({lanes,nowMs,hostFreeBytes:ports.hostFreeBytes(),hostKeepBytes:ports.hostFreeFloorBytes?.()??0,...options.own===undefined?{}:{own:options.own},...options.pressure===undefined?{}:{pressure:options.pressure}}),moved:string[]=[];
+ for(const id of picks){
+  options.check?.();
+  const claim=tryClaimV1(locks,"lane-"+id);if(!claim)continue;
+  try{
+   const paths=lanePathsV1(root,id),aside=laneAsidePathV1(root,id);
+   if(laneLiveV1(paths,nowMs)||!world.exists(paths.base)||world.exists(aside))continue;
+   renameSync(paths.base,aside);
+   if((await resumeLaneRelayoutV1(root,id,ports,world,{...options,fresh:true})).kind==="completed")moved.push(id);
+  }finally{claim.release();}
+ }
+ return Object.freeze(moved);
+}
+
+/** 🌱️ Makes the image of one lane exist before its first byte is written: an interrupted move of the lane into its image is finished first (a move without room refuses the lane with `relayout-space`), then the image is mounted, stretched or born (see `ensureLaneImageCoreV1`). */
+export async function ensureLaneImageV1(root:string,id:string,ports:LaneImagePortsV1|undefined,world:LaneImageWorldV1=REAL_WORLD,minimumFreeBytes?:number,options:LaneRelayoutOptionsV1={}):Promise<LaneImageOutcomeV1>{
+ if(ports===undefined||!ports.rule.enabled)return ensureLaneImageCoreV1(root,id,ports,world,minimumFreeBytes);
+ const resumed=await resumeLaneRelayoutV1(root,id,ports,world,options);
+ return resumed.kind==="pending"?{kind:"refused",id,detail:resumed.detail??"relayout-space"}:ensureLaneImageCoreV1(root,id,ports,world,minimumFreeBytes);
 }
 
 /** 📈️ The percent of its capacity from which a lane image counts as full for the report of a growth that did not happen (the growth threshold of the shard protocol). */
@@ -269,11 +363,11 @@ export function laneFullVerdictV1(platform:string,rule:Parameters<typeof nativeI
 export async function laneImagePortsV1(root:string,signal?:AbortSignal,commitmentBytes?:number,affinity?:string):Promise<LaneImagePortsV1|undefined>{
  if(process.platform!=="darwin")return undefined;
  const directory=laneImageDirectoryV1(root);if(directory===undefined)return undefined;
- const marker=[".cache","b","r"].join(sep),at=directory.lastIndexOf(sep+marker);if(at<0||directory.slice(at+1)!==marker)return undefined;
+ const marker=[".cache","b","r"].join(sep),at=directory.lastIndexOf(sep+marker),state=machineStateDirectoryV1(),declared=state!==undefined&&directory===join(state,"b","r"),workspace=declared?dirname(state):at>=0&&directory.slice(at+1)===marker?directory.slice(0,at):undefined;if(workspace===undefined)return undefined;
  try{
-  const{repositoryCacheBudgetV1}=await import("../../../../../💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),{machineHostFloorV1,machinePolicyV1}=await import("../../../../../💾️storage/🧾️ledger/🎚️machine/🟦️.ts"),floor=(total:number)=>machineHostFloorV1(machinePolicyV1(),total),rule=repositoryCacheBudgetV1(directory.slice(0,at)).partitions.rust.imageShards;
+  const{repositoryCacheBudgetV1}=await import("../../../../../💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),{machineHostFloorV1,machinePolicyV1}=await import("../../../../../💾️storage/🧾️ledger/🎚️machine/🟦️.ts"),floor=(total:number)=>machineHostFloorV1(machinePolicyV1(),total),rule=repositoryCacheBudgetV1(workspace).partitions.rust.imageShards;
   if(rule===undefined||!rule.enabled)return undefined;
-  const run=(program:string,args:readonly string[])=>new Promise<string>((done,fail)=>execFile(program,[...args],{encoding:"utf8",maxBuffer:8*1048576,timeout:NATIVE_IMAGE_SHARD_V1.commandMilliseconds,...signal===undefined?{}:{signal}},(error,stdout,stderr)=>error?fail(Error(`${program} ${args.join(" ")}: ${stderr||error.message}`)):done(stdout)));
+  const run=createNativeImageExecRunnerV1({maxBuffer:8*1048576,timeout:NATIVE_IMAGE_SHARD_V1.commandMilliseconds,...signal===undefined?{}:{signal}});
   return Object.freeze({directory,rule:rule as NativeImageShardRuleV1,platform:process.platform,hostFreeBytes:()=>{const row=nativeStatfsSyncV1(dirname(directory));return Number(row.bavail)*row.bsize;},hostFreeFloorBytes:()=>{const row=nativeStatfsSyncV1(dirname(directory));return floor(Number(row.blocks)*row.bsize);},...commitmentBytes===undefined?{}:{budgetBytes:()=>commitmentBytes+laneIdleSlackBytesV1(root,directory,Date.now())},hostCommitment:()=>{const row=measureNativeImageCommitmentV1(dirname(directory));return{committedBytes:row.committedBytes,ceilingBytes:row.ceilingBytes};},measuredNeedBytes:()=>laneMeasuredNeedBytesV1(root,affinity),laneSizes:()=>laneSizesV1(root,affinity),holders:async layout=>(await createNativeImageDetachPortV1({cwd:directory,run,sleep:async()=>{}}).holders(layout.mountPoint)).length,holderNames:async layout=>(await createNativeImageDetachPortV1({cwd:directory,run,sleep:async()=>{}}).holders(layout.mountPoint)).slice(0,6).map(row=>row.command+" pid "+row.pid).join(", ")||"none",measure:layout=>{const row=measureNativeImageShardV1(layout);return row&&{usedBytes:row.usedBytes,hostFreeBytes:row.hostFreeBytes};},now:Date.now,lifecycle:createNativeImageShardDarwinLifecycleV1({run}),lock:laneImageLockV1(root,signal)});
  }catch{return undefined;}
 }

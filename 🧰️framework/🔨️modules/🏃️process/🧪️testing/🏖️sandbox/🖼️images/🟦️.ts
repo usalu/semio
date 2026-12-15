@@ -1,33 +1,21 @@
 import { requireNativeStorageRootCapabilityV1 } from "../../../📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🟦️.ts";
-import { parseNativeImageHoldersV1 } from "../../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts";
+import { detachDiskImageV1, listDiskImagesV1 } from "../../../💿️image-detach/🟦️.ts";
 import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 
-/** 🛟️ Detaches a disk image politely and forces it only when nothing holds a file open on it: a busy image is looked at with `lsof` on its mount point and is never force-detached while a process still has open files there (its writers would lose data); when the holders cannot be read the answer is `false` as well. `device` is what `hdiutil` detaches (a device or the mount point), `mount` is what `lsof` looks at. */
-export function detachDiskImageGuardedV1(device: string, mount: string = device, run: (program: string, args: readonly string[]) => Readonly<{ status: number | null; stdout?: string | null; error?: Error }> = (program, args) => spawnSync(program, [...args], { encoding: "utf8" })): boolean {
-  if (run("/usr/bin/hdiutil", ["detach", device]).status === 0) return true;
-  const listing = run("lsof", ["-F", "pc", "+f", "--", mount]);
-  if (listing.error !== undefined || (listing.status !== 0 && listing.status !== 1)) return false;
-  if (parseNativeImageHoldersV1(listing.status === 0 ? listing.stdout ?? "" : "").length > 0) return false;
-  return run("/usr/bin/hdiutil", ["detach", "-force", device]).status === 0;
+/** 🛟️ Detaches a disk image by its MOUNT POINT through the one detach port: politely, and forced only when nothing holds a file open on it; never by a device number. Before each detach (and before the force) a fresh listing must still show that mount, below `root`, backed by `expected.image`: a mount outside the root, a device path, a mount that vanished, one now backed by another image or by a protected volume is left alone. A busy image is looked at with `lsof` and is never force-detached while a process still has a file open there; unreadable holders answer `false` as well.
+ * @see ../../../💿️image-detach/🟦️.ts */
+export function detachDiskImageGuardedV1(mount: string, expected: Readonly<{ image: string; root: string; list?: () => ReturnType<typeof attachedDiskImagesV1> }>, run: (program: string, args: readonly string[]) => Readonly<{ status: number | null; stdout?: string | null; error?: Error }> = (program, args) => spawnSync(program, [...args], { encoding: "utf8" })): boolean {
+  const rows = expected.list === undefined ? undefined : () => expected.list!().map(row => ({ image: row.image, devices: row.device === "" ? [] : [row.device], mounts: [row.target] }));
+  return detachDiskImageV1({ image: expected.image, mount, root: expected.root, force: "unheld" }, { run: (program, args) => { const ran = run(program, args); return { status: ran.status, stdout: ran.stdout ?? "", message: ran.error?.message ?? "" }; }, ...rows === undefined ? {} : { list: rows } }).detached;
 }
 
 /** 🧲️ Lists the attached macOS disk images through the system tool, deepest backing file first. */
 export function attachedDiskImagesV1(): readonly Readonly<{ image: string; target: string; device: string }>[] {
-  if (process.platform !== "darwin") return [];
-  const info = spawnSync("/usr/bin/hdiutil", ["info", "-plist"], { encoding: "utf8" });
-  if (info.status !== 0) return [];
-  const json = spawnSync("/usr/bin/plutil", ["-convert", "json", "-o", "-", "-"], { input: info.stdout, encoding: "utf8" });
-  if (json.status !== 0) return [];
-  const rows = (JSON.parse(json.stdout) as { images?: { "image-path"?: string; "system-entities"?: { "mount-point"?: string; "dev-entry"?: string }[] }[] }).images ?? [];
-  return rows.flatMap((row) => {
-    const entities = row["system-entities"] ?? [], target = entities.find((entity) => entity["mount-point"])?.["mount-point"] ?? entities[0]?.["dev-entry"];
-    if (!row["image-path"] || !target) return [];
-    let image = row["image-path"];
-    try { image = realpathSync(image); } catch {}
-    const device = (entities.find((entity) => entity["dev-entry"])?.["dev-entry"] ?? "").replace(/s[0-9]+$/u, "");
-    return [{ image, target, device }];
+  return (listDiskImagesV1() ?? []).flatMap(row => {
+    const target = row.mounts[0] ?? row.devices[0];
+    return target === undefined ? [] : [{ image: row.image, target, device: row.devices[0] ?? "" }];
   }).sort((left, right) => right.image.length - left.image.length);
 }
 
@@ -57,7 +45,7 @@ export function detachDiskImagesUnderV1(root: string): readonly string[] {
   const prefix = real + sep, detached: string[] = [];
   for (const { image, target } of attachedDiskImagesV1()) {
     if (!image.startsWith(prefix)) continue;
-    if (detachDiskImageGuardedV1(target)) detached.push(image);
+    if (detachDiskImageGuardedV1(target, { image, root: real })) detached.push(image);
   }
   return detached;
 }
@@ -78,7 +66,7 @@ export function strandedDiskImagesV1(root: string, attached: readonly Readonly<{
 
 /** 💿️ Detaches the images that a crashed or killed run left attached below `root` (a sandbox parent or checkout scratch directory), never forcing a busy one; the owner is the `owner.json` of the unit, a unit without one counts once it has been quiet for the grace period. Returns the detached images.
  * @see strandedDiskImagesV1 */
-export function detachStrandedDiskImagesV1(root: string, options: Readonly<{ owner?: string; graceMilliseconds?: number; now?: number; alive?: (pid: number) => boolean; attached?: () => ReturnType<typeof attachedDiskImagesV1>; detach?: (target: string) => boolean }> = {}): readonly string[] {
+export function detachStrandedDiskImagesV1(root: string, options: Readonly<{ owner?: string; graceMilliseconds?: number; now?: number; alive?: (pid: number) => boolean; attached?: () => ReturnType<typeof attachedDiskImagesV1>; detach?: (target: string, image: string) => boolean }> = {}): readonly string[] {
   let real = resolve(root);
   try { real = realpathSync(real); } catch {}
   requireNativeStorageRootCapabilityV1(real, "detach-images");
@@ -93,6 +81,6 @@ export function detachStrandedDiskImagesV1(root: string, options: Readonly<{ own
     return { pid, ageMilliseconds: age };
   };
   const detached: string[] = [];
-  for (const row of strandedDiskImagesV1(real, attached, facts, alive, options.graceMilliseconds ?? 60000)) if ((options.detach ?? ((target: string) => detachDiskImageGuardedV1(target)))(row.target)) detached.push(row.image);
+  for (const row of strandedDiskImagesV1(real, attached, facts, alive, options.graceMilliseconds ?? 60000)) if ((options.detach ?? ((target: string, image: string) => detachDiskImageGuardedV1(target, { image, root: real })))(row.target, row.image)) detached.push(row.image);
   return detached;
 }

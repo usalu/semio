@@ -1,9 +1,12 @@
 import{test,expect}from"bun:test";
 import{Database}from"bun:sqlite";
 import{tmpdir}from"node:os";
-import{defaultBuildRoutesV1,repositoryCommandReadsGraphV1,repositoryCommandKernelV1,repositoryCommandKernelKeyV1,repositoryCommandMemoryCappedV1}from"../🟦️.ts";
+import{defaultBuildRoutesV1,repositoryCommandReadsGraphV1,repositoryCommandKernelV1,repositoryCommandKernelKeyV1,repositoryCommandKindNestsV1,repositoryCommandMemoryCappedV1}from"../🟦️.ts";
 import operations from "../../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import fixture from"./🔣️.json";
+import routing from"../🔣️.json";
+import routingSchema from"../🧬️schema/🔣️.json";
+import Ajv from"ajv";
 
 test("the memory cap of a command process follows the fixture table and an independent SQLite model of the declared kinds and free verbs",()=>{
  const db=new Database(":memory:");
@@ -89,4 +92,18 @@ test("doctor is a native runtime verb that needs no dependencies and plans no gr
  expect([row.kernel,row.requires,row.nativeHandlers]).toEqual(["runtime","none",["doctor::try_run","build_queries::show_fast_build_query"]]);
  for(const args of [["doctor"],["doctor","--only=dependencies"],["doctor","--facts"]])expect(repositoryCommandReadsGraphV1(args,{}),args.join(" ")).toBe(false);
  expect(repositoryCommandReadsGraphV1(["run","repo-task-scope:test"],{})).toBe(true);
+});
+
+test("the kernels that nest repo commands are the declared ones: every fixture command agrees with an independent SQLite model of the declared kinds",()=>{
+ const db=new Database(":memory:");
+ try{
+  const declared={nesting:routingSchema.properties.nesting,nestingCases:routingSchema.properties.nestingCases},ajv=new Ajv();
+  expect(ajv.validate({type:"object",required:["nesting","nestingCases"],properties:declared},{nesting:routing.nesting,nestingCases:routing.nestingCases}),JSON.stringify(ajv.errors)).toBe(true);
+  for(const row of routing.nestingCases){
+   const kind=repositoryCommandKernelV1(row.args,{}).kind,model=db.query("select (?1 in ('runtime','task','utility')) as nests").get(kind) as {nests:number};
+   expect(repositoryCommandKindNestsV1(kind),row.args.join(" ")).toBe(row.nests);
+   expect(Boolean(model.nests),row.args.join(" ")).toBe(row.nests);
+  }
+  expect(routing.nesting.kinds).toEqual(["runtime","task","utility"]);
+ }finally{db.close();}
 });

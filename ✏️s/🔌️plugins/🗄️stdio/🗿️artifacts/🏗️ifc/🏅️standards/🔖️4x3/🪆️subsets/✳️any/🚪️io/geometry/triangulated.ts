@@ -13,7 +13,8 @@ const xyz=(value:IfcValue|undefined):SolidPoint=>{const row=ifcAggregate(value);
 /** 🧵️ One captured source work item exposes meaningful cooperative stages before any mesh publication. */
 export class IfcTriangulatedFaceWork{
  readonly positions:SolidPoint[]=[];readonly indices:number[]=[];readonly normalVectors:SolidPoint[]|undefined;readonly normalIndices:number[]|undefined;
- private constructor(private readonly rows:IfcValue[],private readonly triangles:IfcValue[],private readonly normals:IfcValue[]|undefined,private readonly pn:IfcValue[]|undefined,private readonly closed:boolean,private readonly world:IfcMatrix,private readonly scale:number){this.normalVectors=normals?[]:undefined;this.normalIndices=normals?[]:undefined;}
+ private readonly rows:IfcValue[];private readonly triangles:IfcValue[];private readonly normals:IfcValue[]|undefined;private readonly pn:IfcValue[]|undefined;private readonly closed:boolean;private readonly world:IfcMatrix;private readonly scale:number;
+ private constructor(rows:IfcValue[],triangles:IfcValue[],normals:IfcValue[]|undefined,pn:IfcValue[]|undefined,closed:boolean,world:IfcMatrix,scale:number){this.rows=rows;this.triangles=triangles;this.normals=normals;this.pn=pn;this.closed=closed;this.world=world;this.scale=scale;this.normalVectors=normals?[]:undefined;this.normalIndices=normals?[]:undefined;}
  /** 📍️ Resolve original owner-qualified fields and reserve the entire logical output before growth. */
  static *captureSteps(graph:IfcGeometryGraph,item:IfcEntity,world:IfcMatrix,scale:number,maxValues:number):IfcIoSteps<IfcTriangulatedFaceWork>{
   yield;exact(item,['IFCTRIANGULATEDFACESET']);if(!(scale>0)||!Number.isFinite(scale)||!Number.isSafeInteger(maxValues)||maxValues<0)reject('Finite positive SI scale and original value grant required');

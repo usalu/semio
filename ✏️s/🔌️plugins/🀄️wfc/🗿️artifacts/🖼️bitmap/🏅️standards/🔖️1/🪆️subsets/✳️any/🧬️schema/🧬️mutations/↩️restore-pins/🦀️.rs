@@ -1,4 +1,4 @@
-//! ↩️ Restores the exact prior pin sequence as one inverse event.
+//! ↩️ Restores the exact prior pin sequence as one inverse event. Restoring the empty sequence is the one-event `clear-pins` the editor offers, and its inverse restores every released pin.
 use crate::diff::BitmapDiff;
 use crate::schema::snapshot::{BitmapPinnedPixel, BitmapSnapshot};
 use protocol::{MutationKind, SemanticDescriptor};
@@ -26,7 +26,10 @@ where
 {
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "restore", entity: "pins", kind: "restore-pins", record: "PinsRestored" };
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Restore Pins", "Anheftungen wiederherstellen")
+        match self.pins.is_empty() {
+            true => semio_ui_locale::LocalizedLabel::native("Clear Pins", "Anheftungen entfernen"),
+            false => semio_ui_locale::LocalizedLabel::native("Restore Pins", "Anheftungen wiederherstellen"),
+        }
     }
     fn target(&self) -> Vec<String> {
         vec!["pinned".into()]

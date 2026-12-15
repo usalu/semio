@@ -1,0 +1,62 @@
+# Layout original-body merge (2026-12-15)
+
+## Verdict
+The 02:47 rewrite of `original-body/🦀️.rs` was not a move of items into other crates. It was a stale revert.
+
+- Every one of the 30 missing items (`LayoutOriginalActorJob`, `LayoutOriginalEnvelopeAdmission`, `LayoutOriginalReplay`, `LayoutOriginalReplayRecipient`, `LayoutReplayInitializer`, `LayoutHydrationTransfer`, `prepare_original_query_job`, `LayoutEdgeExpected` re-export and the rest) exists only in the sibling `#[path]` files (as references) and in the lost copy. A grep over `✏️s` and `🧰️framework` found no other definition.
+- The 127-line file is essentially the committed `HEAD` version, which is 119 lines.
+- Its "new" logic is the older, simpler design. Examples: the `advance_pair` reserve ignores `maximum_items`, it checks work with `maximum_work_units`, and it drops the `Transferred` phase.
+- The framework helper `RetainedPersistedDocumentHydration::admit_original_envelope` was re-added at 02:38. It is the helper that the stale file calls.
+- The same pattern shows up in other files overwritten by stale versions (see below). Their newer copies sit in `.cache/f/lost`.
+
+## Merge
+- `🔎️original-body/🦀️.rs` was restored from `.cache/f/lost/1797297192768-000000-g1-server/…` (1060 lines, 82418 bytes).
+- The lost copy's `advance_pair`, `admit_envelope`, `drive_pair`, hydration transfer, close steps, replay, actor job, query factory and tests are all kept.
+- Decision on the current-only code:
+  - The lost copy's `admit_envelope` inlines the birth with `PersistedDocumentHydrationTarget::Envelope`. It also checks operation, generation and `envelope_identity_matches`.
+  - The framework helper `admit_original_envelope` births with `Store { generation: 0 }`.
+  - I kept the inline path, because it is the stricter one and it matches the sibling files and the tests. The helper is still in the framework, and nothing in this crate calls it any more.
+- Before the restore, the stale file was saved to `🗑️generated/claude-1214/ob-rewrite-0247-backup.rs.txt`.
+
+## Other files that had to be fixed
+The restored crate failed on one root cause, `LayoutSnapshot: OriginalArtifactPackReceiving` not implemented. Fixing it exposed more stale files.
+
+1. `🧬️schema/📸️snapshot/🦀️.rs`
+   - Added `#[path = "🫴️receiving/🦀️.rs"] mod receiving;`. The receiving file existed but was never mounted.
+   - Added the `semio_framework_dsl_record_derive::DslOwnedReceiving` derive to `LayoutSnapshot`.
+2. `🧬️schema/🦀️.rs`
+   - Restored from `.cache/f/lost/1797302925287-000000-g1-server/…`. It had been overwritten at 03:48 and the `DslReceiving` derives on the child types (Page, Spread, ImageLink, TextStory, styles and so on) were dropped.
+   - A backup of the stale file is at `🗑️generated/claude-1214/ob-schema-0348-backup.rs.txt`.
+3. `📸️snapshot/🫴️receiving/🦀️.rs`
+   - `Self::__DSL_ENVELOPE_ID` became `crate::LAYOUT_DOCUMENT_SCHEMA`. The derive does not generate that constant for this type.
+4. `✏️editor/🎮️commands/🦀️.rs`
+   - Mounted `create_page_drawing`, `page_drawing_create_runtime` and `page_genesis`.
+   - The command-runtime and the retained-command-factories need them.
+5. `✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml`
+   - Added `semio-framework-artifact-reference`. `page-genesis` uses it.
+6. `🧰️framework/…/🏪️store/🚪️io/🦀️.rs`
+   - Re-exported `OriginalSnapshotPackContiguous` (the lost copy from Dec 14 19:43 had it).
+   - `page-genesis` imports it.
+
+## Not touched
+- `semio-s-artifact-draw-drawing-editor-tool` (ByteReadRange) is left to the other agent.
+- The Dec 14 17:51 revert of the commands root and manifest dropped the `page-command` and `window-actions` split crates. I did not restore it. The commands crate mounts the older `commands-2/3/4` layout, which compiles.
+- `snapshot/🔎️original/🦀️.rs` (`OriginalLinkQuery`) is still unmounted. Nothing uses it.
+
+## Verification
+Both runs were `repo cargo --store=shared --configuration=prototype --language=en -- check … --message-format=short`.
+
+- `-p semio-s-artifact-layout-original-body`: exit 0.
+- `--workspace` on the Layout workspace: exit 0 (finished in 1m24s).
+- I only ran `check`, so no tests were run.
+
+Source caps for the crate:
+
+| Measure | Value | Cap |
+|---|---|---|
+| Files | 9 entries in the directory (7 `.rs`, 1 `.json`, `📦️packages`) | 32 |
+| Bytes | 171582 | 262144 |
+| Active lines | about 1837 | 4000 |
+
+## Risk
+Stale reverts keep landing from the replica. `🔎️original-body/🦀️.rs`, the Layout schema and snapshot files, and the editor-commands root and manifest may be overwritten again. If `semio-s-artifact-layout-original-body` regresses, compare against `.cache/f/lost/1797297192768-000000-g1-server`.

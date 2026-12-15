@@ -193,7 +193,8 @@ export class KernelIndex {
   private readonly faceToSolids = new Map<string, Set<string>>();
   private readonly edgeToFaces = new Map<string, Set<string>>();
 
-  constructor(private readonly model: Model) {}
+  private readonly model: Model;
+  constructor(model: Model) {this.model=model;}
 
   private rebuild(): void {
     this.byKind.clear();
@@ -668,7 +669,8 @@ export class ConstructEngine {
   private index: KernelIndex | null = null;
   private rev = -1;
 
-  constructor(private readonly model: Model) {}
+  private readonly model: Model;
+  constructor(model: Model) {this.model=model;}
 
   private ix(): KernelIndex {
     if (!this.index || this.rev !== this.model.revision) {
@@ -690,8 +692,11 @@ export class ConstructEngine {
 //#region 🚪️Parsers
 /** 🚪️ Refusal of one instance position, the shape every `parse<Export>` below rejects with. */
 export class cadCadInferenceGuardRefusal extends Error {
-  constructor(readonly at: string, readonly why: string) {
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) {
     super(`${at}: ${why}`);
+    this.at = at;
+    this.why = why;
   }
 }
 

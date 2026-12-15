@@ -134,6 +134,42 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/bitmap/1/any/mutation/paint-input-stroke/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "PinSolution"
+      ],
+      "properties": {
+        "PinSolution": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/bitmap/1/any/mutation/pin-solution/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "RestorePins"
+      ],
+      "properties": {
+        "RestorePins": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/bitmap/1/any/mutation/restore-pins/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeSolver"
+      ],
+      "properties": {
+        "ChangeSolver": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/bitmap/1/any/mutation/change-solver/schema.json"
+        }
+      }
     }
   ]
 }

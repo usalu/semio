@@ -74,17 +74,18 @@ export function clamp(value: number, min?: number, max?: number): number {
   return max === undefined ? low : Math.min(low, max);
 }
 
-/** 🔩️ The offset a joint actually realises: revolute clamps `angleDeg` to `minDeg..maxDeg` and `abductionDeg` to ±180° and `twistDeg` to `twistMinDeg..twistMaxDeg` (default ±180°, whole turns where the joint says so); a continuous shaft passes through its longitudinal rotation alone; prismatic projects (`dx`, `dy`) on `axisDeg`, clamps to `minM..maxM` and returns the axis components; fixed realises nothing. */
-export function effectiveOffset(bone: Bone, offset: BoneOffset | undefined): { readonly angleDeg: number; readonly abductionDeg: number; readonly twistDeg: number; readonly dx: number; readonly dy: number } {
+/** 🔩️ The offset a joint actually realises: revolute clamps `angleDeg` to `minDeg..maxDeg` and `abductionDeg` to ±180° and `twistDeg` to `twistMinDeg..twistMaxDeg` (default ±180°, whole turns where the joint says so); a continuous shaft passes through its longitudinal rotation alone; prismatic projects (`dx`, `dy`) on `axisDeg`, clamps to `minM..maxM` and returns the axis components, a joint with a sideways channel clamps `dz` to `swayMinM..swayMaxM` (it moves along the parent's `w`, every other joint realises none); fixed realises nothing. */
+export function effectiveOffset(bone: Bone, offset: BoneOffset | undefined): { readonly angleDeg: number; readonly abductionDeg: number; readonly twistDeg: number; readonly dx: number; readonly dy: number; readonly dz: number } {
   const joint = bone.joint;
-  if (joint.type === "revolute" && joint.continuousTwist) return { angleDeg: 0, abductionDeg: 0, twistDeg: offset?.twistDeg ?? 0, dx: 0, dy: 0 };
-  if (joint.type === "revolute") return { angleDeg: clamp(offset?.angleDeg ?? 0, joint.minDeg, joint.maxDeg), abductionDeg: clamp(offset?.abductionDeg ?? 0, -180, 180), twistDeg: clamp(offset?.twistDeg ?? 0, joint.twistMinDeg ?? -180, joint.twistMaxDeg ?? 180), dx: 0, dy: 0 };
+  const dz = joint.type === "fixed" || joint.continuousTwist || (joint.swayMinM === undefined && joint.swayMaxM === undefined) ? 0 : clamp(offset?.dz ?? 0, joint.swayMinM, joint.swayMaxM);
+  if (joint.type === "revolute" && joint.continuousTwist) return { angleDeg: 0, abductionDeg: 0, twistDeg: offset?.twistDeg ?? 0, dx: 0, dy: 0, dz };
+  if (joint.type === "revolute") return { angleDeg: clamp(offset?.angleDeg ?? 0, joint.minDeg, joint.maxDeg), abductionDeg: clamp(offset?.abductionDeg ?? 0, -180, 180), twistDeg: clamp(offset?.twistDeg ?? 0, joint.twistMinDeg ?? -180, joint.twistMaxDeg ?? 180), dx: 0, dy: 0, dz };
   if (joint.type === "prismatic") {
     const { sin, cos } = sinCosDeg(joint.axisDeg ?? 0);
     const s = clamp((offset?.dx ?? 0) * cos + (offset?.dy ?? 0) * sin, joint.minM, joint.maxM);
-    return { angleDeg: 0, abductionDeg: 0, twistDeg: 0, dx: s * cos, dy: s * sin };
+    return { angleDeg: 0, abductionDeg: 0, twistDeg: 0, dx: s * cos, dy: s * sin, dz };
   }
-  return { angleDeg: 0, abductionDeg: 0, twistDeg: 0, dx: 0, dy: 0 };
+  return { angleDeg: 0, abductionDeg: 0, twistDeg: 0, dx: 0, dy: 0, dz: 0 };
 }
 
 /** 🧱️ The bone ids of the rig, parents before children; throws on a missing parent, a cycle, a missing or non-unique root, or a duplicate id. */
@@ -212,7 +213,7 @@ function chain(rig: Rig, offsets: Readonly<Record<Slug, BoneOffset>>, root: { re
     const parent = parentSolved?.frame ?? base;
     const effective = effectiveOffset(bone, offsets[bone.id]);
     const along = combine(parent.u, bone.x + effective.dx, parent.v, bone.y + effective.dy);
-    const side = bone.z ?? 0;
+    const side = (bone.z ?? 0) + effective.dz;
     const origin: Vec3 = [parent.o[0] + along[0] + parent.w[0] * side, parent.o[1] + along[1] + parent.w[1] * side, parent.o[2] + along[2] + parent.w[2] * side];
     const frame: Frame3 = { o: origin, ...oriented(parent, bone, effective) };
     result[bone.id] = { affine: [frame.u[0], frame.u[1], frame.v[0], frame.v[1], origin[0], origin[1]], frame, originZ: origin[2], tipZ: origin[2] + frame.u[2] * bone.lengthM, affected: (parentSolved?.affected ?? false) || leavesPlane(bone, effective) };

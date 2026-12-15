@@ -4,7 +4,7 @@ import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,write
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import {deterministicFrontEndArgumentsV1,extraFilenameV1,frontEndThreadsV1,keyEnvironmentV1,neutralRustflagsV1,normalizeRustcArgumentsV1,sdkIdentityV1,sha256V1,unitKeyV1,UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
+import {canonicalExtraFilenameV1,canonicalMetadataV1,deterministicFrontEndArgumentsV1,withCanonicalExtraFilenameV1,withCanonicalMetadataV1,frontEndThreadsV1,keyEnvironmentV1,neutralRustflagsV1,normalizeRustcArgumentsV1,sdkIdentityV1,sha256V1,unitKeyV1,UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {machineNeutralRemapV1} from "../../🧭️remap/🟦️.ts";
 import {localKeyV1,localTextV1,portableKeyV1,portableRootsV1,portableTextV1,remoteKeyV1,toolRootsV1,type PlatformV1} from "../../🛰️fleet/🪪️identity/🟦️.ts";
 import {buildRunKeyInputV1,buildScriptIdentityV1,markBuildScriptIdentityV1} from "../../🏗️buildscript/🔑️run-key/🟦️.ts";
@@ -338,23 +338,29 @@ test("one real compiler: async fn in a trait gives the same metadata bytes in ev
  expect(digests.size).toBe(1);
 });
 
-test("two machines compile one unit under the determinism contract: one key and one set of output bytes; another Cargo identity or another contract version is another key",()=>{
+test("two machines compile one unit under the determinism contract: Cargo's own identity is no key input because the compiler is given the canonical one and the files are named for Cargo afterwards; another contract version is another key",()=>{
  const found=spawnSync("rustc",["-vV"],{encoding:"utf8"});if(found.status!==0)return;
  const source="#![allow(async_fn_in_trait)]\n"+Array.from({length:40},(_,index)=>`pub trait T${index}{async fn a(&self)->u32;async fn b(&self,m:&[u8;32])->Result<Vec<u8>,String>;}\n`).join("");
- const raw=(out:string,extra:string)=>["--crate-name","two","--crate-type","lib","--edition","2021","-Z","threads=0","-C","metadata=two","-C","extra-filename="+extra,"--emit=metadata,link","--out-dir",out,"lib.rs"];
+ const raw=(out:string,extra:string,metadata="two")=>["--crate-name","two","--crate-type","lib","--edition","2021","-Z","threads=0","-C","metadata="+metadata,"-C","extra-filename="+extra,"--emit=metadata,link","--out-dir",out,"lib.rs"];
+ const canonical=canonicalMetadataV1("two"),canonicalExtra=canonicalExtraFilenameV1(canonical);
  const keyOf=(extra:string,version=UNIT_CACHE_POLICY_V1.key.outputDeterminism.version)=>{
-  const arguments_=raw("/o",extra),input={toolchain:found.stdout,normalized:normalizeRustcArgumentsV1(arguments_,new Map(),undefined),sourceSha256:sha256V1(source),externs:[],environment:[] as Array<[string,string]>,cargoIdentity:extraFilenameV1(arguments_)};
-  return version===UNIT_CACHE_POLICY_V1.key.outputDeterminism.version?unitKeyV1(input):sha256V1(JSON.stringify([UNIT_CACHE_POLICY_V1.namespace,input.toolchain,input.normalized,input.sourceSha256,[],[],["determinism",version],["cargo",input.cargoIdentity]]));
+  const arguments_=raw("/o",extra),input={toolchain:found.stdout,normalized:normalizeRustcArgumentsV1(arguments_,new Map(),undefined),sourceSha256:sha256V1(source),externs:[],environment:[] as Array<[string,string]>};
+  return version===UNIT_CACHE_POLICY_V1.key.outputDeterminism.version?unitKeyV1(input):sha256V1(JSON.stringify([UNIT_CACHE_POLICY_V1.namespace,input.toolchain,input.normalized,input.sourceSha256,[],[],["determinism",version]]));
  };
- const outputs=["a","bbbbbbbbbbbb"].map(label=>{
+ const compile=(label:string,extra:string,canonicalized:boolean)=>{
   const work=directory("two-"+label),out=join(work,"o");mkdirSync(out);writeFileSync(join(work,"lib.rs"),source);
-  const compiled=spawnSync("rustc",[...deterministicFrontEndArgumentsV1(raw(out,"-3c9971acb8b0a698")),"--remap-path-prefix="+work+"=/w"],{cwd:work,encoding:"utf8",env:{...process.env,RUSTC_BOOTSTRAP:"1"}});
+  const args=raw(out,extra,"two"),given=canonicalized?withCanonicalExtraFilenameV1(withCanonicalMetadataV1(args,canonical),canonicalExtra):args,name=canonicalized?canonicalExtra:extra;
+  const compiled=spawnSync("rustc",[...deterministicFrontEndArgumentsV1(given),"--remap-path-prefix="+work+"=/w"],{cwd:work,encoding:"utf8",env:{...process.env,RUSTC_BOOTSTRAP:"1"}});
   if(compiled.status!==0)return undefined;
-  return["libtwo-3c9971acb8b0a698.rmeta","libtwo-3c9971acb8b0a698.rlib"].map(name=>sha256V1(readFileSync(join(out,name))));
- });
- if(outputs.some(row=>row===undefined))return;
- expect(outputs[0]).toEqual(outputs[1]);
- expect(keyOf("-3c9971acb8b0a698")).toBe(keyOf("-3c9971acb8b0a698"));
- expect(keyOf("-4fe346c9fadf2a8a")).not.toBe(keyOf("-3c9971acb8b0a698"));
- expect(keyOf("-3c9971acb8b0a698","1")).not.toBe(keyOf("-3c9971acb8b0a698"));
+  const files=["libtwo"+name+".rmeta","libtwo"+name+".rlib"].map(file=>readFileSync(join(out,file)));
+  return{digests:files.map(bytes=>sha256V1(bytes)),embeds:files.map(bytes=>bytes.includes(Buffer.from(extra)))};
+ };
+ const cargoA="-3c9971acb8b0a698",cargoB="-4fe346c9fadf2a8a",plain=[compile("a",cargoA,false),compile("b",cargoB,false)],through=[compile("ca",cargoA,true),compile("cb",cargoB,true)];
+ if([...plain,...through].some(row=>row===undefined))return;
+ expect(plain[0]!.embeds,"the compiler records the file-name suffix in the metadata it writes, so the plain outputs of two Cargo identities are two outputs").toEqual([true,true]);
+ expect(plain[0]!.digests).not.toEqual(plain[1]!.digests);
+ expect(through[0]!.digests,"given the canonical identity, the output of two Cargo identities is one output").toEqual(through[1]!.digests);
+ expect(through[0]!.embeds.concat(through[1]!.embeds),"and the output holds nothing of Cargo's suffix").toEqual([false,false,false,false]);
+ expect(keyOf(cargoA)).toBe(keyOf(cargoB));
+ expect(keyOf(cargoA,"1")).not.toBe(keyOf(cargoA));
 });

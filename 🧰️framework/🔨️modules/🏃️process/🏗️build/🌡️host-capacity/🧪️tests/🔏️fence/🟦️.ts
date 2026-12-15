@@ -36,7 +36,7 @@ test("A holder that stalled past the lock's staleness while a peer broke and too
 test("A growth whose holder lost the lock while it stalled writes no grown row under the peer's lock",async()=>{
  const directory=fresh(),holder=gone(),published:HostGrantV1[]=[];let taken:string|undefined;
  const full:HostRequestV1={id:"growfenced1",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:8,fixedMegabytes:1000,perJobMegabytes:1000,cpuPerJob:1};
- const row:HostGrantV1={id:full.id,operation:"run",jobs:1,cpu:1,reservedMegabytes:2000,admittedAtMs:Date.now()-3_600_000,observedMegabytes:500,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1};
+ const row:HostGrantV1={id:full.id,operation:"run",jobs:1,cpu:1,reservedMegabytes:2000,admittedAtMs:Date.now()-3_600_000,observedMegabytes:500,priority:"interactive",pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1};
  const optional=gate as unknown as {releaseHostLockV1?:(directory:string,pid:number)=>void;holdsHostLockV1?:(directory:string,pid:number)=>boolean};
  const ledger={protocol:schema.definitions.Protocol.const,takeLock:takeHostLockV1,releaseLock:optional.releaseHostLockV1,holdsLock:optional.holdsHostLockV1,readGrants:()=>[row],readWaiters:()=>[],queuePath:(root:string,at:number,id:string)=>join(root,"queue",`${at}-${id}.json`),sample:async()=>host(40000)} as unknown as HostUpgradeLedgerV1;
  const grown=await growHostGrantV1({ledger,directory,policy,full,now:Date.now,pid:holder,language:"en",write:()=>undefined,state:()=>{taken??=breakAndTake(directory);return row;},publish:next=>{published.push(next);},settled:()=>({attempts:1,jobs:8}),settle:()=>undefined});

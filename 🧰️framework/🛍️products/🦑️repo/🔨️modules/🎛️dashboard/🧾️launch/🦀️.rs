@@ -62,3 +62,6 @@ pub struct Launch {
     pub group: Option<String>,
     pub stop: Stop,
 }
+
+#[path = "🛫️prelaunch/🦀️.rs"]
+pub mod prelaunch;

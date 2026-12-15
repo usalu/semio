@@ -43,7 +43,12 @@ class StagedActionRun<Lease extends StagedActionLease> {
  #edited=false;
  #initial=true;
  #failure:string|null=null;
- constructor(readonly source:StagedActionSource<Lease>,args:StagedArgs,readonly publish:()=>void,readonly finish:(result:"executed"|"cancelled")=>void,readonly retired:()=>void){
+ readonly source:StagedActionSource<Lease>;readonly publish:()=>void;readonly finish:(result:"executed"|"cancelled")=>void;readonly retired:()=>void;
+ constructor(source:StagedActionSource<Lease>,args:StagedArgs,publish:()=>void,finish:(result:"executed"|"cancelled")=>void,retired:()=>void){
+  this.source=source;
+  this.publish=publish;
+  this.finish=finish;
+  this.retired=retired;
   this.session=new StagedFormSession(source.owner,args);
   this.#unsubscribe=source.subscribe(()=>this.changed());
  }

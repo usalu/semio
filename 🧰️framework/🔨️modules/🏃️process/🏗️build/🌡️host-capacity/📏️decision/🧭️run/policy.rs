@@ -1,6 +1,6 @@
 //! 📋️ Projects the authored capacity policy and its closed gate wire.
 
-use super::{cargo, number, Error};
+use super::{cargo, number, word, Error};
 use semio_framework_capacity_schema::{Definition,DOCUMENT as SCHEMA};
 use serde_json::{json, Value};
 use std::ffi::OsStr;
@@ -9,7 +9,7 @@ fn unsigned(value: &Value, name: &str) -> u64 { value[name].as_u64().expect("val
 
 /// 🚦 The local classes accepted from the original invocation environment.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Priority { Batch, Interactive }
+pub enum Priority { Batch, Interactive, Speculative }
 
 impl Priority {
     pub(super) fn from_environment(value: Option<&OsStr>) -> Option<Self> {
@@ -19,7 +19,12 @@ impl Priority {
             _ => None,
         }
     }
-    fn text(self) -> &'static str { match self { Self::Batch => "batch", Self::Interactive => "interactive" } }
+    /// 🏷️ The class a `--class` flag names (`Protocol` words `classInteractive`, `classBatch`, `classSpeculative`).
+    pub(super) fn named(name: &str) -> Option<Self> {
+        [(word("classInteractive"), Self::Interactive), (word("classBatch"), Self::Batch), (word("classSpeculative"), Self::Speculative)]
+            .into_iter().find(|(text, _)| *text == name).map(|(_, class)| class)
+    }
+    fn text(self) -> &'static str { match self { Self::Batch => "batch", Self::Interactive => "interactive", Self::Speculative => "speculative" } }
 }
 
 /// 📥️ A checked host policy drawn from the actual repository build declaration.
@@ -122,12 +127,12 @@ impl Policy {
     pub(super) fn request(&self, id: &str, operation: &str, override_: Option<Priority>, jobs: u64) -> Result<Request, Error> {
         let row = self.0["operations"].as_array().expect("validated capacity operations").iter()
             .find(|row| row["name"] == operation).ok_or_else(|| Error::UnknownOperation(operation.into()))?;
-        let priority = if override_ == Some(Priority::Interactive) || row["priority"] == "interactive" { Priority::Interactive } else { Priority::Batch };
+        let priority = match override_ { Some(Priority::Speculative) => Priority::Speculative, _ if override_ == Some(Priority::Interactive) || row["priority"] == "interactive" => Priority::Interactive, _ => Priority::Batch };
         let fixed_jobs = number("fixedJobs");
         let mut request = Request { id: id.into(), operation: operation.into(), priority, minimum_jobs: fixed_jobs,
             preferred_jobs: fixed_jobs, fixed_megabytes: unsigned(row, "fixedMegabytes"), per_job_megabytes: 0,
             cpu_per_job: unsigned(row, "cpu"), minimum_megabytes: row["minimumMegabytes"].as_u64(),
-            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None };
+            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false };
         if row["shape"] == "fixed" { return Ok(request); }
         let base = &self.0["kinds"]["build"];
         let kind = row["kind"].as_str().map_or(base, |kind| &self.0["kinds"][kind]);
@@ -174,6 +179,7 @@ pub struct Request {
     queued_since:Option<u64>,
     graph_plan:Option<GraphPlanSizing>,
     floor:Option<u64>,
+    pausable:bool,
 }
 
 impl Request {
@@ -191,7 +197,7 @@ impl Request {
         let request = Self { id:id.into(), operation:"cargo-growth".into(), priority:Priority::Batch,
             minimum_jobs:1, preferred_jobs:1, fixed_megabytes:extra, per_job_megabytes:0, cpu_per_job:1,
             minimum_megabytes:floor.map(|_| extra), prerequisite:false, retain_reservation:false,
-            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None };
+            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false };
         request.verify()?;
         Ok(request)
     }
@@ -205,7 +211,7 @@ impl Request {
         let jobs = number("fixedJobs");
         let request = Self { id: id.into(), operation: "graph-plan".into(), priority: Priority::Interactive, minimum_jobs: jobs, preferred_jobs: jobs,
             fixed_megabytes: wanted_megabytes, per_job_megabytes: 0, cpu_per_job: 1, minimum_megabytes, prerequisite: false, retain_reservation: true,
-            envelope_per_job_megabytes: None, ramp: None, supplemental: None, queued_since: queued_since_ms, graph_plan: Some(sizing), floor: None, unit_peak_megabytes: None };
+            envelope_per_job_megabytes: None, ramp: None, supplemental: None, queued_since: queued_since_ms, graph_plan: Some(sizing), floor: None, unit_peak_megabytes: None, pausable: false };
         request.verify()?;
         Ok(request)
     }
@@ -229,11 +235,14 @@ impl Request {
     /// 🕰️ Carries the time the command first queued, so a run submitted again after a preemption keeps its place in the line.
     pub(super) fn queued_since(mut self, milliseconds: Option<u64>) -> Self { self.queued_since = milliseconds; self }
 
+    /// ⏸️ Declares that the job may be paused with SIGSTOP and continued with SIGCONT for a higher class (`Request.pausable`).
+    pub(super) fn pausable(mut self, pausable: bool) -> Self { self.pausable = pausable; self }
+
     pub(super) fn exact(id: &str, operation: &str, priority: Priority, memory: u64, cpu: u64) -> Self {
         let jobs = number("fixedJobs");
         Self { id: id.into(), operation: operation.into(), priority, minimum_jobs: jobs, preferred_jobs: jobs,
             fixed_megabytes: 0, per_job_megabytes: memory, cpu_per_job: cpu, minimum_megabytes: Some(memory),
-            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None }
+            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false }
     }
 
     fn document(&self) -> Value {
@@ -256,6 +265,7 @@ impl Request {
         if self.prerequisite { wire["prerequisite"] = true.into(); }
         if self.retain_reservation { wire["retainReservation"] = true.into(); }
         if let Some(since) = self.queued_since { wire["queuedSinceMs"] = since.into(); }
+        if self.pausable { wire["pausable"] = true.into(); }
         if let Some(sizing) = &self.graph_plan {
             wire["label"] = self.operation.as_str().into();
             if let Some(floor) = sizing.floor_megabytes { wire["floorMegabytes"] = floor.into(); }

@@ -8,7 +8,7 @@ export interface Puzzle3dConfig {
 /** 🪣️ Schema default for `fillCount` (`🔣️.json`) — a fresh document asks for a hundred placements, and
  * the planner plans toward exactly that number: there is no ceiling to clamp against. */
 export const PUZZLE3D_CONFIG_FILL_COUNT_DEFAULT = 100;
-export class Puzzle3dConfigGuardRefusal extends Error { constructor(readonly at: string, readonly why: string) { super(`${at}: ${why}`); } }
+export class Puzzle3dConfigGuardRefusal extends Error { readonly at: string;readonly why: string;constructor(at: string, why: string) { super(`${at}: ${why}`);this.at=at;this.why=why; } }
 const record = (value: unknown, at: string): Readonly<Record<string, unknown>> => {
   if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Puzzle3dConfigGuardRefusal(at, "value is not an object");
   return value as Record<string, unknown>;

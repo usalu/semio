@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "id": "port-extraction",
+  "languages": ["en", "de"],
+  "messages": {
+    "source.unreadable": {
+      "en": "The module {module} cannot be read: {reason}",
+      "de": "Das Modul {module} kann nicht gelesen werden: {reason}"
+    },
+    "target.missing": {
+      "en": "The module {module} has no top-level function {name} to extract",
+      "de": "Das Modul {module} hat keine Top-Level-Funktion {name} zum Extrahieren"
+    },
+    "identifier.unresolved": {
+      "en": "{name} of {module} uses {identifier}, which is no import, no top-level binding, no global and no supplied port",
+      "de": "{name} aus {module} verwendet {identifier}; das ist kein Import, keine Top-Level-Bindung, kein Global und kein übergebener Port"
+    },
+    "port.unused": {
+      "en": "The port {identifier} is not used by {name} of {module}; the test names an identifier the product no longer needs or never had",
+      "de": "Der Port {identifier} wird von {name} aus {module} nicht verwendet; der Test nennt einen Bezeichner, den das Produkt nicht mehr oder nie benötigte"
+    },
+    "port.target": {
+      "en": "The port {identifier} would replace the extracted function {name} of {module} itself",
+      "de": "Der Port {identifier} würde die extrahierte Funktion {name} aus {module} selbst ersetzen"
+    },
+    "compiler.unavailable": {
+      "en": "The compiler {compiler} is not available in this runtime",
+      "de": "Der Compiler {compiler} ist in dieser Laufzeit nicht verfügbar"
+    },
+    "import.failed": {
+      "en": "The import {identifier} of {module} cannot be loaded from {specifier}: {reason}",
+      "de": "Der Import {identifier} aus {module} kann nicht aus {specifier} geladen werden: {reason}"
+    },
+    "import.missing": {
+      "en": "The import {identifier} of {module} names {imported}, which {specifier} does not export",
+      "de": "Der Import {identifier} aus {module} nennt {imported}, das {specifier} nicht exportiert"
+    }
+  }
+}

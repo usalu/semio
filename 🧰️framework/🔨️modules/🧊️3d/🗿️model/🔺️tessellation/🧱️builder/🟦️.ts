@@ -19,7 +19,8 @@ export class MeshBuilder {
   readonly indices: number[] = [];
   private readonly lookup = new Map<string, number>();
 
-  constructor(private readonly pace: Pace = new Pace()) {}
+  private readonly pace: Pace;
+  constructor(pace: Pace = new Pace()) {this.pace=pace;}
 
   vertex(p: readonly number[], n: readonly number[]): number {
     this.pace.tick();

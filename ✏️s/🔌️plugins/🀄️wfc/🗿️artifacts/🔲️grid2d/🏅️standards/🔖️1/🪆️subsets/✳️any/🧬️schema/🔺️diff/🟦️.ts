@@ -1,7 +1,7 @@
 import type {Binary64} from "@semio-tech/framework/value/ieee754";
 /** 🔺️ Grid2dDiff schema — real facet mirror of the Rust `🦀️.rs` sibling: scalars are optional absolute values, every list carries removed keys,
  * added rows (landing at their canonical position) and per-row field patches — never a whole row or list copy. Cell rows are keyed `"<x>,<y>"`. */
-import type { Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcPinnedCell2d, WfcTile2d } from "../📸️snapshot/🟦️.ts";
+import type { Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcPinnedCell2d, WfcSolver2d, WfcTile2d } from "../📸️snapshot/🟦️.ts";
 
 /** 🎚️ An optional field set to a value or cleared — the wire shape `{ "value": … }`. */
 export interface Grid2dOptional<T> {
@@ -73,6 +73,7 @@ export type Grid2dMaskedPatch = Record<string, never>;
 export interface Grid2dDiff {
   /** 🔄️ @state artifact */ schema?: string | null;
   /** 🌱️ @state artifact */ seed?: bigint | null;
+  /** ⚙️ @state artifact */ solver?: WfcSolver2d | null;
   /** ↔️ @state artifact */ width?: number | null;
   /** ↕️ @state artifact */ height?: number | null;
   /** 🧩️ @state artifact */ cellWidth?: Binary64 | null;
@@ -104,6 +105,7 @@ export function applyGrid2dDiff(base: Grid2dSnapshot, diff: Grid2dDiff): Grid2dS
     ...base,
     schema: diff.schema ?? base.schema,
     seed: diff.seed ?? base.seed,
+    solver: diff.solver ?? base.solver,
     width: diff.width ?? base.width,
     height: diff.height ?? base.height,
     cellWidth: diff.cellWidth ?? base.cellWidth,

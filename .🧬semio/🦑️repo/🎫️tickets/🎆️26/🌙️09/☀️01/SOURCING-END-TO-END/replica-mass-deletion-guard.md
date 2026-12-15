@@ -1,5 +1,7 @@
 # Replica Mass-Deletion Guard
 
+> Superseded (2026-12-14): the module `🪤️deletion-guard` described here was never wired into the replica and has been removed. The wired gate is `🔁️replica/🧯️delete-breaker` (rate, share, root manifests, vacant worktree, peer quarantine, confirm, intents, audit, trash and restore; TS and Rust twins). Kept as history only.
+
 Follows `worktree-wipe-incident-2026-12-08.md`: one machine's mass deletion must never propagate fleet-wide.
 
 ## Where deletions became events

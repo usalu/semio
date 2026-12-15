@@ -34,7 +34,9 @@ export class BitmapTraceJob {
  private mode:"anchor"|"ranges"|"build"|"edges"="anchor";private kept=new Set<number>();private ranges:Range[]=[];private baseArea=0;private candidateArea=0;private previous:Vec2|null=null;private changed=false;
  private left=0;private right=1;private pixel=0;private edge=0;private winding=0;private changes=new Map<number,number>();private covering=false;private output:PathSegment[]=[];private pixels:number;private threshold:number;private edgeCount=0;
  #runtime=new RetainedWorkProducerRuntime();#owner:RetainedWorkProducerOwner<BitmapTraceProgress>|null=null;#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};
- constructor(private input:BitmapTraceInput) {
+ private input:BitmapTraceInput;
+ constructor(input:BitmapTraceInput) {
+  this.input=input;
   if(!integer(input.width,8192)||!integer(input.height,8192)||!integer(input.maxPixels,16777216)||!integer(input.maxEdges,65536)||!integer(input.maxSegments,65536)||!integer(input.maxWork,1000000000)||!Number.isFinite(input.threshold)||input.threshold<0||input.threshold>1||!Number.isFinite(input.simplifyEpsilon)||input.simplifyEpsilon<0||input.simplifyEpsilon>8192)invalid("Invalid bitmap trace contract");
   this.input={...input};this.pixels=input.width*input.height;this.threshold=Math.round(input.threshold*255);
   if(this.pixels>input.maxPixels||input.mask.length!==this.pixels)invalid("Bitmap trace expects exact dimensions within the pixel budget");

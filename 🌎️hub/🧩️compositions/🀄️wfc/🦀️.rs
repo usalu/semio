@@ -1,12 +1,9 @@
 //! 🔌️ Plugin root contract — typestate `Plugin::builder` registration for this owner.
 
-extern crate semio_os_kernel as protocol;
-extern crate semio_os_kernel as store;
-
-use semio_plugin::__semio_dispatch_PluginApp;
+pub use semio_hub_wfc_apps::WfcApps;
 use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};
 use semio_plugin::plugin_app_close_prelude::*;
-use semio_plugin::{ExecutionMode, Plugin, PluginApp};
+use semio_plugin::{ExecutionMode, Plugin};
 use semio_plugin::PluginBuilder;
 
 
@@ -19,25 +16,6 @@ pub const WFC_MOUNTED_OWNER_POLICY: semio_plugin::MountedOwnerPolicyV1 = {
     policy.close.maximum_release_bytes = policy.close.maximum_capacity_bytes;
     policy
 };
-
-//#region 🗃️Apps
-semio_framework_dispatch_macros::dyn_enum_close! {
-    /// 🗃️ Closed runtime app fleet for the five wave-function-collapse surfaces — the bitmap
-    /// overlapping model, the two tiled grids (2D, 3D) and the two slot graphs (2D, 3D).
-    pub enum WfcApps: PluginApp {
-        BitmapEditor(VcsArtifactApp<EditorApp<semio_s_artifact_wfc_bitmap::editor::bitmap::BitmapEditor>>),
-        BitmapViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_wfc_bitmap::viewer::bitmap::BitmapViewer>>),
-        Grid2dEditor(VcsArtifactApp<EditorApp<semio_s_artifact_wfc_grid2d::editor::grid2d::Grid2dEditor>>),
-        Grid2dViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_wfc_grid2d::viewer::grid2d::Grid2dViewer>>),
-        Wfc2dEditor(VcsArtifactApp<EditorApp<semio_s_artifact_wfc_2d::editor::wfc2d::Wfc2dEditor>>),
-        Wfc2dViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_wfc_2d::viewer::wfc2d::Wfc2dViewer>>),
-        Grid3dEditor(VcsArtifactApp<EditorApp<semio_s_artifact_wfc_grid3d::editor::grid3d::Grid3dEditor>>),
-        Grid3dViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_wfc_grid3d::viewer::grid3d::Grid3dViewer>>),
-        Wfc3dEditor(VcsArtifactApp<EditorApp<semio_s_artifact_wfc_3d::editor::wfc3d::Wfc3dEditor>>),
-        Wfc3dViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_wfc_3d::viewer::wfc3d::Wfc3dViewer>>),
-    }
-}
-//#endregion 🗃️Apps
 
 /// 💡️ Installs the five resumable solve jobs on the production action bus. Every artifact owns its
 /// `semio.infer` factory (`s.wfc.<ident>.solve`). The bitmap declaration also installs its retained
@@ -58,7 +36,7 @@ fn register_inference_factories() -> Result<(), PluginAssemblyError> {
 /// from that kind's own `artifact_kind().id`.
 pub fn plugin() -> Result<Plugin<WfcApps>, PluginAssemblyError> {
     register_inference_factories()?;
-    PluginBuilder::<_, WfcApps>::new("wfc")
+    let builder = PluginBuilder::<_, WfcApps>::new("wfc")
         .label(semio_plugin::LocalizedLabel::native("WFC", "WFC"))
         .version("0.1.0")
         .package_id("semio:wfc")
@@ -66,21 +44,17 @@ pub fn plugin() -> Result<Plugin<WfcApps>, PluginAssemblyError> {
         .routed_inference(semio_s_artifact_wfc_2d::host::inferences::wfc2d_inference_metadata())
         .routed_inference(semio_s_artifact_wfc_grid3d::host::inferences::grid3d_inference_metadata())
         .routed_inference(semio_s_artifact_wfc_3d::host::inferences::wfc3d_inference_metadata())
-        .declare_artifact(semio_s_artifact_wfc_bitmap::artifact::<WfcApps>())
-        .declare_artifact(semio_s_artifact_wfc_grid2d::artifact::<WfcApps>())
-        .declare_artifact(semio_s_artifact_wfc_2d::artifact::<WfcApps>())
-        .declare_artifact(semio_s_artifact_wfc_grid3d::artifact::<WfcApps>())
-        .declare_artifact(semio_s_artifact_wfc_3d::artifact::<WfcApps>())
-        .editor_mutation_roster::<semio_s_artifact_wfc_bitmap::editor::bitmap::BitmapEditor>()
-        .viewer_mutation_roster::<semio_s_artifact_wfc_bitmap::viewer::bitmap::BitmapViewer>()
-        .editor_mutation_roster::<semio_s_artifact_wfc_grid2d::editor::grid2d::Grid2dEditor>()
-        .viewer_mutation_roster::<semio_s_artifact_wfc_grid2d::viewer::grid2d::Grid2dViewer>()
-        .editor_mutation_roster::<semio_s_artifact_wfc_2d::editor::wfc2d::Wfc2dEditor>()
-        .viewer_mutation_roster::<semio_s_artifact_wfc_2d::viewer::wfc2d::Wfc2dViewer>()
-        .editor_mutation_roster::<semio_s_artifact_wfc_grid3d::editor::grid3d::Grid3dEditor>()
-        .viewer_mutation_roster::<semio_s_artifact_wfc_grid3d::viewer::grid3d::Grid3dViewer>()
-        .editor_mutation_roster::<semio_s_artifact_wfc_3d::editor::wfc3d::Wfc3dEditor>()
-        .viewer_mutation_roster::<semio_s_artifact_wfc_3d::viewer::wfc3d::Wfc3dViewer>()
+        .declare_artifact(semio_hub_wfc_bitmap_registration::artifact())
+        .declare_artifact(semio_hub_wfc_grid2d_registration::artifact())
+        .declare_artifact(semio_hub_wfc_wfc2d_registration::artifact())
+        .declare_artifact(semio_hub_wfc_grid3d_registration::artifact())
+        .declare_artifact(semio_hub_wfc_wfc3d_registration::artifact());
+    let builder = semio_hub_wfc_bitmap_registration::register_mutation_rosters(builder);
+    let builder = semio_hub_wfc_grid2d_registration::register_mutation_rosters(builder);
+    let builder = semio_hub_wfc_wfc2d_registration::register_mutation_rosters(builder);
+    let builder = semio_hub_wfc_grid3d_registration::register_mutation_rosters(builder);
+    let builder = semio_hub_wfc_wfc3d_registration::register_mutation_rosters(builder);
+    builder
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_wfc_bitmap::artifact_kind().id })
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_wfc_grid2d::artifact_kind().id })
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_wfc_2d::artifact_kind().id })

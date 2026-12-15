@@ -31,12 +31,12 @@ describe("marker-only folder clean discovery", () => {
     
   });
 
-  test("collects ticket important folders under repo meta when only the cache subtree is protected", () => {
+  test("collects marker-only ticket folders under repo meta when only the cache subtree is protected", () => {
     const tree = {
-      root: ".🧬semio/🦑️repo/🎫️tickets/TICKET/📌️important",
+      root: ".🧬semio/🦑️repo/🎫️tickets/TICKET/📭️scratch",
       paths: [
         { path: ".🧬semio/🦑️repo/⚡️cache/📌️.empty.md", bytes: "" },
-        { path: ".🧬semio/🦑️repo/🎫️tickets/TICKET/📌️important/📝️.md", bytes: "" },
+        { path: ".🧬semio/🦑️repo/🎫️tickets/TICKET/📭️scratch/📌️.empty.md", bytes: "" },
         { path: ".🧬semio/🦑️repo/🧷️anchor.txt", bytes: "keep" },
         { path: ".🧬semio/🦑️repo/🎫️tickets/TICKET/🧷️ticket.txt", bytes: "keep" },
       ],

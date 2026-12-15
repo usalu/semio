@@ -133,7 +133,8 @@ describe("the mounted archive", () => {
   it("mounts intersecting cards behind the glass and every card on opening", async () => {
     installViewport(1280, 400);
     vi.stubGlobal("IntersectionObserver", class {
-      constructor(readonly callback: IntersectionObserverCallback) {}
+      readonly callback: IntersectionObserverCallback;
+      constructor(callback: IntersectionObserverCallback) {this.callback=callback;}
       observe(target: Element) {
         const visible = !target.hasAttribute("data-preview-asset") || target.matches(":nth-child(-n+2)");
         this.callback([{ target, isIntersecting: visible } as IntersectionObserverEntry], this as unknown as IntersectionObserver);

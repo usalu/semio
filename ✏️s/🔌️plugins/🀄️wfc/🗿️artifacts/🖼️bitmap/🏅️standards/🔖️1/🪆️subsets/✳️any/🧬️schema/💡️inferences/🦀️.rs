@@ -136,40 +136,47 @@ pub fn compile_bitmap_collapse(snapshot: &BitmapSnapshot) -> Result<BitmapCollap
     let input_cells = (snapshot.input.width as usize).saturating_mul(snapshot.input.height as usize);
     let output_cells = (snapshot.output.width as usize).saturating_mul(snapshot.output.height as usize);
     if input_cells == 0 || output_cells == 0 || input_cells > MAX_BITMAP_INPUT_CELLS || output_cells > MAX_BITMAP_OUTPUT_CELLS || snapshot.pinned.len() > MAX_BITMAP_PINS || snapshot.input.palette.is_empty() {
-        return Err("bitmap-inference-admission-exceeded".into());
+        return Err("wfc.bitmap.inference.admission-exceeded".into());
     }
-    let indices = snapshot.input.indices().ok_or("bitmap-inference-malformed-input")?;
+    let indices = snapshot.input.indices().ok_or("wfc.bitmap.inference.malformed-input")?;
     if indices.iter().any(|index| usize::from(*index) >= snapshot.input.palette.len()) {
-        return Err("bitmap-inference-unknown-palette-index".into());
+        return Err("wfc.bitmap.inference.unknown-palette-index".into());
     }
     let tiles = indices.iter().map(|index| engine::ids::TileId(u32::from(*index))).collect();
     let sample = engine::extract::Sample2d::new(snapshot.input.width as usize, snapshot.input.height as usize, tiles);
     let config = engine::extract::Extract2dConfig { window: snapshot.model.pattern_size.max(1) as usize, periodic_input: snapshot.model.periodic_input, symmetry: symmetry_group(snapshot.model.symmetry) };
     let extracted = engine::extract::extract_2d(&[sample], &config).map_err(|error| format!("{error:?}"))?;
     if extracted.model.pattern_count() > MAX_BITMAP_PATTERNS {
-        return Err("bitmap-inference-pattern-universe-exceeded".into());
+        return Err("wfc.bitmap.inference.pattern-universe-exceeded".into());
     }
     let decoder = extracted.decoder.clone();
     let boundary = if snapshot.output.periodic { engine::grid2d::Boundary::Wrap } else { engine::grid2d::Boundary::Open };
     let topology = engine::grid2d::Grid2dTopology::new(snapshot.output.width as usize, snapshot.output.height as usize, &engine::grid2d::Stencil2d::VonNeumann, stencil_relations(), boundary, boundary, None).map_err(|error| format!("{error:?}"))?;
-    let mut fixed = Vec::new();
+    let mut anchors: std::collections::HashMap<u32, engine::ids::PatternId> = std::collections::HashMap::new();
+    for index in 0..extracted.model.pattern_count() {
+        let pattern = engine::ids::PatternId::from_index(index);
+        anchors.entry(decoder.anchor_tile(pattern).get()).or_insert(pattern);
+    }
+    let width = snapshot.output.width as usize;
+    let mut taken = vec![false; output_cells];
+    let mut fixed = Vec::with_capacity(snapshot.pinned.len());
     for pin in &snapshot.pinned {
         if pin.x >= snapshot.output.width || pin.y >= snapshot.output.height {
-            return Err("bitmap-inference-pin-outside-output".into());
+            return Err("wfc.bitmap.inference.pin-outside-output".into());
         }
-        let pattern = (0..extracted.model.pattern_count()).map(engine::ids::PatternId::from_index).find(|pattern| decoder.anchor_tile(*pattern).get() == pin.color).ok_or("bitmap-inference-unreachable-pin")?;
-        let node = engine::ids::NodeId::from_index((pin.y as usize) * (snapshot.output.width as usize) + pin.x as usize);
-        fixed.push((node, pattern));
+        let pattern = *anchors.get(&pin.color).ok_or("wfc.bitmap.inference.unreachable-pin")?;
+        let cell = (pin.y as usize) * width + pin.x as usize;
+        taken[cell] = true;
+        fixed.push((engine::ids::NodeId::from_index(cell), pattern));
     }
     if let Some(ground) = snapshot.model.ground {
-        if let Some(pattern) = (0..extracted.model.pattern_count()).map(engine::ids::PatternId::from_index).find(|pattern| decoder.anchor_tile(*pattern).get() == ground) {
-            let width = snapshot.output.width as usize;
-            let row = (snapshot.output.height as usize).saturating_sub(1);
-            for x in 0..width {
-                let node = engine::ids::NodeId::from_index(row * width + x);
-                if !fixed.iter().any(|(fixed_node, _)| *fixed_node == node) {
-                    fixed.push((node, pattern));
-                }
+        let pattern = *anchors.get(&ground).ok_or("wfc.bitmap.inference.unreachable-ground")?;
+        let row = (snapshot.output.height as usize).saturating_sub(1);
+        for x in 0..width {
+            let cell = row * width + x;
+            if !taken[cell] {
+                taken[cell] = true;
+                fixed.push((engine::ids::NodeId::from_index(cell), pattern));
             }
         }
     }

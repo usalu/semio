@@ -4,6 +4,7 @@
 //! @see https://man7.org/linux/man-pages/man8/fstrim.8.html
 
 use semio_framework_repo_cargo_unit_hashes_policy::{policy, say};
+use semio_framework_image_detach as image_detach;
 use semio_framework_repo_cargo_lanes as lanes;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -19,6 +20,15 @@ fn text(platform: &str, name: &str) -> &'static str { mechanism(platform, name).
 
 /// 🏃️ Runs one command and answers its standard output; the error is its failure text.
 pub type Runner<'a> = &'a dyn Fn(&str, &[String]) -> Result<String, String>;
+
+/// 🛡️ Unmounts the scratch volume the kick mounted itself through the one detach port: the mount table is re-read first and the mount must still be that volume device (`force` follows a polite refusal).
+fn unmount(runner: Runner<'_>, scratch: &Path, device: &str, force: bool) -> Result<(), String> {
+    let mount = scratch.to_string_lossy().into_owned();
+    let device = format!("/dev/{device}");
+    let request = image_detach::UnmountRequest { mount: &mount, device: Some(&device), root: None, force, direct: false, by_device: true };
+    let outcome = image_detach::unmount_volume(&image_detach::ThrowingPorts(|program: &str, args: &[String]| runner(program, args)), &request, None, &image_detach::real_path, &|| false);
+    if outcome.detached { Ok(()) } else { Err(image_detach::failure_text(&outcome, &[("mount", &mount), ("image", "")])) }
+}
 
 /// 🐤️ A test file written and deleted inside the sibling volume: how many bytes it was and what the backing held right after its write.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -223,7 +233,7 @@ impl Port for Darwin<'_> {
         (self.run)(self.program(), &words("darwin", "mountArguments", &[("scratch", &scratch.to_string_lossy()), ("device", &device)]))?;
         self.mounted = true;
         if self.probe(&scratch).is_err() { self.measured = None; }
-        (self.run)(self.program(), &words("darwin", "unmountArguments", &[("device", &device)]))?;
+        unmount(self.run, &scratch, &device, false)?;
         self.mounted = false;
         Ok(())
     }
@@ -231,8 +241,8 @@ impl Port for Darwin<'_> {
     fn canary(&self) -> Option<Canary> { self.measured }
     fn dispose(&mut self) -> Result<(), String> {
         let outcome = (|| -> Result<(), String> {
-            if let (true, Some(device)) = (self.mounted, self.device.clone()) {
-                if (self.cleanup)(self.program(), &words("darwin", "unmountArguments", &[("device", &device)])).is_err() { (self.cleanup)(self.program(), &words("darwin", "forceUnmountArguments", &[("device", &device)]))?; }
+            if let (true, Some(device), Some(scratch)) = (self.mounted, self.device.clone(), self.scratch.clone()) {
+                unmount(self.cleanup, &scratch, &device, true)?;
                 self.mounted = false;
             }
             if let (false, Some(device)) = (self.mounted, self.device.clone()) { (self.cleanup)(self.program(), &words("darwin", "deleteArguments", &[("device", &device)]))?; self.device = None; }

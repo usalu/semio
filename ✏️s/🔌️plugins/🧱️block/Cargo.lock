@@ -2769,6 +2769,15 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-owned",
+ "semio-framework-value-snapshot-read-registry",
+]
+
+[[package]]
+name = "semio-framework-value-snapshot-read-registry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
 ]
 
 [[package]]

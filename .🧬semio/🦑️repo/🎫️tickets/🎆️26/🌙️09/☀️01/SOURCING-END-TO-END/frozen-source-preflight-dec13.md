@@ -1,0 +1,11 @@
+# Frozen Source Preflight
+
+`frozen-source-preflight.py` accepts an explicit existing absolute source root supplied by its caller. It statically checks the actor host-receipt mount, World3D provider and canonical facade export with the obsolete export absent, paged text carrier owner and close prelude, captured Python partition roots, and propagation of the ordinary descriptor cut into both lane wait and acquisition. It does not authenticate or retain that root, compile Rust, or establish runtime behavior.
+
+Registered light Python ran the preflight against `/Users/ueli/.l/3f08/c/aa8a1153afa3`; all five checks passed. Its neutral fixture independently mutates each boundary in memory and SQLite replay confirmed five expected refusals. No production source or held cut was edited.
+
+The optional `--require-compact-instance` adds the schema-backed `i/m/e` instance layout, Products/cut/profile base consistency across layout, enumeration and environment, and final and temporary path projections before seeding copies. Registered light Python passed all six checks against current live source and replayed six negative cases; the original aa8a five-check mode and its five negatives still pass. The live-source pass does not establish that any subsequent capture contains these changes.
+
+The optional `--require-persistent-state` checks that the `state` opener goes directly to the ordinary validated/control-bound attempt before inactive recomputable recovery, while `state` remains excluded from the reset Partition and Profile and the reset function retains its partition guard. With both optional flags, current live source passed seven checks and seven negative SQLite replay cases; aa8a without flags still passes its original five. The static check does not exercise a mounted state image.
+
+The optional `--require-persistent-quota` additionally checks the closed quota schema, parent and inner state caps, producer, persistent-kind selection and disjoint aggregate checks at reserve and recovery. Current live source passed all eight checks with eight negative SQLite replay cases. Historical c2fbc reports the new quota check false; the retained canonical source reports that check true, although its older unrelated baseline checks fail. These source results do not prove an admitted storage allocation or mounted state image.

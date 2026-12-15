@@ -18,14 +18,20 @@ import { failureOf, type SessionFailure, type SubmissionPhase } from "../📋️
 //#region 🎯️RunPlay
 /** 🕹️ The run intents of one session. */
 export class RunPlay {
+  private readonly state: HeldState;
+  private readonly link: ProctorLink;
+  private readonly outbox: Outbox;
+  private readonly routing: DecisionRouting;
+  private readonly deputising: Deputising;
+  private readonly reads: ProctorReads;
   constructor(
-    private readonly state: HeldState,
-    private readonly link: ProctorLink,
-    private readonly outbox: Outbox,
-    private readonly routing: DecisionRouting,
-    private readonly deputising: Deputising,
-    private readonly reads: ProctorReads,
-  ) {}
+    state: HeldState,
+    link: ProctorLink,
+    outbox: Outbox,
+    routing: DecisionRouting,
+    deputising: Deputising,
+    reads: ProctorReads,
+  ) {this.state = state;this.link = link;this.outbox = outbox;this.routing = routing;this.deputising = deputising;this.reads = reads;}
 
   /** 🚀️ Starts a run of `quiz` at `challenge` at the instant the learner started it by the session clock — the run's
    * start wherever and whenever it is decided — and opens it; an already open run of the quiz at that challenge is

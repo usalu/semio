@@ -1,0 +1,16 @@
+BEFORE european-larch 1:500 calm | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE european-larch 1:500 windy | elevation iou 1.000 h 0.0187 | front iou 0.968 h 0.0676 | plan iou 0.999 h 0.0187 PASS
+BEFORE european-larch 1:500 storm | elevation iou 1.000 h 0.0187 | front iou 0.796 h 0.3187 MISS | plan iou 0.991 h 0.0562 FAIL
+BEFORE european-larch 1:500 autumn | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE european-larch 1:200 calm | elevation iou 1.000 h 0.0075 | front iou 1.000 h 0.0075 | plan iou 1.000 h 0.0075 PASS
+BEFORE european-larch 1:200 windy | elevation iou 1.000 h 0.0075 | front iou 0.968 h 0.0480 | plan iou 0.999 h 0.0075 PASS
+BEFORE european-larch 1:200 storm | elevation iou 1.000 h 0.0075 | front iou 0.799 h 1.7390 MISS | plan iou 0.991 h 0.0600 FAIL
+BEFORE european-larch 1:200 autumn | elevation iou 1.000 h 0.0075 | front iou 1.000 h 0.0075 | plan iou 1.000 h 0.0075 PASS
+BEFORE european-larch 1:100 calm | elevation iou 1.000 h 0.0037 | front iou 1.000 h 0.0037 | plan iou 1.000 h 0.0037 PASS
+BEFORE european-larch 1:100 windy | elevation iou 1.000 h 0.0037 | front iou 0.968 h 0.0759 MISS | plan iou 0.999 h 0.0084 FAIL
+BEFORE european-larch 1:100 storm | elevation iou 1.000 h 0.0037 | front iou 0.801 h 1.5000 MISS | plan iou 0.991 h 0.0537 MISS FAIL
+BEFORE european-larch 1:100 autumn | elevation iou 1.000 h 0.0037 | front iou 1.000 h 0.0037 | plan iou 1.000 h 0.0037 PASS
+BEFORE european-larch 1:50 calm | elevation iou 0.999 h 0.0037 | front iou 0.999 h 0.0037 | plan iou 1.000 h 0.0019 PASS
+BEFORE european-larch 1:50 windy | elevation iou 0.999 h 0.0037 | front iou 0.980 h 0.0432 MISS | plan iou 0.998 h 0.0106 FAIL
+BEFORE european-larch 1:50 storm | elevation iou 0.999 h 0.0077 | front iou 0.858 h 0.9689 MISS | plan iou 0.987 h 0.0638 MISS FAIL
+BEFORE european-larch 1:50 autumn | elevation iou 0.999 h 0.0037 | front iou 0.999 h 0.0037 | plan iou 1.000 h 0.0019 PASS

@@ -1202,7 +1202,8 @@
         "title",
         "durationS",
         "loop",
-        "channels",
+        "times",
+        "tracks",
         "events"
       ],
       "properties": {
@@ -1219,10 +1220,18 @@
         "loop": {
           "type": "boolean"
         },
-        "channels": {
+        "times": {
+          "description": "The time table of the clip: every key time of every track once, strictly increasing, in seconds.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Channel"
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Track"
           }
         },
         "events": {
@@ -1247,13 +1256,14 @@
         }
       }
     },
-    "Channel": {
+    "Track": {
+      "description": "One animated property over the time table of its animation: `keys` are strictly increasing indices into `Animation.times`, `values` hold `width` numbers per key (3 for translation, scale and emissive, 4 for a rotation quaternion and baseColor). Between two keys the value is interpolated linearly (a rotation spherically along the short arc); `step` holds it. A key is present only where linear interpolation of the neighbouring keys would miss the tolerance of the sampler, so a track that does not change carries its two end keys and a track equal to the node or the material is left out. `cycleTranslation` adds a displacement once per completed loop to a node translation track.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "target",
         "interpolation",
-        "times",
+        "keys",
         "values"
       ],
       "properties": {
@@ -1313,10 +1323,10 @@
             "linear"
           ]
         },
-        "times": {
+        "keys": {
           "type": "array",
           "items": {
-            "type": "number",
+            "type": "integer",
             "minimum": 0
           },
           "minItems": 1

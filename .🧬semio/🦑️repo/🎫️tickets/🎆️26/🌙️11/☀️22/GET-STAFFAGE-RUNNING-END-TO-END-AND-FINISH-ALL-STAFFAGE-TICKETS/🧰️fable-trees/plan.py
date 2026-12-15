@@ -1,4 +1,4 @@
-"""🕳️ Plan raster of the body of one scale: prints the enclosed see-through holes (cells no solid covers that the outside cannot reach) and the solids around them: plan.py <slug> <scale> [cell m]."""
+"""🕳️ Raster of the body of one scale in one view (plan x z, elevation x y, front z y): prints the enclosed see-through holes (cells no solid covers that the outside cannot reach) and the solids around them: plan.py <slug> <scale> [cell m] [plan|elevation|front]."""
 import math
 import sys
 from collections import Counter
@@ -6,16 +6,21 @@ from collections import Counter
 import geo
 
 
-def shadow(frame, s):
-    """🌑 A point test of the plan shadow of a solid, with its plan box."""
+AXES = {"plan": (0, 2), "elevation": (0, 1), "front": (2, 1)}
+
+
+def shadow(frame, s, view="plan"):
+    """🌑 A point test of the shadow of a solid in a view, with its box there."""
+    h, k = AXES[view]
     if s["kind"] == "ellipsoid":
         c, ax = geo.ellipsoid_world(frame, s)
-        a0, a1 = [ax[j][0] for j in range(3)], [ax[j][2] for j in range(3)]
+        a0, a1 = [ax[j][h] for j in range(3)], [ax[j][k] for j in range(3)]
         m00, m11, m01 = sum(v * v for v in a0), sum(v * v for v in a1), sum(a0[j] * a1[j] for j in range(3))
         det = m00 * m11 - m01 * m01
-        return (c[0] - math.sqrt(m00), c[0] + math.sqrt(m00), c[2] - math.sqrt(m11), c[2] + math.sqrt(m11)), lambda x, z: (m11 * (x - c[0]) ** 2 - 2 * m01 * (x - c[0]) * (z - c[2]) + m00 * (z - c[2]) ** 2) / det <= 1
+        return (c[h] - math.sqrt(m00), c[h] + math.sqrt(m00), c[k] - math.sqrt(m11), c[k] + math.sqrt(m11)), lambda x, z: (m11 * (x - c[h]) ** 2 - 2 * m01 * (x - c[h]) * (z - c[k]) + m00 * (z - c[k]) ** 2) / det <= 1
     if s["kind"] == "capsule":
         p, q = geo.to_world(frame, s["p0"]), geo.to_world(frame, s["p1"])
+        p, q = (p[h], 0, p[k]), (q[h], 0, q[k])
         vx, vz = q[0] - p[0], q[2] - p[2]
         length = vx * vx + vz * vz
         r = max(s["r0"], s["r1"])
@@ -26,13 +31,16 @@ def shadow(frame, s):
 
         return (min(p[0], q[0]) - r, max(p[0], q[0]) + r, min(p[2], q[2]) - r, max(p[2], q[2]) + r), test
     r = max(p[1] for p in s["profile"])
-    return (-r, r, -r, r), lambda x, z: math.hypot(x, z) <= r
+    if view == "plan":
+        return (-r, r, -r, r), lambda x, z: math.hypot(x, z) <= r
+    top = max(p[0] for p in s["profile"])
+    return (-r, r, 0, top), lambda x, z: abs(x) <= r and 0 <= z <= top
 
 
-def holes(asset, scale, cell, frames=None):
-    """🔎 Enclosed uncovered regions of the plan: (cells, centre x, centre z, neighbouring solids)."""
+def holes(asset, scale, cell, frames=None, view="plan"):
+    """🔎 Enclosed uncovered regions of a view: (cells, centre across, centre up, neighbouring solids)."""
     frames = frames or geo.rest_frames(asset)
-    tests = [(s["id"],) + shadow(frames[s["bone"]], s) for s in asset["volumes"][scale]["body"]]
+    tests = [(s["id"],) + shadow(frames[s["bone"]], s, view) for s in asset["volumes"][scale]["body"]]
     x0, x1 = min(t[1][0] for t in tests) - 2 * cell, max(t[1][1] for t in tests) + 2 * cell
     z0, z1 = min(t[1][2] for t in tests) - 2 * cell, max(t[1][3] for t in tests) + 2 * cell
     nx, nz = int((x1 - x0) / cell) + 1, int((z1 - z0) / cell) + 1
@@ -78,6 +86,7 @@ def holes(asset, scale, cell, frames=None):
 if __name__ == "__main__":
     slug, scale = sys.argv[1:3]
     cell = float(sys.argv[3]) if len(sys.argv) > 3 else 0.02
-    for count, cx, cz, near in holes(geo.load(slug)[1], scale, cell):
-        print(f"{slug} 1:{scale} hole {count * cell * cell:.4f} m2 at x {cx:.2f} z {cz:.2f}: {near}")
+    view = sys.argv[4] if len(sys.argv) > 4 else "plan"
+    for count, cx, cz, near in holes(geo.load(slug)[1], scale, cell, view=view):
+        print(f"{slug} 1:{scale} {view} hole {count * cell * cell:.4f} m2 at x {cx:.2f} z {cz:.2f}: {near}")
     print("done")

@@ -1,0 +1,8 @@
+[
+ {"name": "a home younger than the grace is kept", "ageMilliseconds": 599999, "mounted": true, "busy": false, "locked": false, "verdict": "keep"},
+ {"name": "a home with a lock held by a live process is kept", "ageMilliseconds": 3600000, "mounted": false, "busy": false, "locked": true, "verdict": "keep"},
+ {"name": "an old mounted volume that a process holds is kept", "ageMilliseconds": 3600000, "mounted": true, "busy": true, "locked": false, "verdict": "keep"},
+ {"name": "an old mounted volume nothing holds is released", "ageMilliseconds": 600000, "mounted": true, "busy": false, "locked": false, "verdict": "release"},
+ {"name": "an old home without a mounted volume is removed", "ageMilliseconds": 3600000, "mounted": false, "busy": false, "locked": false, "verdict": "remove"},
+ {"name": "a busy answer without a mount does not keep the home", "ageMilliseconds": 3600000, "mounted": false, "busy": true, "locked": false, "verdict": "remove"}
+]

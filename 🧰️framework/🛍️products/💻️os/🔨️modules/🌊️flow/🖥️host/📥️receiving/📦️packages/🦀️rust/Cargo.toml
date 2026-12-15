@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-os-flow-host-receiving"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Flow host receiving: the original completed-preview and evaluation-reply receivers that fold one decoded answer into a retained evaluation session"
+
+[package.metadata.semio]
+role = "product"
+id = "os-flow-host-receiving"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-flow-host-session = { path = "../../../🎞️session/📦️packages/🦀️rust" }
+semio-os-flow-host-preview-status = { path = "../../../🔭️preview-status/📦️packages/🦀️rust" }
+semio-os-flow-host-source = { path = "../../../📥️evaluation-source/📦️packages/🦀️rust" }
+semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
+semio-framework-replication = { workspace = true }
+neural_engine = { path = "../../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
+
+[features]
+testkit = []

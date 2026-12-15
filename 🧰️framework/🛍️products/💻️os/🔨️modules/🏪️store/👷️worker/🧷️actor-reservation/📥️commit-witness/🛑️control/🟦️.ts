@@ -11,7 +11,8 @@ const sameKey=(a:WitnessAbandonKey,b:WitnessAbandonKey)=>a.receiver===b.receiver
 /** 🛑️ Serializes exact guest control exchanges independently of per-operation page escrow. */
 export class WorkerWitnessControlV1 {
  private next=1n;private current:Exchange|null=null;private closed=false;private readonly tracks=new Map<number,Track>();private last:{child:object;owner:BrowserActorActionOwnerV1;outcome:Outcome}|null=null;
- constructor(private readonly receivers:WorkerWitnessReceiversV1,private readonly live:(child:object)=>boolean,private readonly retire:(owner:BrowserActorActionOwnerV1,child:object,birth:Retirement["birth"],token:Retirement["token"])=>boolean=()=>false){}
+ private readonly receivers:WorkerWitnessReceiversV1;private readonly live:(child:object)=>boolean;private readonly retire:(owner:BrowserActorActionOwnerV1,child:object,birth:Retirement["birth"],token:Retirement["token"])=>boolean;
+ constructor(receivers:WorkerWitnessReceiversV1,live:(child:object)=>boolean,retire:(owner:BrowserActorActionOwnerV1,child:object,birth:Retirement["birth"],token:Retirement["token"])=>boolean=()=>false){this.receivers=receivers;this.live=live;this.retire=retire;}
  private valid(e:Exchange,owner:BrowserActorActionOwnerV1,child:object):boolean{const current=this.receivers.retirementIdentity(owner,child);return e.child===child&&this.live(child)&&browserActorActionOwnerMatchesV1(e.owner,owner)&&!!current&&current.birth.operationId===e.retirement.birth.operationId&&current.birth.generation===e.retirement.birth.generation&&sameToken(current.token,e.retirement.token);}
  begin(owner:BrowserActorActionOwnerV1,child:object,action:WitnessAbandonAction):Uint8Array|null{
   if(this.closed||this.current||!this.live(child)||this.next>0xffffffffffffffffn)return null;const retirement=this.receivers.retirementIdentity(owner,child);if(!retirement||(retirement.token!==null&&retirement.token.receiver!==owner.instanceId))return null;

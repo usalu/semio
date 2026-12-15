@@ -39,7 +39,11 @@ export class BrowserActorActionMailboxV1 {
   private closed = false;
 
   /** 🧮️ `capacity` bounds the requests WAITING behind the in-flight one; `timeoutMs` bounds each request from its send, not its issue. */
-  constructor(private readonly send: (request: BrowserActorActionRequestV1) => void, private readonly timeoutMs = 30_000, private readonly capacity = 32) {
+  private readonly send: (request: BrowserActorActionRequestV1) => void;private readonly timeoutMs: number;private readonly capacity: number;
+  constructor(send: (request: BrowserActorActionRequestV1) => void, timeoutMs = 30_000, capacity = 32) {
+    this.send = send;
+    this.timeoutMs = timeoutMs;
+    this.capacity = capacity;
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300_000) throw new Error("browser-actor-action: invalid timeout");
     if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 1_024) throw new Error("browser-actor-action: invalid capacity");
   }

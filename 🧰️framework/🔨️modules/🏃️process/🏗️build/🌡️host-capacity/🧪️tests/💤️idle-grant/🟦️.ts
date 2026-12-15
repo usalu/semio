@@ -10,7 +10,7 @@ import {fileURLToPath} from "node:url";
 import {setTimeout as sleep} from "node:timers/promises";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {pinnedBuildPolicyV1 as buildPolicy,pinnedPolicyFileV1} from "../📌️policy/🟦️.ts";
-import {chargedHostMegabytesV1,evaluateHostCapacityV1,idleHostGrantReportV1,idleHostMegabytesV1,newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,withUnmanagedHostV1,formatHostCapacityV1,type HostCapacityOptionsV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
+import {hostChargeViewV1,chargedHostMegabytesV1,evaluateHostCapacityV1,idleHostGrantReportV1,idleHostMegabytesV1,newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,withUnmanagedHostV1,formatHostCapacityV1,type HostCapacityOptionsV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🔣️.json";
 import {decideLaneAdmissionV1,hostLaneRowV1} from "../../🛤️lanes/🚪️admission/🟦️.ts";
@@ -49,7 +49,7 @@ test("every case of the snapshot is charged as the hand-written answer and the i
 const host=(available:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:fixture.admission.cores,totalMegabytes:fixture.admission.totalMegabytes,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
 const decide=(row:(typeof fixture)["admission"]["cases"][number])=>{
  const base=fixture.admission.grant,over=row.grant as Partial<typeof base&{lowAgeMilliseconds:number|null;childlessAgeMilliseconds:number|null}>,merged={...base,...over} as typeof base&{lowAgeMilliseconds:number|null;childlessAgeMilliseconds:number|null};
- const grant:HostGrantV1={id:merged.id,operation:merged.operation,jobs:merged.jobs,cpu:merged.cpu,reservedMegabytes:merged.reservedMegabytes,observedMegabytes:merged.observedMegabytes,admittedAtMs:now-merged.ageMilliseconds,pid:100,startMs:1,bootAtMs:0,rampMilliseconds:merged.rampMilliseconds,...merged.lowAgeMilliseconds===null?{}:{lowSinceMs:now-merged.lowAgeMilliseconds},...merged.childlessAgeMilliseconds===null?{}:{childlessSinceMs:now-merged.childlessAgeMilliseconds}};
+ const grant:HostGrantV1={id:merged.id,operation:merged.operation,jobs:merged.jobs,cpu:merged.cpu,reservedMegabytes:merged.reservedMegabytes,observedMegabytes:merged.observedMegabytes,admittedAtMs:now-merged.ageMilliseconds,priority:(merged.operation)==="command"?"batch":"interactive",pid:100,startMs:1,bootAtMs:0,rampMilliseconds:merged.rampMilliseconds,...merged.lowAgeMilliseconds===null?{}:{lowSinceMs:now-merged.lowAgeMilliseconds},...merged.childlessAgeMilliseconds===null?{}:{childlessSinceMs:now-merged.childlessAgeMilliseconds}};
  const request=fixture.admission.request,waiter:HostWaiterV1={arrivedAtMs:now-1000,pid:200,startMs:1,request:{id:request.id,operation:request.operation,priority:request.priority as "interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:request.megabytes,perJobMegabytes:0,cpuPerJob:1}};
  const sample=host(fixture.admission.availableMegabytes),use=row.policy==="idle"?policy:bare;
  return evaluateHostCapacityV1(use,withUnmanagedHostV1(sample,[grant]),[grant],[waiter],now).decisions.find(each=>each.id===request.id)!;
@@ -116,11 +116,11 @@ test("the holder writes the clocks of a low grant beside its row and clears them
 test("the lane uses the same idle memory charge as the global budget and retains the running slot",()=>{
  for(const row of reportFixture.cases){
   const grant=row.grant as HostGrantV1;
-  const lane=decideLaneAdmissionV1({operation:"command",rows:[hostLaneRowV1(grant,policy,now)],waiters:[],requestId:"next",nowMs:now,needMegabytes:1,wantedMegabytes:1,budgetMegabytes:16384,waitedMilliseconds:0});
+  const lane=decideLaneAdmissionV1({operation:"command",rows:[hostLaneRowV1(grant,hostChargeViewV1(policy,host(16384),[grant],now))],waiters:[],requestId:"next",nowMs:now,needMegabytes:1,wantedMegabytes:1,budgetMegabytes:16384,waitedMilliseconds:0});
   expect(lane.ask.generalHeldMegabytes+lane.ask.interactiveHeldMegabytes+lane.ask.highMemoryHeldMegabytes,row.name).toBe(row.expected);
   expect(lane.ask.runningTotal,row.name).toBe(1);
   const active={...grant,observedMegabytes:grant.reservedMegabytes};
-  expect(hostLaneRowV1(active,policy,now).heldMegabytes,row.name).toBe(grant.reservedMegabytes);
+  expect(hostLaneRowV1(active,hostChargeViewV1(policy,host(16384),[active],now)).heldMegabytes,row.name).toBe(grant.reservedMegabytes);
  }
 });
 

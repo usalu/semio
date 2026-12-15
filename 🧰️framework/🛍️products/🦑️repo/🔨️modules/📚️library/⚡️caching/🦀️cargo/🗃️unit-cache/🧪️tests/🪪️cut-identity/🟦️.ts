@@ -1,23 +1,24 @@
 import {expect,test} from "bun:test";
 import {spawn,spawnSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,unlinkSync,writeFileSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {wrapRustcV1} from "../../📜️script.ts";
-import {cargoScratchBaseV1} from "../🏖️scratch/🟦️.ts";
+import {cargoScratchSessionV1} from "../🏖️scratch/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 /** 🪪️ Contract: two cuts of identical content that differ only in their root path (`<state>/c/<digest>`) give the same crate identity wherever identity is a function of content: the unit-cache key, the crate hash (SVH) of the output and a unit-cache hit for every crate of the second cut. Cargo's own `-C metadata` is the one identity that follows the path (a package outside the workspace root is hashed by its absolute path, `🌎️hub` against its `../` dependencies); it is cut-independent when the workspace root encloses every path package or the manifest is reached through one stable alias. Cargo and the pinned compiler are the third-party oracle; `🐍️.py` is the independent rule.
  * @see https://doc.rust-lang.org/cargo/reference/workspaces.html */
-const here=fileURLToPath(new URL(".",import.meta.url)),script=resolve(here,"../../📜️script.ts"),cargo=process.env.SEMIO_TEST_CARGO??"cargo",base=cargoScratchBaseV1();
+const here=fileURLToPath(new URL(".",import.meta.url)),script=resolve(here,"../../📜️script.ts"),cargo=process.env.SEMIO_TEST_CARGO??"cargo",base=cargoScratchSessionV1();
 type Row={kind:string;crate:string;key?:string|null};
 const events=(cache:string,lane:string):Row[]=>{const path=join(cache,"x",lane+".jsonl");return existsSync(path)?readFileSync(path,"utf8").split("\n").filter(Boolean).map(line=>JSON.parse(line) as Row):[];};
 type Layout={workspaceRoot:string;members:readonly string[];outsidePackages:readonly string[];manifest:string;alias?:string;unitCache:boolean;cargoMetadataEqual:boolean};
 const layoutOf=(root:string,layout:Layout)=>{
  const write=(path:string,text:string)=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,text);};
  const members=layout.members.map(member=>member.replace(/^hub\//u,""));
- write(join(root,layout.manifest),`[workspace]\nresolver = "2"\nmembers = [${layout.workspaceRoot==="hub"?`"member"`:members.map(member=>`"${member}"`).join(",")}]\n`);
+ write(join(root,layout.manifest),`cargo-features = ["trim-paths"]\n[workspace]\nresolver = "2"\nmembers = [${layout.workspaceRoot==="hub"?`"member"`:members.map(member=>`"${member}"`).join(",")}]\n[profile.dev]\ntrim-paths = "object"\n`);
  for(const[name,row]of Object.entries(fixture.crates)){
   const directory=layout.outsidePackages.includes(name)||layout.workspaceRoot==="."?join(root,name):join(root,"hub",name);
   write(join(directory,"Cargo.toml"),`[package]\nname = "${name}"\nversion = "0.1.0"\nedition = "2021"\n[dependencies]\n${row.dependencies.map(dependency=>`${dependency} = { path = "${layout.outsidePackages.includes(dependency)&&layout.workspaceRoot!=="."?"../../":"../"}${dependency}" }\n`).join("")}`);
@@ -42,7 +43,7 @@ test("the independent rule predicts which layouts keep Cargo's crate identity ac
 });
 
 for(const[name,layout]of Object.entries(fixture.layouts as Record<string,Layout>))test.skipIf(process.platform==="win32")(`${name}: Cargo's metadata follows the cut path only as the rule says, and the unit cache is cut-independent`,async()=>{
- const root=mkdtempSync(join(base,`ci-${name}-`)),cache=join(root,"cache"),lane="a1",seen:Record<string,string>[]=[],outputs:Record<string,string>[]=[],keys:Record<string,string|null|undefined>[]=[];
+ const root=mkdtempSync(join(base,`ci-${name}-`)),cache=join(root,"cache"),lane="a1",seen:Record<string,string>[]=[],outputs:Record<string,string>[]=[],keys:Record<string,string|null|undefined>[]=[];const bodies:Record<string,string[]>={};
  try{
   for(const[index,cut]of fixture.cuts.entries()){
    const cutRoot=join(root,"h","c",cut);layoutOf(cutRoot,layout);
@@ -56,11 +57,12 @@ for(const[name,layout]of Object.entries(fixture.layouts as Record<string,Layout>
    const target=join(cache,"l",lane,"t","debug","deps"),svh:Record<string,string>={};
    for(const crate of Object.keys(fixture.crates)){const file=existsSync(target)?spawnSync("sh",["-c",`ls "${target}"/lib${crate}-*.rmeta | head -1`],{encoding:"utf8"}).stdout.trim():"";const hash=file===""?undefined:hashOf(file);if(hash!==undefined)svh[crate]=hash;}
    outputs.push(svh);
+   if(layout.unitCache){const named=Object.fromEntries([...run.output.matchAll(/--crate-name (\w+) .*? -C extra-filename=(-[0-9a-f]+)/gu)].map(match=>[match[1]!,match[2]!]));for(const crate of Object.keys(fixture.crates)){const file=join(target,`lib${crate}${named[crate]}.rmeta`);expect(existsSync(file),"the restored file carries the name Cargo asked for: "+file).toBe(true);const bytes=readFileSync(file);expect(bytes.includes(Buffer.from(named[crate]!)),"and its bytes hold nothing of Cargo's suffix").toBe(false);(bodies[crate]??=[]).push(createHash("sha256").update(bytes).digest("hex"));}}
   }
   const equal=Object.keys(fixture.crates).every(crate=>seen[0]![crate]!==undefined&&seen[0]![crate]===seen[1]![crate]);
   expect(equal,JSON.stringify(seen)).toBe(layout.cargoMetadataEqual);
   expect(equal).toBe(predicted[name]);
-  if(layout.unitCache){expect(outputs[0],"the crate hash of the output is the same in both cuts").toEqual(outputs[1]);expect(keys[1]).toEqual(keys[0]);}
+  if(layout.unitCache){for(const[crate,digests]of Object.entries(bodies))expect(digests[1],"the metadata of "+crate+" restored for the second Cargo identity is the metadata the first one compiled").toBe(digests[0]);expect(outputs[0],"the crate hash of the output is the same in both cuts").toEqual(outputs[1]);expect(keys[1]).toEqual(keys[0]);}
  }finally{if(!process.env.SEMIO_TEST_KEEP)rmSync(root,{recursive:true,force:true});}
 },240000);
 

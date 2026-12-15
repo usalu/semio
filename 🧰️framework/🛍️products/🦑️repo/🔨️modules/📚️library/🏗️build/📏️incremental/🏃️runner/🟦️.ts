@@ -2,6 +2,7 @@ import {bootstrapRepoCommandV1,publicRepoCommandV1,type RepoExecutableV1} from "
 import {constants} from "node:fs";
 import {copyFile,lstat,mkdir,readFile,readlink,readdir,realpath,rm,rmdir,symlink,writeFile} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
+import {detachDiskImageAsyncV1,imageDetachRefusalTextV1,imageRunOfThrowingV1,listDiskImagesAsyncV1} from "../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {captureOwnedCommandV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {incrementalBazelObservationV1,incrementalBazelSpawnsV1,incrementalNxObservationV1} from "../👁️observers/🟦️.ts";
@@ -185,8 +186,9 @@ export async function incrementalDetachMountsV1(root:string,signal:AbortSignal,p
  const run=(program:string,args:readonly string[])=>captureOwnedCommandV1(program,args,root,{signal,output:{maximumBytes:policy.maximumLogBytes,maximumLines:policy.maximumLogEntries}});
  const real=await realpath(root).catch(()=>undefined);
  if(!real)return 0;
+ const ports={run:imageRunOfThrowingV1(run)},detachMountedImage=async(mount:string)=>{const listed=(await listDiskImagesAsyncV1(ports))?.find(row=>row.mounts.includes(mount));if(listed===undefined)return;const done=await detachDiskImageAsyncV1({image:listed.image,mount,force:"always"},ports);if(!done.detached)throw Error(imageDetachRefusalTextV1(done.reason??"failed",{mount,image:listed.image}));};
  const rows=incrementalMountsInsideV1(await run("mount",[]),real);
- for(const row of rows){if(signal.aborted)throw Error("Cancelled\nAbgebrochen");if(platform==="darwin")await run("hdiutil",["detach","-force",row.device.replace(/s\d+$/u,"")]);else await run("umount",[row.path]);}
+ for(const row of rows){if(signal.aborted)throw Error("Cancelled\nAbgebrochen");if(platform==="darwin")await detachMountedImage(row.path);else await run("umount",[row.path]);}
  return rows.length;
 }
 

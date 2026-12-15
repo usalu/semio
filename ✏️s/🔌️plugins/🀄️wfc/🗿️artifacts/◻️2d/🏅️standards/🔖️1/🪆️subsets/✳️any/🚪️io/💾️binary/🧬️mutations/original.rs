@@ -1,14 +1,14 @@
 //! 📥️ Receives the authored ordinal operation records under the archive decoder's original grant.
 
 use crate::schema::mutations::{
-    Wfc2dMutation, change_seed::ChangeSeed, change_tile_media::ChangeTileMedia,
+    Wfc2dMutation, change_edge_relation::ChangeEdgeRelation, change_rule::ChangeRule, change_seed::ChangeSeed, change_solver::ChangeSolver, change_tile_label::ChangeTileLabel, change_tile_media::ChangeTileMedia,
     change_tile_weight::ChangeTileWeight, connect_slots::ConnectSlots, create_rule::CreateRule,
     create_slot::CreateSlot, create_tile::CreateTile, delete_rule::DeleteRule, delete_slot::DeleteSlot,
     delete_tile::DeleteTile, disconnect_slots::DisconnectSlots, drag_slots::DragSlots,
     move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot,
     set_slot_positions::{SetSlotPositions, Wfc2dSlotPosition}, unpin_slot::UnpinSlot,
 };
-use crate::schema::snapshot::{Wfc2dTile, Wfc2dTileMedia};
+use crate::schema::snapshot::{Wfc2dSolver, Wfc2dTile, Wfc2dTileMedia};
 use crate::standards::v1::subsets::any::io::text::snapshot::{
     Wfc2dRuleDsl, Wfc2dSlotDsl, Wfc2dSlotEdgeDsl, edge_from_dsl, rule_from_dsl, slot_from_dsl,
 };
@@ -103,6 +103,10 @@ pub enum Wfc2dWireOperation {
     DeleteRule { id: String },
     DragSlots { targets: Vec<String>, dx: f64, dy: f64 },
     SetSlotPositions { ids: Vec<String>, xs: Vec<f64>, ys: Vec<f64> },
+    ChangeTileLabel { tile_id: String, label: Option<String> },
+    ChangeRule { id: String, tile_a_id: String, tile_b_id: String, relation: Option<String>, allowed: bool },
+    ChangeEdgeRelation { id: String, relation: String },
+    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart_kind: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
 }
 
 impl protocol::OpBinary for Wfc2dWireOperation {
@@ -138,6 +142,12 @@ fn move_operation(operation: Wfc2dWireOperation) -> Wfc2dMutation {
         Wire::CreateRule { rule } => Wfc2dMutation::CreateRule(CreateRule { rule: rule_from_dsl(rule) }),
         Wire::DeleteRule { id } => Wfc2dMutation::DeleteRule(DeleteRule { id }),
         Wire::DragSlots { targets, dx, dy } => Wfc2dMutation::DragSlots(DragSlots { targets, dx, dy }),
+        Wire::ChangeTileLabel { tile_id, label } => Wfc2dMutation::ChangeTileLabel(ChangeTileLabel { tile_id, label }),
+        Wire::ChangeRule { id, tile_a_id, tile_b_id, relation, allowed } => Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }),
+        Wire::ChangeEdgeRelation { id, relation } => Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }),
+        Wire::ChangeSolver { heuristic, max_backtracks, restart_kind, restart_base, restart_factor, max_attempts } => {
+            Wfc2dMutation::ChangeSolver(ChangeSolver { solver: Wfc2dSolver::from_parts(&heuristic, max_backtracks, &restart_kind, restart_base, restart_factor, max_attempts).expect("solver validated before the move") })
+        }
         Wire::SetSlotPositions { .. } => unreachable!("grouped positions use the retained row converter"),
     }
 }
@@ -195,6 +205,9 @@ impl OriginalConvertedOperation for Wfc2dMutation {
             return Ok(RetainedCloneProgress::default());
         }
         let mut progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() };
+        if let Some(Wfc2dWireOperation::ChangeSolver { heuristic, max_backtracks, restart_kind, restart_base, restart_factor, max_attempts }) = input.as_ref() {
+            Wfc2dSolver::from_parts(heuristic, *max_backtracks, restart_kind, *restart_base, *restart_factor, *max_attempts).map_err(|reason| ValueError::literal(ValueRefusalKind::InvalidValue, reason))?;
+        }
         let Some(Wfc2dWireOperation::SetSlotPositions { ids, xs, ys }) = input.as_mut() else {
             *output = input.take().map(move_operation);
             return Ok(progress);

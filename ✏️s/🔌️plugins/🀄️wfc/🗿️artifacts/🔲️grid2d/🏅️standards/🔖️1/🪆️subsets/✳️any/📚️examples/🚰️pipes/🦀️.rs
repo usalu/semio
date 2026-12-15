@@ -8,7 +8,7 @@
 //! `allow_mirrored`, so a `RIGHT` rule already states the matching `LEFT` one and a second row
 //! would be redundant — and `create-rule` would refuse it as a duplicate constraint anyway.
 
-use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcColor, WfcDirection2d, WfcPathSegment, WfcPinnedCell2d, WfcPoint2, WfcTile2d, WfcTileMedia2d, WfcVectorPath, WFC_GRID2D_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{WfcSolver2d, Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcColor, WfcDirection2d, WfcPathSegment, WfcPinnedCell2d, WfcPoint2, WfcTile2d, WfcTileMedia2d, WfcVectorPath, WFC_GRID2D_DOCUMENT_SCHEMA};
 use semio_plugin::ExampleSource;
 use semio_ui_locale::LocalizedLabel;
 
@@ -82,6 +82,7 @@ pub fn document() -> Grid2dSnapshot {
     Grid2dSnapshot {
         schema: WFC_GRID2D_DOCUMENT_SCHEMA.into(),
         seed: SEED,
+        solver: WfcSolver2d::default(),
         width: 6,
         height: 6,
         cell_width: 32.0,

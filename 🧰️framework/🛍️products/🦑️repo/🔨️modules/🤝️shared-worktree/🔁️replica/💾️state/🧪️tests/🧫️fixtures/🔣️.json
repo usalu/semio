@@ -156,13 +156,15 @@
       "operation": "link",
       "target": "tree 0000000000000000000000000000000000000000",
       "mtimeMs": 0,
-      "path": ".cache/f/index-base"
+      "path": ".cache/f/index-base",
+      "unverified": true
      },
      {
       "hlc": "1700000001002-000001-a1",
       "operation": "delete",
       "mtimeMs": 0,
-      "path": ".cache/f/index/dir/x"
+      "path": ".cache/f/index/dir/x",
+      "unverified": true
      },
      {
       "hlc": "1700000000026-000005-c-3",
@@ -172,7 +174,8 @@
       "executable": false,
       "mtimeMs": 1700000000026.5,
       "seenMs": 1700000100026,
-      "path": "dir0/sub1/file-26.txt"
+      "path": "dir0/sub1/file-26.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000052-000003-b2",
@@ -182,7 +185,8 @@
       "executable": true,
       "mtimeMs": 1700000000052.5,
       "seenMs": 1700000100052,
-      "path": "dir0/sub2/file-52.txt"
+      "path": "dir0/sub2/file-52.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000013-000006-b2",
@@ -191,14 +195,16 @@
       "bytes": 91,
       "executable": false,
       "mtimeMs": 1700000000013.5,
-      "path": "dir0/sub3/file-13.txt"
+      "path": "dir0/sub3/file-13.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000039-000004-a1",
       "operation": "link",
       "target": "../ziel-✓-39",
       "mtimeMs": 1700000000039.5,
-      "path": "dir0/sub4/file-39.txt"
+      "path": "dir0/sub4/file-39.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000040-000005-b2",
@@ -208,7 +214,8 @@
       "executable": true,
       "mtimeMs": 1700000000040.5,
       "seenMs": 1700000100040,
-      "path": "dir1/sub0/file-40.txt"
+      "path": "dir1/sub0/file-40.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000001-000001-b2",
@@ -217,7 +224,8 @@
       "bytes": 7,
       "executable": false,
       "mtimeMs": 1700000000001.5,
-      "path": "dir1/sub1/file-1.txt"
+      "path": "dir1/sub1/file-1.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000027-000006-a1",
@@ -226,7 +234,8 @@
       "bytes": 189,
       "executable": false,
       "mtimeMs": 1700000000027.5,
-      "path": "dir1/sub2/file-27.txt"
+      "path": "dir1/sub2/file-27.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000053-000004-c-3",
@@ -235,7 +244,8 @@
       "bytes": 371,
       "executable": false,
       "mtimeMs": 1700000000053.5,
-      "path": "dir1/sub3/file-53.txt"
+      "path": "dir1/sub3/file-53.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000014-000000-c-3",
@@ -245,7 +255,8 @@
       "executable": false,
       "mtimeMs": 1700000000014.5,
       "seenMs": 1700000100014,
-      "path": "dir1/sub4/file-14.txt"
+      "path": "dir1/sub4/file-14.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000010-000003-b2",
@@ -255,7 +266,8 @@
       "executable": false,
       "mtimeMs": 1700000000010.5,
       "seenMs": 1700000100010,
-      "path": "dir10/sub0/file-10.txt"
+      "path": "dir10/sub0/file-10.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000036-000001-a1",
@@ -265,7 +277,8 @@
       "executable": true,
       "mtimeMs": 1700000000036.5,
       "seenMs": 1700000100036,
-      "path": "dir10/sub1/file-36.txt"
+      "path": "dir10/sub1/file-36.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000023-000002-c-3",
@@ -274,7 +287,8 @@
       "bytes": 161,
       "executable": false,
       "mtimeMs": 1700000000023.5,
-      "path": "dir10/sub3/file-23.txt"
+      "path": "dir10/sub3/file-23.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000049-000000-b2",
@@ -283,7 +297,8 @@
       "bytes": 343,
       "executable": false,
       "mtimeMs": 1700000000049.5,
-      "path": "dir10/sub4/file-49.txt"
+      "path": "dir10/sub4/file-49.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000050-000001-c-3",
@@ -293,7 +308,8 @@
       "executable": false,
       "mtimeMs": 1700000000050.5,
       "seenMs": 1700000100050,
-      "path": "dir11/sub0/file-50.txt"
+      "path": "dir11/sub0/file-50.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000037-000002-b2",
@@ -302,14 +318,16 @@
       "bytes": 259,
       "executable": false,
       "mtimeMs": 1700000000037.5,
-      "path": "dir11/sub2/file-37.txt"
+      "path": "dir11/sub2/file-37.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000024-000003-a1",
       "operation": "delete",
       "mtimeMs": 1700000000024.5,
       "seenMs": 1700000100024,
-      "path": "dir11/sub4/file-24.txt"
+      "path": "dir11/sub4/file-24.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000025-000004-b2",
@@ -318,13 +336,15 @@
       "bytes": 175,
       "executable": false,
       "mtimeMs": 1700000000025.5,
-      "path": "dir12/sub0/file-25.txt"
+      "path": "dir12/sub0/file-25.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000051-000002-a1",
       "operation": "delete",
       "mtimeMs": 1700000000051.5,
-      "path": "dir12/sub1/file-51.txt"
+      "path": "dir12/sub1/file-51.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000012-000005-a1",
@@ -332,7 +352,8 @@
       "target": "../ziel-✓-12",
       "mtimeMs": 1700000000012.5,
       "seenMs": 1700000100012,
-      "path": "dir12/sub2/file-12.txt"
+      "path": "dir12/sub2/file-12.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000038-000003-c-3",
@@ -342,13 +363,15 @@
       "executable": false,
       "mtimeMs": 1700000000038.5,
       "seenMs": 1700000100038,
-      "path": "dir12/sub3/file-38.txt"
+      "path": "dir12/sub3/file-38.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000015-000001-a1",
       "operation": "delete",
       "mtimeMs": 1700000000015.5,
-      "path": "dir2/sub0/file-15.txt"
+      "path": "dir2/sub0/file-15.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000041-000006-c-3",
@@ -357,7 +380,8 @@
       "bytes": 287,
       "executable": false,
       "mtimeMs": 1700000000041.5,
-      "path": "dir2/sub1/file-41.txt"
+      "path": "dir2/sub1/file-41.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000002-000002-c-3",
@@ -367,7 +391,8 @@
       "executable": false,
       "mtimeMs": 1700000000002.5,
       "seenMs": 1700000100002,
-      "path": "dir2/sub2/file-2.txt"
+      "path": "dir2/sub2/file-2.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000028-000000-b2",
@@ -377,7 +402,8 @@
       "executable": true,
       "mtimeMs": 1700000000028.5,
       "seenMs": 1700000100028,
-      "path": "dir2/sub3/file-28.txt"
+      "path": "dir2/sub3/file-28.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000054-000005-a1",
@@ -387,7 +413,8 @@
       "executable": false,
       "mtimeMs": 1700000000054.5,
       "seenMs": 1700000100054,
-      "path": "dir2/sub4/file-54.txt"
+      "path": "dir2/sub4/file-54.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000016-000002-b2",
@@ -397,21 +424,24 @@
       "executable": true,
       "mtimeMs": 1700000000016.5,
       "seenMs": 1700000100016,
-      "path": "dir3/sub1/file-16.txt"
+      "path": "dir3/sub1/file-16.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000042-000000-a1",
       "operation": "delete",
       "mtimeMs": 1700000000042.5,
       "seenMs": 1700000100042,
-      "path": "dir3/sub2/file-42.txt"
+      "path": "dir3/sub2/file-42.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000003-000003-a1",
       "operation": "link",
       "target": "../ziel-✓-3",
       "mtimeMs": 1700000000003.5,
-      "path": "dir3/sub3/file-3.txt"
+      "path": "dir3/sub3/file-3.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000029-000001-c-3",
@@ -420,7 +450,8 @@
       "bytes": 203,
       "executable": false,
       "mtimeMs": 1700000000029.5,
-      "path": "dir3/sub4/file-29.txt"
+      "path": "dir3/sub4/file-29.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000030-000002-a1",
@@ -428,7 +459,8 @@
       "target": "../ziel-✓-30",
       "mtimeMs": 1700000000030.5,
       "seenMs": 1700000100030,
-      "path": "dir4/sub0/file-30.txt"
+      "path": "dir4/sub0/file-30.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000056-000000-c-3",
@@ -438,7 +470,8 @@
       "executable": true,
       "mtimeMs": 1700000000056.5,
       "seenMs": 1700000100056,
-      "path": "dir4/sub1/file-56.txt"
+      "path": "dir4/sub1/file-56.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000017-000003-c-3",
@@ -447,7 +480,8 @@
       "bytes": 119,
       "executable": false,
       "mtimeMs": 1700000000017.5,
-      "path": "dir4/sub2/file-17.txt"
+      "path": "dir4/sub2/file-17.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000043-000001-b2",
@@ -456,7 +490,8 @@
       "bytes": 301,
       "executable": false,
       "mtimeMs": 1700000000043.5,
-      "path": "dir4/sub3/file-43.txt"
+      "path": "dir4/sub3/file-43.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000004-000004-b2",
@@ -466,7 +501,8 @@
       "executable": true,
       "mtimeMs": 1700000000004.5,
       "seenMs": 1700000100004,
-      "path": "dir4/sub4/file-4.txt"
+      "path": "dir4/sub4/file-4.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000005-000005-c-3",
@@ -475,7 +511,8 @@
       "bytes": 35,
       "executable": false,
       "mtimeMs": 1700000000005.5,
-      "path": "dir5/sub0/file-5.txt"
+      "path": "dir5/sub0/file-5.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000031-000003-b2",
@@ -484,14 +521,16 @@
       "bytes": 217,
       "executable": false,
       "mtimeMs": 1700000000031.5,
-      "path": "dir5/sub1/file-31.txt"
+      "path": "dir5/sub1/file-31.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000057-000001-a1",
       "operation": "link",
       "target": "../ziel-✓-57",
       "mtimeMs": 1700000000057.5,
-      "path": "dir5/sub2/file-57.txt"
+      "path": "dir5/sub2/file-57.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000018-000004-a1",
@@ -501,7 +540,8 @@
       "executable": false,
       "mtimeMs": 1700000000018.5,
       "seenMs": 1700000100018,
-      "path": "dir5/sub3/file-18.txt"
+      "path": "dir5/sub3/file-18.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000045-000003-a1",
@@ -510,14 +550,16 @@
       "bytes": 315,
       "executable": false,
       "mtimeMs": 1700000000045.5,
-      "path": "dir6/sub0/file-45.txt"
+      "path": "dir6/sub0/file-45.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000006-000006-a1",
       "operation": "delete",
       "mtimeMs": 1700000000006.5,
       "seenMs": 1700000100006,
-      "path": "dir6/sub1/file-6.txt"
+      "path": "dir6/sub1/file-6.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000032-000004-c-3",
@@ -527,7 +569,8 @@
       "executable": true,
       "mtimeMs": 1700000000032.5,
       "seenMs": 1700000100032,
-      "path": "dir6/sub2/file-32.txt"
+      "path": "dir6/sub2/file-32.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000058-000002-b2",
@@ -537,7 +580,8 @@
       "executable": false,
       "mtimeMs": 1700000000058.5,
       "seenMs": 1700000100058,
-      "path": "dir6/sub3/file-58.txt"
+      "path": "dir6/sub3/file-58.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000019-000005-b2",
@@ -546,7 +590,8 @@
       "bytes": 133,
       "executable": false,
       "mtimeMs": 1700000000019.5,
-      "path": "dir6/sub4/file-19.txt"
+      "path": "dir6/sub4/file-19.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000020-000006-c-3",
@@ -556,7 +601,8 @@
       "executable": true,
       "mtimeMs": 1700000000020.5,
       "seenMs": 1700000100020,
-      "path": "dir7/sub0/file-20.txt"
+      "path": "dir7/sub0/file-20.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000046-000004-b2",
@@ -566,7 +612,8 @@
       "executable": false,
       "mtimeMs": 1700000000046.5,
       "seenMs": 1700000100046,
-      "path": "dir7/sub1/file-46.txt"
+      "path": "dir7/sub1/file-46.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000007-000000-b2",
@@ -575,7 +622,8 @@
       "bytes": 49,
       "executable": false,
       "mtimeMs": 1700000000007.5,
-      "path": "dir7/sub2/file-7.txt"
+      "path": "dir7/sub2/file-7.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000059-000003-c-3",
@@ -584,14 +632,16 @@
       "bytes": 413,
       "executable": false,
       "mtimeMs": 1700000000059.5,
-      "path": "dir7/sub4/file-59.txt"
+      "path": "dir7/sub4/file-59.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000021-000000-a1",
       "operation": "link",
       "target": "../ziel-✓-21",
       "mtimeMs": 1700000000021.5,
-      "path": "dir8/sub1/file-21.txt"
+      "path": "dir8/sub1/file-21.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000047-000005-c-3",
@@ -600,7 +650,8 @@
       "bytes": 329,
       "executable": false,
       "mtimeMs": 1700000000047.5,
-      "path": "dir8/sub2/file-47.txt"
+      "path": "dir8/sub2/file-47.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000008-000001-c-3",
@@ -610,7 +661,8 @@
       "executable": true,
       "mtimeMs": 1700000000008.5,
       "seenMs": 1700000100008,
-      "path": "dir8/sub3/file-8.txt"
+      "path": "dir8/sub3/file-8.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000034-000006-b2",
@@ -620,7 +672,8 @@
       "executable": false,
       "mtimeMs": 1700000000034.5,
       "seenMs": 1700000100034,
-      "path": "dir8/sub4/file-34.txt"
+      "path": "dir8/sub4/file-34.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000035-000000-c-3",
@@ -629,7 +682,8 @@
       "bytes": 245,
       "executable": false,
       "mtimeMs": 1700000000035.5,
-      "path": "dir9/sub0/file-35.txt"
+      "path": "dir9/sub0/file-35.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000048-000006-a1",
@@ -637,7 +691,8 @@
       "target": "../ziel-✓-48",
       "mtimeMs": 1700000000048.5,
       "seenMs": 1700000100048,
-      "path": "dir9/sub3/file-48.txt"
+      "path": "dir9/sub3/file-48.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000009-000002-a1",
@@ -646,7 +701,8 @@
       "bytes": 63,
       "executable": false,
       "mtimeMs": 1700000000009.5,
-      "path": "dir9/sub4/file-9.txt"
+      "path": "dir9/sub4/file-9.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000000-000000-a1",
@@ -656,7 +712,8 @@
       "executable": true,
       "mtimeMs": 1700000000000.5,
       "seenMs": 1700000100000,
-      "path": "ünï/cödé-é-0.txt"
+      "path": "ünï/cödé-é-0.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000011-000004-c-3",
@@ -665,7 +722,8 @@
       "bytes": 77,
       "executable": false,
       "mtimeMs": 1700000000011.5,
-      "path": "ünï/cödé-é-11.txt"
+      "path": "ünï/cödé-é-11.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000022-000001-b2",
@@ -675,13 +733,15 @@
       "executable": false,
       "mtimeMs": 1700000000022.5,
       "seenMs": 1700000100022,
-      "path": "ünï/cödé-é-22.txt"
+      "path": "ünï/cödé-é-22.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000033-000005-a1",
       "operation": "delete",
       "mtimeMs": 1700000000033.5,
-      "path": "ünï/cödé-é-33.txt"
+      "path": "ünï/cödé-é-33.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000044-000002-c-3",
@@ -691,7 +751,8 @@
       "executable": true,
       "mtimeMs": 1700000000044.5,
       "seenMs": 1700000100044,
-      "path": "ünï/cödé-é-44.txt"
+      "path": "ünï/cödé-é-44.txt",
+      "unverified": true
      },
      {
       "hlc": "1700000000055-000006-b2",
@@ -700,7 +761,8 @@
       "bytes": 385,
       "executable": false,
       "mtimeMs": 1700000000055.5,
-      "path": "ünï/cödé-é-55.txt"
+      "path": "ünï/cödé-é-55.txt",
+      "unverified": true
      }
     ],
     "queue": [
@@ -792,7 +854,8 @@
       "bytes": 1,
       "executable": true,
       "mtimeMs": 1.25,
-      "seenMs": 2
+      "seenMs": 2,
+      "unverified": true
      }
     },
     {
@@ -801,7 +864,8 @@
      "entry": {
       "hlc": "1700000000002-000002-c-3",
       "operation": "link",
-      "target": "t✓2"
+      "target": "t✓2",
+      "unverified": true
      }
     },
     {
@@ -824,7 +888,8 @@
       "bytes": 5,
       "executable": false,
       "mtimeMs": 5.25,
-      "seenMs": 6
+      "seenMs": 6,
+      "unverified": true
      }
     },
     {
@@ -833,7 +898,8 @@
      "entry": {
       "hlc": "1700000000006-000006-a1",
       "operation": "link",
-      "target": "t✓6"
+      "target": "t✓6",
+      "unverified": true
      }
     },
     {
@@ -846,7 +912,8 @@
       "bytes": 9,
       "executable": true,
       "mtimeMs": 9.25,
-      "seenMs": 10
+      "seenMs": 10,
+      "unverified": true
      }
     }
    ]
@@ -868,7 +935,8 @@
       "bytes": 1,
       "executable": true,
       "mtimeMs": 1.25,
-      "seenMs": 2
+      "seenMs": 2,
+      "unverified": true
      }
     },
     {
@@ -877,7 +945,8 @@
      "entry": {
       "hlc": "1700000000002-000002-c-3",
       "operation": "link",
-      "target": "t✓2"
+      "target": "t✓2",
+      "unverified": true
      }
     },
     {
@@ -900,7 +969,8 @@
       "bytes": 5,
       "executable": false,
       "mtimeMs": 5.25,
-      "seenMs": 6
+      "seenMs": 6,
+      "unverified": true
      }
     }
    ]

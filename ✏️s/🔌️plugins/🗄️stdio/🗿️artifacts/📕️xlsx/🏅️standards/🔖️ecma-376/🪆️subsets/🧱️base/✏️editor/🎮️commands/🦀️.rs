@@ -26,6 +26,8 @@ pub mod lookup;
 pub mod array_preview;
 #[path = "worksheet-work.rs"]
 pub mod worksheet_work;
+#[path = "🔖️revision/🦀️.rs"]
+pub mod array_anchor_revision;
 pub use semio_s_artifact_stdio_xlsx_base_worksheet_source::array_publication;
 
 impl XlsxEditorCommand {

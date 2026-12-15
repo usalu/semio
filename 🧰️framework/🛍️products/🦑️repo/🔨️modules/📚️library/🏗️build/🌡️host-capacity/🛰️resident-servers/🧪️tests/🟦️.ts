@@ -12,7 +12,7 @@ import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/�
 import {readHostCapacityPolicyV1,readHostEstimateStoreV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
 import {withRootCommandCapacityV1} from "../../🟦️.ts";
-import {residentServerNoticeV1,residentServerV1,residentServiceLineageV1,residentServiceMegabytesV1,residentServiceReservationV1,type ResidentServerTableV1} from "../🟦️.ts";
+import {residentGrantMegabytesV1,residentServerNoticeV1,residentServerV1,residentServiceLineageV1,residentServiceMegabytesV1,residentServiceReservationV1,type ResidentServerTableV1} from "../🟦️.ts";
 import table from "../🔣️.json" with {type:"json"};
 import tableSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json";
@@ -137,4 +137,12 @@ test("a resident stdio service learns the resident memory it held and the next s
  expect(learned).toBeLessThan(320);
  expect(learned).toBeGreaterThanOrEqual(policy.memory.idle!.serviceKeepMegabytes!);
  expect(residentServiceReservationV1(["dev","mcp","stdio"],policy,store,Date.now())).toBe(learned);
+});
+
+test("the playground root books a declared grant for itself (root and Vite worker, never the stages it starts), every other command the flat command grant, and the table validates against its schema",()=>{
+ expect(residentGrantMegabytesV1(["dev","playground","bim","react","prototype"])).toBe(1024);
+ for(const args of [["dev","hub"],["dev","mcp","stdio"],["dev","storybook"],["os","run","--watch"],["dev","other"]])expect(residentGrantMegabytesV1(args)).toBeUndefined();
+ const rows:ResidentServerTableV1={version:1,rows:[{segments:["dev","x"],grantMegabytes:300}],messages:{en:{background:"{label}"},de:{background:"{label}"}}};
+ expect(residentGrantMegabytesV1(["dev","x","y"],rows)).toBe(300);
+ expect(new Ajv({strict:false}).validate(tableSchema,table),"the closed schema knows grantMegabytes").toBe(true);
 });

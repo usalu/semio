@@ -26,7 +26,8 @@ test("an image born at the old 32 GiB cap is oversize on a 228 GiB worker, so th
  expect(elasticCapacityV1({...rule,hostFreeReservePercent:0},rule.minimumBytes,400*GiB,m03)).toBeLessThanOrEqual(imageCapBytesV1("darwin",m03));
  expect(elasticGrowthCeilingV1(rule,200*GiB,0,m03)).toBeLessThanOrEqual(imageCapBytesV1(process.platform,m03));
  const plan=elasticHeadroomPlanV1(rule,{availableBytes:0,requiredBytes:GiB,imageBytes:28*GiB,hostFreeBytes:200*GiB,allocatedBytes:0,volumeBytes:m03});
- expect(plan.imageMaximumBytes).toBe(Math.min(rule.maximumBytes,imageCapBytesV1(process.platform,m03)));
+ expect(plan.kind).not.toBe("admit");
+ expect((plan as Extract<typeof plan,{imageMaximumBytes:number}>).imageMaximumBytes).toBe(Math.min(rule.maximumBytes,imageCapBytesV1(process.platform,m03)));
 });
 test("a pinned host free size leaves the volume unscaled, a pinned volume scales it, and a private repository reads one volume for all of its partitions",()=>{
  pinHostFreeBytesForSizingV1(100*GiB);try{expect(volumeForSizingV1("/tmp/x/y")).toBeUndefined();pinVolumeBytesForSizingV1(m03);expect(volumeForSizingV1("/tmp/x/y")).toBe(m03);}finally{pinVolumeBytesForSizingV1(undefined);pinHostFreeBytesForSizingV1(undefined);}

@@ -17,4 +17,7 @@ export const GRID2D_OP_KEYWORDS = [
   "unpin-cell",
   "mask-cell",
   "unmask-cell",
+  "change-tile-label",
+  "change-rule",
+  "change-solver",
 ] as const;

@@ -9,7 +9,7 @@ import {shareBuiltArtifactsV1} from "../../../../../📚️library/⚡️caching
 import {GREEN_GENERATION_POLICY_V1 as P,greenReceiptsV1} from "../../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
 import {GREEN_CONTRACTS_V1} from "../../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
 import {dirname} from "node:path";
-import {adoptGreenRepoReleaseV1,greenInstalledV1,publishGreenRepoReleaseV1,recordGreenContractsV1} from "../🟦️.ts";
+import {adoptGreenRepoReleaseV1,greenInstalledV1,publishGreenRepoReleaseV1,recordGreenContractsV1,requireGreenPublicationV1} from "../🟦️.ts";
 
 /** 🟢️ Contract: an install publishes its generation; another machine installs it instead of compiling; a payload that fails its digest or smoke leaves the build output untouched and falls back to the local compile; the installed newest green generation is `current`.
  * @see ../🟦️.ts */
@@ -147,4 +147,14 @@ test("a stale installed generation is replaced by a newer compatible one and nev
  expect([nothing.state,nothing.reason]).toEqual(["build","noNewer"]);
  const same=await adoptGreenRepoReleaseV1({binary:top.binary,publication:top.publication,context:top.context,home:top.home,environment,host,say:()=>{},smoke:()=>true});
  expect(same.state).toBe("current");
+});
+
+test("a machine without a fleet store owes no publication: the install succeeds locally with the notice",async()=>{
+ const one=machine(directory("store")),lines:string[]=[],context=fleetFetchContextV1({},one.root,{storeRoot:undefined,remote:undefined});
+ writeFileSync(one.binary,"local build");
+ const options={binary:one.binary,context,generation,environment,host,say:(line:string)=>lines.push(line)};
+ const result=await publishGreenRepoReleaseV1(options);
+ expect([result.published,result.outcome,result.reason]).toEqual([false,"unfleeted","no fleet store"]);
+ expect(lines).toEqual(["[green] this machine belongs to no fleet; nothing is published"]);
+ await requireGreenPublicationV1(options);
 });

@@ -29,6 +29,6 @@ test("an independent Python model of the decision agrees with every vector",()=>
 test("the entries a command pins and looks up are keyed below the repository root that owns the code, never below its workspace or working directory (a source snapshot is another tree)",()=>{
  const keys=partitionEntryKeysV1(),all=[keys.door,...keys.kernels],cwd=process.cwd();
  expect(all.every(key=>!key.startsWith("..")&&!key.startsWith("/")&&!key.includes("\\")),all.join(" ")).toBe(true);
- expect(keys.door.endsWith("/🚪️entry/🟦️.ts")).toBe(true);expect(keys.kernels.some(key=>key.endsWith("/🦀️cargo/🟦️.ts"))).toBe(true);
+ expect(keys.door.endsWith("/🚪️entry/🟦️.ts")).toBe(true);expect(keys.kernels.some(key=>key.endsWith("/🧰️utility/🟦️.ts"))).toBe(true);
  try{process.chdir(tmpdir());expect(partitionEntryKeysV1()).toEqual(keys);}finally{process.chdir(cwd);}
 });

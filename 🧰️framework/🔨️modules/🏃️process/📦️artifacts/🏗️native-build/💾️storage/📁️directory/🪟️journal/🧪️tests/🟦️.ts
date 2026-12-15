@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,symlinkSync,writeFileSync,existsSync} from "node:fs";
@@ -10,7 +11,7 @@ import {createNativeDirectoryJournaledPortV1,moveNativeDirectoryWithRetryV1,nati
 import type {NativeWindowsHostPortV1} from "../../🪟️host/🟦️.ts";
 
 const protocol=nativeDirectoryProtocolV1();
-const scratch=()=>{const base=process.env.SEMIO_TEST_ARTIFACT_DIR?process.env.SEMIO_TEST_ARTIFACT_DIR:tmpdir();mkdirSync(base,{recursive:true});return mkdtempSync(join(base,"win-"));};
+const scratch=()=>{const base=hermeticScratchRootV1("native-build")?hermeticScratchRootV1("native-build"):tmpdir();mkdirSync(base,{recursive:true});return mkdtempSync(join(base,"win-"));};
 class Crash extends Error{}
 type Script={crash?:{call:number;when:"before"|"after"};failMoves?:readonly number[];error?:number;flushError?:number;hook?:(entry:string)=>void};
 const simulatedHost=(script:Script={})=>{

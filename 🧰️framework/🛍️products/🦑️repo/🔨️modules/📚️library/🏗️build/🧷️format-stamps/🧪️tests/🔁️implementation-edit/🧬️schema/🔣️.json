@@ -39,7 +39,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "origin", "attempt", "ranMilliseconds", "outermost"],
-      "properties": {"id": {"type": "string"}, "origin": {"enum": ["error", "exit", "load", "edit"]}, "attempt": {"type": "integer", "minimum": 0}, "ranMilliseconds": {"type": "integer", "minimum": 0}, "outermost": {"type": "boolean"}}
+      "properties": {"id": {"type": "string"}, "origin": {"enum": ["error", "exit", "load", "edit"]}, "attempt": {"type": "integer", "minimum": 0}, "ranMilliseconds": {"type": "integer", "minimum": 0}, "progressed": {"type": "boolean"}, "outermost": {"type": "boolean"}}
     }
   }
 }

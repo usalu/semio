@@ -11,7 +11,8 @@
           "raster",
           "bim",
           "cad",
-          "draw"
+          "draw",
+          "stdio-pdf-1-7"
         ],
         "renderer": "react",
         "profile": "prototype",

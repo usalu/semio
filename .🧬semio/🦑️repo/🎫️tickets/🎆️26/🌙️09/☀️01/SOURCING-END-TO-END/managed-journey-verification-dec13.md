@@ -1,0 +1,5 @@
+# Managed Journey Boundary Verification
+
+The managed journey gate requires direct generated owner and managed output directories, an exact source-ready record and keeper acknowledgment, the managed readiness record, four Sourcing plugin IDs, and the actual serve URL. It checks the owner's and source keeper's live PID/start identities and verifies that the serving process descends from the owner. Every returned callback compares all three records and the owner PID to the initial values, checks process identities, verifies the retained cut and four component artifacts through `managedArtifactVerifier`, checks the held ingress SHA-256, and repeats the identity checks. The first verification occurs before the callback is returned.
+
+The focused registered Bun admission test passed one test and two assertions: missing custody records and a nested owner are refused. This is not a live managed-owner, browser, or journey receipt; those require the real owner and keeper to reach readiness. The component artifact verifier has its own focused tests.

@@ -57,6 +57,15 @@ export function sceneWithoutEchoedTextV1(scene: TextEditorScene): Record<string,
   return Object.fromEntries(Object.entries(scene).flatMap(([key, value]): [string, unknown][] => (TEXT_EDITOR_ECHOED_FIELDS.has(key) ? [] : key === "lanes" ? (lanes?.length ? [[key, lanes]] : []) : [[key, value]])));
 }
 
+/** 🎚️ The scene settings the editor engine decodes (its settings record rejects any other field); the host-only keys (read-only, draft and typing policy, labels) never reach it. */
+const TEXT_EDITOR_ENGINE_SETTINGS: ReadonlySet<string> = new Set(["fontPx", "lineHeight", "showLineNumbers", "tabSize"]);
+
+/** 🎚️ Keeps only the engine's own settings, or nothing when the scene has none of them. */
+function editorEngineSettingsV1(settings: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  const own = Object.entries(settings ?? {}).filter(([key]) => TEXT_EDITOR_ENGINE_SETTINGS.has(key));
+  return own.length === 0 ? undefined : Object.fromEntries(own);
+}
+
 /** 📦️ The pack the editor syncs for `scene`: the whole scene when it is external (another author's text), else the
  * scene without the echo of its own state (ticket 26/09/23 F3: the buffer's lane ref made every echo re-sync). */
 export function textEditorScenePacket(scene: TextEditorScene, external: boolean): Uint8Array {
@@ -79,7 +88,7 @@ export function textEditorScenePacket(scene: TextEditorScene, external: boolean)
     occurrences: occurrences === undefined ? undefined : { hover: field(occurrences.hover), selection: field(occurrences.selection) },
     extraCarets: field(source.extraCaretsJson),
     selectableSpans: field(source.selectableSpansJson),
-    settings: field(source.settingsJson),
+    settings: editorEngineSettingsV1(field<Record<string, unknown>>(source.settingsJson)),
     camera: camera === undefined ? undefined : { y: camera.y },
     overlays: overlays === undefined ? undefined : { deadLineY: overlays.deadLineY },
     hover: hover === undefined ? undefined : hover === null ? { kind: "clear" } : { kind: "range", start: hover.start, end: hover.end },

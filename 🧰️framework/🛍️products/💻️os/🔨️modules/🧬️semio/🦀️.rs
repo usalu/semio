@@ -195,6 +195,27 @@ pub fn unwrap_binary(bytes: &[u8]) -> SemioResult<(SemioEnvelope, Vec<u8>)> {
     Ok((envelope, payload))
 }
 
+/// 🪟️ Strips the semio binary header from borrowed octets and lends the inner payload as a subrange of the same source, so paged storage is never assembled.
+pub fn unwrap_binary_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S) -> SemioResult<(SemioEnvelope, semio_framework_value::ByteReadRange<'_, S>)> {
+    let mut prefix = [0u8; BINARY_HEADER_PREFIX_LEN];
+    if source.read_bytes(0, &mut prefix) < BINARY_HEADER_PREFIX_LEN {
+        return Err(SemioError::InvalidBinaryHeader("truncated".into()));
+    }
+    if prefix[0..8] != BINARY_MAGIC {
+        return Err(SemioError::InvalidBinaryHeader("bad magic".into()));
+    }
+    let token_len = u32::from_le_bytes(prefix[8..12].try_into().unwrap()) as usize;
+    let token_end = BINARY_HEADER_PREFIX_LEN.checked_add(token_len).filter(|end| *end <= source.byte_len()).ok_or_else(|| SemioError::InvalidBinaryHeader("truncated token".into()))?;
+    let mut token = vec![0u8; token_len];
+    if source.read_bytes(BINARY_HEADER_PREFIX_LEN, &mut token) < token_len {
+        return Err(SemioError::InvalidBinaryHeader("truncated token".into()));
+    }
+    let token = std::str::from_utf8(&token).map_err(|_| SemioError::InvalidBinaryHeader("token not utf-8".into()))?;
+    let envelope = parse_binary_token(token)?;
+    let payload = semio_framework_value::ByteReadRange::new(source, token_end, source.byte_len() - token_end).ok_or_else(|| SemioError::InvalidBinaryHeader("truncated token".into()))?;
+    Ok((envelope, payload))
+}
+
 /// 🚦️ Admits the exact declared envelope and borrows its binary body without a payload copy.
 pub fn unwrap_binary_controlled<'input>(bytes:&'input[u8],envelope_id:&str,component:Component,version:u16,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<&'input[u8],ValueError>{
     control.checkpoint()?;

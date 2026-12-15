@@ -25,3 +25,7 @@ path = "../../🦀️.rs"
 semio-framework-replica-git = { path = "../../../../🌿️git/📦️packages/🦀️rust" }
 semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
+
+[[test]]
+name = "seed"
+path = "../../🌱️seed/🧪️tests/🦀️.rs"

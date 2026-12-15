@@ -1,0 +1,9 @@
+{
+  "ChangeRule": {
+    "id": "rule-roof-wall",
+    "tileAId": "tile-roof",
+    "tileBId": "tile-wall",
+    "relation": "above",
+    "allowed": false
+  }
+}

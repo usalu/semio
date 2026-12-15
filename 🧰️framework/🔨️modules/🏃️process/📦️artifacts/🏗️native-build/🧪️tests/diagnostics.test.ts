@@ -1,6 +1,6 @@
 import {test, expect} from "bun:test";
 import vectors from "./diagnostics.json" with {type:"json"};
-import {BoundedDiagnosticsV1} from "../🟦️.ts";
+import {BoundedDiagnosticsV1,cargoArtifactDiskFullEvidenceV1} from "../🟦️.ts";
 import {nativeBuildDiagnosticLinesV1} from "../📣️diagnostics/🟦️.ts";
 import tempfailVectors from "../🎟️admission/🧪️tests/⌛️deadlines/tempfail.json" with {type:"json"};
 
@@ -59,5 +59,14 @@ test("a run that failed only on tempfail units says so, a real compiler error an
     const diagnostics = new BoundedDiagnosticsV1(null, () => {}, live, 5);
     for (const line of row.lines) diagnostics.line(line);
     expect(diagnostics.failureReason ?? null, row.name).toBe(row.expected);
+  }
+});
+
+test("a full disk in any diagnostic line yields typed evidence unless the run was cancelled or never launched", () => {
+  for (const [lines, cancelled, launchFailed, expected] of [[["error: failed to write: No space left on device (os error 28)"], false, false, true], [["warning: x", "ENOSPC"], false, false, true], [["error[E0425]: no"], false, false, false], [["No space left on device"], true, false, false], [["No space left on device"], false, true, false]] as const) {
+    const diagnostics = new BoundedDiagnosticsV1(null, () => {}, 0, 5);
+    for (const line of lines) diagnostics.line(line);
+    expect(diagnostics.diskFull).toBe(lines.some(line => /ENOSPC|No space left/u.test(line)));
+    expect(cargoArtifactDiskFullEvidenceV1(diagnostics, cancelled, launchFailed) !== undefined).toBe(expected);
   }
 });

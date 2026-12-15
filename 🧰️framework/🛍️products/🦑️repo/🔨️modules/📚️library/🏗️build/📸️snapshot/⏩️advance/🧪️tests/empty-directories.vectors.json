@@ -1,0 +1,64 @@
+{
+ "files": {
+  "package.json": "{}",
+  "🧰️framework/old/deep/a.ts": "export const a=1;\n",
+  "🧰️framework/old/deep/b.ts": "export const b=2;\n",
+  "🧰️framework/keep/c.ts": "export const c=3;\n"
+ },
+ "steps": [
+  {
+   "name": "the whole folder is renamed: the old folders are gone from the snapshot and its lane",
+   "moves": [
+    [
+     "🧰️framework/old/deep/a.ts",
+     "🧰️framework/new/deep/a.ts"
+    ],
+    [
+     "🧰️framework/old/deep/b.ts",
+     "🧰️framework/new/deep/b.ts"
+    ]
+   ],
+   "leftovers": [],
+   "directories": [
+    "🧰️framework",
+    "🧰️framework/keep",
+    "🧰️framework/new",
+    "🧰️framework/new/deep"
+   ],
+   "deleted": []
+  },
+  {
+   "name": "a folder without any file is deleted: the journal names the folder and it leaves with every empty folder below it",
+   "moves": [],
+   "leftovers": [
+    "🧰️framework/hollow/inner",
+    "🧰️framework/hollow/other"
+   ],
+   "deleted": [
+    "🧰️framework/hollow"
+   ],
+   "directories": [
+    "🧰️framework",
+    "🧰️framework/keep",
+    "🧰️framework/new",
+    "🧰️framework/new/deep"
+   ]
+  },
+  {
+   "name": "an empty folder inside a folder that still holds a file goes, the folder stays",
+   "moves": [],
+   "leftovers": [
+    "🧰️framework/keep/inner/deeper"
+   ],
+   "deleted": [
+    "🧰️framework/keep/inner"
+   ],
+   "directories": [
+    "🧰️framework",
+    "🧰️framework/keep",
+    "🧰️framework/new",
+    "🧰️framework/new/deep"
+   ]
+  }
+ ]
+}

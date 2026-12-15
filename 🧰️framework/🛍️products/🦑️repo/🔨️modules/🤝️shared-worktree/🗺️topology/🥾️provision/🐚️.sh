@@ -3,13 +3,12 @@
 # #region 🔖️Header
 # Zero-touch macOS/Linux worker provisioning of the shared worktree fleet, from an empty disk. Idempotent: every step probes before it changes anything and prints what it does.
 # Operators run it once per fleet machine, as root or through sudo; it changes system settings (fstab or LaunchDaemons, /etc profile files, system services), so it is never run by the build.
-# 🧭️Usage: bash "<this file>" <group-id> <origin-id> [--user <account>] [--archive <directory>] [--first-machine | --server] [--plan] [--force] [--relocate-from <worktree>]
+# 🧭️Usage: bash "<this file>" <group-id> <origin-id> [--user <account>] [--archive <directory>] [--first-machine | --server] [--plan] [--relocate-from <worktree>]
 #   group-id   a group of the topology (g1..g5); origin-id  unique machine name matching ^[a-z0-9][a-z0-9-]{0,39}$;
 #   --user     the account that owns the worktree and runs the replica daemon (default: the sudo caller); the worktree is the topology template resolved against the real home folder of that account (macOS ~/Documents/semio, Linux ~/semio, from dscl or getent, never the HOME of root);
 #   --archive  a directory with manifest.json and the archive it names (worktree-<16 hex>.tar) (default: <store>/v1/bootstrap of the group, mounted read-only for the purpose; a new group server passes the bootstrap directory of a peer group mount).
-#   --plan     a worktree that already holds the account's own repository is adopted, not refused: with --plan the script mounts the store, prints the dry run of the adoption (`join --adopt --dry-run`, or `relocate --dry-run` when the machine moves) and stops before it installs services or changes the worktree; on an empty worktree it stops before the archive is fetched and extracts nothing;
-#   --force    adopts a repository that shares no commit with the fleet (otherwise refused);
-#   --relocate-from  the worktree of an already joined machine that moves to the canonical path (found automatically from the installed replica service when it differs): the services stop, `relocate` takes the identity (the origin id never changes) and adopts the store in the new tree, the services start at the new path, `relocate --phase finish` verifies and retires the old tree (never deleted);
+#   --plan     a worktree that already holds the account's own repository joins receive-only, not refused (every file that differs from the store is kept under .cache/f/lost and set back to the fleet's head, nothing is published before the replica caught up): with --plan the script mounts the store, says what the join or the relocation would do and stops before it installs services or changes the worktree; on an empty worktree it stops before the archive is fetched and extracts nothing;
+#   --relocate-from  the worktree of an already joined machine that moves to the canonical path (found automatically from the installed replica service when it differs): the services stop, `relocate` takes the identity (the origin id never changes) and joins the store in the new tree (receive-only when it differs), the services start at the new path, `relocate --phase finish` verifies and retires the old tree (never deleted);
 #   --first-machine  the first machine of the fleet: a checkout is at the canonical path and the store is empty; `seed` publishes it instead of `join` (refused when the store already has origins; never use it twice);
 #   --server   this machine is the group server, on the platform that the topology names for it (linux or macos; a Windows server uses the PowerShell script): the script writes the exports, mounts the peers read-only, installs the remote cache and relay services next to the replica (the cache tokens file must exist: it is never written here), its daily compaction passes --collect-blobs (the only machine that deletes unreferenced blobs), and, unless --first-machine is also given, one `relay --once` round copies the other groups into its still empty store before it settles and joins; it needs --archive (a peer group's bootstrap directory) when the worktree is empty. On Linux the store is the local export bind-mounted at the store mount (no NFS client entry); on macOS the store root is the exported folder itself (--store);
 # The script needs the topology file next to it (../🔣️.json): the early steps run before the repo launcher exists, so they read the worktree path and the NFS export from it with the JSON walker of the region 🔎️Json (awk: any key order, whitespace and unknown keys); the topology command re-derives the same values later and the script refuses any difference.
@@ -18,10 +17,10 @@
 # Steps: canonical worktree, bootstrap archive (verify its sha256 against manifest.json, extract with the OS tar), the standalone `repo` launcher (built from the checkout by the launcher installer; it needs no compiler and no package), system limits, store mount and NFS client, clock synchronisation check, cache environment, replica and compact services (daily compaction timer or task), `bootstrap-settle`, `join`, service start, and only then, as the last step, the repository's native bootstrap (build tools, Node.js, Rust, .NET, uv, `repo-mcp:install`, `workspace:setup`).
 # Fleet enrollment uses a small native seed. The machine is already syncing when full developer setup runs, so a fix for a broken build can arrive through the shared worktree. The native bootstrap runs last with its output in .cache/f/native-bootstrap.log (ignored local state); a completion marker .cache/f/native-bootstrap.done is written only after it succeeded. When it fails (or the build tools are missing and cannot be installed), the script prints in English the failing command and the log, leaves the marker absent so that the next run retries it, and exits with code 3; the fleet setup stays as it is. `preflight` shows the same state as the warning `native-build`.
 # Exit codes: 0 fleet ready and native build complete; 1 error (usage errors 2), nothing after the failing step ran; 3 fleet ready, native build pending (the machine syncs; run the script again after the cause is fixed or the fix has arrived); 4 fleet ready but the macOS agents wait for the consent to read the worktree folder (accept the prompt in the logged-in session, then run `preflight`); 5 the fleet code of the checkout is older than this script and the store offers no newer sealed code (a fleet command failed on an unknown option or a missing module; the message names the checkout; nothing after that step ran).
-# Fleet code is never older than this script: before its first `fleet` or `replica` call on a checkout that has not joined yet (an old checkout to adopt, a tree just extracted from the bootstrap archive, a relocation target), the script reads the digest that the group server attests from the store, verifies the sealed code snapshot of that digest (`v1/bootstrap/code/<digest>/sealed.json`: size and sha256 of every file) and copies each sealed file into the worktree as the worker account; every replaced file that differs is kept under .cache/f/lost/provision-code-<stamp>/<path>, nothing is deleted, and the counts replaced / added / identical are printed. --plan does the same (the plan cannot run on older code). A joined machine, a server and the first machine are skipped: their replica keeps the code current. The kit this script comes from is published by the group server from the same sealed files (`v1/bootstrap/kit`, receipt `published`).
-# macOS services that run `repo` (replica, compact, relay, cache) are LaunchAgents of the account in its graphical session: a launchd job cannot read ~/Documents without a consent, the consent is given once to the launcher (the process that launchd starts stays the responsible binary after it execs the runtime, so a runtime update does not ask again) and a LaunchDaemon has no session to ask in. The store mounts stay LaunchDaemons.
-# A tree that this script extracted itself is marked in .cache/f/bootstrap-extract (`started` while tar runs, `complete` after it, removed after `join`): until the machine has joined, a later run settles such a tree and never adopts it, and extracts again over one whose extraction was interrupted. A worktree that already holds a checkout skips the archive; a worktree that is neither empty (a lone root .git is tolerated) nor a checkout is refused. The first machine of a fleet has no archive: put a checkout at the canonical path and pass --first-machine.
-# Tokens of the cache server are not written here (the profile files are world-readable): the runbook says how to give the account SEMIO_REMOTE_CACHE_TOKEN.
+# Fleet code is never older than this script: before its first `fleet` or `replica` call on a checkout that has not joined yet (an old checkout to join, a tree just extracted from the bootstrap archive, a relocation target), the script reads the digest that the group server attests from the store, verifies the sealed code snapshot of that digest (`v1/bootstrap/code/<digest>/sealed.json`: size and sha256 of every file) and copies each sealed file into the worktree as the worker account; every replaced file that differs is kept under .cache/f/lost/provision-code-<stamp>/<path>, nothing is deleted, and the counts replaced / added / identical are printed. --plan does the same (the plan cannot run on older code). A joined machine, a server and the first machine are skipped: their replica keeps the code current. The kit this script comes from is published by the group server from the same sealed files (`v1/bootstrap/kit`, receipt `published`).
+# macOS services that run `repo` (replica, compact, relay; the remote cache is a role of the replica) are LaunchAgents of the account in its graphical session: a launchd job cannot read ~/Documents without a consent, the consent is given once to the launcher (the process that launchd starts stays the responsible binary after it execs the runtime, so a runtime update does not ask again) and a LaunchDaemon has no session to ask in. The store mounts stay LaunchDaemons.
+# A tree that this script extracted itself is marked in .cache/f/bootstrap-extract (`started` while tar runs, `complete` after it, removed after `join`): until the machine has joined, a later run settles such a tree before it joins, and extracts again over one whose extraction was interrupted. A worktree that already holds a checkout skips the archive; a worktree that is neither empty (a lone root .git is tolerated) nor a checkout is refused. The first machine of a fleet has no archive: put a checkout at the canonical path and pass --first-machine.
+# The cache server needs no token file: the cache is a role of the replica and answers by the signature of the fleet identity; a build tool outside the fleet gets SEMIO_REMOTE_CACHE_TOKEN from the operator, never from here.
 # #endregion 🔖️Header
 set -euo pipefail
 
@@ -34,12 +33,12 @@ TOPOLOGY_RELATIVE="$MODULES/🤝️shared-worktree/🗺️topology"
 
 say() { printf '[fleet-provision] %s\n' "$*"; }
 fail() { printf '[fleet-provision] ERROR: %s\n' "$*" >&2; exit 1; }
-usage() { printf 'usage: provision <group-id> <origin-id> [--user <account>] [--archive <directory>] [--first-machine | --server] [--plan] [--force] [--relocate-from <worktree>]\n' >&2; exit 2; }
+usage() { printf 'usage: provision <group-id> <origin-id> [--user <account>] [--archive <directory>] [--first-machine | --server] [--plan] [--relocate-from <worktree>]\n' >&2; exit 2; }
 
 ORIGINAL=("$@")
 [ $# -ge 2 ] || usage
 GROUP_ID=$1; ORIGIN_ID=$2; shift 2
-ARCHIVE=""; FIRST_MACHINE=0; SERVER=0; PLAN=0; FORCE_ADOPT=0; FORCE_FLAG=""; OLD_WORKTREE=""; WORKER_USER=${SUDO_USER:-}
+ARCHIVE=""; FIRST_MACHINE=0; SERVER=0; PLAN=0; OLD_WORKTREE=""; WORKER_USER=${SUDO_USER:-}
 while [ $# -gt 0 ]; do
   case "$1" in
     --archive) [ $# -ge 2 ] || usage; ARCHIVE=$2; shift 2 ;;
@@ -47,7 +46,6 @@ while [ $# -gt 0 ]; do
     --first-machine) FIRST_MACHINE=1; shift ;;
     --server) SERVER=1; shift ;;
     --plan) PLAN=1; shift ;;
-    --force) FORCE_ADOPT=1; FORCE_FLAG=--force; shift ;;
     --relocate-from) [ $# -ge 2 ] || usage; OLD_WORKTREE=$2; shift 2 ;;
     *) usage ;;
   esac
@@ -431,12 +429,12 @@ load_agent() {
 stop_services() {
   local label
   if [ "$PLATFORM" = macos ]; then
-    for label in replica compact relay cache; do
+    for label in replica compact relay; do
       launchctl bootout "gui/$WORKER_UID/tech.semio.fleet.$label" 2>/dev/null || true
       launchctl bootout "system/tech.semio.fleet.$label" 2>/dev/null || true
     done
   else
-    systemctl stop "semio-fleet-replica@$WORKER_USER.service" "semio-fleet-compact@$WORKER_USER.timer" "semio-fleet-compact@$WORKER_USER.service" semio-fleet-relay.service semio-fleet-cache.service 2>/dev/null || true
+    systemctl stop "semio-fleet-replica@$WORKER_USER.service" "semio-fleet-compact@$WORKER_USER.timer" "semio-fleet-compact@$WORKER_USER.service" semio-fleet-relay.service 2>/dev/null || true
   fi
 }
 load_daemon() {
@@ -727,16 +725,16 @@ if bootstrap_needed; then NEEDS_NATIVE=1; fi
 
 say "step 1: canonical worktree $WORKTREE"
 run_as mkdir -p "$WORKTREE"
-ADOPT=0; EXTRACT=0; SETTLE=0
+EXISTING=0; EXTRACT=0; SETTLE=0
 EXTRACT_MARKER=$WORKTREE/.cache/f/bootstrap-extract
 EXTRACT_STATE=""
 if [ "$JOINED" = 0 ] && [ -f "$EXTRACT_MARKER" ]; then EXTRACT_STATE=$(tr -d '\n\r' < "$EXTRACT_MARKER"); fi
 if [ "$EXTRACT_STATE" = complete ]; then
-  SETTLE=1; say "the worktree holds the tree that an earlier run of this script extracted: it is settled, not adopted, the archive is skipped"
+  SETTLE=1; say "the worktree holds the tree that an earlier run of this script extracted: it is settled, the archive is skipped"
 elif [ -n "$EXTRACT_STATE" ]; then
   EXTRACT=1; say "an earlier run stopped while it extracted the bootstrap archive: the archive is extracted again over it"
 elif [ -f "$WORKTREE/$NATIVE_BOOTSTRAP" ]; then
-  if [ "$JOINED" = 0 ] && [ "$RELOCATE" = 0 ] && [ -n "$(ls -A "$WORKTREE" | grep -vx '\.cache')" ]; then ADOPT=1; say "the worktree already holds a repository: it is adopted into the fleet (nothing is refused, every difference is kept in .cache/f/lost and reported), the archive is skipped"
+  if [ "$JOINED" = 0 ] && [ "$RELOCATE" = 0 ] && [ -n "$(ls -A "$WORKTREE" | grep -vx '\.cache')" ]; then EXISTING=1; say "the worktree already holds a repository: it joins receive-only (nothing is refused, every file that differs from the store is kept in .cache/f/lost and set back to the fleet's head, nothing is published before the replica caught up), the archive is skipped"
   else say "the worktree already holds a checkout: the archive is skipped"; fi
 elif [ -n "$(ls -A "$WORKTREE" | grep -vx '\.git')" ]; then
   fail "$WORKTREE holds files but no native bootstrap ($NATIVE_BOOTSTRAP is missing): update that repository to a revision that contains the fleet module, or move it away. The bootstrap archive is only for a machine without any checkout"
@@ -836,7 +834,7 @@ if [ "$PLATFORM" = linux ]; then
   mkdir -p "$FLEET_STORE_MOUNT"
   if [ "$SERVER" = 1 ]; then
     install_nfs_server
-    install -d -o "$WORKER_USER" "$FLEET_SERVER_DIRECTORY" "$FLEET_SERVER_CACHE_DIRECTORY"
+    install -d -o "$WORKER_USER" "$FLEET_SERVER_DIRECTORY"
     install -d -m 0750 -o root -g "$(id -gn "$WORKER_USER")" /etc/semio
     install_text "$(server_part exports-target)" 644 "$(server_part exports)"
     SERVER_SYSCTL_TARGET=$(server_part sysctl-target)
@@ -879,7 +877,7 @@ if [ "$PLATFORM" = linux ]; then
     else mount "$FLEET_STORE_MOUNT"; say "mounted $FLEET_STORE_MOUNT"; fi
   fi
 elif [ "$SERVER" = 1 ]; then
-  install -d -o "$WORKER_USER" "$FLEET_SERVER_DIRECTORY" "$FLEET_SERVER_CACHE_DIRECTORY"
+  install -d -o "$WORKER_USER" "$FLEET_SERVER_DIRECTORY"
   install -d -m 0750 -o "$WORKER_USER" /etc/semio
   write_block /etc/exports "$(server_part exports | fill)"
   filter_unresolved_exports /etc/exports
@@ -910,10 +908,10 @@ check_time_sync
 
 if [ "$PLAN" = 1 ]; then
   say "plan: nothing below this line is installed or changed"
-  if [ "$RELOCATE" = 1 ]; then replica relocate --dry-run --worktree "$OLD_WORKTREE" --to "$WORKTREE"
-  elif [ "$ADOPT" = 1 ]; then replica join --adopt --dry-run --group "$GROUP_ID" --origin "$ORIGIN_ID" --store "$STORE_ROOT"
-  elif [ "$SETTLE" = 1 ]; then say "the worktree holds no repository to adopt: a plain provisioning would settle the tree that this script extracted and join"
-  else say "the worktree holds no repository to adopt: a plain provisioning would $([ "$JOINED" = 1 ] && printf 'refresh the services of the joined machine' || printf 'settle the checkout and join')"; fi
+  if [ "$RELOCATE" = 1 ]; then say "a plain provisioning would stop the services and relocate $ORIGIN_ID from $OLD_WORKTREE to $WORKTREE: the new tree joins the store receive-only where it differs"
+  elif [ "$EXISTING" = 1 ]; then say "a plain provisioning would join the repository in $WORKTREE receive-only: every file that differs from the store is kept under .cache/f/lost and set back to the fleet's head, nothing is published before the replica caught up"
+  elif [ "$SETTLE" = 1 ]; then say "a plain provisioning would settle the tree that this script extracted and join"
+  else say "a plain provisioning would $([ "$JOINED" = 1 ] && printf 'refresh the services of the joined machine' || printf 'settle the checkout and join')"; fi
   exit 0
 fi
 
@@ -988,26 +986,15 @@ else
 fi
 
 if [ "$SERVER" = 1 ]; then
-  say "step 6b: group server services (remote cache and relay)"
-  TOKENS=$(server_part cache-environment-target)
-  [ -f "$TOKENS" ] || fail "$TOKENS does not exist: create it with the real tokens (lines of: server-plan --group $GROUP_ID --part cache-environment), then run again"
-  while IFS= read -r line; do
-    token=${line%%=*}
-    grep -q "^$token=[^<]" "$TOKENS" || fail "$TOKENS has no real value for $token"
-  done <<< "$(server_part cache-environment)"
+  say "step 6b: group server services (relay; the remote cache runs inside the replica)"
   if [ "$PLATFORM" = linux ]; then
-    chown "root:$(id -gn "$WORKER_USER")" "$TOKENS"; chmod 640 "$TOKENS"
-    install_text "$(server_part cache-target)" 644 "$(server_part cache-unit | fill)"
     install_text "$(server_part relay-target)" 644 "$(server_part relay-unit | fill)"
-    install_launch "$(server_part cache-launch-target | fill)" "$(server_part cache-launch | fill)"
     install_launch "$(server_part relay-launch-target | fill)" "$(server_part relay-launch | fill)"
-    CACHE_UNIT=$(basename "$(server_part cache-target)"); RELAY_UNIT=$(basename "$(server_part relay-target)")
+    RELAY_UNIT=$(basename "$(server_part relay-target)")
     systemctl daemon-reload
-    systemctl enable "$CACHE_UNIT" "$RELAY_UNIT"
+    systemctl enable "$RELAY_UNIT"
   else
-    chown "$WORKER_USER" "$TOKENS"; chmod 600 "$TOKENS"
-    CACHE_TARGET=$(server_part cache-target | fill); RELAY_TARGET=$(server_part relay-target | fill)
-    install_agent "$CACHE_TARGET" "$(server_part cache-unit | fill_plist | plist_with_environment)"
+    RELAY_TARGET=$(server_part relay-target | fill)
     install_agent "$RELAY_TARGET" "$(server_part relay-unit | fill_plist | plist_with_environment)"
   fi
 fi
@@ -1019,12 +1006,12 @@ elif [ "$FIRST_MACHINE" = 1 ]; then
   [ -z "$(ls -A "$STORE_ROOT/v1/origins" 2>/dev/null)" ] || fail "the store already has origins: this is not the first machine of the fleet, run without --first-machine"
   replica seed --group "$GROUP_ID" --origin "$ORIGIN_ID" --store "$STORE_ROOT"
 elif [ "$RELOCATE" = 1 ]; then
-  say "relocating $ORIGIN_ID from $OLD_WORKTREE to $WORKTREE: the services stop, the identity moves (the origin id stays), the store is adopted in the new tree"
+  say "relocating $ORIGIN_ID from $OLD_WORKTREE to $WORKTREE: the services stop, the identity moves (the origin id stays), the new tree joins the store"
   stop_services
   replica relocate --worktree "$OLD_WORKTREE" --to "$WORKTREE" --phase prepare
-  replica relocate --worktree "$OLD_WORKTREE" --to "$WORKTREE" --phase move --wait 60 $FORCE_FLAG || fail "the move did not finish: the old worktree $OLD_WORKTREE is untouched, run this script again to continue where it stopped"
-elif [ "$ADOPT" = 1 ]; then
-  replica join --adopt --group "$GROUP_ID" --origin "$ORIGIN_ID" --store "$STORE_ROOT" $FORCE_FLAG || fail "the adoption did not finish: nothing was lost (see .cache/f/lost), run this script again to continue where it stopped"
+  replica relocate --worktree "$OLD_WORKTREE" --to "$WORKTREE" --phase move --wait 60 || fail "the move did not finish: the old worktree $OLD_WORKTREE is untouched, run this script again to continue where it stopped"
+elif [ "$EXISTING" = 1 ]; then
+  replica join --group "$GROUP_ID" --origin "$ORIGIN_ID" --store "$STORE_ROOT" || fail "the join did not finish: nothing was lost (see .cache/f/lost), run this script again to continue where it stopped"
 else
   RELAY_PEERS=$(server_part relay-peers 2>/dev/null || true)
   if [ "$SERVER" = 1 ] && [ -n "$RELAY_PEERS" ]; then replica relay --once --group "$GROUP_ID" --store "$STORE_ROOT" --peers "$RELAY_PEERS"; fi
@@ -1035,13 +1022,13 @@ fi
 
 say "step 8: start the services"
 if [ "$PLATFORM" = linux ]; then
-  STARTED=("$INSTANCE"); [ "$SERVER" = 0 ] || STARTED+=("$CACHE_UNIT" "$RELAY_UNIT")
+  STARTED=("$INSTANCE"); [ "$SERVER" = 0 ] || STARTED+=("$RELAY_UNIT")
   [ "$UNITS_CHANGED" = 0 ] || systemctl try-restart "${STARTED[@]}"
   systemctl enable --now "${STARTED[@]}" "$TIMER"
   say "started ${STARTED[*]} and $TIMER"
 else
   for target in "$SERVICE_TARGET" "$COMPACT_TARGET"; do load_agent "$target"; done
-  if [ "$SERVER" = 1 ]; then for target in "$CACHE_TARGET" "$RELAY_TARGET"; do load_agent "$target"; done; fi
+  if [ "$SERVER" = 1 ]; then for target in "$RELAY_TARGET"; do load_agent "$target"; done; fi
 fi
 ACCESS_PENDING=0
 if [ "$PLATFORM" = macos ]; then

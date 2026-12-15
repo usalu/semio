@@ -33,8 +33,8 @@ export function retiredV1(entries:readonly ClashEntryV1[]):ReadonlyMap<string,st
  return retired;
 }
 
-/** 📜️ One content event of one path as the stale rule sees it: its hlc, the content it leaves (`sha256`, `null` for a delete) and the content the sender's own register held when it wrote it (`base`). */
-export type ContentEventV1=Readonly<{hlc:string;sha256:string|null;base:string|null}>;
+/** 📜️ One content event of one path as the stale rule sees it: its hlc, the content it leaves (`sha256`, `null` for a delete) and the content the sender's own register held when it wrote it (`base`); `reassert` marks an explicit republish or restore of the sender. */
+export type ContentEventV1=Readonly<{hlc:string;sha256:string|null;base:string|null;reassert?:true}>;
 
 /** 🧓 The stale-republish rule as a pure function of the events of one path: the event with `hlc` is a republish of old content, not an edit, when it leaves content, differs from its predecessor (the event with the greatest smaller hlc), was not written on top of that predecessor (`base` differs from the predecessor's content) and leaves content that an earlier event had left already. The answer is the content of the predecessor, which the fleet keeps. The rule reads nothing but the events, so every machine that holds the same events decides alike; an event whose predecessor is unknown is never stale. */
 export function staleRepublishV1(events:readonly ContentEventV1[],hlc:string):Readonly<{winner:string|null}>|undefined{

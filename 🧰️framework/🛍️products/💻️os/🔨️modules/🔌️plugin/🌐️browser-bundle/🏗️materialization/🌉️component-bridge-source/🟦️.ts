@@ -17,6 +17,12 @@ export function monolithicComponentTable(descriptor: { readonly components?: rea
   return Object.fromEntries((descriptor.components ?? []).map((component) => [component.id, componentBase]));
 }
 
+/** 🧾️ Names the original receipt beside one verified factory in a grouped publication. */
+export function browserFactoryReceiptFileV1(base: string): string {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_]{0,255}$/u.test(base)) throw Error("Canonical browser factory base required");
+  return `${base}.component.json`;
+}
+
 /**
  * 🌉️ Normalizes ONE actor's jco-transpiled component (`world actor`: exports `reactor`/
  * `jobs`/`checkpoint`/`describe`, imports only `pure` — see `component.wit`) behind the flat
@@ -55,7 +61,8 @@ export function monolithicComponentTable(descriptor: { readonly components?: rea
  * and asks only for its core modules, so a page compiles the code of the apps it opens and no other. An activation that names no
  * component runs `componentBase`, the package's only or first component.
  */
-export function pluginComponentBridgeSource(componentBase: string, components: Readonly<Record<string, string>> = {}): string {
+export function pluginComponentBridgeSource(componentBase: string, components: Readonly<Record<string, string>> = {}, receiptLayout: "shared" | "per-factory" = "shared"): string {
+  const receipts = receiptLayout === "per-factory" ? [...new Set([componentBase, ...Object.values(components)])].map(base => [base, browserFactoryReceiptFileV1(base)]) : [];
   return `/** @generated semio actor jco component bridge */
 ${originalOperationWorkerSource()}
 ${pluginStagedGuestSource()}
@@ -137,6 +144,7 @@ function nativeRefusalError(failure, detail) {
 }
 
 const COMPONENT_BASES = new Map(${JSON.stringify(Object.entries(components))});
+const COMPONENT_RECEIPTS = new Map(${JSON.stringify(receipts)});
 
 function componentBaseFor(component) {
   if (component === null || component === undefined) return ${JSON.stringify(componentBase)};
@@ -145,9 +153,21 @@ function componentBaseFor(component) {
   return base;
 }
 
-async function componentWasmSha256() {
-  try { const response = await fetch(versionedUrl(${JSON.stringify("./" + COMPONENT_RECEIPT_FILE)})); return response.ok ? (await response.json()).wasmSha256 ?? null : null; }
-  catch { return null; }
+const componentDigests = new Map();
+function componentWasmSha256(base) {
+  const receipt = COMPONENT_RECEIPTS.get(base) ?? ${JSON.stringify(COMPONENT_RECEIPT_FILE)};
+  if (!componentDigests.has(receipt)) {
+    componentDigests.set(receipt, (async () => {
+      try {
+        const response = await fetch(versionedUrl("./" + receipt));
+        const sha256 = response.ok ? (await response.json()).wasmSha256 : null;
+        return typeof sha256 === "string" && /^[a-f0-9]{64}$/u.test(sha256) ? sha256 : null;
+      } catch {
+        return null;
+      }
+    })());
+  }
+  return componentDigests.get(receipt);
 }
 
 function versionedUrl(path) {
@@ -157,15 +177,12 @@ function versionedUrl(path) {
   return url.href;
 }
 
-let contentKey;
-function contentAddressedCoreUrl(name) {
-  contentKey ??= componentWasmSha256().then((sha256) => sha256 === null ? null : sha256.slice(0, 32));
-  return contentKey.then((key) => {
-    if (key === null) return versionedUrl("./" + name);
-    const url = new URL("./" + name, import.meta.url);
-    url.searchParams.set("h", key);
-    return url.href;
-  });
+async function contentAddressedCoreUrl(base, name) {
+  const sha256 = await componentWasmSha256(base);
+  if (sha256 === null) return versionedUrl("./" + name);
+  const url = new URL("./" + name, import.meta.url);
+  url.searchParams.set("h", sha256.slice(0, 32));
+  return url.href;
 }
 
 export async function createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, originalReturn, coreModule, component = null, guestTrace = false) {
@@ -175,8 +192,8 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
   const [hostModule, factory] = await Promise.all([import(versionedUrl("./${PLUGIN_HOST_SHIM_FILE}")), import(versionedUrl("./" + base + ".js"))]);
   if (typeof factory.instantiate !== "function" || typeof hostModule.createActorHost !== "function") throw new Error("actor-component.not-a-factory: the staged component must be a jco instantiation factory (--instantiation async) with a host factory");
   const hostShim = hostModule.createActorHost(actorId, activationGeneration);
-  const recorder = guestTrace === true ? guestTraceRecorder({ actorId, activationGeneration, component, wasmSha256: await componentWasmSha256() }, GUEST_TRACE_MAXIMUM_CALLS) : undefined;
-  const instance = await factory.instantiate(async (name) => coreModule(await contentAddressedCoreUrl(name)), { ...factory.wasiImports, ${JSON.stringify(PLUGIN_HOST_IMPORT)}: recorder ? recorder.host(hostShim) : hostShim });
+  const recorder = guestTrace === true ? guestTraceRecorder({ actorId, activationGeneration, component, wasmSha256: await componentWasmSha256(base) }, GUEST_TRACE_MAXIMUM_CALLS) : undefined;
+  const instance = await factory.instantiate(async (name) => coreModule(await contentAddressedCoreUrl(base, name)), { ...factory.wasiImports, ${JSON.stringify(PLUGIN_HOST_IMPORT)}: recorder ? recorder.host(hostShim) : hostShim });
   const { reactor, jobs, checkpoint, describe, codec } = pluginStagedGuest(recorder ? recorder.exports(instance) : instance);
   hostShim.__bindOriginalClock(operationClockUs);
   const originalSource = new OriginalOperationSource(originalAdmission, () => hostShim.operationClockUs());

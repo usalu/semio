@@ -1,0 +1,127 @@
+{
+  "title": "Retire Replica Join Adopt",
+  "emoji": "🧲️",
+  "status": "closed",
+  "description": "`repo replica join --adopt` publishes surveyed local edits and new files with publish_paths and no compare-and-swap against the surveyed fleet head, and its plan/survey runs on a possibly incomplete manifest (Replica::open seeds snapshots only for compacted origins, one bounded readEvents batch). Plain join now joins a fresh divergent worktree receive-only via the rebaseline marker (follow-up of 26/12/13/JOIN-A-DIVERGENT-WORKER-WITHOUT-LOSING-WORK). Decide: retire --adopt (Rust, TS twin, texts, schema, tests) or rebuild it receive-only, so no code path publishes pre-existing local content before the replica caught up; keep Rust and TS twins in step; tests pass.",
+  "summary": "Retired `repo replica join --adopt` in the Rust and TS twins instead of rebuilding it: a receive-only adopt would be plain join. Every path that ran adoption now goes through the receive-only join core or the rebaseline marker:\n- join: plain join only;\n- relocate move: step `joined`, no dry-run/force/sample;\n- newer-code recovery: steps check/arm, and arm writes the marker;\n- provisioning sh/ps1: plain join, no --force/-Force.\n\nJoin hardening in both twins:\n- the marker atMs comes after the newest differing mtime, so future-dated stale files are not published;\n- freshness is decided by the absence of state.ckp/state.wal before the replica opens, or by an empty replica. This fixes relocate, where the carried machine.json skipped the survey and left a stale file unmarked;\n- the join drains its queue with a bounded idle wait.\n\nRemoved the adopt module (Rust and TS), the classification fixture and schema entries, and the adopt texts. The relocation and access texts moved to the replica catalogue.\n\nVerified:\n- Rust conformance 10/10, command-tree check clean;\n- TS typecheck 0 errors;\n- relocate 8/8, newer-code 13/13, snapshot-upgrade 6/6, replica-verbs 35/35, topology 79/79, replica suite 90/90 in one run.\n\nNot fixed: a pre-existing flaky retired-daemon test (failed in 2 of 3 runs). Details and follow-ups are in 📓️decision.md.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2834"
+  },
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-13 23:48:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "prompt": "`repo replica join --adopt` publishes surveyed local edits and new files with publish_paths and no compare-and-swap against the surveyed fleet head, and its plan/survey runs on a possibly incomplete manifest (Replica::open seeds snapshots only for compacted origins, one bounded readEvents batch). Plain join now joins a fresh divergent worktree receive-only via the rebaseline marker (follow-up of 26/12/13/JOIN-A-DIVERGENT-WORKER-WITHOUT-LOSING-WORK). Decide: retire --adopt (Rust, TS twin, texts, schema, tests) or rebuild it receive-only, so no code path publishes pre-existing local content before the replica caught up; keep Rust and TS twins in step; tests pass.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-14 01:41:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "summary": "Retired `repo replica join --adopt` in the Rust and TS twins instead of rebuilding it: a receive-only adopt would be plain join. Every path that ran adoption now goes through the receive-only join core or the rebaseline marker:\n- join: plain join only;\n- relocate move: step `joined`, no dry-run/force/sample;\n- newer-code recovery: steps check/arm, and arm writes the marker;\n- provisioning sh/ps1: plain join, no --force/-Force.\n\nJoin hardening in both twins:\n- the marker atMs comes after the newest differing mtime, so future-dated stale files are not published;\n- freshness is decided by the absence of state.ckp/state.wal before the replica opens, or by an empty replica. This fixes relocate, where the carried machine.json skipped the survey and left a stale file unmarked;\n- the join drains its queue with a bounded idle wait.\n\nRemoved the adopt module (Rust and TS), the classification fixture and schema entries, and the adopt texts. The relocation and access texts moved to the replica catalogue.\n\nVerified:\n- Rust conformance 10/10, command-tree check clean;\n- TS typecheck 0 errors;\n- relocate 8/8, newer-code 13/13, snapshot-upgrade 6/6, replica-verbs 35/35, topology 79/79, replica suite 90/90 in one run.\n\nNot fixed: a pre-existing flaky retired-daemon test (failed in 2 of 3 runs). Details and follow-ups are in 📓️decision.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RETIRE-REPLICA-JOIN-ADOPT/📓️decision.md"
+        },
+        {
+          "path": "Cargo.lock"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🧲️adopt/ (deleted)"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🌱️seed-join/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📣️replica-conflict-verbs/📍️relocate/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧪️tests/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🧪️replica-verbs-conformance/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/root.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧲️adopt/ (deleted)"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📍️relocate/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📍️relocate/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🆕️newer-code/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🆕️newer-code/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛰️snapshot-upgrade.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️bootstrap/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🔵️.ps1"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧪️tests/🔵️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🎚️budget/🧪️tests/⏳️literal-deadlines/🔣️.json"
+        }
+      ]
+    }
+  ]
+}

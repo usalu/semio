@@ -316,8 +316,8 @@ async function matches(worktree:string,entry:FleetScanEntryV1,wanted:FleetManife
  return false;
 }
 
-/** 🔤️ Renames every shared name that is not NFC (macOS `tar` extracts decomposed names) to its NFC spelling, parents before their children, until none is left; a name whose NFC spelling already exists beside it stays and remains refused by the path policy. Every rename is reported as a `skipped` event of `stage` with the reason `renamed-to-nfc` and the new path, and the new paths are returned. `bootstrap-settle` and `join --adopt` both start with it. */
-export async function normaliseNamesV1(worktree:string,ignore:FleetIgnoreV1,signal:AbortSignal|undefined,sink:ReplicaSinkV1,stage:"settle"|"adopt"):Promise<readonly string[]>{
+/** 🔤️ Renames every shared name that is not NFC (macOS `tar` extracts decomposed names) to its NFC spelling, parents before their children, until none is left; a name whose NFC spelling already exists beside it stays and remains refused by the path policy. Every rename is reported as a `skipped` event of `stage` with the reason `renamed-to-nfc` and the new path, and the new paths are returned. `bootstrap-settle` starts with it. */
+export async function normaliseNamesV1(worktree:string,ignore:FleetIgnoreV1,signal:AbortSignal|undefined,sink:ReplicaSinkV1):Promise<readonly string[]>{
  const done:string[]=[];
  for(let round=0;round<64;round++){
   const todo=(await scanSharedV1(worktree,ignore,signal)).refused.filter(item=>item.reason==="not-nfc").map(item=>item.path);
@@ -327,7 +327,7 @@ export async function normaliseNamesV1(worktree:string,ignore:FleetIgnoreV1,sign
    if(siblings.includes(clean.slice(clean.lastIndexOf("/")+1)))continue;
    await rename(absolute(worktree,path),absolute(worktree,clean));
    renamed++;done.push(clean);
-   sink({version:1,event:"skipped",stage,path:clean,reason:"renamed-to-nfc"});
+   sink({version:1,event:"skipped",stage:"settle",path:clean,reason:"renamed-to-nfc"});
   }
   if(renamed===0)break;
  }
@@ -343,7 +343,7 @@ export async function settleBootstrapV1(options:Readonly<{worktree:string;storeR
  if(![...folded.manifest.values()].some(entry=>entry.operation==="put"))throw new BootstrapRefusedV1("empty");
  const rules=folded.manifest.get(".gitignore"),text=rules?.operation==="put"?await readFile(blobPathV1(options.storeRoot,rules.sha256!),"utf8"):await readFile(join(options.worktree,".gitignore"),"utf8").catch(()=>"");
  const compiled=compileIgnoreV1(text),ignore:FleetIgnoreV1={digest:compiled.digest,ignores:(path,isDirectory)=>path===".cache/f"||path.startsWith(".cache/f/")||compiled.ignores(path,isDirectory),child:(path,isDirectory)=>path===".cache/f"||path.startsWith(".cache/f/")||compiled.child!(path,isDirectory)};
- await normaliseNamesV1(options.worktree,ignore,signal,sink,"settle");
+ await normaliseNamesV1(options.worktree,ignore,signal,sink);
  const scan=await scanSharedV1(options.worktree,ignore,signal),folder=join(options.worktree,".cache","f","lost",`bootstrap-${(options.now??Date.now)()}`);
  let kept=0,moved=0;
  for(const [index,entry] of scan.entries.entries()){

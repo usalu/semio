@@ -1,0 +1,26 @@
+{
+  "title": "PrelaunchCheck",
+  "description": "A pre-launch cargo check over the closure of the launched target: every rustc diagnostic, progress and a typed outcome before any slow build starts.",
+  "outcomes": ["clean", "broken", "cancelled", "unavailable"],
+  "exitCodes": { "clean": 0, "broken": 1, "cancelled": 130, "unavailable": 75 },
+  "diagnostic": {
+    "crate": "string",
+    "code": "string|null",
+    "level": "error|warning",
+    "file": "string|null",
+    "line": "u32|null",
+    "column": "u32|null",
+    "message": "string",
+    "rendered": "string|null"
+  },
+  "progress": { "cratesDone": "u32", "cratesTotal": "u32", "errors": "u32" },
+  "texts": {
+    "title": { "en": "Checking before launch", "de": "Prüfung vor dem Start" },
+    "progress": { "en": "{done} of {total} crates checked, {errors} errors", "de": "{done} von {total} Crates geprüft, {errors} Fehler" },
+    "broken": { "en": "Launch stopped: {errors} errors in {crates} crates", "de": "Start abgebrochen: {errors} Fehler in {crates} Crates" },
+    "clean": { "en": "Closure compiles, launching", "de": "Abhängigkeiten kompilieren, Start läuft" },
+    "cancelled": { "en": "Check cancelled, nothing launched", "de": "Prüfung abgebrochen, nichts gestartet" },
+    "unavailable": { "en": "Check unavailable: {reason}", "de": "Prüfung nicht verfügbar: {reason}" },
+    "empty": { "en": "No Rust packages in {target}, nothing to check", "de": "Keine Rust-Pakete in {target}, nichts zu prüfen" }
+  }
+}

@@ -92,6 +92,7 @@ impl pack::snapshot::ArtifactPack for HashProjection {
         let latest_hash: [u8; 32] = bytes.try_into().map_err(|_| store::PackError::from(store::PackRefusal::RetainedMalformed { kind: semio_framework_value::ValueRefusalKind::InvalidValue, what: "HashProjection Pack", offset: bytes.len() as u64, detail: "HashProjection pack must be exactly 32 bytes" }))?;
         Ok(HashProjection { latest_hash })
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, _options: &store::PackDecodeOptions) -> Result<Self, store::PackError> { Self::decode_pack_from_source_owned(source, _options) }
 }
 
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for HashProjection {

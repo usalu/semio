@@ -22,7 +22,8 @@ export const PACE_INTERVAL = 2048;
 export class Pace {
   private units = 0;
 
-  constructor(readonly operation: Operation = silentOperation, readonly interval: number = PACE_INTERVAL) {}
+  readonly operation: Operation;readonly interval: number;
+  constructor(operation: Operation = silentOperation, interval: number = PACE_INTERVAL) {this.operation=operation;this.interval=interval;}
 
   /** ⏳️ Adds `units` of work; when `interval` units accumulated, throws {@link CancelledError} if cancelled and reports `fraction` when given. */
   tick(units = 1, fraction?: number): void {

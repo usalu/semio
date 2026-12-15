@@ -25,7 +25,7 @@ pub mod mutations {
 pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
-pub use semio_s_artifact_wfc_3d_snapshot::{unit_box_media};
+pub use semio_s_artifact_wfc_3d_snapshot::{unit_box_media, unit_wedge_media};
 pub use crate::editor::wfc3d::artifact_items::{WFC3D_DIALECT};
 pub use crate::editor::wfc3d::artifact_items_2::{artifact_kind};
 

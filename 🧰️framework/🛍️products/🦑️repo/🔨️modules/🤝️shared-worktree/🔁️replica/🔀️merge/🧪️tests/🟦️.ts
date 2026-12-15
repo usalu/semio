@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import {mergeBytesLimitV1,mergeEditsLimitV1,mergeTextV1} from "../🟦️.ts";
+import {editDistanceV1,mergeBytesLimitV1,mergeEditsLimitV1,mergeTextV1} from "../🟦️.ts";
 
 const scratch=mkdtempSync(join(tmpdir(),"replica-merge-")),gitTest=Bun.spawnSync(["git","--version"]).exitCode===0?test:test.skip;
 afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
@@ -53,10 +53,12 @@ test("binary, oversized and far apart sides are never merged",()=>{
  expect(mergeTextV1(bytes(base),bytes(rewritten),bytes(`${base}tail\n`))).toEqual({clean:false,reason:"too-different"});
 });
 
-test("a large file with a few edits on each side merges quickly",()=>{
+test("a large file with a few edits on each side merges in as many rounds as edits",()=>{
  const base=Array.from({length:20000},(_,index)=>`fn item_${index}() -> usize { ${index} }\n`),mine=[...base],yours=[...base];
  mine[10]="fn item_10() -> usize { 1010 }\n";yours[19990]="fn item_19990() -> usize { 0 }\n";
- const started=performance.now(),outcome=mergeTextV1(bytes(base.join("")),bytes(mine.join("")),bytes(yours.join("")));
- expect(performance.now()-started).toBeLessThan(500);
+ expect(editDistanceV1(bytes(base.join("")),bytes(mine.join("")),8)).toBe(2);
+ expect(editDistanceV1(bytes(base.join("")),bytes(yours.join("")),8)).toBe(2);
+ expect(editDistanceV1(bytes(base.join("")),bytes(mine.join("")),1)).toBeNull();
+ const outcome=mergeTextV1(bytes(base.join("")),bytes(mine.join("")),bytes(yours.join("")));
  expect(outcome.clean&&Buffer.from(outcome.merged).toString("utf8").split("\n").slice(0,base.length).filter((line,index)=>line!==base[index]!.slice(0,-1)).length).toBe(2);
 });

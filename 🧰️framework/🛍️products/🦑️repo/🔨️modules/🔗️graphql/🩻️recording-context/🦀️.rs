@@ -38,7 +38,6 @@ fn ticket_from_json(value: &Json) -> Result<Ticket, ContextError> {
     ticket.parent = value.get("parent").and_then(Json::as_str).unwrap_or_default().to_string();
     ticket.folder_path = value.get("folderPath").and_then(Json::as_str).unwrap_or_default().to_string();
     ticket.json_path = value.get("jsonPath").and_then(Json::as_str).unwrap_or_default().to_string();
-    ticket.important_path = value.get("importantPath").and_then(Json::as_str).unwrap_or_default().to_string();
     ticket.interactions = value.get("interactions").map_or_else(|| Ok(Vec::new()), |rows| serde_json::from_value(rows.clone())).map_err(|error| ContextError::new(error.to_string()))?;
     ticket.agents = value.get("agents").map_or_else(|| Ok(Vec::new()), |rows| serde_json::from_value(rows.clone())).map_err(|error| ContextError::new(error.to_string()))?;
     Ok(ticket)
@@ -431,7 +430,6 @@ impl RepoContext for RecordingContext {
             agents: Vec::new(),
             folder_path: format!("{year:04}/{month:02}/{day:02}/{slug}"),
             json_path: String::new(),
-            important_path: String::new(),
         };
         self.records.borrow_mut().tickets.push(ticket.clone());
         self.record("ticket.open", to_json(&input));

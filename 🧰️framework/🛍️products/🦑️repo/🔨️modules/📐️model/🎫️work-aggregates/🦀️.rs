@@ -116,8 +116,6 @@ pub struct Ticket {
     pub folder_path: String,
     #[serde(skip)]
     pub json_path: String,
-    #[serde(skip)]
-    pub important_path: String,
 }
 
 /// ◼ The persisted subset of a ticket, without any derived field.

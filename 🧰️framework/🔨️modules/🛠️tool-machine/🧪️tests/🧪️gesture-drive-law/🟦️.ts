@@ -34,12 +34,18 @@ type Trace = { readonly aborted: T.ToolAbortReason[]; minted: number };
 class CountingTool implements T.GestureTool<Gesture, number, number> {
   #ticks: number[];
 
+  readonly verb: string;
+  readonly baseRevision: string;
+  readonly trace: Trace;
   constructor(
-    readonly verb: string,
-    readonly baseRevision: string,
+    verb: string,
+    baseRevision: string,
     ticks: readonly number[],
-    readonly trace: Trace,
+    trace: Trace,
   ) {
+    this.verb = verb;
+    this.baseRevision = baseRevision;
+    this.trace = trace;
     this.#ticks = [...ticks];
   }
 

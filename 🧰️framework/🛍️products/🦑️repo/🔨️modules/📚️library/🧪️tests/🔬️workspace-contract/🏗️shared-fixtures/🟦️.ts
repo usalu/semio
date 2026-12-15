@@ -220,12 +220,6 @@ const ARTIFACT_PROJECTION_PROGRESS_RECORDS = new Map<string, { path: string; byt
 
 export const NORMALIZATION_SCHEMA_REL = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json";
 
-const TICKET_IMPORTANT_HISTORY_ROOT_REL = ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️20/SCOPED-HISTORY-APPLY";
-
-export const TICKET_IMPORTANT_HISTORY_SOURCE_REL = `${TICKET_IMPORTANT_HISTORY_ROOT_REL}/📌️important.md`;
-
-export const TICKET_IMPORTANT_HISTORY_DESTINATION_REL = `${TICKET_IMPORTANT_HISTORY_ROOT_REL}/📓️important/📝️.md`;
-
 export const SCOPED_INVENTORY_PATHSPEC_GOLDEN = JSON.parse(readFileSync(join(contractRoot, "../🧫️fixtures/🎯️scoped-inventory-pathspec/🔣️.json"), "utf8")) as Readonly<{
   schemaVersion: 1;
   opaqueExclusions: readonly string[];

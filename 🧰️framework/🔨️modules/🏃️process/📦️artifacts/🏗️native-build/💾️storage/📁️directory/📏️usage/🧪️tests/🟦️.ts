@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import Ajv from "ajv";
@@ -10,7 +11,7 @@ import {createNativeDirectoryMeterV1,nativeDirectoryProtocolV1} from "../../🟦
 import {createNativeDirectoryUsageV1,measureNativeDirectoryUsageAsyncV1,measureNativeDirectoryUsageV1,nativeDirectoryEntryBoundV1,type NativeDirectoryWalkPortV1} from "../🟦️.ts";
 
 const protocol=nativeDirectoryProtocolV1(),oracle=new Ajv({strict:true});
-const scratch=()=>{const base=process.env.SEMIO_TEST_ARTIFACT_DIR?resolve(process.env.SEMIO_TEST_ARTIFACT_DIR):tmpdir();mkdirSync(base,{recursive:true});return mkdtempSync(join(base,"use-"));};
+const scratch=()=>{const base=hermeticScratchRootV1("native-build")?resolve(hermeticScratchRootV1("native-build")):tmpdir();mkdirSync(base,{recursive:true});return mkdtempSync(join(base,"use-"));};
 const sh=(...args:string[])=>Bun.spawnSync(args,{stdout:"pipe",stderr:"pipe"});
 const python=`import os,stat,sys,json
 seen=set();total={"allocatedBytes":0,"logicalBytes":0,"entries":0}

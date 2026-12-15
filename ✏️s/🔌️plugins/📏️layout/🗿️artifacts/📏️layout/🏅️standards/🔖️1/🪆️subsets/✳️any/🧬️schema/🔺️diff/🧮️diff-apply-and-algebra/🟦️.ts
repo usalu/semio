@@ -7,7 +7,8 @@ type Delta<T, P = Row> = { removed: LayoutRemoval[]; inserted: LayoutInsertion<T
 
 /** ⚠️ A refused diff names the exact collection coordinate and leaves its base unchanged. */
 export class LayoutDiffError extends Error {
-  constructor(readonly code: string, readonly path: readonly (string | number)[], message: string) { super(message); this.name = "LayoutDiffError"; }
+  readonly code: string;readonly path: readonly (string | number)[];
+  constructor(code: string, path: readonly (string | number)[], message: string) { super(message);this.code=code;this.path=path; this.name = "LayoutDiffError"; }
 }
 
 const own = (row: object, key: PropertyKey): boolean => Object.hasOwn(row, key);

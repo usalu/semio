@@ -252,6 +252,34 @@ where
         hydration
     }
 
+    /// 🌱️ Moves one retained original pair and its admitted identity owners into the ordinary envelope retirement owner under one paid grant.
+    pub fn admit_original_envelope(
+        genesis: &mut Option<(semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis<P>, semio_os_spr::HistoryLog)>,
+        expected: &mut Option<PersistedDocumentHydrationIdentity>,
+        owner: &mut Option<OwnerRef>,
+        schema: &mut Option<String>,
+        owners: &mut Option<DocumentStoreOwners<P, M>>,
+        actor: &mut Option<semio_os_spr::ActorId>,
+        operation: OperationId,
+        generation: Generation,
+        expires_at_us: u64,
+        output: &mut Option<Self>,
+        effect: &mut semio_framework_value::RetainedAllocationEffect<'_>,
+    ) -> semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress> {
+        let result = (|| {
+            if output.is_some() || genesis.is_none() || expected.is_none() || schema.is_none() || owners.is_none() || actor.is_none() {
+                return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "original hydration admission differs"));
+            }
+            let demand = Self::admitted_genesis_birth_demand();
+            if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || effect.maximum_work_units() == 0 { return Ok(Default::default()); }
+            if !effect.performed(1)? { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "original hydration admission exceeded work")); }
+            let (admitted, history) = genesis.take().unwrap();
+            *output = Some(Self::from_admitted_genesis(admitted, history, expected.take().unwrap(), owner.take(), schema.take().unwrap(), owners.take().unwrap(), operation, generation, expires_at_us, PersistedDocumentHydrationTarget::Store { generation: 0 }, actor.take().unwrap()));
+            Ok(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() })
+        })();
+        semio_framework_value::RetainedWorkOutcome { result, work: effect.performed_work() }
+    }
+
     pub fn from_decoded_pack(
         initial: P,
         pack: impl Into<ArtifactGenesisPack>,
@@ -507,7 +535,8 @@ where
     /// 🔭️ Names the phase, record and fold state of this hydration for the live stall report; reads no history.
     pub fn diagnostic(&self) -> String {
         let job = self.fold_job.as_ref().map_or_else(|| String::from("none"), |job| format!("completed={} output_ready={} rejection_ready={}", job.completed(), job.original_output_ready(), job.original_rejection_ready()));
-        format!("hydration[phase={:?} record={} operation={} edit={} fold_completed={} progress={:?} active={} fold_job={job} diagnostic={:?} last_wait=[{}]]", self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.is_some(), self.diagnostic, self.last_wait)
+        let mutation = self.mutation_receiving.as_ref().map(|cursor| (cursor.is_ready(), cursor.domain_failure().is_some(), cursor.terminal_is_empty()));
+        format!("hydration[phase={:?} record={} operation={} edit={} fold_completed={} progress={:?} active={} fold_job={job} mutation={mutation:?} constructing={} output={} diagnostic={:?} last_wait=[{}]]", self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.is_some(), self.mutation_constructing, self.mutation_output.value.is_some(), self.diagnostic, self.last_wait)
     }
 
     pub fn drive_active(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<bool, MemberOpenDiagnostic> {

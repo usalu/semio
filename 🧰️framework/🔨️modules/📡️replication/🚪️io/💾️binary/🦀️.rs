@@ -31,6 +31,8 @@ pub trait OpBinaryReceivingCursor<M:OpBinaryReceiving>:semio_framework_value::re
     const STEP_WORK:u64=1;
     /// 🧮️ Quotes the selected phase when one receiving turn needs more than the fixed work grant.
     fn step_work_demand(&self, _source: &[u8], _maximum_copy_bytes: usize) -> Result<u64, semio_framework_value::ValueError> { Ok(Self::STEP_WORK) }
+    /// 📏️ Quotes the physical items the selected receiving step must settle together.
+    fn step_item_demand(&self, _source: &[u8], _maximum_copy_bytes: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(1) }
     /// 🪙️ Runs one step inside the caller's funded effect; reported work is the effect's performed work.
     fn step_in(&mut self,source:&[u8],native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress,semio_framework_value_native_owned::OriginalReceivingPrimary>;
     /// 🎟️ Funds one step from the native control; an unadmitted quote ran nothing and charges nothing.

@@ -1,0 +1,12 @@
+BEFORE hosta-clump 1:200 summer-full | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE hosta-clump 1:200 spring-emerging | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE hosta-clump 1:200 rain-bowed | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE hosta-clump 1:200 autumn-collapse | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE hosta-clump 1:100 summer-full | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE hosta-clump 1:100 spring-emerging | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE hosta-clump 1:100 rain-bowed | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE hosta-clump 1:100 autumn-collapse | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE hosta-clump 1:50 summer-full | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE hosta-clump 1:50 spring-emerging | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE hosta-clump 1:50 rain-bowed | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0019 | plan iou 1.000 h 0.0000 PASS
+BEFORE hosta-clump 1:50 autumn-collapse | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS

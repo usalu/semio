@@ -61,6 +61,7 @@ const engineTestSuites = [
   engineSuite("🎨️icon-svg-lighting"),
   engineFile("🚪️program-retirement", "🔁️callbacks.tsx"),
   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧪️tests/🖱️hover/async-pointer.test.ts"),
+  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧱️built-node-stores/window-bodies.test.tsx"),
   uiSuite("📤️prepared-readback"),
   engineSuite("🎨️world3d-scene-shading"),
   engineSuite("🚚️world3d-instance-delta"),

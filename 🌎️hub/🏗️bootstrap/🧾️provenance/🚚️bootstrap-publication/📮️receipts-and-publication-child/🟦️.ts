@@ -34,8 +34,11 @@ export function trustedBootstrapPublicationReceipt(bytes: Uint8Array, command: R
 
 /** 🚦️ Keeps a validated visible replacement distinct from missing or malformed process evidence. */
 export class TrustedBootstrapPublicationUnconfirmed extends Error {
-  constructor(readonly receipt: ReturnType<typeof trustedBootstrapPublicationReceipt>, readonly evidenceRoot: string) {
+  readonly receipt: ReturnType<typeof trustedBootstrapPublicationReceipt>;readonly evidenceRoot: string;
+  constructor(receipt: ReturnType<typeof trustedBootstrapPublicationReceipt>, evidenceRoot: string) {
     super(`trusted publication replacement is visible but durability is unconfirmed; do not activate or retry; evidence=${evidenceRoot}`);
+    this.receipt = receipt;
+    this.evidenceRoot = evidenceRoot;
   }
 }
 

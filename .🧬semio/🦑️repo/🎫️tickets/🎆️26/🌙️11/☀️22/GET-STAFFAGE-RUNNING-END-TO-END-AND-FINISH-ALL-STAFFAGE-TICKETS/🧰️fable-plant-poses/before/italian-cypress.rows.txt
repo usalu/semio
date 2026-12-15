@@ -1,0 +1,16 @@
+BEFORE italian-cypress 1:500 calm | elevation iou 0.994 h 0.0187 | front iou 0.994 h 0.0187 | plan iou 0.992 h 0.0206 PASS
+BEFORE italian-cypress 1:500 windy | elevation iou 0.994 h 0.0187 | front iou 0.994 h 0.0187 | plan iou 0.991 h 0.0206 PASS
+BEFORE italian-cypress 1:500 storm | elevation iou 0.994 h 0.0187 | front iou 0.994 h 0.0187 | plan iou 0.989 h 0.0232 PASS
+BEFORE italian-cypress 1:500 wet-snow | elevation iou 0.994 h 0.0187 | front iou 0.994 h 0.0187 | plan iou 0.992 h 0.0206 PASS
+BEFORE italian-cypress 1:200 calm | elevation iou 0.997 h 0.0075 | front iou 0.994 h 0.0437 | plan iou 0.990 h 0.0404 PASS
+BEFORE italian-cypress 1:200 windy | elevation iou 0.997 h 0.0075 | front iou 0.994 h 0.0437 | plan iou 0.987 h 0.0404 PASS
+BEFORE italian-cypress 1:200 storm | elevation iou 0.997 h 0.0075 | front iou 0.994 h 0.0450 | plan iou 0.974 h 0.0525 PASS
+BEFORE italian-cypress 1:200 wet-snow | elevation iou 0.997 h 0.0075 | front iou 0.994 h 0.0437 | plan iou 0.988 h 0.0404 PASS
+BEFORE italian-cypress 1:100 calm | elevation iou 0.997 h 0.0225 | front iou 0.999 h 0.0053 | plan iou 0.995 h 0.0191 PASS
+BEFORE italian-cypress 1:100 windy | elevation iou 0.997 h 0.0225 | front iou 0.999 h 0.0053 | plan iou 0.992 h 0.0300 PASS
+BEFORE italian-cypress 1:100 storm | elevation iou 0.997 h 0.0225 | front iou 0.999 h 0.0075 | plan iou 0.979 h 0.0645 MISS FAIL
+BEFORE italian-cypress 1:100 wet-snow | elevation iou 0.997 h 0.0225 | front iou 0.999 h 0.0053 | plan iou 0.995 h 0.0135 PASS
+BEFORE italian-cypress 1:50 calm | elevation iou 0.999 h 0.0019 | front iou 0.999 h 0.0037 | plan iou 0.999 h 0.0027 PASS
+BEFORE italian-cypress 1:50 windy | elevation iou 0.999 h 0.0037 | front iou 0.999 h 0.0027 | plan iou 0.995 h 0.0135 PASS
+BEFORE italian-cypress 1:50 storm | elevation iou 0.999 h 0.0019 | front iou 0.999 h 0.0056 | plan iou 0.979 h 0.0496 MISS FAIL
+BEFORE italian-cypress 1:50 wet-snow | elevation iou 0.999 h 0.0037 | front iou 0.999 h 0.0037 | plan iou 0.996 h 0.0112 PASS

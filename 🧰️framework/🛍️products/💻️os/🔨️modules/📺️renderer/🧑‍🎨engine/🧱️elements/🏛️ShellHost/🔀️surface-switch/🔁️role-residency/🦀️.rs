@@ -11,6 +11,7 @@ pub(crate) struct RoleResidencyApp {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RoleSwitchPath {
     InPlace,
+    OverlappedSuccession,
     Succession,
 }
 
@@ -54,7 +55,7 @@ pub(crate) fn admit_role_residency(owner: &str, apps: &[RoleResidencyApp], paylo
 }
 
 /// 🔁️ Picks the switch path from the declarations and the guest's capability, never from the app's name.
-pub(crate) fn plan_role_switch(apps: &[RoleResidencyApp], declared: &[String], in_place: bool, current: &str, target: &str) -> Result<(RoleSwitchPath, RoleSwitchCost), &'static str> {
+pub(crate) fn plan_role_switch(apps: &[RoleResidencyApp], declared: &[String], in_place: bool, overlap: bool, current: &str, target: &str) -> Result<(RoleSwitchPath, RoleSwitchCost), &'static str> {
     let (Some(from), Some(to)) = (apps.iter().find(|app| app.id == current), apps.iter().find(|app| app.id == target)) else {
         return Err("role-switch.app-unknown");
     };
@@ -67,7 +68,7 @@ pub(crate) fn plan_role_switch(apps: &[RoleResidencyApp], declared: &[String], i
     if in_place && declared.contains(&from.coordinate) {
         return Ok((RoleSwitchPath::InPlace, IN_PLACE_ROLE_SWITCH_COST));
     }
-    Ok((RoleSwitchPath::Succession, SUCCESSION_ROLE_SWITCH_COST))
+    Ok((if overlap { RoleSwitchPath::OverlappedSuccession } else { RoleSwitchPath::Succession }, SUCCESSION_ROLE_SWITCH_COST))
 }
 
 #[cfg(test)]

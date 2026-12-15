@@ -100,3 +100,10 @@ async fn natural_pdf_14_file_opens_its_own_output_and_refuses_files_the_page_mod
     assert!(refusal.to_string().contains("PDF 1.7 editor"), "{refusal}");
     assert!(<Pdf14Editor as ArtifactEditor>::decode_natural_file(b"not a pdf").is_err());
 }
+
+#[semio_framework_async_macros::async_test]
+async fn editor_declares_the_replace_page_text_command_once() {
+    let app = create_pdf14_editor();
+    let replacement = page::replace_page_text_command();
+    assert_eq!(app.commands.iter().filter(|command| command.id == replacement.id).count(), 1);
+}

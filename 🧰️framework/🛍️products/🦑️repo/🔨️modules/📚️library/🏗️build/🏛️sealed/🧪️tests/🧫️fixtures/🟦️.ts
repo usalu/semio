@@ -9,11 +9,11 @@ import{sealedPolicyV1,type SealedPolicyV1}from"../../🟦️.ts";
 import type{SealedCandidateV1}from"../../📤️promotion/🟦️.ts";
 
 /** 🧫️ A policy for laws: no settle wait, fast polling, nothing collected by age. */
-export const testPolicyV1:SealedPolicyV1={...sealedPolicyV1,settleMilliseconds:0,moduleQuietMilliseconds:0,quietMilliseconds:86_400_000,lock:{pollMilliseconds:2,busyTimeoutMilliseconds:5,waitMaximumMilliseconds:20_000,leaderMaximumMilliseconds:40_000}};
+export const testPolicyV1:SealedPolicyV1={...sealedPolicyV1,settleMilliseconds:0,quietMilliseconds:86_400_000,lock:{pollMilliseconds:2,busyTimeoutMilliseconds:5,followerMaximumMilliseconds:20_000,currentMaximumMilliseconds:40_000,leaderMaximumMilliseconds:40_000}};
 /** ⏳️ The test policy of the laws that need a follower to wait for the promotion it joins: no promoted snapshot is young enough to run meanwhile (`promotion.agedMilliseconds` 0), so a follower never takes the `busy` way out that the single-flight law covers. */
 export const waitingPolicyV1:SealedPolicyV1={...testPolicyV1,promotion:{...testPolicyV1.promotion,agedMilliseconds:0}};
-/** 🏷️ The tree labels of the fixture: content states of one helper file; `X` parses but breaks the import of the entry (the load fails), `S` does not parse. */
-export const labelContentV1:Readonly<Record<string,string>>={A:'export const v="A";',B:'export const v="B";',C:'export const v="C";',X:'export const w="X";',S:'export const v=;',R:'export const v="R";',H:'export const v="H";'};
+/** 🏷️ The tree labels of the fixture: content states of one helper file; `X` parses and keeps its exports but throws when it is imported (the load fails; a missing export is refused earlier by the static proof, see 🔭️named-exports), `S` does not parse. */
+export const labelContentV1:Readonly<Record<string,string>>={A:'export const v="A";',B:'export const v="B";',C:'export const v="C";',X:'export const v="X";throw Error("X");',S:'export const v=;',R:'export const v="R";',H:'export const v="H";'};
 export const fixtureEntryV1="tool/entry.ts";
 /** 🌳️ Creates a workspace with a tiny tool (an entry, a helper and a data file) in a private temporary directory. */
 export function makeFixtureWorkspaceV1(label="A",base=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()):string{
@@ -34,11 +34,11 @@ export function labelOfTextV1(text:string):string|undefined{
 }
 export const liveLabelV1=(root:string):string|undefined=>{const content=readFileSync(join(root,"tool/helper.ts"),"utf8");return Object.entries(labelContentV1).find(([,body])=>body===content)?.[0];};
 /** 📸️ The capture dependency of a fixture workspace: the real capture and its memo, assembled exactly like the compiler capture assembles a snapshot. */
-export function fixtureCaptureV1(root:string,entry=fixtureEntryV1,count?:()=>void,memoPath=join(root,".memo.json")):(signal:AbortSignal)=>Promise<SealedCandidateV1>{
+export function fixtureCaptureV1(root:string,entry=fixtureEntryV1,count?:()=>void,memoPath=join(root,".memo.json"),installed=true):(signal:AbortSignal)=>Promise<SealedCandidateV1>{
  const file=memoPath;
  return async signal=>{
   count?.();
-  const captured=await captureNxAuthorizerSourcesV1(root,entry,signal,{installed:true,memo:{file}}),bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(root,captured),files=captured.manifest.sources.map(row=>({...row,base64:Buffer.from(bytes.get(row.path)!).toString("base64"),imports:imports.get(row.path)!}));
+  const captured=await captureNxAuthorizerSourcesV1(root,entry,signal,{installed,memo:{file}}),bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(root,captured),files=captured.manifest.sources.map(row=>({...row,base64:Buffer.from(bytes.get(row.path)!).toString("base64"),imports:imports.get(row.path)!}));
   const memo=await readNxAuthorizerMemoV1(file);
   return{snapshot:{version:1,root:resolve(root),entry,files},...(memo?{structure:{directories:memo.directories,observations:memo.observations}}:{})};
  };

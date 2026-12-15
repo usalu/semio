@@ -11,6 +11,7 @@ test("scheduler proof classifies the neutral corpus",()=>{
 
 test("the owner refuses changed source and missing executables with safe facts",async()=>{
  const {requireSchedulerSourceProofV1}=await import("../../🟦️.ts"),expected="a".repeat(64),other="b".repeat(64),missing="scheduler-does-not-exist";
- expect(()=>requireSchedulerSourceProofV1(missing,expected,other)).toThrow(`"reason":"source-changed","expected":"${expected}","observed":"${other}"`);
- expect(()=>requireSchedulerSourceProofV1(missing,expected,expected)).toThrow(`"reason":"execution-failed","expected":"${expected}","observed":null,"status":null`);
+ const facts=(run:()=>unknown):unknown=>{try{run();}catch(error){const text=(error as Error).message;return JSON.parse((JSON.parse(text.slice(text.indexOf("{"))) as {detail:string}).detail);}throw Error("the proof was not refused");};
+ expect(facts(()=>requireSchedulerSourceProofV1(missing,expected,other))).toEqual({reason:"source-changed",expected,observed:other,status:null});
+ expect(facts(()=>requireSchedulerSourceProofV1(missing,expected,expected))).toEqual({reason:"execution-failed",expected,observed:null,status:null});
 });

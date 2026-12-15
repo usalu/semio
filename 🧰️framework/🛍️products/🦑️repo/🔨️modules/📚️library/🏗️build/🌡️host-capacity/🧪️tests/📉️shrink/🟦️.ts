@@ -17,7 +17,7 @@ const fast=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,load:{...buildP
 const host=(total:number,available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
 const request=(fixed:number,minimum?:number):HostRequestV1=>({id:newHostCapacityIdV1(),operation:"graph-plan",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:1,...minimum===undefined?{}:{minimumMegabytes:minimum},label:"graph-plan"});
 const decide=(total:number,available:number,fixed:number,minimum:number|undefined,waited:number)=>{
- const item=request(fixed,minimum),sample=host(total,available),evaluation=evaluateHostCapacityV1(policy,withUnmanagedHostV1(sample,[]),[],[{request:item,arrivedAtMs:1000,pid:process.pid}],1000+waited),row=evaluation.decisions[0]!;
+ const item=request(fixed,minimum),sample=host(total,available),evaluation=evaluateHostCapacityV1(policy,withUnmanagedHostV1(sample,[]),[],[{request:item,arrivedAtMs:1000,pid:process.pid,startMs:1}],1000+waited),row=evaluation.decisions[0]!;
  return [row.verdict,row.reservedMegabytes,row.reason];
 };
 const cases=[
@@ -76,7 +76,7 @@ test("the plan reservation of the graph step carries the minimum and answers the
 });
 
 test("the doors that read or install the graph (graph, show, dependencies) carry a minimum and are admitted with what a 16 GB host has free instead of waiting for their fixed block",()=>{
- const room=(name:string)=>{const item=sizeHostRequestV1(policy,{id:newHostCapacityIdV1(),operation:name})!,evaluation=evaluateHostCapacityV1(policy,withUnmanagedHostV1(host(16384,7000),[]),[],[{request:item,arrivedAtMs:1000,pid:process.pid}],1000);return{item,row:evaluation.decisions[0]!};};
+ const room=(name:string)=>{const item=sizeHostRequestV1(policy,{id:newHostCapacityIdV1(),operation:name})!,evaluation=evaluateHostCapacityV1(policy,withUnmanagedHostV1(host(16384,7000),[]),[],[{request:item,arrivedAtMs:1000,pid:process.pid,startMs:1}],1000);return{item,row:evaluation.decisions[0]!};};
  for(const name of ["graph","show","dependencies"]){const{item,row}=room(name);expect(item.minimumMegabytes,name).toBe(2304);if(name==="dependencies"){expect(item.fixedMegabytes,name).toBe(3584);expect([row.verdict,row.reason,row.reservedMegabytes],name).toEqual(["admit","fits",3584]);}else expect([row.verdict,row.reason,row.reservedMegabytes],name).toEqual(["admit","fits",3072]);}
  expect(sizeHostRequestV1(policy,{id:newHostCapacityIdV1(),operation:"command"})!.minimumMegabytes,"the ad-hoc command declares a minimum too, so it can always be shrunk to the room the host has").toBe(1024);
 });

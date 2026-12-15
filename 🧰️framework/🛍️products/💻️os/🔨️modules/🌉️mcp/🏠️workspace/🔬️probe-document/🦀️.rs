@@ -55,6 +55,12 @@ impl pack::snapshot::ArtifactPack for ProbeSnapshot {
         probe_json::parse(text).map(ProbeSnapshot).map_err(store::PackError::from)
     }
 
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        let mut text = vec![0u8; source.byte_len()];
+        source.read_bytes(0, &mut text);
+        <Self as pack::snapshot::ArtifactPack>::decode_pack_with(&text, options)
+    }
+
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
         Some(probe_record_spec())
     }

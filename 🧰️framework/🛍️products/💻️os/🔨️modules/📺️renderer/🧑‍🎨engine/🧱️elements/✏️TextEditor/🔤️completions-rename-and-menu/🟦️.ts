@@ -1,5 +1,5 @@
 /** 🔤️ Text editor completions, rename and menu: the wasm session and rename state, the completions and rename info, the session factory, the caret screen position, the completion, rename and context menu handlers and the session ready callback. */
-import { useCallback, useEffect, useMemo, useState } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { type WasmCanvasSession } from "@semio-tech/framework/canvas/react-renderer";
 import { syncSessionCanvasTheme } from "@semio-tech/ui-styling";
 import { useLabel } from "@semio-tech/ui-react";
@@ -17,6 +17,8 @@ export function useEditorCompletionsRenameAndMenu(core: EditorCore2) {
   const { caretCadenceRef, dispatch, emitSelection, renameActiveRef, scene, sessionRef, setSessionEpoch } = core;
   const [wasmSession, setWasmSession] = useState<FrameworkEditorSession | null>(null);
   const [readyForSession, setReadyForSession] = useState<FrameworkEditorSession | null>(null);
+  /** 🏭️ The raw session the canvas last asked the factory for: `onSessionReady` hands over a frame-demanding proxy of it, never `===` to it. */
+  const factorySessionRef = useRef<FrameworkEditorSession | null>(null);
   const [renameDraft, setRenameDraft] = useState<RenameDraft | null>(null);
   const [renamePosition, setRenamePosition] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const [completionsOpen, setCompletionsOpen] = useState(false);
@@ -46,8 +48,8 @@ export function useEditorCompletionsRenameAndMenu(core: EditorCore2) {
   }, []);
 
   const sessionFactory = useCallback(() => {
-    if (wasmSession && typeof wasmSession.attachCanvas === "function") return wasmSession;
-    return {
+    if (wasmSession && typeof wasmSession.attachCanvas === "function") return (factorySessionRef.current = wasmSession);
+    return (factorySessionRef.current = {
       attachCanvas: async () => undefined,
       setSize: () => {},
       renderFrame: () => {},
@@ -87,7 +89,7 @@ export function useEditorCompletionsRenameAndMenu(core: EditorCore2) {
       setSelectionOccurrencesJson: () => {},
       setExtraCaretsJson: () => {},
       setCaretVisible: () => {},
-    } satisfies FrameworkEditorSession;
+    } satisfies FrameworkEditorSession);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wasmSession]);
 
@@ -170,7 +172,7 @@ export function useEditorCompletionsRenameAndMenu(core: EditorCore2) {
     sessionRef.current.setCaretVisible(caretCadenceRef.current?.visible() ?? false);
     syncSessionCanvasTheme(sessionRef.current);
     setSessionEpoch((epoch) => epoch + 1);
-    setReadyForSession(session as FrameworkEditorSession);
+    setReadyForSession(factorySessionRef.current);
   }, []);
   return { applyCompletion, cancelRename, caretScreenPosition, commitRename, completionIndex, completions, completionsOpen, contextMenu, contextMenuTitleLabel, dismissContextMenu, editorLabel, newlineGates, onSessionReady, openCompletions, renameDraft, renameInfo, renamePosition, sessionFactory, setCompletionIndex, setCompletionsOpen, setContextMenu, startRename, updateRenamePreview, editorReady: wasmSession !== null && readyForSession === wasmSession };
 }

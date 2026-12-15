@@ -1,7 +1,7 @@
 import {appendFileSync,mkdirSync,readFileSync,renameSync,rmSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {isAbsolute} from "node:path";
-import type {SnapshotPolicyV1} from "../🟦️.ts";
+import type {SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 
 const suffix=".stale.jsonl";
 const clean=(path:unknown):path is string=>typeof path==="string"&&!isAbsolute(path)&&!/[\\:\0]/u.test(path)&&path.split("/").every(part=>part!==""&&part!=="."&&part!=="..");

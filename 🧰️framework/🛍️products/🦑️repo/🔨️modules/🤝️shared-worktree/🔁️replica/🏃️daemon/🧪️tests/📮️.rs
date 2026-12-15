@@ -2,7 +2,8 @@
 //! @see ../../⚙️engine/🧪️tests/📮️stage.ts
 
 use crate::git_glue::Glue;
-use semio_framework_replica_engine::{Replica, Settings};
+use semio_framework_replica_engine::Replica;
+use semio_framework_replica_engine_base::Settings;
 use serde_json::Value;
 use std::{cell::Cell, collections::BTreeMap, fs, path::{Path, PathBuf}, io::Read, process::{Command, Stdio}, rc::Rc, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 

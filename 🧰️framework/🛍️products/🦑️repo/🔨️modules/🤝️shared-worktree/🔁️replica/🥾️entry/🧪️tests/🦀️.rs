@@ -62,7 +62,7 @@ fn the_manifest_is_read_only_when_closed_and_the_live_shape_is_accepted() {
     let entry = scratch("manifest");
     assert!(read_manifest(&entry).is_none());
     let file = json!({"sha256": "a".repeat(64), "bytes": 3});
-    let manifest = json!({"version": 1, "bootVersion": 9, "files": {"boot.sh": file, "boot.ps1": file, "boot.mjs": file, "💽️statfs/🟨️.mjs": file}, "previous": {"sha256": "b".repeat(64)}, "worktree": "/w", "module": "m", "store": null, "installedMs": 1});
+    let manifest = json!({"version": 1, "bootVersion": 9, "files": {"boot.sh": file, "boot.ps1": file, "boot.mjs": file, "💽️statfs/🟨️.mjs": file, "🧩️gate-closure/🟨️.mjs": file}, "previous": {"sha256": "b".repeat(64)}, "worktree": "/w", "module": "m", "store": null, "installedMs": 1});
     fs::write(entry.join("entry.json"), manifest.to_string()).unwrap();
     assert_eq!(read_manifest(&entry), Some(manifest));
     fs::write(entry.join("entry.json"), "{}").unwrap();
@@ -89,4 +89,31 @@ fn maintenance_runs_the_install_command_and_turns_every_failure_into_a_refusal()
     assert_eq!(timed["reason"], "the install command timed out");
     assert_eq!(maintain(&worktree, &root.join("none"), None, None, Path::new("/bin/sh"), Duration::from_secs(1), &cancelled)["action"], "refused-incomplete");
     assert_eq!(maintain(&worktree, &module, None, None, Path::new("/nonexistent/runtime"), Duration::from_secs(1), &cancelled)["action"], "refused-selftest");
+}
+
+#[test]
+fn maintain_runs_the_install_through_its_port() {
+    let root = scratch("port");
+    let (worktree, module) = (root.clone(), root.join("m"));
+    let source = module.join("🔁️replica").join("🥾️entry");
+    fs::create_dir_all(&source).unwrap();
+    fs::write(source.join("boot.mjs"), "").unwrap();
+    let calls = std::cell::RefCell::new(Vec::<(PathBuf, Vec<String>, Option<PathBuf>)>::new());
+    let answering = |text: &'static str| {
+        let calls = &calls;
+        move |request: &InstallRequest, _cancelled: &dyn Fn() -> bool| -> Result<(String, String), String> {
+            calls.borrow_mut().push((request.program.clone(), request.args.iter().map(|argument| argument.to_string_lossy().into_owned()).collect(), request.entry.clone()));
+            Ok((text.to_owned(), String::new()))
+        }
+    };
+    let never = || false;
+    let done = maintain_with(&worktree, &module, Some(Path::new("/store")), Some(Path::new("/entry")), Path::new("/runtime"), Duration::from_secs(5), &never, &answering("noise\n{\"action\":\"installed\",\"version\":3}\n"));
+    assert_eq!(done, json!({"action": "installed", "version": 3}));
+    let rows = calls.borrow().clone();
+    assert_eq!(rows, vec![(PathBuf::from("/runtime"), vec![source.join("boot.mjs").to_string_lossy().into_owned(), "install".into(), "--worktree".into(), worktree.to_string_lossy().into_owned(), "--module".into(), "m".into(), "--store".into(), "/store".into()], Some(PathBuf::from("/entry")))]);
+    let failing = |_: &InstallRequest, _: &dyn Fn() -> bool| -> Result<(String, String), String> { Err("no such program".to_owned()) };
+    assert_eq!(maintain_with(&worktree, &module, None, None, Path::new("/runtime"), Duration::from_secs(5), &never, &failing)["reason"], "no such program");
+    let garbled = |_: &InstallRequest, _: &dyn Fn() -> bool| -> Result<(String, String), String> { Ok((String::new(), "boom".to_owned())) };
+    assert_eq!(maintain_with(&worktree, &module, None, None, Path::new("/runtime"), Duration::from_secs(5), &never, &garbled)["reason"], "boom");
+    let _ = fs::remove_dir_all(&root);
 }

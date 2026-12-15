@@ -37,8 +37,11 @@ async function issueLocalCredentialLiveV1(run:LocalHubRun,profileId:string,clien
 /** 🚫️ The hub's signed answer that it refused one exchange (`resource-limit` inside a busy window,
  * `expired`, `denied`, …). The run stays usable: the next issue takes the next sequence. */
 export class LocalBootstrapRefusedError extends Error {
-  constructor(readonly code: string, readonly exchangeId: string) {
+  readonly code: string;readonly exchangeId: string;
+  constructor(code: string, exchangeId: string) {
     super(`local bootstrap refused exchange ${exchangeId}: ${code}`);
+    this.code = code;
+    this.exchangeId = exchangeId;
   }
 }
 

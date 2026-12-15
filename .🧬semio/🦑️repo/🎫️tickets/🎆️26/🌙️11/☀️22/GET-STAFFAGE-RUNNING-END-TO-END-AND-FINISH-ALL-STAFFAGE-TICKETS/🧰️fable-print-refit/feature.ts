@@ -1,5 +1,5 @@
 /** 🔬️ Lists the print feature width of every filled shape of an asset file per pose and viewpoint at the given scales, with the same measurement as the suitability check, and the suitability verdict itself.
- * Usage: `feature.ts <asset json> <scales, e.g. 200,500> [list below mm, default 0.26]`; prints `scale pose viewpoint shape width raw boxMin pen covered` sorted by width.
+ * Usage: `feature.ts <asset json> <scales, e.g. 200,500> [list below mm, default 0.26]`; prints `scale pose viewpoint shape width raw boxMin pen covers` (the nearer filled shapes over it) sorted by width.
  * @see ../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🖨️representation/🟦️.ts — `measureSuitability`, whose feature loop this repeats */
 import { readFileSync } from "node:fs";
 import { PLANAR_VIEWPOINTS, type Asset, type AuthoredRepresentation } from "../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
@@ -18,7 +18,7 @@ for (const denominator of scales!.split(",").map(Number)) {
     for (const viewpoint of PLANAR_VIEWPOINTS) {
       const prepared = prepare(state, viewpoint, source, 1000 / denominator);
       for (const p of prepared.filter((q) => q.closed && q.shape.filled && q.shape.role !== "ground")) {
-        const covers = prepared.flatMap((q) => (q.occluder !== null && q.order > p.order && q.box.minX <= p.box.maxX && p.box.minX <= q.box.maxX && q.box.minY <= p.box.maxY && p.box.minY <= q.box.maxY ? [{ rings: q.occluder.rings, penMm: q.weightMm }] : []));
+        const covers = prepared.flatMap((q) => (q.occluder !== null && q.order > p.order && q.box.minX <= p.box.maxX && p.box.minX <= q.box.maxX && q.box.minY <= p.box.maxY && p.box.minY <= q.box.maxY ? [{ rings: q.occluder.rings, penMm: q.weightMm, id: q.shape.id }] : []));
         let raw = featureWidthMm(p.rings, profile.minFeatureMm);
         let boxMin = Math.min(p.box.maxX - p.box.minX, p.box.maxY - p.box.minY);
         const whole = boxMin;
@@ -29,7 +29,7 @@ for (const denominator of scales!.split(",").map(Number)) {
           boxMin = visible.boxMinMm;
         }
         const width = Math.max(raw, Math.min(boxMin, profile.minFeatureMm)) + p.weightMm;
-        if (width < Number(below)) rows.push({ width, line: `1:${denominator} ${pose.id} ${viewpoint} ${p.shape.id} width ${width.toFixed(3)} raw ${raw.toFixed(3)} box ${boxMin.toFixed(3)} of ${whole.toFixed(3)} pen ${p.weightMm} covers ${covers.length}` });
+        if (width < Number(below)) rows.push({ width, line: `1:${denominator} ${pose.id} ${viewpoint} ${p.shape.id} width ${width.toFixed(3)} raw ${raw.toFixed(3)} box ${boxMin.toFixed(3)} of ${whole.toFixed(3)} pen ${p.weightMm} covers ${covers.map((c) => c.id).join(",")}` });
       }
     }
   }

@@ -1,0 +1,20 @@
+BEFORE japanese-maple 1:500 summer-calm | elevation iou 0.977 h 0.0562 | front iou 0.984 h 0.0265 | plan iou 0.994 h 0.0265 PASS
+BEFORE japanese-maple 1:500 summer-breeze | elevation iou 0.978 h 0.1141 | front iou 0.980 h 0.0265 | plan iou 0.994 h 0.0265 PASS
+BEFORE japanese-maple 1:500 autumn-colour | elevation iou 0.978 h 0.0562 | front iou 0.983 h 0.0375 | plan iou 0.994 h 0.0265 PASS
+BEFORE japanese-maple 1:500 autumn-snow | elevation iou 0.979 h 0.0562 | front iou 0.957 h 0.0750 | plan iou 0.989 h 0.0375 PASS
+BEFORE japanese-maple 1:500 storm | elevation iou 0.981 h 0.0562 | front iou 0.917 h 0.6400 MISS | plan iou 0.988 h 0.0419 FAIL
+BEFORE japanese-maple 1:200 summer-calm | elevation iou 0.985 h 0.0335 | front iou 0.987 h 0.0456 | plan iou 0.997 h 0.0106 PASS
+BEFORE japanese-maple 1:200 summer-breeze | elevation iou 0.985 h 0.0335 | front iou 0.982 h 0.0456 | plan iou 0.997 h 0.0150 PASS
+BEFORE japanese-maple 1:200 autumn-colour | elevation iou 0.985 h 0.0335 | front iou 0.986 h 0.0456 | plan iou 0.997 h 0.0106 PASS
+BEFORE japanese-maple 1:200 autumn-snow | elevation iou 0.985 h 0.0335 | front iou 0.951 h 0.0978 MISS | plan iou 0.991 h 0.0237 FAIL
+BEFORE japanese-maple 1:200 storm | elevation iou 0.985 h 0.0309 | front iou 0.923 h 0.4299 MISS | plan iou 0.989 h 0.0300 FAIL
+BEFORE japanese-maple 1:100 summer-calm | elevation iou 0.992 h 0.0119 | front iou 0.992 h 0.0187 | plan iou 0.998 h 0.0053 PASS
+BEFORE japanese-maple 1:100 summer-breeze | elevation iou 0.992 h 0.0119 | front iou 0.980 h 0.0647 MISS | plan iou 0.998 h 0.0075 FAIL
+BEFORE japanese-maple 1:100 autumn-colour | elevation iou 0.992 h 0.0084 | front iou 0.992 h 0.0302 MISS | plan iou 0.998 h 0.0075 FAIL
+BEFORE japanese-maple 1:100 autumn-snow | elevation iou 0.992 h 0.0191 | front iou 0.938 h 0.3451 MISS | plan iou 0.992 h 0.0187 FAIL
+BEFORE japanese-maple 1:100 storm | elevation iou 0.993 h 0.0150 | front iou 0.908 h 0.2010 MISS | plan iou 0.989 h 0.0237 FAIL
+BEFORE japanese-maple 1:50 summer-calm | elevation iou 0.995 h 0.0096 | front iou 0.995 h 0.0059 | plan iou 0.999 h 0.0042 PASS
+BEFORE japanese-maple 1:50 summer-breeze | elevation iou 0.995 h 0.0114 | front iou 0.983 h 0.0293 MISS | plan iou 0.998 h 0.0075 FAIL
+BEFORE japanese-maple 1:50 autumn-colour | elevation iou 0.995 h 0.0096 | front iou 0.994 h 0.0096 | plan iou 0.999 h 0.0056 PASS
+BEFORE japanese-maple 1:50 autumn-snow | elevation iou 0.994 h 0.0282 MISS | front iou 0.943 h 0.0823 MISS | plan iou 0.991 h 0.0185 MISS FAIL
+BEFORE japanese-maple 1:50 storm | elevation iou 0.995 h 0.0177 MISS | front iou 0.920 h 0.2287 MISS | plan iou 0.987 h 0.0244 MISS FAIL

@@ -465,7 +465,7 @@ describe("🚨️ nothing is replaced silently", () => {
 
 describe("🧍️ the frieze follows the preview viewpoint", () => {
   it("draws every figure in the reader's viewpoint, and the playground preview in its own", () => {
-    vi.stubGlobal("ResizeObserver", class { constructor(private readonly callback: (entries: unknown[]) => void) {} observe(): void { this.callback([{ contentRect: { width: 800, height: 300 } }]); } unobserve(): void {} disconnect(): void {} });
+    vi.stubGlobal("ResizeObserver", class { private readonly callback: (entries: unknown[]) => void;constructor(callback: (entries: unknown[]) => void) {this.callback=callback;} observe(): void { this.callback([{ contentRect: { width: 800, height: 300 } }]); } unobserve(): void {} disconnect(): void {} });
     const row = { entry: { id: walker.id, category: "humans", title: walker.title }, status: "ready", asset: walker } as never;
     const store = new ArchiveStore(memoryStorage(), ["dark-line"]);
     store.dispatch({ type: "preferences-changed", patch: { previewViewpoint: "plan", motion: "reduced" } });

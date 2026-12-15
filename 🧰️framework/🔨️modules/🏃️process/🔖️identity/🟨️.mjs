@@ -17,8 +17,15 @@ export function parsePosixProcessStartV1(text) {
   return month < 0 ? null : Date.UTC(Number(found[6]), month, Number(found[2]), Number(found[3]), Number(found[4]), Number(found[5]));
 }
 
+/** 🕰️ Converts the kernel timeval to the same epoch-millisecond identity as native Rust (twin of `darwinTimevalMillisecondsV1`). */
+export function darwinTimevalMillisecondsV1(seconds, microseconds) {
+  if (seconds <= 0n || microseconds < 0n || microseconds >= 1000000n) return undefined;
+  const result = seconds * 1000n + microseconds / 1000n;
+  return result <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(result) : undefined;
+}
+
 let darwinProcessInfo;
-/** 🍎️ The creation time of a live process read from the kernel in microseconds of work (`proc_pidinfo(PROC_PIDTBSDINFO)` through the runtime's FFI, whole seconds like `ps -o lstart=`), `undefined` when this is not macOS under Bun or the kernel does not name the process (another user's, gone): the caller then asks the process table. A spawned `ps` is a process launch that a busy host can hold for seconds, and the unit cache pays one in every unit before it starts.
+/** 🍎️ The creation time of a live process read from the kernel in microseconds of work (`proc_pidinfo(PROC_PIDTBSDINFO)` through the runtime's FFI, with millisecond precision), `undefined` when this is not macOS under Bun or the kernel does not name the process (another user's, gone): the caller then asks the process table. A spawned `ps` is a process launch that a busy host can hold for seconds, and the unit cache pays one in every unit before it starts.
  * @see https://developer.apple.com/documentation/kernel/proc_bsdinfo */
 export function readDarwinProcessStartV1(pid, platform = process.platform) {
   if (platform !== "darwin" || process.platform !== "darwin" || !process.versions.bun) return undefined;
@@ -29,8 +36,9 @@ export function readDarwinProcessStartV1(pid, platform = process.platform) {
       darwinProcessInfo = (target) => {
         const buffer = new Uint8Array(136);
         if (lib.symbols.proc_pidinfo(target, 3, 0n, ptr(buffer), 136) !== 136) return undefined;
-        const seconds = Number(new DataView(buffer.buffer).getBigUint64(120, true));
-        return seconds > 0 ? seconds * 1000 : undefined;
+        const view = new DataView(buffer.buffer);
+        if (view.getUint32(12, true) !== target || view.getUint32(4, true) === 5) return undefined;
+        return darwinTimevalMillisecondsV1(view.getBigUint64(120, true), view.getBigUint64(128, true));
       };
     } catch { darwinProcessInfo = null; }
   }

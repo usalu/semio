@@ -1,0 +1,230 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛤️lane/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛤️lane/🟦️.ts
+@@ -66,5 +66,5 @@
+  const owner={session:agentSessionAddressV1(session),agent:session.agent.id},options={signal:control.signal,volume:()=>measureVolumeV1(cacheRoot,capacityBytes),report:(kind:Parameters<typeof laneMessageV1>[0],parameters:Readonly<Record<string,string|number>>)=>{process.stderr.write(laneMessageV1(kind,parameters,language)+"\n");}};
+  const commitmentBytes=await compilerLaneStoreBytesV1(input.host,store.environment),commitment=commitmentBytes===null?{}:{commitmentBytes};
+- const lane=await(product===undefined?acquirePooledLaneV1(cacheRoot,{...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...request.fresh===true?{fresh:true}:{},...flavour===undefined?{}:{flavour}},options):profilePhaseV1("cargo.product.claim",()=>acquireProductLaneV1(cacheRoot,{key:product,...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...flavour===undefined?{}:{flavour}},{...options,onHeld:input.yieldLane===true?"refuse":"wait"})));
++ const lane=await(product===undefined?acquirePooledLaneV1(cacheRoot,{...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...request.fresh===true?{fresh:true}:{},...laneIncrementalModeV1(request.purpose)==="off"?{share:true}:{},...flavour===undefined?{}:{flavour}},options):profilePhaseV1("cargo.product.claim",()=>acquireProductLaneV1(cacheRoot,{key:product,...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...flavour===undefined?{}:{flavour}},{...options,onHeld:input.yieldLane===true?"refuse":"wait"})));
+  return withLaneRetentionV1({lane,shared:store.buildDirectory,language,report:line=>{process.stderr.write(line+"\n");}},async()=>{
+   for(const path of[lane.paths.target,lane.paths.build])requireNativeStoragePathV1(store.storage.backing.root,path);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts
+@@ -26,6 +26,6 @@
+ /** 📐️ The bounds of the pool: the idle lanes are trimmed to `maximumLanes` lanes and `quotaBytes` recorded bytes, live lanes may exceed them up to `maximumLiveLanes`. */
+ export type PoolBoundsV1=Readonly<{maximumLanes:number;maximumLiveLanes:number;quotaBytes:number}>;
+-/** 🎯️ What an acquisition does: take the newest free lane of the same crate set (`warm`), start a lane (`new`), take the least recently used free lane (`lru`) or wait (`busy`). */
+-export type PoolChoiceV1=Readonly<{kind:"warm"|"lru"|"new"|"busy";id?:string}>;
++/** 🎯️ What an acquisition does: take the newest free lane of the same crate set (`warm`), take the newest free lane of the same workspace and flavour whatever it was built for (`kin`), start a lane (`new`), take the least recently used free lane (`lru`) or wait (`busy`). */
++export type PoolChoiceV1=Readonly<{kind:"warm"|"kin"|"lru"|"new"|"busy";id?:string}>;
+ /** 🪪️ The owner key of a lane: its session and agent, so two lanes of the same owner can be told apart from lanes of other sessions. */
+ export const poolOwnerKeyV1=(owner:LaneOwnerV1):string=>owner.session+"|"+owner.agent;
+@@ -55,10 +55,11 @@
+ export function boundedPoolV1(lanes:readonly PoolLaneV1[]):PoolLaneV1[]{return lanes.filter(lane=>!lane.retained);}
+ 
+-/** 🧭️ Chooses the lane of one acquisition. Pure and deterministic. The newest free lane built for the same workspace and crate set keeps its incremental state warm, a lane held for a restart (see `holdLaneV1`) included; a held lane is otherwise neither counted against the bounds nor taken as the least recently used lane; otherwise a lane of the same owner, workspace, crate set and build flavour that is held by a live process is never copied (a second lane would rebuild the same dependency outputs on the same disk): the acquisition waits for it (`busy` naming that lane); otherwise the pool grows while it is inside its bounds, else the least recently used free lane is reused, else (every lane live) the pool grows beyond its bounds up to the live maximum and only then waits. The wait for a twin lasts as long as the holder lives (its pid and start time are checked) and the caller does not cancel: a second lane would only rebuild the same outputs and write the same bytes again, and the caller continues from the outputs of the twin once its lane is free. Waiting holds no lane, so no wait chain exists. */
+-export function planPoolAcquireV1(lanes:readonly PoolLaneV1[],request:Readonly<{workspace?:string;crateKey:string;owner?:string;flavour?:string;origin?:string}>,bounds:PoolBoundsV1,unavailable?:ReadonlySet<string>):PoolChoiceV1{
++/** 🧭️ Chooses the lane of one acquisition. Pure and deterministic. The newest free lane built for the same workspace and crate set keeps its incremental state warm, a lane held for a restart (see `holdLaneV1`) included; a held lane is otherwise neither counted against the bounds nor taken as the least recently used lane; otherwise a lane of the same owner, workspace, crate set and build flavour that is held by a live process is never copied (a second lane would rebuild the same dependency outputs on the same disk): the acquisition waits for it (`busy` naming that lane); otherwise, when the request keeps no incremental session (`share`: a check, test or one-off build), the newest free lane of the same workspace and build flavour is taken whatever crate set it was built for (`kin`): Cargo's own fingerprints keep every dependency unit of that lane fresh for any workspace of the same checkout, so a lane per crate set only recompiled the shared dependency closure; otherwise the pool grows while it is inside its bounds, else the least recently used free lane is reused, else (every lane live) the pool grows beyond its bounds up to the live maximum and only then waits. The wait for a twin lasts as long as the holder lives (its pid and start time are checked) and the caller does not cancel: a second lane would only rebuild the same outputs and write the same bytes again, and the caller continues from the outputs of the twin once its lane is free. Waiting holds no lane, so no wait chain exists. */
++export function planPoolAcquireV1(lanes:readonly PoolLaneV1[],request:Readonly<{workspace?:string;crateKey:string;owner?:string;flavour?:string;origin?:string;share?:boolean}>,bounds:PoolBoundsV1,unavailable?:ReadonlySet<string>):PoolChoiceV1{
+  const free=lanes.filter(lane=>!lane.claimed&&!lane.product&&!unavailable?.has(lane.id)&&sameOrigin(lane,request)),warm=free.filter(lane=>sameFocus(lane,request)).sort(newest)[0];
+  if(warm)return{kind:"warm",id:warm.id};
+  const twin=request.owner===undefined||request.crateKey===""?undefined:lanes.find(lane=>lane.claimed&&!lane.product&&lane.owner===request.owner&&sameFocus(lane,request)&&lane.flavour===request.flavour);
+  if(twin)return{kind:"busy",id:twin.id};
++ if(request.share===true){const kin=free.filter(lane=>lane.held!==true&&lane.crateKey!==""&&(lane.workspace??"")===(request.workspace??"")&&lane.flavour===request.flavour).sort(newest)[0];if(kin)return{kind:"kin",id:kin.id};}
+  const counted=lanes.filter(lane=>lane.held!==true);
+  if(counted.length<bounds.maximumLanes&&recorded(counted)<=bounds.quotaBytes)return{kind:"new"};
+@@ -256,10 +257,10 @@
+ }
+ /** 🛠️ Recovers only after the caller has settled every child and writer of this acquired lane. */
+-export type PooledLaneV1=Readonly<{paths:ReturnType<typeof lanePathsV1>;choice:"warm"|"lru"|"new";recoverStorage(minimumFreeBytes:number):Promise<boolean>;release():void}>;
++export type PooledLaneV1=Readonly<{paths:ReturnType<typeof lanePathsV1>;choice:"warm"|"kin"|"lru"|"new";recoverStorage(minimumFreeBytes:number):Promise<boolean>;release():void}>;
+ 
+ /** 🔐️ Takes a lane for one Cargo process: exactly one process holds a lane (its claim, a file created exclusively), so no two Cargo processes ever share a build directory and Cargo's own unit locks can never form a cycle between processes. The lane of the same crate set is preferred, so its incremental state stays warm; afterwards the idle lanes are trimmed to the pool bounds. Without a free lane and below the live maximum the pool grows, at the live maximum it waits by polling, holding nothing.
+  * A reused lane with insufficient writable space is excluded for this acquisition. Its image still counts against the pool bounds.
+  * @see ../../🧹️gc/🟦️.ts */
+-export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;minimumFreeBytes?:number;owner?:LaneOwnerV1;flavour?:string;origin?:string;fresh?:boolean}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];enter?:typeof enterLaneV1;ports?:LaneImagePortsV1;world?:LaneImageWorldV1;relocationReport?:(line:string)=>void;availableBytes?:(id:string)=>number}>={}):Promise<PooledLaneV1>{
++export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;minimumFreeBytes?:number;owner?:LaneOwnerV1;flavour?:string;origin?:string;fresh?:boolean;share?:boolean}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];enter?:typeof enterLaneV1;ports?:LaneImagePortsV1;world?:LaneImageWorldV1;relocationReport?:(line:string)=>void;availableBytes?:(id:string)=>number}>={}):Promise<PooledLaneV1>{
+  const locks=join(root,layout.locks),bounds=poolBoundsV1(request.quotaBytes),key=crateKeyV1(request.crates),place=request.workspace===undefined?undefined:workspaceKeyV1(request.workspace),now=options.now??Date.now;
+  const unavailable=new Set<string>(),enter=options.enter??enterLaneV1;
+@@ -289,5 +290,5 @@
+    if(plan.kind==="shard"||nativeImageDrainSpillsV1(readNativeImageDrainV1(lanePorts.directory)))for(const lane of homeRows)if(lane.idle&&!plan.evict.includes(lane.id))unavailable.add(lane.id);
+   }catch{}
+-  const lanes=[...boundedPoolV1(readPoolV1(root,now())),...pool.filter(lane=>lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour},...request.origin===undefined?{}:{origin:request.origin}},bounds,unavailable);
++  const lanes=[...boundedPoolV1(readPoolV1(root,now())),...pool.filter(lane=>lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour},...request.origin===undefined?{}:{origin:request.origin},...request.share===true?{share:true}:{}},bounds,unavailable);
+   if(choice.kind==="busy"){
+    if(firstFull!==undefined&&!lanes.some(lane=>lane.claimed&&!lane.product&&!unavailable.has(lane.id)))throw firstFull;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚦️admission/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚦️admission/🐍️.py
+@@ -2,5 +2,5 @@
+ usage: 🐍️.py <corpus.json>   prints one verdict list per section as JSON
+ 
+-Rules. Acquire: a free lane of the same workspace and crate set is taken warm (newest first); else, when the request names an owner and a crate set, a lane held by a live process with the same owner, workspace, crate set and flavour is waited for (busy, naming it); else the pool grows. Copies: lanes of one owner, workspace, crate set and flavour (owner and crate set known, not held, not a product lane) keep one lane: a held one, else a requested one, else the newest; every other idle, unrequested lane is a copy, listed oldest first. Trim: copies first, then least recently used until the bounds hold. Admission: least recently used first until the measured bytes cover the host shortage and the capacities cover the commitment shortage; a shortage that all candidates cannot cover is dropped."""
++Rules. Acquire: a free lane of the same workspace and crate set is taken warm (newest first); else, when the request names an owner and a crate set, a lane held by a live process with the same owner, workspace, crate set and flavour is waited for (busy, naming it); else, when the request keeps no incremental session (share), the newest idle lane of the same workspace and flavour (not held, with a known crate set) is taken whatever crate set it was built for (kin); else the pool grows. Copies: lanes of one owner, workspace, crate set and flavour (owner and crate set known, not held, not a product lane) keep one lane: a held one, else a requested one, else the newest; every other idle, unrequested lane is a copy, listed oldest first. Trim: copies first, then least recently used until the bounds hold. Admission: least recently used first until the measured bytes cover the host shortage and the capacities cover the commitment shortage; a shortage that all candidates cannot cover is dropped."""
+ import json, sys
+ 
+@@ -28,4 +28,8 @@
+             if l["claimed"] and not l.get("product") and l.get("owner") == req["owner"] and focus(l) == focus(req) and l.get("flavour") == req.get("flavour"):
+                 return {"kind": "busy", "id": l["id"]}
++    if req.get("share"):
++        kin = sorted([l for l in free if not l.get("held") and l["crateKey"] != "" and l.get("workspace", "") == req.get("workspace", "") and l.get("flavour") == req.get("flavour")], key=newest)
++        if kin:
++            return {"kind": "kin", "id": kin[0]["id"]}
+     return {"kind": "new"}
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚦️admission/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚦️admission/🔣️.json
+@@ -24,5 +24,17 @@
+    "lanes": [{"id": "p000001", "claimed": false, "lastUsedMs": 5, "workspace": "ws1991", "crateKey": "*", "bytes": null, "owner": "s1|a1"}, {"id": "p000002", "claimed": false, "lastUsedMs": 3, "workspace": "ws1997", "crateKey": "*", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "warm", "id": "p000002"}},
+   {"id": "a lane recorded without a workspace is neither warm nor twin for a request that names one", "request": {"workspace": "ws1997", "crateKey": "*", "owner": "s1|a1"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
+-   "lanes": [{"id": "p000001", "claimed": true, "lastUsedMs": 5, "crateKey": "*", "bytes": null, "owner": "s1|a1"}, {"id": "p000002", "claimed": false, "lastUsedMs": 6, "crateKey": "*", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "new"}}
++   "lanes": [{"id": "p000001", "claimed": true, "lastUsedMs": 5, "crateKey": "*", "bytes": null, "owner": "s1|a1"}, {"id": "p000002", "claimed": false, "lastUsedMs": 6, "crateKey": "*", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "new"}},
++  {"id": "a request that keeps no incremental session takes the newest idle lane of its workspace and flavour whatever crate set it was built for", "request": {"workspace": "ws1997", "crateKey": "k2", "owner": "s1|a1", "flavour": "prototype", "share": true}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
++   "lanes": [{"id": "p000001", "claimed": false, "lastUsedMs": 5, "workspace": "ws1997", "crateKey": "k1", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}, {"id": "p000002", "claimed": false, "lastUsedMs": 9, "workspace": "ws1997", "crateKey": "k3", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}], "expect": {"kind": "kin", "id": "p000002"}},
++  {"id": "a request that keeps incremental sessions gets a lane of its own instead of a lane of another crate set", "request": {"workspace": "ws1997", "crateKey": "k2", "owner": "s1|a1", "flavour": "prototype"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
++   "lanes": [{"id": "p000001", "claimed": false, "lastUsedMs": 5, "workspace": "ws1997", "crateKey": "k1", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}, {"id": "p000002", "claimed": false, "lastUsedMs": 9, "workspace": "ws1997", "crateKey": "k3", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}], "expect": {"kind": "new"}},
++  {"id": "kin is never a lane of another workspace or flavour, a claimed lane, a held lane or a lane of an unknown crate set", "request": {"workspace": "ws1997", "crateKey": "k2", "owner": "s1|a1", "flavour": "prototype", "share": true}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
++   "lanes": [{"id": "p000001", "claimed": false, "lastUsedMs": 5, "workspace": "ws1991", "crateKey": "k1", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}, {"id": "p000002", "claimed": false, "lastUsedMs": 6, "workspace": "ws1997", "crateKey": "k1", "bytes": null, "owner": "s1|a1", "flavour": "release"}, {"id": "p000003", "claimed": true, "lastUsedMs": 7, "workspace": "ws1997", "crateKey": "k1", "bytes": null, "owner": "s9|a9", "flavour": "prototype"}, {"id": "p000004", "claimed": false, "lastUsedMs": 8, "workspace": "ws1997", "crateKey": "k1", "bytes": null, "owner": "s1|a1", "flavour": "prototype", "held": true}, {"id": "p000005", "claimed": false, "lastUsedMs": 9, "workspace": "ws1997", "crateKey": "", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}], "expect": {"kind": "new"}},
++  {"id": "a free lane of the same crate set stays warm before any kin", "request": {"workspace": "ws1997", "crateKey": "k2", "owner": "s1|a1", "flavour": "prototype", "share": true}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
++   "lanes": [{"id": "p000001", "claimed": false, "lastUsedMs": 5, "workspace": "ws1997", "crateKey": "k2", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}, {"id": "p000002", "claimed": false, "lastUsedMs": 9, "workspace": "ws1997", "crateKey": "k3", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}], "expect": {"kind": "warm", "id": "p000001"}},
++  {"id": "a twin held by a live process of the same owner is still waited for before any kin", "request": {"workspace": "ws1997", "crateKey": "k2", "owner": "s1|a1", "flavour": "prototype", "share": true}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
++   "lanes": [{"id": "p000001", "claimed": true, "lastUsedMs": 5, "workspace": "ws1997", "crateKey": "k2", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}, {"id": "p000002", "claimed": false, "lastUsedMs": 9, "workspace": "ws1997", "crateKey": "k3", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}], "expect": {"kind": "busy", "id": "p000001"}},
++  {"id": "kin is taken although the pool is at its bounds and ties between kin lanes go to the smaller id", "request": {"workspace": "ws1997", "crateKey": "k2", "owner": "s1|a1", "flavour": "prototype", "share": true}, "bounds": {"maximumLanes": 1, "maximumLiveLanes": 2, "quotaBytes": 0},
++   "lanes": [{"id": "p000002", "claimed": false, "lastUsedMs": 9, "workspace": "ws1997", "crateKey": "k3", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}, {"id": "p000001", "claimed": false, "lastUsedMs": 9, "workspace": "ws1997", "crateKey": "k1", "bytes": null, "owner": "s1|a1", "flavour": "prototype"}], "expect": {"kind": "kin", "id": "p000001"}}
+  ],
+  "duplicates": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs
+@@ -532,10 +532,10 @@
+ /// 🎯️ What an acquisition does.
+ #[derive(Debug, Clone, PartialEq, Eq)]
+-pub enum Choice { Warm(String), Lru(String), New, Busy(Option<String>) }
++pub enum Choice { Warm(String), Kin(String), Lru(String), New, Busy(Option<String>) }
+ 
+ impl Choice {
+     /// 🏷️ The kind of the choice as the pool vectors spell it.
+     pub fn kind(&self) -> &'static str {
+-        match self { Self::Warm(_) => "warm", Self::Lru(_) => "lru", Self::New => "new", Self::Busy(_) => "busy" }
++        match self { Self::Warm(_) => "warm", Self::Kin(_) => "kin", Self::Lru(_) => "lru", Self::New => "new", Self::Busy(_) => "busy" }
+     }
+ }
+@@ -544,5 +544,5 @@
+ #[derive(Debug, Clone, Default, Deserialize)]
+ #[serde(rename_all = "camelCase", default)]
+-pub struct Request { pub workspace: Option<String>, pub crate_key: String, pub owner: Option<String>, pub flavour: Option<String> }
++pub struct Request { pub workspace: Option<String>, pub crate_key: String, pub owner: Option<String>, pub flavour: Option<String>, pub share: bool }
+ 
+ fn same_focus(lane: &PoolLane, request: &Request) -> bool {
+@@ -554,5 +554,5 @@
+ fn recorded<'a>(lanes: impl IntoIterator<Item = &'a PoolLane>) -> u64 { lanes.into_iter().map(|lane| lane.bytes.unwrap_or(0)).sum() }
+ 
+-/// 🧭️ Chooses the lane of one acquisition. Pure and deterministic: the newest free lane of the same workspace and crate set stays warm; a lane of the same owner, crate set and flavour held by a live process is waited for for as long as it lives, never copied; otherwise the pool grows inside its bounds, else the least recently used free lane is reused, else the pool grows up to the live maximum and only then waits.
++/// 🧭️ Chooses the lane of one acquisition. Pure and deterministic: the newest free lane of the same workspace and crate set stays warm; a lane of the same owner, crate set and flavour held by a live process is waited for for as long as it lives, never copied; otherwise, when the request keeps no incremental session (`share`: a check, test or one-off build), the newest free lane of the same workspace and flavour is taken whatever crate set it was built for (`kin`), because Cargo keeps the dependency units of that lane fresh for every workspace of the checkout; otherwise the pool grows inside its bounds, else the least recently used free lane is reused, else the pool grows up to the live maximum and only then waits.
+ pub fn plan_acquire(lanes: &[PoolLane], request: &Request, bounds: &PoolBounds, unavailable: &BTreeSet<String>) -> Choice {
+     let free: Vec<&PoolLane> = lanes.iter().filter(|lane| !lane.claimed && !lane.product && !unavailable.contains(&lane.id)).collect();
+@@ -562,4 +562,8 @@
+     };
+     if let Some(twin) = twin { return Choice::Busy(Some(twin.id.clone())); }
++    if request.share {
++        let kin = free.iter().filter(|lane| !lane.held && !lane.crate_key.is_empty() && lane.workspace.as_deref().unwrap_or("") == request.workspace.as_deref().unwrap_or("") && lane.flavour == request.flavour).min_by(|a, b| newest(a, b));
++        if let Some(kin) = kin { return Choice::Kin(kin.id.clone()); }
++    }
+     let counted: Vec<&PoolLane> = lanes.iter().filter(|lane| !lane.held).collect();
+     if counted.len() < bounds.maximum_lanes && recorded(counted.iter().copied()) <= bounds.quota_bytes { return Choice::New; }
+@@ -995,4 +999,5 @@
+ /// 🧾️ What an acquisition needs: the quota of the idle lanes, the capacity of the image and the phase ledger file that receives the pool decisions.
+ pub struct Acquire<'a> {
++    pub share: bool,
+     pub workspace: Option<&'a Path>,
+     pub crates: &'a [String],
+@@ -1048,5 +1053,5 @@
+         let mut lanes = bounded_pool(&pool);
+         lanes.extend(pool.iter().filter(|lane| lane.held).cloned());
+-        let asked = Request { workspace: place.clone(), crate_key: key.clone(), owner: request.owner.as_ref().map(Owner::key), flavour: request.flavour.clone() };
++        let asked = Request { workspace: place.clone(), crate_key: key.clone(), owner: request.owner.as_ref().map(Owner::key), flavour: request.flavour.clone(), share: request.share };
+         let choice = if request.fresh { Choice::New } else { plan_acquire(&lanes, &asked, &bounds, &unavailable) };
+         let acquired = match &choice {
+@@ -1075,5 +1080,5 @@
+                     }
+                 }
+-                let id = match other { Choice::Warm(id) | Choice::Lru(id) => id.clone(), _ => format!("{}{}", protocol("newPrefix").as_str().expect("prefix"), &nonce()[..5]) };
++                let id = match other { Choice::Warm(id) | Choice::Kin(id) | Choice::Lru(id) => id.clone(), _ => format!("{}{}", protocol("newPrefix").as_str().expect("prefix"), &nonce()[..5]) };
+                 match try_claim(&locks, &format!("lane-{id}"), None) {
+                     None => None,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🧪️tests/🏊️pool/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🧪️tests/🏊️pool/🦀️.rs
+@@ -30,10 +30,10 @@
+ fn request_of(row: &Value) -> Request {
+     let source = if row["request"].is_null() { row } else { &row["request"] };
+-    Request { workspace: source["workspace"].as_str().map(str::to_owned), crate_key: source["crateKey"].as_str().unwrap_or("").to_owned(), owner: source["owner"].as_str().map(str::to_owned), flavour: source["flavour"].as_str().map(str::to_owned) }
++    Request { workspace: source["workspace"].as_str().map(str::to_owned), crate_key: source["crateKey"].as_str().unwrap_or("").to_owned(), owner: source["owner"].as_str().map(str::to_owned), flavour: source["flavour"].as_str().map(str::to_owned), share: source["share"].as_bool().unwrap_or(false) }
+ }
+ 
+ fn choice_of(choice: &Choice) -> Value {
+     match choice {
+-        Choice::Warm(id) | Choice::Lru(id) => serde_json::json!({"kind": choice.kind(), "id": id}),
++        Choice::Warm(id) | Choice::Kin(id) | Choice::Lru(id) => serde_json::json!({"kind": choice.kind(), "id": id}),
+         Choice::Busy(Some(id)) => serde_json::json!({"kind": "busy", "twin": id}),
+         _ => serde_json::json!({"kind": choice.kind()}),
+@@ -62,4 +62,5 @@
+         let chosen = lanes::plan_acquire(&lanes_of(&row["lanes"]), &request_of(row), &bounds, &BTreeSet::new());
+         assert_eq!(choice_of(&chosen)["kind"], row["expect"]["kind"], "{}", row["id"]);
++        if row["expect"]["kind"] == "kin" { assert_eq!(choice_of(&chosen)["id"], row["expect"]["id"], "{}", row["id"]); }
+     }
+     for row in json(&POOL_ADMISSION)["duplicates"].as_array().unwrap() {
+@@ -100,6 +101,32 @@
+ }
+ 
++fn shared<'a>(crates: &'a [String]) -> Acquire<'a> { Acquire { share: true, ..acquire(crates) } }
++
++#[test]
++fn a_request_without_incremental_state_continues_in_the_lane_of_another_crate_set() {
++    let root = scratch("kin");
++    let (one, two, three) = (vec!["a".to_owned()], vec!["b".to_owned()], vec!["c".to_owned()]);
++    let first = lanes::acquire_pooled_lane(&root, &acquire(&one), &|| false, &mut |_| {}).unwrap().unwrap();
++    let id = first.paths.id.clone();
++    first.release();
++    let apart = lanes::acquire_pooled_lane(&root, &acquire(&two), &|| false, &mut |_| {}).unwrap().unwrap();
++    assert_eq!(apart.choice.as_str(), "new");
++    assert_ne!(apart.paths.id, id);
++    let apart_id = apart.paths.id.clone();
++    apart.release();
++    let kin = lanes::acquire_pooled_lane(&root, &shared(&three), &|| false, &mut |_| {}).unwrap().unwrap();
++    assert_eq!(kin.choice.as_str(), "kin");
++    assert!(kin.paths.id == id || kin.paths.id == apart_id);
++    assert_eq!(lanes::read_lane(&root, &kin.paths.id).unwrap().crates, Some(three.clone()));
++    let four = vec!["d".to_owned()];
++    let beside = lanes::acquire_pooled_lane(&root, &shared(&four), &|| false, &mut |_| {}).unwrap().unwrap();
++    assert_ne!(beside.paths.id, kin.paths.id);
++    assert_eq!(beside.choice.as_str(), "kin");
++    beside.release();
++    kin.release();
++}
++
+ fn acquire<'a>(crates: &'a [String]) -> Acquire<'a> {
+-    Acquire { workspace: None, crates, quota_bytes: 1 << 40, capacity_bytes: 1 << 42, ledger: None, owner: None, flavour: None, fresh: false, host: None }
++    Acquire { share: false, workspace: None, crates, quota_bytes: 1 << 40, capacity_bytes: 1 << 42, ledger: None, owner: None, flavour: None, fresh: false, host: None }
+ }
+ 
+@@ -265,5 +292,5 @@
+ fn take(root: &std::path::Path, name: &str, capacity: u64, ledger: &std::path::Path, said: &mut Vec<String>) -> std::io::Result<Option<lanes::PooledLane>> {
+     let crates = vec![name.to_owned()];
+-    let request = Acquire { workspace: None, crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(ledger.to_owned()), owner: None, flavour: None, fresh: false, host: None };
++    let request = Acquire { share: false, workspace: None, crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(ledger.to_owned()), owner: None, flavour: None, fresh: false, host: None };
+     lanes::acquire_pooled_lane(root, &request, &|| false, &mut |fact| if let lanes::Report::Pool { text } = fact { said.push(text.to_owned()) })
+ }
+@@ -333,5 +360,5 @@
+     let polls = std::cell::Cell::new(0u32);
+     let crates = vec!["b".to_owned()];
+-    let request = Acquire { workspace: None, crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(ledger.clone()), owner: None, flavour: None, fresh: false, host: None };
++    let request = Acquire { share: false, workspace: None, crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(ledger.clone()), owner: None, flavour: None, fresh: false, host: None };
+     let mut told = Vec::new();
+     let waited = lanes::acquire_pooled_lane(&root, &request, &|| { polls.set(polls.get() + 1); polls.get() > 3 }, &mut |fact| if let lanes::Report::Pool { text } = fact { told.push(text.to_owned()) });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+@@ -342,5 +342,6 @@
+     let cache = store.join("u");
+     let crates = semio_framework_repo_cargo_base::focus(cargo);
+-    let request = lanes::Acquire { workspace: Some(root), crates: &crates, quota_bytes: lanes::pool_quota_bytes(lanes::capacity_of(&cache), None), capacity_bytes: lanes::capacity_of(&cache), ledger: Some(store.join("timing").join("cargo-phases.jsonl")), owner: lanes::owner_from_environment(), flavour: lanes::flavour_of_mode(configuration), fresh, host: host_disk() };
++    let share = lanes::incremental_environment(cargo.first().map(String::as_str)).1 == "0";
++    let request = lanes::Acquire { share, workspace: Some(root), crates: &crates, quota_bytes: lanes::pool_quota_bytes(lanes::capacity_of(&cache), None), capacity_bytes: lanes::capacity_of(&cache), ledger: Some(store.join("timing").join("cargo-phases.jsonl")), owner: lanes::owner_from_environment(), flavour: lanes::flavour_of_mode(configuration), fresh, host: host_disk() };
+     let mut report = |fact: lanes::Report<'_>| match fact {
+         lanes::Report::Chose { lane, choice, live, maximum } => eprintln!("{}", message("lane", &[("lane", lane.to_owned()), ("choice", choice.to_owned()), ("live", live.to_string()), ("maximum", maximum.to_string())])),

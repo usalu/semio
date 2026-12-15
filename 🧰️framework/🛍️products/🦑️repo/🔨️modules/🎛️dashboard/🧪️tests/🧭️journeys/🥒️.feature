@@ -136,7 +136,7 @@ Feature: The dashboard is the only control plane for developer processes
     When the exact human prompt is entered and the mutation is confirmed
     Then the supervised task shows the reopened ticket and exits successfully
     And independent JSON parsing proves open status, retained history and the exact new prompt
-    And the important document is restored as an empty file
+    And the ticket folder holds only its ticket document
 
   @id-two-dashboard-users-can-create-a-first-ticket-without-overwriting-each-other
   @level-long

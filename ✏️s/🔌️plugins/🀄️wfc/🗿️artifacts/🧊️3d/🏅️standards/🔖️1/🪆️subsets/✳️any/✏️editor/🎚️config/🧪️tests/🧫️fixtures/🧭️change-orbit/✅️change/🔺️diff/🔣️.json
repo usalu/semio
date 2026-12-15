@@ -1,0 +1,12 @@
+{
+  "cameraX": 0.0,
+  "cameraY": 0.0,
+  "cameraZoom": 1.0,
+  "activeTileId": "",
+  "orbitTargetX": 1.5,
+  "orbitTargetY": -2.0,
+  "orbitTargetZ": 0.5,
+  "orbitYaw": 0.6,
+  "orbitPitch": 0.4,
+  "orbitDistance": 9.0
+}

@@ -1,0 +1,10 @@
+const mb = () => { const m = process.memoryUsage(); return `rss=${(m.rss/1048576)|0} heap=${(m.heapUsed/1048576)|0} ext=${(m.external/1048576)|0} ab=${(m.arrayBuffers/1048576)|0}`; };
+let peak = 0, label = "start";
+setInterval(() => { const r = process.memoryUsage().rss / 1048576; if (r > peak) peak = r; if (r > 1500) { console.log("ABORT rss", r|0, "at", label); process.exit(3); } }, 20);
+const step = (name: string) => { label = name; console.log(name.padEnd(24), mb(), "peak", peak|0); };
+const m = await import("../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/📇️registry-catalog-inputs/🟦️.ts");
+step("imports");
+const set = m.registryCatalogGitlinkBoundaries(process.cwd());
+step("gitlinks " + set.size);
+Bun.gc(true); step("after gc");
+console.log("PEAK", peak | 0); process.exit(0);

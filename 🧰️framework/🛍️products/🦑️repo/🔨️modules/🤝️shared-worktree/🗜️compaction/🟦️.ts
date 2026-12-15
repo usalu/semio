@@ -13,7 +13,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 export type CompactionSettingsV1=Readonly<{automatic:boolean;snapshotEvents:number;safetyHours:number;staleHours:number;catchUpEvents:number}>;
 
 /** 🧽️ The committed defaults: automatic operation off, a new snapshot after 100,000 events, segments and blobs removed after 24 hours, an origin silent for 12 hours stops holding segments back, a replica 20,000 events behind jumps to a snapshot. */
-export const compactionDefaultsV1:CompactionSettingsV1=Object.freeze({automatic:false,snapshotEvents:100_000,safetyHours:3,staleHours:12,catchUpEvents:20_000});
+export const compactionDefaultsV1:CompactionSettingsV1=Object.freeze({automatic:false,snapshotEvents:100_000,safetyHours:3,staleHours:168,catchUpEvents:20_000});
 
 /** 🧺️ A snapshot file of the store with the cursors it covers, read from its tail, so that choosing one costs a few kilobytes and not the manifest. */
 export type SnapshotRefV1=Readonly<{origin:string;hlc:string;file:string;bytes:number;mtimeMs:number;cursors:Readonly<Record<string,FleetCursorV1>>}>;
@@ -31,7 +31,7 @@ export type RetirementPlanV1=Readonly<{snapshot:string;hlc:string;origins:Readon
 export type ReclaimResultV1=Readonly<{scanned:number;blobs:number;bytes:number;pending:number;pendingBytes:number;restored:number;aborted:boolean}>;
 
 /** 🪸️ The record `compaction.json` of the last applied compaction, shaped by `Record` of the schema. */
-export type CompactionRecordV1=Readonly<{version:1;wallMs:number;originId:string;snapshot:Readonly<{hlc:string;origin:string;entries:number}>;segments:Readonly<{removed:number;bytes:number}>;blobs:Readonly<{removed:number;bytes:number;pending:number;pendingBytes:number}>;snapshots:number}>;
+export type CompactionRecordV1=Readonly<{version:1;wallMs:number;originId:string;snapshot:Readonly<{hlc:string;origin:string;entries:number}>;segments:Readonly<{removed:number;bytes:number}>;blobs:Readonly<{removed:number;bytes:number;pending:number;pendingBytes:number}>;snapshots:number;held?:Readonly<Record<string,Readonly<{holder:string;segment:number}>>>}>;
 
 /** 🪤️ The size report of `status`, shaped by `Store` of the schema. */
 export type StoreReportV1=Readonly<{journal:Readonly<{origins:number;segments:number;bytes:number}>;snapshot:Readonly<{origin:string;hlc:string;ageSeconds:number;bytes:number}>|null;reclaimable:Readonly<{segments:number;bytes:number;blobs:Readonly<{count:number;bytes:number;pending:number;pendingBytes:number}>|null}>;last:Readonly<{wallMs:number;blobs:number;blobBytes:number;pending:number;pendingBytes:number}>|null}>;
@@ -126,7 +126,7 @@ export function snapshotSavesV1(own:Readonly<Record<string,FleetCursorV1>>,snaps
  return estimateEventsBehindV1(own,heads,self)-estimateEventsBehindV1(snapshot,heads,self)>=minimum;
 }
 
-/** 🗳️ Reads who holds the retirement back: an origin whose attestation is fresh and has synchronisation on blocks with the cursors it attested. Only the three fields the decision needs are read (`wallMs`, `sync`, `cursors`), so a change of the rest of the attestation never makes a machine invisible; a file that exists but lacks them blocks with no cursors until it is older than `staleMilliseconds` (by its modification time). Left out, and resuming from the snapshot when they return: origins that are silent for longer than that, have synchronisation off, are retired, or never attested. */
+/** 🗳️ Reads who holds the retirement back: an origin whose attestation is fresh (a retired origin included: retirement does not make a machine that still attests stop needing its journal) and has synchronisation on blocks with the cursors it attested. Only the three fields the decision needs are read (`wallMs`, `sync`, `cursors`), so a change of the rest of the attestation never makes a machine invisible; a file that exists but lacks them blocks with no cursors until it is older than `staleMilliseconds` (by its modification time). Left out, and resuming from the snapshot when they return: origins that are silent for longer than that, have synchronisation off, are retired, or never attested. */
 export async function readHoldersV1(storeRoot:string,now:number,staleMilliseconds:number,signal?:AbortSignal):Promise<Readonly<{holders:Readonly<Record<string,Readonly<Record<string,FleetCursorV1>>>>;ignored:Readonly<Record<string,BlockerV1>>}>>{
  const retirements=await readRetirementsV1(storeRoot,signal),holders:Record<string,Readonly<Record<string,FleetCursorV1>>>={},ignored:Record<string,BlockerV1>={};
  for(const origin of await listOriginsV1(storeRoot)){
@@ -139,24 +139,23 @@ export async function readHoldersV1(storeRoot:string,now:number,staleMillisecond
    const value=JSON.parse(text) as {wallMs?:unknown;sync?:unknown;cursors?:unknown},found=cursorsOf(value.cursors);
    if(Number.isSafeInteger(value.wallMs)&&typeof value.sync==="boolean"&&found!==undefined){wallMs=value.wallMs as number;sync=value.sync;cursors=found;}
   }catch{}
-  if(retirements[origin]?.retired===true)ignored[origin]="retired";
-  else if(now-wallMs>staleMilliseconds)ignored[origin]="stale";
+  if(now-wallMs>staleMilliseconds)ignored[origin]="stale";
   else if(!sync)ignored[origin]="off";
   else holders[origin]=cursors;
  }
  return {holders,ignored};
 }
 
-/** 🧗️ The origins whose attestation declares the capability `snapshot-resume` (new code sets it); an attestation that is missing, unreadable or without it does not count. */
+/** 🧗️ The origins whose attestation declares the capability `journal-gap-jump` (a replica of that code jumps over a journal gap to the newest snapshot; plain `snapshot-resume` does not suffice, because a replica that only resumes a snapshot at start cannot cross a segment that was removed under its cursor); an attestation that is missing, unreadable or without it does not count. */
 export async function readResumersV1(storeRoot:string):Promise<ReadonlySet<string>>{
  const found=new Set<string>();
  for(const origin of await listOriginsV1(storeRoot)){
-  try{const value=JSON.parse(await readFile(join(storePathsV1(storeRoot).origins,origin,"attest.json"),"utf8")) as {capabilities?:unknown};if(Array.isArray(value.capabilities)&&value.capabilities.includes("snapshot-resume"))found.add(origin);}catch{}
+  try{const value=JSON.parse(await readFile(join(storePathsV1(storeRoot).origins,origin,"attest.json"),"utf8")) as {capabilities?:unknown};if(Array.isArray(value.capabilities)&&value.capabilities.includes("journal-gap-jump"))found.add(origin);}catch{}
  }
  return found;
 }
 
-/** 🍯️ Decides which journal segments may be removed (a holder that attests `snapshot-resume` and is `behindEvents` or more events behind the heads is ignored with the typed reason `behind`, as a replica of that distance resumes from the snapshot; a holder without the capability keeps the old floor): a segment of an origin goes when it lies wholly below the snapshot's cursor for that origin, below the head segment, below every holder's attested cursor for that origin, and is at least `safetyMilliseconds` old; the removable segments are always a prefix of the origin's journal. Reads only; nothing is removed. */
+/** 🍯️ Decides which journal segments may be removed (a holder that attests `journal-gap-jump` and is `behindEvents` or more events behind the heads is ignored with the typed reason `behind`, as a replica of that distance resumes from the snapshot; a holder without the capability keeps the old floor): a segment of an origin goes when it lies wholly below the snapshot's cursor for that origin, below the head segment, below every holder's attested cursor for that origin, and is at least `safetyMilliseconds` old; the removable segments are always a prefix of the origin's journal. Reads only; nothing is removed. */
 export async function planRetirementV1(storeRoot:string,snapshot:Pick<SnapshotRefV1,"file"|"hlc"|"cursors">,options:Readonly<{now:number;safetyMilliseconds:number;staleMilliseconds:number;behindEvents?:number;signal?:AbortSignal}>):Promise<RetirementPlanV1>{
  const read=await readHoldersV1(storeRoot,options.now,options.staleMilliseconds,options.signal),origins:Record<string,OriginPlanV1>={},ignored:Record<string,BlockerV1>={...read.ignored},holders:Record<string,Readonly<Record<string,FleetCursorV1>>>={};
  const heads=new Map<string,FleetHeadV1|undefined>(),resumers=options.behindEvents===undefined?new Set<string>():await readResumersV1(storeRoot);

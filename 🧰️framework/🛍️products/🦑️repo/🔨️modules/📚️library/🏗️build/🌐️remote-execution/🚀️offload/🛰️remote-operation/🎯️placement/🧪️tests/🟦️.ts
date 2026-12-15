@@ -1,11 +1,14 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
-import {dirname} from "node:path";
+import {dirname,join} from "node:path";
+import {readFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
 import fixtures from "../🧪️cases.json" with {type:"json"};
 import law from "../🔣️.json" with {type:"json"};
 import checkout from "../../../🔬️checkout-test/🧬️schema/🔣️.json" with {type:"json"};
-import {nativePlacementV1,retainedPlacementV1,type PlacementRequestV1} from "../🟦️.ts";
+import {nativePlacementV1,resolveWorkerNameV1,retainedPlacementV1,workerNamesTextV1,type PlacementRequestV1} from "../🟦️.ts";
 import {runRemoteOperationV1} from "../../🔌️client/🟦️.ts";
 
 const native=process.env.SEMIO_TEST_FLEET_PLACEMENT;
@@ -55,4 +58,15 @@ test.skipIf(native===undefined)("the existing remote operation uses the launcher
  expect(missing).toMatchObject({kind:"fault",fault:{code:"worker-registration-missing"}});expect(phases).toHaveLength(1);
  controller.abort();
  expect(await runRemoteOperationV1({...basis,ports})).toMatchObject({kind:"fault",fault:{code:"cancelled"}});expect(phases).toHaveLength(1);
+});
+
+test("a worker may be named by its short name and the names that are valid are told when none matches, equal to an independent Python reading",()=>{
+ const vectors=JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)),"..","🧪️names.json"),"utf8")) as {id:string;requested:string;known:string[];resolved:string|null}[];
+ const run=spawnSync("python3",["-I",join(dirname(fileURLToPath(import.meta.url)),"..","🐍️names.py")],{input:JSON.stringify(vectors),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const oracle=JSON.parse(run.stdout) as (string|null)[];
+ vectors.forEach((vector,index)=>{expect(resolveWorkerNameV1(vector.requested,vector.known),vector.id).toBe(vector.resolved);expect(oracle[index],vector.id).toBe(vector.resolved);});
+ expect(workerNamesTextV1(["g1-m12","g1-m03"],"en")).toBe("valid names: g1-m03, g1-m12 (a short name such as m03 is accepted when it is unique)");
+ expect(workerNamesTextV1(["g1-m12","g1-m03"],"de")).toBe("gültige Namen: g1-m03, g1-m12 (ein Kurzname wie m03 wird angenommen, wenn er eindeutig ist)");
+ expect(workerNamesTextV1([],"en")).toBe("");
 });

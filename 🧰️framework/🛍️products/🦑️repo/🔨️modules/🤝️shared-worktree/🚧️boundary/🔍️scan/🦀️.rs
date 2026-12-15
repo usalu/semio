@@ -1,7 +1,7 @@
 //! 🔍️ Walks the worktree once and returns every shared file and link plus every refused path, both sorted by UTF-16 code units like the TypeScript scanner; it never descends into an ignored directory, a nested repository or a nested `.git`, it descends into the root `.git` except for private files, and it never follows a symbolic link. Cancellation is polled per directory and per entry.
 //! @see ../🟦️.ts
 
-use crate::{fold::fold_name, ignore::IgnoreRules, policy::{git_private, link_refusal, local_only_path, refuse_leaf, Refusal}};
+use crate::{fold::fold_name, ignore::IgnoreRules, policy::{git_private, link_refusal, litter_path, local_only_path, refuse_leaf, Refusal}};
 use std::{cmp::Ordering, collections::HashSet, fs, io, path::{Path, MAIN_SEPARATOR}, time::{Duration, Instant, UNIX_EPOCH}};
 
 /// 📄️ The kind of a shared entry.
@@ -68,7 +68,7 @@ fn scan_directory(worktree: &Path, directory: &str, ignore: &dyn IgnoreRules, ca
         if root_git && (git_private(&relative) || ignore.local(&relative)) { continue; }
         let Ok(kind) = item.file_type() else { continue; };
         let kind = if kind.is_dir() { 1 } else if kind.is_symlink() { 2 } else if kind.is_file() { 3 } else { continue; };
-        if !local_only_path(&relative) && (root_git || !ignore.child(&relative, kind == 1)) { candidates.push(Candidate { name, relative, kind }); }
+        if !local_only_path(&relative) && !litter_path(&relative) && (root_git || !ignore.child(&relative, kind == 1)) { candidates.push(Candidate { name, relative, kind }); }
     }
     if nested { return Ok(Vec::new()); }
     candidates.sort_by(|left, right| compare(&left.name, &right.name));

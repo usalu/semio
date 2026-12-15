@@ -24,7 +24,8 @@ const values: GeometryValues<Part21Value> = {
 export class Ifc2x3GeometryGraph implements GeometryGraph<Part21Value> {
   readonly standard = "IFC2X3" as const;
   readonly values = values;
-  constructor(readonly document: Part21Document) {}
+  readonly document: Part21Document;
+  constructor(document: Part21Document) {this.document=document;}
   sourceIdentity(): object { return this.document; }
   get length(): number { return this.document.instances.length; }
   constituent(instance: number, index: number): GeometryConstituent<Part21Value> | undefined {

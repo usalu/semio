@@ -3,8 +3,9 @@ import { Bone, Matrix4, Object3D, Quaternion, Skeleton, SkinnedMesh, Triangle, V
 import type { BufferAttribute, Material as ThreeMaterial, MeshPhongMaterial } from "three";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { Animation, Channel, ModelDocument, Primitive } from "../../../../🧬️schema/🟦️.ts";
+import type { Animation, ModelDocument, Primitive } from "../../../../🧬️schema/🟦️.ts";
 import { tessellate } from "../../../../🔺️tessellation/🟦️.ts";
+import { trackTimes } from "../../../../🎞️keys/🟦️.ts";
 import { encodeFbx } from "../../🟦️.ts";
 import { DOCUMENT_FIXTURES, NO_OPERATION, fixture, localMatrix, worldMatricesOf } from "../🧰️support/🟦️.ts";
 import type { FbxCase, FbxFixture } from "../🧰️support/🟦️.ts";
@@ -53,8 +54,9 @@ function checkTracks(document: ModelDocument, animation: Animation, scene: Objec
   const clip = (scene.animations ?? [])[0];
   expect(clip.name).toBe(animation.id);
   const seen = new Set<string>();
-  for (const channel of animation.channels as readonly Channel[]) {
-    if (!("node" in channel.target) || channel.times.length < 2) continue;
+  for (const channel of animation.tracks) {
+    const times = trackTimes(animation, channel);
+    if (!("node" in channel.target) || times.length < 2) continue;
     const key = `${channel.target.node}.${channel.target.path}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -63,7 +65,7 @@ function checkTracks(document: ModelDocument, animation: Animation, scene: Objec
     expect(track, trackName).toBeDefined();
     const size = channel.target.path === "rotation" ? 4 : 3;
     const interpolant = (track as unknown as Interpolating).createInterpolant();
-    channel.times.forEach((time, index) => {
+    times.forEach((time, index) => {
       expect(track!.times.some((candidate) => Math.abs(candidate - time) < 1e-9)).toBe(true);
       const got = Array.from(interpolant.evaluate(time));
       const want = Array.from(channel.values.slice(index * size, index * size + size));
@@ -73,8 +75,8 @@ function checkTracks(document: ModelDocument, animation: Animation, scene: Objec
       } else close(got, want, 2e-5);
     });
     if (channel.target.path === "rotation" && channel.interpolation === "linear")
-      for (let index = 0; index + 1 < channel.times.length; index++) {
-        const mid = (channel.times[index] + channel.times[index + 1]) / 2;
+      for (let index = 0; index + 1 < times.length; index++) {
+        const mid = (times[index] + times[index + 1]) / 2;
         const a = new Quaternion(...channel.values.slice(index * 4, index * 4 + 4)).normalize();
         const b = new Quaternion(...channel.values.slice(index * 4 + 4, index * 4 + 8)).normalize();
         const want = a.clone().slerp(b, 0.5);

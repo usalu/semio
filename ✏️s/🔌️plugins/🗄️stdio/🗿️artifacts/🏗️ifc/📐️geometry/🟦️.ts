@@ -45,7 +45,8 @@ class Projector {
   readonly openings=new Map<bigint,bigint[]>();
   vertices = 0;
   triangles = 0;
-  constructor(readonly limits: GeometryLimits, readonly progress: (value: GeometryProgress) => GeometryControl) {}
+  readonly limits: GeometryLimits;readonly progress: (value: GeometryProgress) => GeometryControl;
+  constructor(limits: GeometryLimits, progress: (value: GeometryProgress) => GeometryControl) {this.limits=limits;this.progress=progress;}
   tick(): void {
     if (this.scene.work >= this.limits.work) {this.scene.status = "limited"; fail("work-limit");}
     this.scene.work++;

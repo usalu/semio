@@ -78,3 +78,27 @@ fn verified_canvas_lane_requires_its_unique_reference_and_moves_owner() {
     assert!(trace.is_none());
     assert_eq!(node.canvas_2d.as_ref().unwrap().tool_run_trace.as_ref().unwrap().as_ptr(), trace_ptr);
 }
+
+#[test]
+fn verified_canvas_manifest_moves_raster_sources_and_refuses_overlays() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️scene-handoff.json")).unwrap();
+    let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 2 * std::mem::size_of::<String>(), maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+    for row in fixture["canvas"].as_array().unwrap() {
+        let lane = ui_scene::Canvas2dSceneLane::from_name(row["lane"].as_str().unwrap()).unwrap();
+        let prior = row["prior"].as_str().unwrap();
+        let payload = row["payload"].as_str().unwrap();
+        let mut node = node();
+        node.component_kind = SurfaceKind::Canvas2d;
+        node.world_3d = None;
+        let mut scene = ui_scene::Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into());
+        lane.put(&mut scene, prior.into());
+        let hash = ui_scene::scene_lane_hash(payload);
+        scene.lanes.push(ui_scene::SceneLaneRef { lane: lane.name().into(), bytes: payload.len() as u32, hash: hash.clone() });
+        node.canvas_2d = Some(scene);
+        let mut source = Some(payload.to_owned());
+        let accepted = handoff_verified_canvas2d_lane_digest(&mut node, lane, payload.len(), u64::from_str_radix(&hash, 16).unwrap(), &mut source, grant).is_some();
+        assert_eq!(accepted, row["accepted"].as_bool().unwrap(), "{}", lane.name());
+        assert_eq!(lane.take(node.canvas_2d.as_mut().unwrap()).as_deref(), Some(if accepted { payload } else { prior }));
+        assert_eq!(source.as_deref(), Some(if accepted { prior } else { payload }));
+    }
+}

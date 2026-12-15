@@ -3,6 +3,7 @@
   "producer": "wasm-component",
   "operation": "build",
   "owner": "🌎️hub/Cargo.toml",
+  "wfcPrototypeComponent": "semio-hub-wfc-component",
   "prototypeLeanCad": [
     "semio-s-plugin-cad-aec-building-component",
     "semio-s-plugin-cad-aec-energy-component",
@@ -124,7 +125,6 @@
     "semio-hub-stdio-semio-component",
     "semio-hub-trinity-component",
     "semio-hub-vcs-component",
-    "semio-hub-wfc-component",
     "semio-hub-writer-component"
   ],
   "lean": {

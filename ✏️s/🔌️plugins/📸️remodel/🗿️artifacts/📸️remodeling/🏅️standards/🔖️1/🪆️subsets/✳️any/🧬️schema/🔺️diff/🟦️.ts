@@ -233,8 +233,11 @@ export const paramsDiff = (patch: Partial<RemodelingParamsDiff>): RemodelingPara
 //#region 🔖️Apply
 /** 🚫️ A diff the base cannot take: malformed rows are refused, never skipped. */
 export class RemodelingDiffApplyError extends Error {
-  constructor(readonly at: string, readonly why: string) {
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) {
     super(`${at}: ${why}`);
+    this.at = at;
+    this.why = why;
   }
 }
 
@@ -387,8 +390,11 @@ export function applyRemodelingDiff(diff: RemodelingDiff, snapshot: RemodelingSn
 //#region 🚪️Parsers
 /** 🚪️ Refusal of one instance position, the shape every `parse<Export>` below rejects with. */
 export class remodelRemodelingDiffGuardRefusal extends Error {
-  constructor(readonly at: string, readonly why: string) {
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) {
     super(`${at}: ${why}`);
+    this.at = at;
+    this.why = why;
   }
 }
 

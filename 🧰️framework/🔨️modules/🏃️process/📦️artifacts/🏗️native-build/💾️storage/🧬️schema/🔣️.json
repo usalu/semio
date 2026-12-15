@@ -34,13 +34,18 @@
         },
         "maximumArtifactBytes": {
           "type": "integer",
-          "minimum": 1,
+          "minimum": 0,
           "maximum": 9007199254740991
         },
         "leaseDirectory": {
           "type": "string",
           "minLength": 1,
           "maxLength": 256
+        },
+        "maximumPersistentBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         }
       }
     },
@@ -189,6 +194,33 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 9007199254740991
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expectedSequence",
+            "allocation",
+            "destinationSha256"
+          ],
+          "properties": {
+            "type": {
+              "const": "persistent-state-released"
+            },
+            "expectedSequence": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "allocation": {
+              "$ref": "#/definitions/Allocation"
+            },
+            "destinationSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
             }
           }
         },
@@ -401,9 +433,22 @@
         "informationAttempts": 8,
         "informationBackoffMilliseconds": 75,
         "attachAttempts": 4,
-        "attachBackoffMilliseconds": [2000, 5000, 10000],
-        "attachBusyTexts": ["Resource busy", "resource busy", "is busy", "already attached", "Device busy"],
-        "attachRetryableCodes": ["attach-busy", "attach-timeout"],
+        "attachBackoffMilliseconds": [
+          2000,
+          5000,
+          10000
+        ],
+        "attachBusyTexts": [
+          "Resource busy",
+          "resource busy",
+          "is busy",
+          "already attached",
+          "Device busy"
+        ],
+        "attachRetryableCodes": [
+          "attach-busy",
+          "attach-timeout"
+        ],
         "recheckWindowMilliseconds": 500,
         "recheckWindowMaximumMilliseconds": 5000,
         "publicationDirectory": ".publication",
@@ -417,13 +462,23 @@
         ],
         "attachMountPointFlag": "--mountPoint",
         "attachFallbackProgram": "disk-image-utility",
-        "attachFallbackArguments": ["attach", "-nobrowse", "-owners", "on"],
+        "attachFallbackArguments": [
+          "attach",
+          "-nobrowse",
+          "-owners",
+          "on"
+        ],
         "attachFallbackMountPointFlag": "-mountpoint",
         "reclaim": {
           "version": 1,
           "description": "Freed blocks reach the host only when the image is attached through an UNMAP-capable stack. macOS: `diskutil image attach` (diskimagesd) forwards the APFS trim of a mounted volume to the raw file as hole punching, so a detached idle image is reclaimed by one attach and detach cycle; the legacy disk image utility attach stack never unmaps, which is why every image attaches through diskutil. Linux: the backing is a sparse loop file mounted with `discard` (or `fstrim`), which punches holes with FALLOC_FL_PUNCH_HOLE. Windows: the backing is a dynamic VHDX compacted with Optimize-VHD -Mode Full after the volume trimmed.",
           "mechanisms": {
-            "darwin": {"mechanism": "unmap-on-attach", "program": "/usr/sbin/diskutil", "detachProgram": "disk-image-utility", "imageName": "fixed.dmg"}
+            "darwin": {
+              "mechanism": "unmap-on-attach",
+              "program": "/usr/sbin/diskutil",
+              "detachProgram": "disk-image-utility",
+              "imageName": "fixed.dmg"
+            }
           },
           "settlePollMilliseconds": 500,
           "settleStablePolls": 4,
@@ -437,13 +492,11 @@
             "toleranceDivisor": 16,
             "correctionMilliseconds": 30000,
             "latchedHostFreeBytes": 1073741824,
-            "forceDetachArguments": ["detach", "-force"],
             "refresh": {
-              "description": "A quiescent image whose volume reports less than its container can take is returned to a true figure by one detach and attach cycle, because the volume samples the host free space only when it attaches. Only the operating systems of `mechanisms` have such a volume; the others refuse the action. The caller holds the exclusive image lease nonwaiting, which proves that no repository process uses the image, so a busy refusal may be escalated: a forced detach by the disk image utility, then `diskutil unmount force` of the mount point and a forced detach again. The volume is probed only while it reports less than `probeBelowBytes`; a cycle that did not cure the figure is not repeated within `retryMilliseconds`. The reserve is a file of real bytes inside every image that is released before the cycle (and by any writer that meets ENOSPC) so the volume has room to flush its transactions and to delete, and is created again while the image has `creationFreeMultiplier` times its size free.",
+              "description": "A quiescent image whose volume reports less than its container can take is returned to a true figure by one detach and attach cycle, because the volume samples the host free space only when it attaches. Only the operating systems of `mechanisms` have such a volume; the others refuse the action. The caller holds the exclusive image lease nonwaiting, which proves that no repository process uses the image, so a busy refusal may be escalated: a forced detach and then a forced unmount of the mount point and a forced detach again, all through the guarded detach port. The volume is probed only while it reports less than `probeBelowBytes`; a cycle that did not cure the figure is not repeated within `retryMilliseconds`. The reserve is a file of real bytes inside every image that is released before the cycle (and by any writer that meets ENOSPC) so the volume has room to flush its transactions and to delete, and is created again while the image has `creationFreeMultiplier` times its size free.",
               "mechanisms": {
                 "darwin": {
-                  "forceUnmountProgram": "/usr/sbin/diskutil",
-                  "forceUnmountArguments": ["unmount", "force"]
+                  "escalation": "volume-unmount"
                 }
               },
               "probeBelowBytes": 17179869184,
@@ -2808,17 +2861,32 @@
     "ProtectedArtifactSelectiveInputGroup": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "purpose", "group", "retainedRoots"],
+      "required": [
+        "version",
+        "purpose",
+        "group",
+        "retainedRoots"
+      ],
       "properties": {
-        "version": {"const": 1},
-        "purpose": {"const": "stage-missing-immutable-artifact-inputs"},
-        "group": {"$ref": "#/definitions/ProtectedArtifactInputGroup"},
+        "version": {
+          "const": 1
+        },
+        "purpose": {
+          "const": "stage-missing-immutable-artifact-inputs"
+        },
+        "group": {
+          "$ref": "#/definitions/ProtectedArtifactInputGroup"
+        },
         "retainedRoots": {
           "type": "array",
           "minItems": 1,
           "maxItems": 63,
           "uniqueItems": true,
-          "items": {"type": "string", "minLength": 1, "maxLength": 256}
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
         }
       }
     },

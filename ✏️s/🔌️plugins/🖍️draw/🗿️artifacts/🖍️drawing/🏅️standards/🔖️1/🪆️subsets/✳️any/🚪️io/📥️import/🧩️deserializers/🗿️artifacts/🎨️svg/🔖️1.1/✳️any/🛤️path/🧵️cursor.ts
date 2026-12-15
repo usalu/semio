@@ -4,7 +4,8 @@ import type {PathCommand} from "../../../../../../../../../../../../../../../ðŸ—
 
 export class EditableSvgPathCursor {
  private index=0;private segments:PathGeometrySegment[]=[];private current:[number,number]=[0,0];private start:[number,number]=[0,0];private cubic:[number,number]|null=null;private quad:[number,number]|null=null;private closed=false;private status:"active"|"cancelled"|"failed"|"finished"="active";
- constructor(private readonly commands:readonly PathCommand[]){}
+ private readonly commands:readonly PathCommand[];
+ constructor(commands:readonly PathCommand[]){this.commands=commands;}
  advance(budget:number):boolean{
   if(this.status!=="active"||!Number.isSafeInteger(budget)||budget<1)throw Error("Active SVG path cursor and positive budget required");
   try{for(let n=0;n<budget&&this.index<this.commands.length;n++)this.push(this.commands[this.index++]!);}catch(error){this.status="failed";throw error;}

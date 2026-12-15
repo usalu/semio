@@ -106,10 +106,14 @@ export class InteractionRuntime {
   private child: InteractionRuntime | null = null;
   private pausedHost: InteractionChildCallSpec | null = null;
 
+  private readonly spec: InteractionSpec;
+  private readonly opts: InteractionRuntimeOptions;
   constructor(
-    private readonly spec: InteractionSpec,
-    private readonly opts: InteractionRuntimeOptions,
+    spec: InteractionSpec,
+    opts: InteractionRuntimeOptions,
   ) {
+    this.spec = spec;
+    this.opts = opts;
     this.sm = (opts.stateEngine ?? pureTsStateEngineProvider).create(spec);
     this.actions = opts.actions ?? modelDefinitionActionRegistry();
   }

@@ -1,0 +1,9 @@
+# Captured React serve preflight
+
+After the received child's dependency gate, the root router dispatches Dev with the same received invocation. The playground branch validates the exact Original profile and workspace, received overlay and held cut, and imports `ServeScript.runWithReceivedPlaygroundV1`. That method requires the received cut control, source, execution root and demand channel, verifies request selection, ensures browser support if missing, and opens the source-cut Vite channel. Serving then requires the exact cut-scoped activation receipt and host, seeds or verifies the agent-owned instance, starts TCP readiness and rechecks Sourcing activation before marking the lease serving.
+
+All 49 literal relative static and dynamic import paths directly named by the live `♻️activation/🌐️serve/🟦️.ts` exist. The named first received-route exports, including cut/demand, Vite channel, readiness and instance verification, are present in their direct owners. The declared Sourcing Vite configuration and its three literal relative imports exist; its named builder imports are explicitly reexported. This is bounded source inspection, not a full transitive module-link or runtime test.
+
+The Vite service wrapper builds its environment through `playPollingEnv` and `devToolingEnv`, which spreads the inherited process environment and removes Node inspector settings; the inspected wrapper does not strip the selected Dependencies or Products variables. `serveViteCommandV1` subsequently projects the environment and owns its dependency/store and artifact inputs. This does not independently establish that every nested consumer uses the selected partition correctly; the Python gate mismatch remains the confirmed earlier issue.
+
+No additional concrete missing module, export or environment loss was demonstrated in this bounded next-hop audit. No app, test, build or source edit was launched.

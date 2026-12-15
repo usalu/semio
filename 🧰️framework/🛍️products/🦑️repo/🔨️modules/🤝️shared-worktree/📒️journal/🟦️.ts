@@ -1,6 +1,7 @@
 import {createHash,randomBytes} from "node:crypto";
 import {constants,createReadStream} from "node:fs";
 import {chmod,copyFile,lstat,mkdir,open,readFile,readdir,rename,stat,unlink,utimes} from "node:fs/promises";
+import {chmodFileOnlyV1} from "../🔏️file-mode/🟦️.ts";
 import {dirname,join,sep} from "node:path";
 import {setTimeout as wait} from "node:timers/promises";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -12,7 +13,7 @@ import {ownProcessIdentityV1,processHolderAliveV1} from "../../../../../🔨️m
 /** 🧾️ The event schema version this code reads and writes; a reader that meets another version holds that origin's cursor and reports `upgrade needed`. */
 export const eventVersionV1=1;
 
-export type FleetEventV1=Readonly<{version:1;hlc:string;operation:"put"|"delete"|"link";path:string;sha256?:string;bytes?:number;executable?:boolean;target?:string;kind?:"file"|"link";reassert?:true;base:string|null}>;
+export type FleetEventV1=Readonly<{version:1;hlc:string;operation:"put"|"delete"|"link";path:string;sha256?:string;bytes?:number;executable?:boolean;target?:string;kind?:"file"|"link";reassert?:true;base:string|null;set?:Readonly<{id:string;size:number}>}>;
 
 /** 🧭️ The published extent of one origin: readers trust the first `bytes` bytes of `segment` and every earlier segment. */
 export type FleetHeadV1=Readonly<{version:1;segment:number;bytes:number;events:number;hlc:string}>;
@@ -76,10 +77,14 @@ const isTargetV1=(value:unknown):boolean=>typeof value==="string"&&value.length>
 const isRecord=(value:unknown):value is Record<string,unknown>=>typeof value==="object"&&value!==null&&!Array.isArray(value);
 const sizeOf=(value:Record<string,unknown>):number=>Object.keys(value).length;
 
+/** 🧳️ Whether a value is the closed `SetMark` of the schema: the hlc of the first member and 2 to 256 members. */
+export const isSetMarkV1=(value:unknown):boolean=>isRecord(value)&&sizeOf(value)===2&&isHlcV1(value.id)&&Number.isInteger(value.size)&&(value.size as number)>=2&&(value.size as number)<=256;
+
 /** ☑️ Hand-written twin of the `Event` definition of the schema (same verdict for every value, proven against the generic validator and the Python oracle); the schema stays the source of truth and the slow generic check only names the error. */
 export function isEventV1(value:unknown):boolean{
  if(!isRecord(value)||value.version!==1||!isHlcV1(value.hlc)||!isPathV1(value.path)||!isBaseV1(value.base))return false;
- const size=sizeOf(value);
+ if(value.set!==undefined&&!isSetMarkV1(value.set))return false;
+ const size=sizeOf(value)-(value.set===undefined?0:1);
  switch(value.operation){
   case "put":return (size===8||size===9&&value.kind==="file"||size===10&&value.kind==="file"&&value.reassert===true)&&isShaV1(value.sha256)&&isCountV1(value.bytes)&&typeof value.executable==="boolean";
   case "delete":return size===5||size===7&&(value.kind==="file"&&typeof value.executable==="boolean"||value.kind==="link"&&isTargetV1(value.target));
@@ -266,7 +271,7 @@ async function replaceFile(tmp:string,originId:string,target:string,text:string)
    const displaced=`${stage(tmp,originId)}-displaced`;
    await rename(target,displaced);
    await rename(temporary,target);
-   await chmod(displaced,0o666).catch(()=>{});
+   await chmodFileOnlyV1(displaced,0o666);
    await unlink(displaced).catch(()=>{});
   }
  }catch(error){await unlink(temporary).catch(()=>{});throw error;}

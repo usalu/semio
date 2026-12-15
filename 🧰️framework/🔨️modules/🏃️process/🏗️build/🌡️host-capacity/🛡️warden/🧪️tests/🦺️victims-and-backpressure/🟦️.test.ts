@@ -58,7 +58,7 @@ test("victim table: growth flags equal the independent Python oracle",()=>{
 });
 
 test("a grant that books 0 MB is no subject: an idle holder is never counted above its grant",()=>{
- const row=fixture.granted.at(-1)!;
+ const row=fixture.granted.find(item=>item.name.startsWith("a grant that books 0 MB"))!;
  expect((row as {expect:{pid:number}[]}).expect.map(subject=>subject.pid)).toEqual([70]);
 });
 

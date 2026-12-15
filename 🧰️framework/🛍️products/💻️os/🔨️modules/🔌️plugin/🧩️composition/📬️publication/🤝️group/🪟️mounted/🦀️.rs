@@ -10,6 +10,9 @@ extern crate semio_os_kernel as protocol;
 pub mod command_mounted;
 #[path = "📦️owner/🦀️.rs"]
 pub mod owner;
+#[path = "🧾️witness/🦀️.rs"]
+pub mod provisional_witness;
+pub use semio_plugin_commit_witness::commit_witness_delivery::{WitnessNextPage, WitnessPageToken, WitnessTerminalOutcome};
 #[path = "🪪️identity/🦀️.rs"]
 pub mod mounted_child_group_identity;
 #[path = "🧾️receipt/🦀️.rs"]

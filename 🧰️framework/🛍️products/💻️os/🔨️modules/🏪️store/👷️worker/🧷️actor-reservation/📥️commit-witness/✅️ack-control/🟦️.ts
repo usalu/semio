@@ -9,7 +9,8 @@ const sameIdentity=(a:WitnessPageAckV1,b:WitnessPageAckV1)=>a.receiver===b.recei
 /** ✅️ Holds one exact positive witness control exchange until guest settlement and release. */
 export class WorkerWitnessAckControlV1 {
  private next=1n;private current:Exchange|null=null;private closed=false;private last:{owner:BrowserActorActionOwnerV1;child:object;client:string;result:Result}|null=null;
- constructor(private readonly receivers:WorkerWitnessReceiversV1,private readonly live:(child:object,client:string)=>boolean,private readonly confirm:(owner:BrowserActorActionOwnerV1,child:object,birth:Pending["birth"],token:Pending["token"])=>Promise<boolean>){}
+ private readonly receivers:WorkerWitnessReceiversV1;private readonly live:(child:object,client:string)=>boolean;private readonly confirm:(owner:BrowserActorActionOwnerV1,child:object,birth:Pending["birth"],token:Pending["token"])=>Promise<boolean>;
+ constructor(receivers:WorkerWitnessReceiversV1,live:(child:object,client:string)=>boolean,confirm:(owner:BrowserActorActionOwnerV1,child:object,birth:Pending["birth"],token:Pending["token"])=>Promise<boolean>){this.receivers=receivers;this.live=live;this.confirm=confirm;}
  private valid(e:Exchange,owner:BrowserActorActionOwnerV1,child:object,client:string):boolean{const p=this.receivers.pendingIdentity(owner,child);return !this.closed&&e.child===child&&e.client===client&&this.live(child,client)&&browserActorActionOwnerMatchesV1(e.owner,owner)&&!!p&&p.birth.operationId===e.pending.birth.operationId&&p.birth.generation===e.pending.birth.generation&&sameToken(p.token,e.pending.token);}
  begin(owner:BrowserActorActionOwnerV1,child:object,client:string):Uint8Array|null{
   if(this.closed||this.current||!this.live(child,client)||this.next>0xffffffffffffffffn)return null;const p=this.receivers.pendingIdentity(owner,child);if(!p||p.token.receiver!==owner.instanceId||p.token.operation.toString()!==p.birth.operationId)return null;

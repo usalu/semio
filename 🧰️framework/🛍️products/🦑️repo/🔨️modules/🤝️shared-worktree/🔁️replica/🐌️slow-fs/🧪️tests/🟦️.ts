@@ -23,17 +23,17 @@ async function scan(budget:StatBudgetV1,paths:readonly string[],sliceMillisecond
 }
 
 test("heartbeats and incoming applies proceed during a scan of a filesystem whose every stat takes 40 ms",async()=>{
- const paths=Array.from({length:300},(_,index)=>`/slow/${index}`),budget=new StatBudgetV1({lstat:slowFilesystem(40),minimumChunk:16,maximumChunk:16});
- let beats=0,applied=0,last=performance.now(),widest=0,scanning=true;
- const beat=setInterval(()=>{const now=performance.now();widest=Math.max(widest,now-last);last=now;beats++;},5);
+ const paths=Array.from({length:300},(_,index)=>`/slow/${index}`),calls={count:0},budget=new StatBudgetV1({lstat:slowFilesystem(40,calls),minimumChunk:16,maximumChunk:16});
+ let beats=0,applied=0,widest=0,seen=0,scanning=true;
+ const beat=(async()=>{while(scanning){await new Promise<void>(done=>setImmediate(done));widest=Math.max(widest,calls.count-seen);seen=calls.count;beats++;}})();
  const apply=(async()=>{while(scanning){await new Promise<void>(done=>setImmediate(done));applied++;}})();
- const started=performance.now(),sizes=await scan(budget,paths,6);
- scanning=false;await apply;clearInterval(beat);
+ const sizes=await scan(budget,paths,6);
+ scanning=false;await apply;await beat;
  expect(sizes).toEqual(paths.map((_,index)=>index));
- expect(performance.now()-started).toBeGreaterThan(40);
+ expect(calls.count).toBe(300);
  expect(beats).toBeGreaterThan(10);
  expect(applied).toBeGreaterThan(10);
- expect(widest).toBeLessThan(40);
+ expect(widest,"stats started between two turns of the loop").toBeLessThanOrEqual(16);
 });
 
 test("the scan of a fixture tree equals the synchronous reference and a Python os.lstat oracle",async()=>{

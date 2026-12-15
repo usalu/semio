@@ -73,6 +73,7 @@
             "none",
             "associated",
             "mount-payload",
+            "mount-link",
             "foreign-entry",
             "collision",
             "changed-backing",

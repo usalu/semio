@@ -1,0 +1,702 @@
+{
+ "registry": {
+  "version": 1,
+  "owners": [
+   {
+    "name": "app",
+    "root": "app",
+    "manifest": "app/📋️project.json",
+    "packages": [
+     "@fixture/app"
+    ]
+   },
+   {
+    "name": "lib",
+    "root": "library",
+    "manifest": "library/📋️project.json",
+    "packages": [
+     "@fixture/lib"
+    ]
+   },
+   {
+    "name": "types",
+    "root": "schema",
+    "manifest": "schema/📋️project.json",
+    "packages": []
+   },
+   {
+    "name": "specific",
+    "root": "specific",
+    "manifest": "specific/📋️project.json",
+    "packages": []
+   }
+  ],
+  "catalogProviders": [
+   {
+    "ownerRoot": "specific",
+    "sourcePath": "specific/provider.ts",
+    "consumerRoots": [
+     "specific"
+    ]
+   }
+  ]
+ },
+ "workspaces": [
+  {
+   "name": "script imports a library module",
+   "files": {
+    "library/📋️project.json": "{\"name\": \"lib\", \"namedInputs\": {\"api\": [\"{projectRoot}/types/**/*\"]}, \"targets\": {}}",
+    "library/api.ts": "export const thing = {value:1};\n",
+    "library/types/data.json": "{\"version\":1}\n",
+    "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"app\", \"root\": \"app\", \"manifest\": \"app/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/app\"]}, {\"name\": \"lib\", \"root\": \"library\", \"manifest\": \"library/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/lib\"]}, {\"name\": \"types\", \"root\": \"schema\", \"manifest\": \"schema/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}, {\"name\": \"specific\", \"root\": \"specific\", \"manifest\": \"specific/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}], \"catalogProviders\": [{\"ownerRoot\": \"specific\", \"sourcePath\": \"specific/provider.ts\", \"consumerRoots\": [\"specific\"]}]}",
+    "app/📋️project.json": "{\"name\": \"app\", \"targets\": {\"test\": {\"executor\": \"repo:script\", \"cache\": false, \"inputs\": [\"^api\"], \"dependsOn\": [\"^build\"], \"options\": {\"command\": \"repo ./\\ud83d\\udcdc\\ufe0fscript.ts test\", \"cwd\": \"app\"}, \"metadata\": {\"semio\": {\"execution\": {\"version\": 1, \"kind\": \"source\"}}}}}}",
+    "app/📜️script.ts": "import {thing} from \"../library/api.ts\";export const current = thing;\n",
+    "app/data/rows.json": "{}\n"
+   },
+   "cases": [
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": []
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": [
+      "default"
+     ]
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": [
+      "^other"
+     ]
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": [
+      "{projectRoot}/data/*.json"
+     ]
+    },
+    {
+     "owner": "app",
+     "targets": [],
+     "inputs": [
+      "default"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "script reads a resource and imports a module",
+   "files": {
+    "library/📋️project.json": "{\"name\": \"lib\", \"namedInputs\": {\"api\": [\"{projectRoot}/types/**/*\"]}, \"targets\": {}}",
+    "library/api.ts": "export const thing = {value:1};\n",
+    "library/types/data.json": "{\"version\":1}\n",
+    "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"app\", \"root\": \"app\", \"manifest\": \"app/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/app\"]}, {\"name\": \"lib\", \"root\": \"library\", \"manifest\": \"library/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/lib\"]}, {\"name\": \"types\", \"root\": \"schema\", \"manifest\": \"schema/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}, {\"name\": \"specific\", \"root\": \"specific\", \"manifest\": \"specific/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}], \"catalogProviders\": [{\"ownerRoot\": \"specific\", \"sourcePath\": \"specific/provider.ts\", \"consumerRoots\": [\"specific\"]}]}",
+    "app/📋️project.json": "{\"name\": \"app\", \"targets\": {\"test\": {\"executor\": \"repo:script\", \"cache\": false, \"inputs\": [\"^api\"], \"dependsOn\": [\"^build\"], \"options\": {\"command\": \"repo ./\\ud83d\\udcdc\\ufe0fscript.ts test\", \"cwd\": \"app\"}, \"metadata\": {\"semio\": {\"execution\": {\"version\": 1, \"kind\": \"source\"}}}}}}",
+    "app/📜️script.ts": "import {thing} from \"../library/api.ts\";import rows from \"./data/rows.json\" with {type:\"json\"};export const current = [thing,rows];\n",
+    "app/data/rows.json": "{}\n"
+   },
+   "cases": [
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": []
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": [
+      "default"
+     ]
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": [
+      "^other"
+     ]
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": [
+      "{projectRoot}/data/*.json"
+     ]
+    },
+    {
+     "owner": "app",
+     "targets": [],
+     "inputs": [
+      "default"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "two targets with their own scripts",
+   "files": {
+    "library/📋️project.json": "{\"name\": \"lib\", \"namedInputs\": {\"api\": [\"{projectRoot}/types/**/*\"]}, \"targets\": {}}",
+    "library/api.ts": "export const thing = {value:1};\n",
+    "library/types/data.json": "{\"version\":1}\n",
+    "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"app\", \"root\": \"app\", \"manifest\": \"app/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/app\"]}, {\"name\": \"lib\", \"root\": \"library\", \"manifest\": \"library/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/lib\"]}, {\"name\": \"types\", \"root\": \"schema\", \"manifest\": \"schema/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}, {\"name\": \"specific\", \"root\": \"specific\", \"manifest\": \"specific/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}], \"catalogProviders\": [{\"ownerRoot\": \"specific\", \"sourcePath\": \"specific/provider.ts\", \"consumerRoots\": [\"specific\"]}]}",
+    "app/📋️project.json": "{\"name\": \"app\", \"targets\": {\"test\": {\"executor\": \"repo:script\", \"cache\": false, \"inputs\": [\"^api\"], \"dependsOn\": [\"^build\"], \"options\": {\"command\": \"repo ./\\ud83d\\udcdc\\ufe0fscript.ts test\", \"cwd\": \"app\"}, \"metadata\": {\"semio\": {\"execution\": {\"version\": 1, \"kind\": \"source\"}}}}, \"build\": {\"executor\": \"repo:script\", \"cache\": false, \"inputs\": [\"default\"], \"dependsOn\": [\"^build\"], \"options\": {\"command\": \"repo ./build.ts build\", \"cwd\": \"app\"}, \"metadata\": {\"semio\": {\"execution\": {\"version\": 1, \"kind\": \"source\"}}}}}}",
+    "app/📜️script.ts": "import {thing} from \"../library/api.ts\";export const current = thing;\n",
+    "app/build.ts": "export const build = 1;\n"
+   },
+   "cases": [
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": []
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test",
+      "build"
+     ],
+     "inputs": [
+      "default"
+     ]
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "build"
+     ],
+     "inputs": []
+    }
+   ]
+  },
+  {
+   "name": "script is also a compile input",
+   "files": {
+    "library/📋️project.json": "{\"name\": \"lib\", \"namedInputs\": {\"api\": [\"{projectRoot}/types/**/*\"]}, \"targets\": {}}",
+    "library/api.ts": "export const thing = {value:1};\n",
+    "library/types/data.json": "{\"version\":1}\n",
+    "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"app\", \"root\": \"app\", \"manifest\": \"app/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/app\"]}, {\"name\": \"lib\", \"root\": \"library\", \"manifest\": \"library/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/lib\"]}, {\"name\": \"types\", \"root\": \"schema\", \"manifest\": \"schema/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}, {\"name\": \"specific\", \"root\": \"specific\", \"manifest\": \"specific/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}], \"catalogProviders\": [{\"ownerRoot\": \"specific\", \"sourcePath\": \"specific/provider.ts\", \"consumerRoots\": [\"specific\"]}]}",
+    "app/📋️project.json": "{\"name\": \"app\", \"targets\": {\"test\": {\"executor\": \"repo:script\", \"cache\": false, \"inputs\": [\"{projectRoot}/**/*.ts\"], \"dependsOn\": [\"^build\"], \"options\": {\"command\": \"repo ./\\ud83d\\udcdc\\ufe0fscript.ts test\", \"cwd\": \"app\"}, \"metadata\": {\"semio\": {\"execution\": {\"version\": 1, \"kind\": \"source\"}, \"sourceInputObservation\": \"compile\"}}}}}",
+    "app/📜️script.ts": "import {thing} from \"../library/api.ts\";import {local} from \"./local.ts\";export const current = [thing,local];\n",
+    "app/local.ts": "export const local = 1;\n",
+    "app/other.ts": "import {thing} from \"../library/api.ts\";export const other = thing;\n"
+   },
+   "cases": [
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": []
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": [
+      "default"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "script names a source file as a resource that compile inputs also match",
+   "files": {
+    "library/📋️project.json": "{\"name\": \"lib\", \"namedInputs\": {\"api\": [\"{projectRoot}/types/**/*\"]}, \"targets\": {}}",
+    "library/api.ts": "export const thing = {value:1};\n",
+    "library/types/data.json": "{\"version\":1}\n",
+    "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"app\", \"root\": \"app\", \"manifest\": \"app/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/app\"]}, {\"name\": \"lib\", \"root\": \"library\", \"manifest\": \"library/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/lib\"]}, {\"name\": \"types\", \"root\": \"schema\", \"manifest\": \"schema/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}, {\"name\": \"specific\", \"root\": \"specific\", \"manifest\": \"specific/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}], \"catalogProviders\": [{\"ownerRoot\": \"specific\", \"sourcePath\": \"specific/provider.ts\", \"consumerRoots\": [\"specific\"]}]}",
+    "app/📋️project.json": "{\"name\": \"app\", \"targets\": {\"test\": {\"executor\": \"repo:script\", \"cache\": false, \"inputs\": [\"{projectRoot}/**/*.ts\"], \"dependsOn\": [\"^build\"], \"options\": {\"command\": \"repo ./\\ud83d\\udcdc\\ufe0fscript.ts test\", \"cwd\": \"app\"}, \"metadata\": {\"semio\": {\"execution\": {\"version\": 1, \"kind\": \"source\"}, \"sourceInputObservation\": \"compile\"}}}}}",
+    "app/📜️script.ts": "import template from \"./template.ts?raw\";export const current = template;\n",
+    "app/template.ts": "import {thing} from \"../library/api.ts\";export const template = thing;\n"
+   },
+   "cases": [
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": []
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": [
+      "default"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "script imports a declaration alone",
+   "files": {
+    "library/📋️project.json": "{\"name\": \"lib\", \"namedInputs\": {\"api\": [\"{projectRoot}/types/**/*\"]}, \"targets\": {}}",
+    "library/api.ts": "export const thing = {value:1};\n",
+    "library/types/data.json": "{\"version\":1}\n",
+    "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"app\", \"root\": \"app\", \"manifest\": \"app/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/app\"]}, {\"name\": \"lib\", \"root\": \"library\", \"manifest\": \"library/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/lib\"]}, {\"name\": \"types\", \"root\": \"schema\", \"manifest\": \"schema/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}, {\"name\": \"specific\", \"root\": \"specific\", \"manifest\": \"specific/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}], \"catalogProviders\": [{\"ownerRoot\": \"specific\", \"sourcePath\": \"specific/provider.ts\", \"consumerRoots\": [\"specific\"]}]}",
+    "app/📋️project.json": "{\"name\": \"app\", \"targets\": {\"test\": {\"executor\": \"repo:script\", \"cache\": false, \"inputs\": [], \"dependsOn\": [\"^build\"], \"options\": {\"command\": \"repo ./\\ud83d\\udcdc\\ufe0fscript.ts test\", \"cwd\": \"app\"}, \"metadata\": {\"semio\": {\"execution\": {\"version\": 1, \"kind\": \"source\"}}}}}}",
+    "app/📜️script.ts": "import {shape} from \"./shape.d.ts\";export const current = shape;\n",
+    "app/shape.d.ts": "export declare const shape: number;\n"
+   },
+   "cases": [
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": []
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": [
+      "default"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "script imports a declaration the compile inputs read",
+   "files": {
+    "library/📋️project.json": "{\"name\": \"lib\", \"namedInputs\": {\"api\": [\"{projectRoot}/types/**/*\"]}, \"targets\": {}}",
+    "library/api.ts": "export const thing = {value:1};\n",
+    "library/types/data.json": "{\"version\":1}\n",
+    "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"app\", \"root\": \"app\", \"manifest\": \"app/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/app\"]}, {\"name\": \"lib\", \"root\": \"library\", \"manifest\": \"library/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/lib\"]}, {\"name\": \"types\", \"root\": \"schema\", \"manifest\": \"schema/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}, {\"name\": \"specific\", \"root\": \"specific\", \"manifest\": \"specific/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}], \"catalogProviders\": [{\"ownerRoot\": \"specific\", \"sourcePath\": \"specific/provider.ts\", \"consumerRoots\": [\"specific\"]}]}",
+    "app/📋️project.json": "{\"name\": \"app\", \"targets\": {\"test\": {\"executor\": \"repo:script\", \"cache\": false, \"inputs\": [\"{projectRoot}/**/*.ts\"], \"dependsOn\": [\"^build\"], \"options\": {\"command\": \"repo ./\\ud83d\\udcdc\\ufe0fscript.ts test\", \"cwd\": \"app\"}, \"metadata\": {\"semio\": {\"execution\": {\"version\": 1, \"kind\": \"source\"}, \"sourceInputObservation\": \"compile\"}}}}}",
+    "app/📜️script.ts": "import {shape} from \"./shape.d.ts\";export const current = shape;\n",
+    "app/shape.d.ts": "export declare const shape: number;\n"
+   },
+   "cases": [
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": []
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": [
+      "default"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cacheable target whose command reads a resource",
+   "files": {
+    "library/📋️project.json": "{\"name\": \"lib\", \"namedInputs\": {\"api\": [\"{projectRoot}/types/**/*\"]}, \"targets\": {}}",
+    "library/api.ts": "export const thing = {value:1};\n",
+    "library/types/data.json": "{\"version\":1}\n",
+    "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"app\", \"root\": \"app\", \"manifest\": \"app/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/app\"]}, {\"name\": \"lib\", \"root\": \"library\", \"manifest\": \"library/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": [\"@fixture/lib\"]}, {\"name\": \"types\", \"root\": \"schema\", \"manifest\": \"schema/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}, {\"name\": \"specific\", \"root\": \"specific\", \"manifest\": \"specific/\\ud83d\\udccb\\ufe0fproject.json\", \"packages\": []}], \"catalogProviders\": [{\"ownerRoot\": \"specific\", \"sourcePath\": \"specific/provider.ts\", \"consumerRoots\": [\"specific\"]}]}",
+    "app/📋️project.json": "{\"name\": \"app\", \"targets\": {\"test\": {\"executor\": \"repo:script\", \"cache\": true, \"inputs\": [\"^api\"], \"dependsOn\": [\"^build\"], \"options\": {\"command\": \"repo ./\\ud83d\\udcdc\\ufe0fscript.ts test\", \"cwd\": \"app\"}, \"metadata\": {\"semio\": {\"execution\": {\"version\": 1, \"kind\": \"source\"}}}}}}",
+    "app/📜️script.ts": "import {thing} from \"../library/api.ts\";import rows from \"./data/rows.json\" with {type:\"json\"};export const current = [thing,rows];\n",
+    "app/data/rows.json": "{}\n"
+   },
+   "cases": [
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": []
+    },
+    {
+     "owner": "app",
+     "targets": [
+      "test"
+     ],
+     "inputs": [
+      "default"
+     ]
+    }
+   ]
+  }
+ ],
+ "merges": [
+  {
+   "name": "the command dependencies take the carets of the targets",
+   "base": {
+    "project": {
+     "name": "app",
+     "targets": {
+      "test": {}
+     }
+    },
+    "files": [
+     "app/📋️project.json"
+    ],
+    "dependencies": [],
+    "dependencyInputs": {},
+    "crossing": {
+     "carets": [
+      "api",
+      "types"
+     ]
+    }
+   },
+   "input": null,
+   "commands": [
+    {
+     "project": {
+      "name": "app",
+      "targets": {}
+     },
+     "files": [
+      "library/api.ts"
+     ],
+     "dependencies": [
+      "lib"
+     ],
+     "dependencyInputs": {
+      "types": [
+       "default"
+      ]
+     },
+     "commandEffects": {
+      "resources": {
+       "test": []
+      },
+      "declarations": [],
+      "generated": {},
+      "closures": {}
+     }
+    }
+   ]
+  },
+  {
+   "name": "files of the commands are no observed files",
+   "base": {
+    "project": {
+     "name": "app",
+     "targets": {
+      "test": {}
+     }
+    },
+    "files": [
+     "app/📋️project.json"
+    ],
+    "dependencies": [],
+    "dependencyInputs": {},
+    "crossing": {
+     "carets": []
+    },
+    "observedFiles": [
+     "app/data/a.json",
+     "app/📜️script.ts"
+    ]
+   },
+   "input": {
+    "project": {
+     "name": "app",
+     "targets": {}
+    },
+    "files": [],
+    "dependencies": [],
+    "observedFiles": [
+     "app/data/b.json",
+     "library/api.ts"
+    ],
+    "inputEffects": {
+     "requested": true,
+     "names": [],
+     "carets": [],
+     "projects": [],
+     "entries": []
+    }
+   },
+   "commands": [
+    {
+     "project": {
+      "name": "app",
+      "targets": {}
+     },
+     "files": [
+      "app/📜️script.ts",
+      "library/api.ts"
+     ],
+     "dependencies": [],
+     "dependencyInputs": {},
+     "commandEffects": {
+      "resources": {
+       "test": []
+      },
+      "declarations": [],
+      "generated": {},
+      "closures": {}
+     }
+    }
+   ]
+  },
+  {
+   "name": "generated dependencies join in code point order",
+   "base": {
+    "project": {
+     "name": "app",
+     "targets": {
+      "test": {}
+     }
+    },
+    "files": [
+     "app/📋️project.json"
+    ],
+    "dependencies": [],
+    "dependencyInputs": {},
+    "crossing": {
+     "carets": []
+    },
+    "generatedDependencies": {
+     "test": [
+      "z:gen"
+     ],
+     "build": [
+      "b:gen"
+     ]
+    }
+   },
+   "input": null,
+   "commands": [
+    {
+     "project": {
+      "name": "app",
+      "targets": {}
+     },
+     "files": [],
+     "dependencies": [],
+     "dependencyInputs": {},
+     "commandEffects": {
+      "resources": {
+       "test": []
+      },
+      "declarations": [],
+      "generated": {},
+      "closures": {}
+     },
+     "generatedDependencies": {
+      "test": [
+       "a:gen",
+       "z:gen"
+      ],
+      "lint": [
+       "l:gen"
+      ]
+     }
+    },
+    {
+     "project": {
+      "name": "app",
+      "targets": {}
+     },
+     "files": [],
+     "dependencies": [],
+     "dependencyInputs": {},
+     "commandEffects": {
+      "resources": {
+       "test": []
+      },
+      "declarations": [],
+      "generated": {},
+      "closures": {}
+     },
+     "generatedDependencies": {
+      "build": [
+       "a:gen"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a declaration the compile reads is no runtime source alone",
+   "base": {
+    "project": {
+     "name": "app",
+     "targets": {
+      "test": {}
+     }
+    },
+    "files": [
+     "app/📋️project.json",
+     "app/📜️script.ts"
+    ],
+    "dependencies": [],
+    "dependencyInputs": {},
+    "crossing": {
+     "carets": []
+    }
+   },
+   "input": null,
+   "commands": [
+    {
+     "project": {
+      "name": "app",
+      "targets": {}
+     },
+     "files": [
+      "app/shape.d.ts"
+     ],
+     "dependencies": [],
+     "dependencyInputs": {},
+     "commandEffects": {
+      "resources": {
+       "test": []
+      },
+      "declarations": [
+       [
+        "app/📜️script.ts",
+        "./shape.d.ts"
+       ]
+      ],
+      "generated": {},
+      "closures": {}
+     }
+    }
+   ]
+  },
+  {
+   "name": "a declaration only the command reads is refused",
+   "base": {
+    "project": {
+     "name": "app",
+     "targets": {
+      "test": {}
+     }
+    },
+    "files": [
+     "app/📋️project.json"
+    ],
+    "dependencies": [],
+    "dependencyInputs": {},
+    "crossing": {
+     "carets": []
+    }
+   },
+   "input": null,
+   "commands": [
+    {
+     "project": {
+      "name": "app",
+      "targets": {}
+     },
+     "files": [],
+     "dependencies": [],
+     "dependencyInputs": {},
+     "commandEffects": {
+      "resources": {
+       "test": []
+      },
+      "declarations": [
+       [
+        "app/📜️script.ts",
+        "./shape.d.ts"
+       ]
+      ],
+      "generated": {},
+      "closures": {}
+     }
+    }
+   ]
+  },
+  {
+   "name": "facts of the targets alone lose only the crossing",
+   "base": {
+    "project": {
+     "name": "app",
+     "targets": {
+      "test": {}
+     }
+    },
+    "files": [
+     "app/📋️project.json"
+    ],
+    "dependencies": [
+     "lib"
+    ],
+    "dependencyInputs": {
+     "lib": [
+      "api"
+     ]
+    },
+    "crossing": {
+     "carets": [
+      "api"
+     ]
+    }
+   },
+   "input": null,
+   "commands": []
+  },
+  {
+   "name": "commands without dependencies add no empty input row",
+   "base": {
+    "project": {
+     "name": "app",
+     "targets": {
+      "test": {}
+     }
+    },
+    "files": [
+     "app/📋️project.json"
+    ],
+    "dependencies": [],
+    "dependencyInputs": {},
+    "crossing": {
+     "carets": [
+      "api"
+     ]
+    }
+   },
+   "input": null,
+   "commands": [
+    {
+     "project": {
+      "name": "app",
+      "targets": {}
+     },
+     "files": [
+      "app/a.ts"
+     ],
+     "dependencies": [],
+     "dependencyInputs": {},
+     "commandEffects": {
+      "resources": {
+       "test": []
+      },
+      "declarations": [],
+      "generated": {},
+      "closures": {}
+     }
+    }
+   ]
+  }
+ ]
+}

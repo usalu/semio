@@ -26,10 +26,8 @@ pub mod artifact_items_3 {
 use crate::{schema::snapshot::BitmapColor, schema::snapshot::BitmapPinnedPixel};
 
 //#region 🎨️CanvasLayers
-/// 🚚️ The byte budget one window's `layersJson` may occupy. `Canvas2dScene` keeps `layersJson` in
-/// the 32 KiB fixed-capacity surface spine — it has no lane of its own, unlike a paint-2d document
-/// sync — so a bitmap whose run-merged rectangles would not fit is rendered at a coarser block size
-/// instead of silently failing the whole surface encode.
+/// 🚚️ Bounds the allocation and paint cost of the run-merged bitmap sample.
+/// Authored pin markers travel through the addressed canvas layer resource.
 pub const BITMAP_LAYERS_JSON_BUDGET_BYTES: usize = 24 * 1024;
 
 /// 🎨️ Builds one canvas-2d layer list for a palette-indexed bitmap: a background rectangle for the
@@ -42,9 +40,18 @@ pub const BITMAP_LAYERS_JSON_BUDGET_BYTES: usize = 24 * 1024;
 pub fn bitmap_layers_json(prefix: &str, width: u32, height: u32, palette: &[BitmapColor], indices: &[u8], pins: &[BitmapPinnedPixel]) -> String {
     let mut block = 1u32;
     loop {
-        let layers = bitmap_layers_at_block(prefix, width, height, palette, indices, pins, block);
-        let text = semio_framework_pack_json::to_string(&semio_framework_pack_json::array(layers));
-        if text.len() <= BITMAP_LAYERS_JSON_BUDGET_BYTES || block >= width.max(height).max(1) {
+        let last = block >= width.max(height).max(1);
+        if let Some(layers) = layers_within(prefix, width, height, palette, indices, block, (!last).then_some(BITMAP_LAYERS_JSON_BUDGET_BYTES)) {
+            let mut text = semio_framework_pack_json::to_string(&semio_framework_pack_json::array(layers));
+            let mut markers = bitmap_pin_layers(prefix, width, height, palette, pins).peekable();
+            if markers.peek().is_some() {
+                text.pop();
+                for marker in markers {
+                    text.push(',');
+                    text.push_str(&semio_framework_pack_json::to_string(&marker));
+                }
+                text.push(']');
+            }
             return text;
         }
         block *= 2;
@@ -67,7 +74,16 @@ pub fn bitmap_rect_layer(id: &str, x: f64, y: f64, w: f64, h: f64, color: [f64; 
 }
 
 pub fn bitmap_layers_at_block(prefix: &str, width: u32, height: u32, palette: &[BitmapColor], indices: &[u8], pins: &[BitmapPinnedPixel], block: u32) -> Vec<semio_framework_pack_json::Value> {
+    let mut layers = layers_within(prefix, width, height, palette, indices, block, None).unwrap_or_default();
+    layers.extend(bitmap_pin_layers(prefix, width, height, palette, pins));
+    layers
+}
+
+/// 🧮️ The run layers of one block size, abandoned as soon as their serialized size passes `budget` — a block size
+/// that cannot fit costs at most the budget, never the whole bitmap.
+fn layers_within(prefix: &str, width: u32, height: u32, palette: &[BitmapColor], indices: &[u8], block: u32, budget: Option<usize>) -> Option<Vec<semio_framework_pack_json::Value>> {
     let mut layers = vec![bitmap_rect_layer(&format!("{prefix}-extent"), 0.0, 0.0, f64::from(width), f64::from(height), [0.09, 0.10, 0.12, 1.0])];
+    let mut spent = budget.map(|_| semio_framework_pack_json::to_string(&layers[0]).len());
     let cells = (width as usize) * (height as usize);
     if indices.len() == cells {
         for y in (0..height).step_by(block as usize) {
@@ -79,19 +95,28 @@ pub fn bitmap_layers_at_block(prefix: &str, width: u32, height: u32, palette: &[
                     run += block.min(width - x - run);
                 }
                 if let Some(color) = palette.get(usize::from(index)) {
-                    layers.push(bitmap_rect_layer(&format!("{prefix}-{x}-{y}"), f64::from(x), f64::from(y), f64::from(run), f64::from(block.min(height - y)), color.to_unit_rgba()));
+                    let layer = bitmap_rect_layer(&format!("{prefix}-{x}-{y}"), f64::from(x), f64::from(y), f64::from(run), f64::from(block.min(height - y)), color.to_unit_rgba());
+                    if let (Some(limit), Some(total)) = (budget, spent.as_mut()) {
+                        *total += semio_framework_pack_json::to_string(&layer).len() + 1;
+                        if *total + 2 > limit {
+                            return None;
+                        }
+                    }
+                    layers.push(layer);
                 }
                 x += run;
             }
         }
     }
-    for pin in pins {
-        if pin.x < width && pin.y < height {
-            let color = palette.get(pin.color as usize).map_or([1.0, 1.0, 1.0, 1.0], |color| color.to_unit_rgba());
-            layers.push(bitmap_rect_layer(&format!("{prefix}-pin-{}-{}", pin.x, pin.y), f64::from(pin.x) + 0.2, f64::from(pin.y) + 0.2, 0.6, 0.6, color));
-        }
-    }
-    layers
+    Some(layers)
+}
+
+/// 🧷️ Projects the exact authored pin coordinates and colors in their persisted order.
+fn bitmap_pin_layers<'a>(prefix: &'a str, width: u32, height: u32, palette: &'a [BitmapColor], pins: &'a [BitmapPinnedPixel]) -> impl Iterator<Item = semio_framework_pack_json::Value> + 'a {
+    pins.iter().filter(move |pin| pin.x < width && pin.y < height).map(move |pin| {
+        let color = palette.get(pin.color as usize).map_or([1.0, 1.0, 1.0, 1.0], |color| color.to_unit_rgba());
+        bitmap_rect_layer(&format!("{prefix}-pin-{}-{}", pin.x, pin.y), f64::from(pin.x) + 0.2, f64::from(pin.y) + 0.2, 0.6, 0.6, color)
+    })
 }
 //#endregion 🎨️CanvasLayers
 }

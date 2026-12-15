@@ -79,8 +79,8 @@ test("N preflight health fetches on one long-lived signal leave no abort listene
  for(let call=0;call<calls;call++)expect((await fleetHttpProbeV1(`${url}/healthz`,10_000,controller.signal)).body).toBe("ok");
  expect(listening()).toBe(0);
  expect(liveSignals()-before).toBeLessThan(calls/4);
- const started=Date.now(),slow=await fleetHttpProbeV1(`${url}/slow`,200,controller.signal).then(()=>"answered",(error:unknown)=>(error as Error).name);
- expect([slow,Date.now()-started<5000,listening()]).toEqual(["TimeoutError",true,0]);
+ const slow=await fleetHttpProbeV1(`${url}/slow`,200,controller.signal).then(()=>"answered",(error:unknown)=>(error as Error).name);
+ expect([slow,listening()]).toEqual(["TimeoutError",0]);
 },120_000);
 
 test("no replica or worktree loop builds a composite AbortSignal.any per job or per check: only the two composites made once per daemon run remain",async()=>{

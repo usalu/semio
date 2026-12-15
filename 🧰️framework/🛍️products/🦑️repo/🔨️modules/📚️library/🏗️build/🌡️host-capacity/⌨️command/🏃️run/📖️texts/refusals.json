@@ -15,6 +15,10 @@
     "en": "The capacity policy of the checkout is unreadable or no longer fits this repo binary, or its schema changed the ledger contract (x-contract) this binary was built with; reinstall repo (repo run repo-mcp:install). Reinstall repo: repo run repo-mcp:install. Path: {path}; value: {value}.",
     "de": "Die Kapazitätsrichtlinie des Checkouts ist unlesbar oder passt nicht mehr zu diesem repo, oder sein Schema hat den Ledger-Vertrag (x-contract) geändert, mit dem dieses repo gebaut wurde; repo neu installieren (repo run repo-mcp:install). repo neu installieren: repo run repo-mcp:install. Pfad: {path}; Wert: {value}."
   },
+  "registryChanged": {
+    "en": "The tool registry of the checkout is newer than this repo binary reads: this binary is outdated; reinstall repo (repo run repo-mcp:install). Path: {path}; value: {value}.",
+    "de": "Die Werkzeugregistratur des Checkouts ist neuer, als dieses repo liest: diese ausführbare Datei ist veraltet; repo neu installieren (repo run repo-mcp:install). Pfad: {path}; Wert: {value}."
+  },
   "switchedOff": {
     "en": "Exact capacity reservation is switched off for this process (SEMIO_HOST_CAPACITY=off). Unset SEMIO_HOST_CAPACITY or set it to on. Path: {path}; value: {value}.",
     "de": "Die exakte Kapazitätsreservierung ist für diesen Prozess abgeschaltet (SEMIO_HOST_CAPACITY=off). SEMIO_HOST_CAPACITY entfernen oder auf on setzen. Pfad: {path}; Wert: {value}."

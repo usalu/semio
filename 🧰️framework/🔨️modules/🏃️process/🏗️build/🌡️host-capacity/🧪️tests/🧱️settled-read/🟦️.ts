@@ -8,8 +8,8 @@ const base=readHostCapacityPolicyV1({...fixture.policy,memory:{...fixture.policy
 const settled=readHostCapacityPolicyV1({...base,memory:{...base.memory,settledAfterMilliseconds:900000,settledKeepBasisPoints:15000}} as never);
 const now=1794999000000;
 const host=(available:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:5,openFiles:1000,openFilesMaximum:100000,attachedImages:0} as never);
-const read=(observed:number|null,ageMs:number):HostGrantV1=>({id:"MLEDy07wz07HmSYW6Dacyg",operation:"show",jobs:1,cpu:2,reservedMegabytes:14336,admittedAtMs:now-ageMs-100000,resumedAtMs:now-ageMs,observedMegabytes:observed,pid:36171,bootAtMs:0,label:"projects",rampMilliseconds:21900000,phase:"rebuild"} as never);
-const child=(id:string,jobs:number):HostGrantV1=>({id,operation:"exec",jobs,cpu:jobs,reservedMegabytes:1536*jobs,admittedAtMs:now-9000000,observedMegabytes:0,pid:36237,bootAtMs:0,label:"graph-farm"} as never);
+const read=(observed:number|null,ageMs:number):HostGrantV1=>({id:"MLEDy07wz07HmSYW6Dacyg",operation:"show",jobs:1,cpu:2,reservedMegabytes:14336,admittedAtMs:now-ageMs-100000,resumedAtMs:now-ageMs,observedMegabytes:observed,priority:"interactive",pid:36171,bootAtMs:0,label:"projects",rampMilliseconds:21900000,phase:"rebuild"} as never);
+const child=(id:string,jobs:number):HostGrantV1=>({id,operation:"exec",jobs,cpu:jobs,reservedMegabytes:1536*jobs,admittedAtMs:now-9000000,observedMegabytes:0,priority:"interactive",pid:36237,bootAtMs:0,label:"graph-farm"} as never);
 const farm=[child("DMn1BMGUdQn0P-AjsrruoA",1),child("qb6k3EwqjezH_rDjbrND7w",6),child("XrRReDZCbtcddBuYcMYjPw",1)];
 const ask=(megabytes:number)=>[{request:{id:"WaiterWaiterWaiter1",operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:now-1000,pid:4242}] as never;
 const headroom=(policy:typeof base,available:number,observed:number,age=9000000)=>evaluateHostCapacityV1(policy,host(available),[read(observed,age),...farm],[],now);

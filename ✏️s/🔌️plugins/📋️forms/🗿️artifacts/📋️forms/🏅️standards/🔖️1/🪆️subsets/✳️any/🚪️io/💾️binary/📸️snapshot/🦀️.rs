@@ -31,6 +31,7 @@ impl semio_os_kernel::os_store::ArtifactPack for FormsSnapshot {
         snapshot.validate().map_err(|detail| PackError::Refusal(store::PackRefusal::Malformed { kind: semio_framework_value::ValueRefusalKind::InvalidValue, what: "pack", offset: 0, detail }))?;
         Ok(snapshot)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, PackError> { Self::decode_pack_from_source_owned(source, options) }
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
         Some(pack::record_spec())
     }

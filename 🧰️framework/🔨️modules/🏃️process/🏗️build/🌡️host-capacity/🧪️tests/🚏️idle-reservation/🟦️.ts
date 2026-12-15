@@ -65,7 +65,7 @@ test("two planners never book the same room: one is admitted, the second waits b
 });
 
 test("the charge of a settled retained grant: holds plus margin, never above its reservation, never for a graph plan, a young grant or an unobserved one",()=>{
- const grant=(over:Partial<HostGrantV1>):HostGrantV1=>({id:"g",operation:"cargo-orchestration",jobs:1,cpu:1,reservedMegabytes:1536,observedMegabytes:550,admittedAtMs:now-3600000,pid:1,bootAtMs:0,retainReservation:true,...over} as never);
+ const grant=(over:Partial<HostGrantV1>):HostGrantV1=>({id:"g",operation:"cargo-orchestration",jobs:1,cpu:1,reservedMegabytes:1536,observedMegabytes:550,admittedAtMs:now-3600000,priority:"interactive",pid:1,bootAtMs:0,retainReservation:true,...over} as never);
  expect(settledRetainedHostMegabytesV1(policy,grant({}),now)).toBe(806);
  expect(settledRetainedHostMegabytesV1(policy,grant({observedMegabytes:1447}),now)).toBe(1536);
  expect(settledRetainedHostMegabytesV1(policy,grant({observedMegabytes:2244}),now)).toBe(1536);

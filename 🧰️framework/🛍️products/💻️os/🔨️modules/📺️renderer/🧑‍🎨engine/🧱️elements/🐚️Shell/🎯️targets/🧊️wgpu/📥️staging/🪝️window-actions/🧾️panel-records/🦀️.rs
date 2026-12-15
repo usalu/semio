@@ -67,6 +67,27 @@ pub fn tool_run_panel_tasks(document: &UiDocumentLease) -> Result<Vec<TaskManage
 
 //#region ShellLifecycle
 //#region 🧾️PanelRecordsAssembler
+/// 📝️ The value one staged-arg dispatch stages: a segmented button's `option`, a colour part's colour, a vector axis
+/// spliced into the tuple at `index` (the tuple already staged, else the `tuple` the row painted), else the editor's
+/// own `value`.
+pub fn staged_arg_value(args: &Value, current: Option<&Value>) -> Value {
+    if let Some(option) = args.get("option") {
+        return option.clone();
+    }
+    if let Some(color) = args.get("color") {
+        return staged_color_value(color, args.get("value"), current);
+    }
+    if let (Some(index), Some(dims)) = (args.get("index").and_then(Value::as_u64), args.get("dims").and_then(Value::as_u64)) {
+        let mut tuple: Vec<Value> = current.or_else(|| args.get("tuple")).and_then(Value::as_array).cloned().unwrap_or_default();
+        tuple.resize(usize::try_from(dims).unwrap_or(0), Value::from(0.0));
+        if let (Some(slot), Some(number)) = (usize::try_from(index).ok().and_then(|index| tuple.get_mut(index)), args.get("value").and_then(staged_number)) {
+            *slot = Value::from(number);
+        }
+        return Value::Array(tuple);
+    }
+    args.get("value").cloned().unwrap_or(Value::Null)
+}
+
 /// 🎨️ A colour row's staged value: the hex its swatch or hex field committed (`ui_contract::parse_ui_color_hex`, keeping
 /// the alpha when the text carries none) or the alpha its slider committed, over the colour already staged, else the
 /// one the row painted; an unreadable hex keeps the colour.

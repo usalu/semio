@@ -1,4 +1,4 @@
-"""🐍️ Independent oracle of the pure mesh rules: plays the language-agnostic fixture (gate verdict, rotation, authorized_keys, known_hosts, fingerprints) with the standard library only and prints every mismatch; exit 1 on any.
+"""🐍️ Independent oracle of the pure mesh rules: plays the language-agnostic fixture (gate verdict, rotation, authorized_keys, known_hosts, fingerprints) with the standard library only and prints every mismatch and a final count line `N checks, M mismatches`; exit 1 on any mismatch or when nothing was checked.
 @see ../🧫️fixtures/🔣️.json
 """
 import base64,hashlib,json,os,re,sys
@@ -15,7 +15,7 @@ def verdict(command):
     if rule is None: return {"ok":False,"verb":None,"reason":"verb-unknown"}
     if not rule["enabled"]: return {"ok":False,"verb":verb,"reason":"verb-refused"}
     kind=rule["arguments"]
-    fits={"none":len(args)==0,"pids":1<=len(args)<=64 and all(re.fullmatch(r"[1-9][0-9]{0,9}",a) for a in args),"digest":len(args)==1 and re.fullmatch(r"[0-9a-f]{64}",args[0]) is not None,"any":True}[kind]
+    fits={"none":len(args)==0,"pids":1<=len(args)<=64 and all(re.fullmatch(r"[1-9][0-9]{0,9}",a) for a in args),"cancel-word":len(args)==0 or args==[POLICY["rebaseline"]["cancelWord"]],"digest":len(args)==1 and re.fullmatch(r"[0-9a-f]{64}",args[0]) is not None,"any":True}[kind]
     return {"ok":True,"verb":verb,"args":args} if fits else {"ok":False,"verb":verb,"reason":"argument-invalid"}
 
 def fingerprint(key): return "SHA256:"+base64.b64encode(hashlib.sha256(base64.b64decode(key.split(" ")[1])).digest()).decode().rstrip("=")
@@ -70,23 +70,23 @@ def hardware(platform,text,device):
         return None
     return clean(text.split("\n")[0])
 
-failures=[]
+failures=[];checks=[0]
+def same(got,want,label):
+    checks[0]+=1
+    if got!=want: failures.append("%s: %r != %r"%(label,got,want))
 now=FIXTURE["nowMs"]
-for case in FIXTURE["gate"]:
-    if verdict(case["command"])!=case["expected"]: failures.append("gate %r: %r != %r"%(case["command"],verdict(case["command"]),case["expected"]))
-for case in FIXTURE["rotation"]:
-    got="rotate" if now-case["createdMs"]>=POLICY["rotateDays"]*DAY else "keep"
-    if got!=case["expected"]: failures.append("rotation %d"%case["createdMs"])
+for case in FIXTURE["rebaseline"]: same(json.dumps({"version":1,"sequence":0,"atMs":case["atMs"],"by":POLICY["rebaseline"]["by"],"reason":POLICY["rebaseline"]["reason"]},separators=(",",":")),case["marker"],"rebaseline marker %d"%case["atMs"])
+for case in FIXTURE["gate"]: same(verdict(case["command"]),case["expected"],"gate %r"%case["command"])
+for case in FIXTURE["rotation"]: same("rotate" if now-case["createdMs"]>=POLICY["rotateDays"]*DAY else "keep",case["expected"],"rotation %d"%case["createdMs"])
 for entry in FIXTURE["roster"]:
-    for key in entry["userKeys"]+entry["hostKeys"]:
-        if fingerprint(key["key"])!=key["fingerprint"]: failures.append("fingerprint of "+entry["originId"])
-for case in FIXTURE["mac"]:
-    if mac_verdict(case["mac"])!=case["expected"]: failures.append("mac %r"%case["mac"])
+    for key in entry["userKeys"]+entry["hostKeys"]: same(fingerprint(key["key"]),key["fingerprint"],"fingerprint of "+entry["originId"])
+for case in FIXTURE["mac"]: same(mac_verdict(case["mac"]),case["expected"],"mac %r"%case["mac"])
 for case in FIXTURE["route"]:
     device=route_device(case["platform"],case["routeText"])
-    got=None if device is None else hardware(case["platform"],case["hardwareText"],device)
-    if device!=case["device"] or got!=case["expected"]: failures.append("route "+case["platform"]+" "+repr(device))
-if authorized(now,FIXTURE["gateCommand"])!=FIXTURE["authorized"]: failures.append("authorized_keys differs")
-if known(now)!=FIXTURE["known"]: failures.append("known_hosts differs")
+    same(device,case["device"],"route device "+case["platform"])
+    same(None if device is None else hardware(case["platform"],case["hardwareText"],device),case["expected"],"route hardware "+case["platform"])
+same(authorized(now,FIXTURE["gateCommand"]),FIXTURE["authorized"],"authorized_keys")
+same(known(now),FIXTURE["known"],"known_hosts")
 for line in failures: print(line)
-sys.exit(1 if failures else 0)
+print("%d checks, %d mismatches"%(checks[0],len(failures)))
+sys.exit(1 if failures or checks[0]==0 else 0)

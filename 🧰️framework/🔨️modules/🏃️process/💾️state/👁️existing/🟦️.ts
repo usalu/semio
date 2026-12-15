@@ -8,7 +8,7 @@ import{validateJsonSchemaSubset}from"../../../🧬️schema/✅️validator/📦
 import{withNativePlatformExistingImageReadV1,requireNativePlatformExistingImageReadV1,type NativeExistingImageReadV1,type NativeExistingJournalProofV1}from"../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import type{NativeStoragePolicyV1}from"../../📦️artifacts/🏗️native-build/💾️storage/📜️journal/🟦️.ts";
 import type{NativeStorageExistingSnapshotV1}from"../../📦️artifacts/🏗️native-build/💾️storage/👁️existing/🟦️.ts";
-import{persistentStateLayoutV1,persistentStatePolicyV1}from"../📋️layout/🟦️.ts";
+import{isPersistentParentEnvelopeV1,persistentStateLayoutV1,persistentStatePolicyV1}from"../📋️layout/🟦️.ts";
 import{persistentStateChargeOwnerV1}from"../📥️recovery/🟦️.ts";
 import{readPersistentStateRecordV1}from"../🧾️records/🟦️.ts";
 import stateSchema from"../🧬️schema/🔣️.json"with{type:"json"};
@@ -34,7 +34,7 @@ const same=(left:Stats,right:Stats)=>left.dev===right.dev&&left.ino===right.ino&
 const requireRequest=(request:Request):Readonly<{read:NativeExistingImageReadV1;parentPolicy:NativeStoragePolicyV1;invocation:ScriptInvocation;control:ResourceLeaseControl}>=>{
  const{read,invocation,control}=request,parentPolicy=Object.freeze({...request.parentPolicy});
  requireIssuedResourceControlInvocationV1(control,invocation);requireNativePlatformExistingImageReadV1(read,control);
- if(parentPolicy.root!==read.root||parentPolicy.capacityBytes!==read.maximumPhysicalBytes||parentPolicy.maximumArtifactBytes<policy.chargeBytes)throw Error("Exact existing persistent parent envelope required");
+ if(!isPersistentParentEnvelopeV1(parentPolicy,read))throw Error("Exact existing persistent parent envelope required");
  return Object.freeze({read,parentPolicy,invocation,control});
 };
 async function observeBinding(journal:NativeStorageExistingSnapshotV1,root:string,control:ResourceLeaseControl):Promise<Facts>{

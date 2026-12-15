@@ -2,7 +2,7 @@
 //! Growth is the plan of the growth twin under the lane rule (never above the platform cap: a lane image above the unmap limit could never return blocks), executed as detach, resize, attach while no process holds the mount; a mount that stays held is waited for a bounded time and then reported with its holders, never silently skipped.
 //! @see ../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts
 
-use super::{append_event, cap_bytes, fold, lifecycle_command, protocol, read_ledger, shard_layout, Event, Flavor};
+use super::{Layout, append_event, cap_bytes, detach_layout, fold, lifecycle_command, protocol, read_ledger, shard_layout, Event, Flavor};
 use semio_framework_io_ordered_json::Json;
 use semio_framework_native_image_shard_growth as growth;
 use semio_framework_repo_cargo_lanes as lanes;
@@ -19,6 +19,7 @@ pub enum Outcome { Home, Existing, Mounted, Grown { from_bytes: i64, to_bytes: i
 /// 🌍️ What the growth reads and does in the world, replaceable in a test: run a program, list the holders of a mount, say whether a path is a mount point, measure the total and free bytes of a volume, sleep and be cancelled.
 pub trait World {
     fn run(&mut self, program: &str, arguments: &[String]) -> Result<(), String>;
+    fn detach(&mut self, layout: &Layout) -> Result<(), String>;
     fn holders(&mut self, mount: &Path) -> Vec<String>;
     fn mounted(&mut self, path: &Path) -> bool;
     fn measure(&mut self, path: &Path) -> Option<(i64, i64)>;
@@ -34,6 +35,7 @@ impl World for Host<'_> {
         let output = std::process::Command::new(program).args(arguments).output().map_err(|error| error.to_string())?;
         if output.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&output.stderr).trim().to_owned()) }
     }
+    fn detach(&mut self, layout: &Layout) -> Result<(), String> { detach_layout(layout, self.cancelled) }
     fn holders(&mut self, mount: &Path) -> Vec<String> {
         let Ok(output) = std::process::Command::new("lsof").args(["-F", "pc", "+f", "--"]).arg(mount).output() else { return Vec::new() };
         parse_holders(&String::from_utf8_lossy(&output.stdout))
@@ -116,7 +118,7 @@ pub fn ensure_lane_image(root: &Path, id: &str, platform: &str, wait_millisecond
         let (program, arguments) = lifecycle_command(platform, name, &values).ok_or_else(|| format!("{name}: no lifecycle"))?;
         world.run(&program, &arguments).map_err(|reason| format!("{name}: {reason}"))
     };
-    let result = step(world, "detach").and_then(|()| step(world, "resize"));
+    let result = world.detach(&layout).map_err(|reason| format!("detach: {reason}")).and_then(|()| step(world, "resize"));
     let attached = step(world, "attach");
     match (result, attached) {
         (Ok(()), Ok(())) => {

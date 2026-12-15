@@ -7,6 +7,7 @@ import publicationSchema from "../../../⚡️caching/📦️artifacts/💾️st
 import packageSchema from "../../../⚡️caching/📦️artifacts/🕸️wasm/🧬️schema/🔣️.json" with {type:"json"};
 import {repositoryCachePartitionRootDataV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {absoluteUnitsV1,pathBudgetV1,refusePathV1} from "../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts";
 import type {GeneratedInputProducerV1} from "./🟦️.ts";
 
 const unavailable="Exact managed Wasm declaration publication required";
@@ -28,7 +29,8 @@ export async function resolveManagedWasmDeclarationV1(live:string,producer:Gener
  const sourceOwner=managed.sourceOwner,products=repositoryCachePartitionRootDataV1(live,"products");
  const request=repositoryWasmPackageRequestV1(products,{version:1,mode,sourceOwner}),record=resolve(live,recordName),pkg=resolve(request.path,"package.json");
  const file=join(request.path,managed.file),expected=unix(relative(live,request.path));
- if(record.length>256||file.length>256||!portable(expected)||isAbsolute(expected))throw Error(unavailable);
+ const budget=pathBudgetV1(process.platform,true),fileRelative=unix(relative(live,file));
+ if(refusePathV1(recordName)!==undefined||refusePathV1(fileRelative)!==undefined||absoluteUnitsV1(budget,live,recordName)>budget.limit||absoluteUnitsV1(budget,live,fileRelative)>budget.limit||!portable(expected)||isAbsolute(expected))throw Error(unavailable);
  signal?.throwIfAborted();
  const original=await text(record,receiptSchema.definitions.Policy.const.maximumReceiptBytes),receipt=parseStoreReceiptV1(original);
  const entry=receipt.entries.find(row=>row.kind==="directory"&&row.path===expected);

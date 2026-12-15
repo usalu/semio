@@ -1,0 +1,86 @@
+{
+ "cases": [
+  {
+   "name": "fold-only-first-step",
+   "highWater": 0,
+   "fold": 1,
+   "record": 0,
+   "steps": 0,
+   "history": 1,
+   "openEnded": false,
+   "completed": 1,
+   "total": 2
+  },
+  {
+   "name": "steps-first-step-moves-completed",
+   "highWater": 1,
+   "fold": 1,
+   "record": 0,
+   "steps": 1,
+   "history": 1,
+   "openEnded": true,
+   "completed": 2,
+   "total": 3
+  },
+  {
+   "name": "steps-never-reads-as-finished",
+   "highWater": 0,
+   "fold": 1,
+   "record": 0,
+   "steps": 40,
+   "history": 1,
+   "openEnded": true,
+   "completed": 41,
+   "total": 42
+  },
+  {
+   "name": "high-water-never-regresses",
+   "highWater": 50,
+   "fold": 1,
+   "record": 0,
+   "steps": 3,
+   "history": 1,
+   "openEnded": true,
+   "completed": 50,
+   "total": 51
+  },
+  {
+   "name": "history-records-count-with-admission",
+   "highWater": 0,
+   "fold": 2,
+   "record": 3,
+   "steps": 4,
+   "history": 9,
+   "openEnded": false,
+   "completed": 9,
+   "total": 11
+  }
+ ],
+ "ran": [
+  {
+   "name": "items-consumed",
+   "itemsBefore": 4,
+   "itemsAfter": 5,
+   "fuelBefore": 100,
+   "fuelAfter": 100,
+   "ran": true
+  },
+  {
+   "name": "fuel-consumed",
+   "itemsBefore": 4,
+   "itemsAfter": 4,
+   "fuelBefore": 100,
+   "fuelAfter": 59,
+   "ran": true
+  },
+  {
+   "name": "quote-wait-consumes-nothing",
+   "itemsBefore": 4,
+   "itemsAfter": 4,
+   "fuelBefore": 100,
+   "fuelAfter": 100,
+   "ran": false
+  }
+ ],
+ "maximumItems": 6
+}

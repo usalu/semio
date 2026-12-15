@@ -20,12 +20,18 @@ pub mod standards {
                             #[cfg(test)]
                             #[path = "../../../🦀️.rs"]
                             pub mod tests_shrinks_the_output_and_cascades_a_pin;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🖼️resize-output/🧪️tests/🖼️grows/🦀️.rs"]
+                            pub mod tests_grows_the_output_to_8_by_6;
                         }
                         #[path = "."]
                         pub mod change_model {
                             #[cfg(test)]
                             #[path = "../../../../../../⚙️change-model/🧪️tests/⚙️widens/🦀️.rs"]
                             pub mod tests_widens_the_window_to_three;
+                            #[cfg(test)]
+                            #[path = "../../../../../../⚙️change-model/🧪️tests/⚙️narrows/🦀️.rs"]
+                            pub mod tests_narrows_the_window_and_drops_the_ground;
                         }
                         #[path = "."]
                         pub mod pin_pixel {

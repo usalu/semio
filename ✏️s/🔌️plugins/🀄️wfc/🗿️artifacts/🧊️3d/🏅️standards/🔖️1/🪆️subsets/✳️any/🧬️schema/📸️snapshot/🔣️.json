@@ -22,6 +22,122 @@
       "minimum": 0,
       "x-semio-state": "artifact"
     },
+    "solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heuristic",
+        "restart",
+        "maxAttempts"
+      ],
+      "properties": {
+        "heuristic": {
+          "type": "string",
+          "enum": [
+            "weighted-entropy",
+            "mrv",
+            "scanline"
+          ]
+        },
+        "maxBacktracks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "restart": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "never",
+                "fixed",
+                "geometric",
+                "luby"
+              ]
+            },
+            "base": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "factor": {
+              "type": "number",
+              "exclusiveMinimum": 1
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "kind": {
+                  "const": "never"
+                }
+              },
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "base"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "factor"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "fixed",
+                    "luby"
+                  ]
+                }
+              },
+              "required": [
+                "base"
+              ],
+              "not": {
+                "required": [
+                  "factor"
+                ]
+              }
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "geometric"
+                }
+              },
+              "required": [
+                "base",
+                "factor"
+              ]
+            }
+          ]
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "default": 1
+        }
+      },
+      "description": "Persisted solver settings, authored only via change-solver; the default (weighted-entropy, unlimited backtracks, restart never, one attempt) is omitted.",
+      "x-semio-state": "artifact",
+      "default": {
+        "heuristic": "weighted-entropy",
+        "restart": {
+          "kind": "never"
+        },
+        "maxAttempts": 1
+      }
+    },
     "slots": {
       "type": "array",
       "x-semio-state": "artifact",

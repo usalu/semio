@@ -1,5 +1,5 @@
-"""🐍️ s.wfc.bitmap — an INDEPENDENT second implementation of the document and all thirteen typed
-mutations, written from `../../🧬️schema/📸️snapshot/🔣️.json`, the thirteen per-kind payload schemas, and
+"""🐍️ s.wfc.bitmap — an INDEPENDENT second implementation of the document and all fourteen typed
+mutations, written from `../../🧬️schema/📸️snapshot/🔣️.json`, the fourteen per-kind payload schemas, and
 RFC 4648 §4 for the pixel carrier. It imports nothing from this repository and transliterates none
 of its Rust: the base64 codec below is written from the RFC, not ported.
 
@@ -13,6 +13,7 @@ diff declares exactly the lanes that moved.
 """
 
 import json
+import math
 import os
 import sys
 
@@ -81,6 +82,14 @@ def apply_mutation(document, mutation):
         if document["seed"] == payload["seed"]:
             return document, ["mutation.no-op"]
         document["seed"] = payload["seed"]
+        return document, []
+    if kind == "ChangeSolver":
+        solver = payload["solver"]
+        if solver_refusal(solver):
+            raise Fatal("mutation.invariant")
+        if document["solver"] == solver:
+            return document, ["mutation.no-op"]
+        document["solver"] = json.loads(json.dumps(solver))
         return document, []
     if kind == "ResizeInput":
         width, height = payload["width"], payload["height"]
@@ -252,6 +261,27 @@ def apply_mutation(document, mutation):
     raise ValueError("unknown mutation kind " + kind)
 
 
+def solver_refusal(solver):
+    """🎛️ Why a solver record is refused, or `None`: a known heuristic, `maxAttempts >= 1`, a non-negative budget, and restart parameters that match the kind — written from the change-solver payload schema."""
+    if solver.get("heuristic") not in ("weighted-entropy", "mrv", "scanline"):
+        return "heuristic"
+    attempts = solver.get("maxAttempts")
+    if type(attempts) is not int or not 1 <= attempts <= 4294967295:
+        return "maxAttempts"
+    budget = solver.get("maxBacktracks")
+    if budget is not None and (type(budget) is not int or not 0 <= budget <= 18446744073709551615):
+        return "maxBacktracks"
+    restart = solver.get("restart") or {}
+    kind, base, factor = restart.get("kind"), restart.get("base"), restart.get("factor")
+    if kind == "never":
+        return "restart" if base is not None or factor is not None else None
+    if kind in ("fixed", "luby"):
+        return "restart" if type(base) is not int or base < 1 or factor is not None else None
+    if kind == "geometric":
+        return "restart" if type(base) is not int or base < 1 or isinstance(factor, bool) or not isinstance(factor, (int, float)) or not math.isfinite(factor) or factor <= 1 else None
+    return "restart"
+
+
 def stroke_cells(points):
     """〰️ The first point, then an inclusive Bresenham line to every following point, each cell once."""
     out, seen = [], set()
@@ -295,6 +325,8 @@ def inverse(document, mutation):
     (kind, payload), = mutation.items()
     if kind == "ChangeSeed":
         return [{"ChangeSeed": {"seed": document["seed"]}}]
+    if kind == "ChangeSolver":
+        return [{"ChangeSolver": {"solver": json.loads(json.dumps(document["solver"]))}}]
     if kind == "ResizeInput":
         if (payload["width"], payload["height"]) == (document["input"]["width"], document["input"]["height"]):
             return []
@@ -361,7 +393,7 @@ class Fatal(Exception):
 
 def moved_lanes(before, after):
     lanes = set()
-    for field in ("schema", "seed", "output", "model"):
+    for field in ("schema", "seed", "solver", "output", "model"):
         if before.get(field) != after.get(field):
             lanes.add(field)
     if (before["input"]["width"], before["input"]["height"]) != (after["input"]["width"], after["input"]["height"]):
@@ -382,6 +414,8 @@ def declared_lanes(diff):
         lanes.add("schema")
     if diff.get("seed") is not None:
         lanes.add("seed")
+    if diff.get("solver") is not None:
+        lanes.add("solver")
     inputs = diff.get("input") or {}
     if inputs.get("size") is not None:
         lanes.update(("inputExtent", "inputPixels"))
@@ -509,6 +543,58 @@ def verify_batch_cases():
             raise AssertionError(case["id"] + ": exact pin sequence did not restore")
     return len(fixture["semanticCases"])
 
+def verify_solver_cases():
+    """🎛️ Replays every committed change-solver vector and the refusal table through the reference, and — when the third-party `jsonschema` library is importable — validates each committed payload against the published payload schema, requiring every accepted solver to satisfy it (the schema states the structure; the dependent restart rules are the reference's own)."""
+    try:
+        import jsonschema
+    except ImportError:
+        jsonschema = None
+    schema = read(os.path.join(SUBSET, "🧬️schema", "🧬️mutations", "⚙️change-solver", "🧬️schema"), "🔣️.json")
+    default = {"heuristic": "weighted-entropy", "restart": {"kind": "never"}, "maxAttempts": 1}
+    accepted = [
+        default,
+        {"heuristic": "mrv", "maxBacktracks": 0, "restart": {"kind": "fixed", "base": 1}, "maxAttempts": 2},
+        {"heuristic": "scanline", "maxBacktracks": 18446744073709551615, "restart": {"kind": "luby", "base": 3}, "maxAttempts": 4294967295},
+        {"heuristic": "weighted-entropy", "maxBacktracks": 50, "restart": {"kind": "geometric", "base": 4, "factor": 1.5}, "maxAttempts": 3},
+    ]
+    refused = [
+        {**default, "maxAttempts": 0},
+        {**default, "heuristic": "random"},
+        {**default, "restart": {"kind": "never", "base": 2}},
+        {**default, "restart": {"kind": "fixed"}},
+        {**default, "restart": {"kind": "fixed", "base": 0}},
+        {**default, "restart": {"kind": "luby", "base": 2, "factor": 2.0}},
+        {**default, "restart": {"kind": "geometric", "base": 2}},
+        {**default, "restart": {"kind": "geometric", "base": 2, "factor": 1}},
+        {**default, "restart": {"kind": "geometric", "base": 2, "factor": float("inf")}},
+        {**default, "restart": {"kind": "spiral"}},
+        {**default, "maxBacktracks": -1},
+    ]
+    document = read(os.path.join(FIXTURES, "⚙️change-solver", "⚙️tightens", "📸️snapshot", "⬅️before"), "🔣️.json")
+    for solver in accepted:
+        if solver_refusal(solver):
+            raise AssertionError("solver %r must be accepted" % (solver,))
+        produced, _ = apply_mutation(document, {"ChangeSolver": {"solver": solver}})
+        if produced["solver"] != solver:
+            raise AssertionError("solver %r was not stored verbatim" % (solver,))
+        for step in inverse(document, {"ChangeSolver": {"solver": solver}}):
+            produced, _ = apply_mutation(produced, step)
+        if produced != document:
+            raise AssertionError("solver %r: the inverse did not restore the document" % (solver,))
+        if jsonschema is not None:
+            jsonschema.validate({"solver": solver}, schema)
+    for solver in refused:
+        if not solver_refusal(solver):
+            raise AssertionError("solver %r must be refused" % (solver,))
+        try:
+            apply_mutation(document, {"ChangeSolver": {"solver": solver}})
+        except Fatal:
+            pass
+        else:
+            raise AssertionError("solver %r was applied" % (solver,))
+    return len(accepted) + len(refused), jsonschema is not None
+
+
 def verify_retained_cases():
     """🧳️ Validate portable decisions and sample carriers with Pillow's indexed image codec."""
     from PIL import Image
@@ -562,8 +648,9 @@ def main():
     for failure in failures:
         print("FAIL " + failure)
     batch_cases = verify_batch_cases()
+    solver_cases, schema_checked = verify_solver_cases()
     retained_cases = verify_retained_cases()
-    print("checked " + str(checked) + " committed vectors and " + str(batch_cases) + " pin-batch cases and " + str(retained_cases) + " retained/Pillow cases, " + str(len(failures)) + " failures")
+    print("checked " + str(checked) + " committed vectors and " + str(batch_cases) + " pin-batch cases and " + str(solver_cases) + " solver cases (jsonschema " + ("checked" if schema_checked else "not installed") + ") and " + str(retained_cases) + " retained/Pillow cases, " + str(len(failures)) + " failures")
     return 1 if failures else 0
 
 

@@ -561,6 +561,20 @@ pub(super) fn content_matches(path: &Path, bytes: u64, expected: &str, cancelled
         && semio_framework_hash::hex_lower(&hash.finalize()) == expected
 }
 
+/// 🔬 Captures the complete answer of one admitted child; a child that cannot run, is refused or ends by a signal has no exit status.
+pub fn ask(command: Command, cancelled: &(dyn Fn() -> bool + Sync)) -> super::complete::Answer {
+    let policy = native_version();
+    let limits = capture_text::Limits {
+        bytes: policy["maximumProbeBytes"].as_u64().expect("authored byte limit") as usize,
+        lines: policy["maximumProbeLines"].as_u64().expect("authored line limit") as usize,
+    };
+    match capture_text::capture(command, limits, cancelled) {
+        Ok(result) if result.refusal.is_none() && result.child_signal.is_none() => super::complete::Answer { exit: result.exit, output: result.output },
+        Ok(result) => super::complete::Answer { exit: None, output: result.output },
+        Err(error) => super::complete::Answer { exit: None, output: error.to_string() },
+    }
+}
+
 /// 📥 Captures and interprets the already admitted version child.
 pub fn observe(probe: &VersionProbe, command: Command, arguments: &[String], pin: &str, path: &Path, cancelled: &(dyn Fn() -> bool + Sync)) -> Report {
     let policy = native_version();
@@ -570,7 +584,9 @@ pub fn observe(probe: &VersionProbe, command: Command, arguments: &[String], pin
     };
     let path = path.to_string_lossy();
     let failed = |message: &str| probe.observe(Observation::ProbeFailed { pin, message });
-    match capture_text::capture(command, limits, cancelled) {
+    let deadline = probe.probe_timeout().map(|timeout| std::time::Instant::now() + timeout);
+    let cancelled = || cancelled() || deadline.is_some_and(|deadline| std::time::Instant::now() >= deadline);
+    match capture_text::capture(command, limits, &cancelled) {
         Ok(result) => {
             if let Some(message) = result.refusal { return failed(&message); }
             if result.exit == Some(0) && result.child_signal.is_none() {

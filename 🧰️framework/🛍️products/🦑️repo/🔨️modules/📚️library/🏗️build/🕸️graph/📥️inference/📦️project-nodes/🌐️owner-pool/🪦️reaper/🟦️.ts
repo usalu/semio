@@ -2,7 +2,8 @@ import {processPidExistsV1} from "../../../../../../../../../../🔨️modules/�
 import{spawnSync}from"node:child_process";
 import{existsSync,readdirSync,readFileSync,renameSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
-import{OWNER_POOL_POLICY_V1 as P}from"../🟦️.ts";
+import schema from"../🧬️schema/🔣️.json"with{type:"json"};
+const P=schema.definitions.Policy.const;
 
 export type OwnerPoolLeaseV1=Readonly<{version:1;pid:number;startTime?:string;beatMs:number;waves:readonly string[]}>;
 export type OwnerPoolRunnerV1=(command:string,args:readonly string[])=>Readonly<{status:number|null;stdout:string}>;

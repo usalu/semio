@@ -17,7 +17,7 @@ use semio_plugin::BuiltNode;
 use semio_plugin::Canvas2dScene;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::SurfaceKind;
-use semio_plugin::ToolRunView;
+use semio_plugin::OriginalToolRunView;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowOptions;
@@ -28,6 +28,11 @@ pub const WFC_BITMAP_WINDOW_OUTPUT: &str = "wfc-bitmap-output";
 pub const BODY_KEY: &str = "wfc.bitmap.output";
 const SURFACE_ID: &str = "wfc.bitmap.output";
 //#endregion 🔖️Constants
+
+/// 🪪️ Whether a dispatched `surfaceId` names THIS pane — the published id, or the `window:<window-kind-id>` the React host stamps its scene nodes with.
+pub fn owns_surface(surface_id: &str) -> bool {
+    surface_id == SURFACE_ID || surface_id.ends_with(WFC_BITMAP_WINDOW_OUTPUT)
+}
 
 //#region 🔖️Definition
 /// 🧩 Stitched into the editor manifest by `crate::editor::bitmap::create_bitmap_editor`.
@@ -50,8 +55,9 @@ pub fn definition() -> WindowKindDefinition {
         capabilities: Vec::new(),
     };
     definition.actions.extend([
-        ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("pin-preview", LocalizedLabel::native("Pin Solution", "Lösung anheften"), ActionKind::Mutation) },
+        ActionDefinition::bounded_catalog("pin-preview", LocalizedLabel::native("Pin Solution", "Lösung anheften"), ActionKind::Mutation),
         ActionDefinition::bounded_catalog("solve", LocalizedLabel::native("Solve", "Berechnen"), ActionKind::Mutation),
+        ActionDefinition::bounded_catalog("clear-pins", LocalizedLabel::native("Clear Pins", "Anheftungen entfernen"), ActionKind::Mutation),
     ]);
     definition.actions.extend(crate::editor::bitmap::modes::edit::windows::input::canvas_actions());
     for action in &mut definition.actions {
@@ -98,17 +104,87 @@ pub fn commands() -> Vec<CommandDefinition> {
 /// 🎬️ Encodes the inferred bitmap behind the semantic surface contract. A live fill payload wins over
 /// the finished SetSolve cache. A cached solve whose extent no longer matches the document's own
 /// output spec is DISCARDED rather than reshaped.
-pub fn render(document: &BitmapSnapshot, transient: &BitmapTransient, config: &BitmapOutputWindowConfig, tool_run: Option<&ToolRunView>, current_revision: Option<[u8; 32]>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
-    let scene = Canvas2dScene::base(0.0, 0.0, config.zoom, render_layers_fingerprint(document, transient, config, tool_run, current_revision));
+pub fn render(document: &BitmapSnapshot, transient: &BitmapTransient, config: &BitmapOutputWindowConfig, tool_run: Option<OriginalToolRunView<'_>>, current_revision: Option<[u8; 32]>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+    let payload=live_fill_payload(tool_run.filter(|run|current_revision==Some(run.identity.base_revision)));
+    let scene = Canvas2dScene::base(0.0, 0.0, config.zoom, render_layers_fingerprint(document, transient, config, payload.as_ref().map(|(payload,revision)|(payload,*revision)), current_revision));
     scene_surface(SURFACE_ID, ContractSurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Output", "Ausgabe"), None)
 }
 
-/// 🏃️ Non-terminal fill run whose tick payload still decodes.
-pub fn live_fill_payload(tool_run: Option<&ToolRunView>) -> Option<BitmapFillPayload> {
-    let run = tool_run.filter(|run| run.tool_id == fill_tool::TOOL_ID && !run.state.is_terminal())?;
-    let bytes = run.payload.as_ref()?;
-    let text = std::str::from_utf8(bytes).ok()?;
-    BitmapFillPayload::decode_json(text)
+
+struct PagedOutputMemo {
+    revision: [u8; 32],
+    transient: u64,
+    config: BitmapOutputWindowConfig,
+    pages: std::rc::Rc<semio_plugin::PreparedScenePages<Canvas2dScene>>,
+}
+
+thread_local! {
+    static PAGED_OUTPUT: std::cell::RefCell<Option<PagedOutputMemo>> = const { std::cell::RefCell::new(None) };
+}
+
+/// 🔑️ A content hash of the solve cache, so the memo recognises it without cloning it.
+fn transient_digest(transient: &BitmapTransient) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    (&transient.output_pixels, transient.contradiction, transient.output_width, transient.output_height, &transient.source_revision).hash(&mut hasher);
+    hasher.finish()
+}
+
+/// 🚚️ Publishes the exact output scene through the addressed window resource lane. The memo is keyed by the document's
+/// canonical revision plus a hash of the solve cache, so a miss clones nothing; a live fill payload is never memoised.
+pub fn render_with_resources(document: &BitmapSnapshot, transient: &BitmapTransient, config: &BitmapOutputWindowConfig, tool_run: Option<OriginalToolRunView<'_>>, current_revision: Option<[u8; 32]>, locale: semio_ui_locale::Locale, requests: &semio_plugin::WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+    let payload = live_fill_payload(tool_run.filter(|run| current_revision == Some(run.identity.base_revision)));
+    let key = current_revision.filter(|_| payload.is_none()).map(|revision| (revision, transient_digest(transient)));
+    let cached = key.and_then(|(revision, digest)| PAGED_OUTPUT.with(|slot| slot.borrow().as_ref().filter(|memo| memo.pages.window_id() == requests.window_id && memo.revision == revision && memo.transient == digest && memo.config == *config).map(|memo| memo.pages.clone())));
+    let pages = match cached {
+        Some(pages) => pages,
+        None => {
+            let scene = Canvas2dScene::base(0.0, 0.0, config.zoom, render_layers_fingerprint(document, transient, config, payload.as_ref().map(|(payload, revision)| (payload, *revision)), current_revision));
+            let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(SURFACE_ID, &scene, requests.window_id)?);
+            let memo = key.filter(|_| pages.payload_bytes() >= 512 * 1024).map(|(revision, digest)| PagedOutputMemo { revision, transient: digest, config: config.clone(), pages: pages.clone() });
+            PAGED_OUTPUT.with(|slot| *slot.borrow_mut() = memo);
+            pages
+        }
+    };
+    semio_plugin::scene_surface_from_pages(SURFACE_ID, ContractSurfaceKind::Canvas2d, &pages, semio_plugin::surface_name(locale, "Output", "Ausgabe"), None, requests)
+}
+
+struct PayloadSource<'a>{view:semio_framework_tool_run::payload_stream::ToolRunPayloadView<'a>,cache:std::cell::Cell<(usize,[u8;64],usize)>}
+impl semio_framework_pack_json::JsonReadSource for PayloadSource<'_>{
+    fn byte_len(&self)->usize{self.view.total_bytes()}
+    fn byte_at(&self,index:usize)->Option<u8>{
+        if index>=self.view.total_bytes(){return None;}
+        let (mut start,mut bytes,mut len)=self.cache.get();
+        if index<start||index-start>=len{
+            start=index/64*64;len=(self.view.total_bytes()-start).min(64);
+            if len==64{bytes=self.view.read_fixed::<64>(start)?;}else{for (i,byte) in bytes.iter_mut().take(len).enumerate(){*byte=self.view.read_fixed::<1>(start+i)?[0];}}
+            self.cache.set((start,bytes,len));
+        }
+        Some(bytes[index-start])
+    }
+}
+
+fn decode_fill_source<S:semio_framework_pack_json::JsonReadSource+?Sized>(source:&S)->Option<BitmapFillPayload>{
+    use semio_framework_value::retained_clone::{AuthoringWallet,RetainedCloneGrant};
+    let nodes=source.byte_len().saturating_add(16);let bytes=nodes.saturating_mul(4096).min(isize::MAX as usize);
+    let stock=RetainedCloneGrant{maximum_items:nodes.saturating_mul(64),maximum_copy_bytes:bytes,maximum_capacity_bytes:bytes,maximum_release_bytes:bytes,maximum_depth:semio_framework_pack_json::MAX_DEPTH as usize+4};
+    let mut cursor=semio_framework_pack_json::JsonGrammarCursor::<semio_framework_pack_json::Value>::new(semio_framework_pack_json::JsonMemberPolicy::Reject);
+    let mut accepted=|_|true;let mut control=semio_framework_value::NativeDecodeControl::new(bytes,&mut accepted);
+    let mut wallet=AuthoringWallet::new(stock,(nodes as u128).saturating_mul(64));
+    loop{let remaining=wallet.remaining();let units=wallet.remaining_work().min(4096) as u64;if units==0||remaining.maximum_items==0{return None;}
+        let grant=RetainedCloneGrant{maximum_items:remaining.maximum_items.min(4096),..remaining};
+        let turn=wallet.run(grant,units,|effect|cursor.step_source(source,units as usize,&mut control,effect,false)).ok()??;
+        wallet.post(cursor.normal_step_progress()).ok()?;
+        if let Some(value)=turn.output.ok()?{return BitmapFillPayload::decode_value(&value);}
+        if cursor.last_turn_work()==0&&cursor.normal_step_progress()==Default::default(){return None;}
+    }
+}
+
+/// 🏃️ Reads a complete non-terminal original fill payload without flattening its pages.
+pub fn live_fill_payload(tool_run: Option<OriginalToolRunView<'_>>) -> Option<(BitmapFillPayload,[u8;32])> {
+    let run=tool_run.filter(|run|run.tool_id==fill_tool::TOOL_ID&&!run.state.is_terminal())?;
+    let payload=run.payload?;if !payload.complete(){return None;}
+    Some((decode_fill_source(&PayloadSource{view:payload,cache:std::cell::Cell::new((0,[0;64],0))})?,run.identity.base_revision))
 }
 
 /// 🎨 Paint decided cells, then the burst. A collapse paints its colour even before the cell is
@@ -192,10 +268,10 @@ fn complete_pinned_indices(document: &BitmapSnapshot) -> Option<Vec<u8>> {
 }
 
 /// 🧪 Layer JSON fingerprint used by tests to tell empty, partial and finished paints apart.
-pub fn render_layers_fingerprint(document: &BitmapSnapshot, transient: &BitmapTransient, config: &BitmapOutputWindowConfig, tool_run: Option<&ToolRunView>, current_revision: Option<[u8; 32]>) -> String {
+pub fn render_layers_fingerprint(document: &BitmapSnapshot, transient: &BitmapTransient, config: &BitmapOutputWindowConfig, tool_run: Option<(&BitmapFillPayload,[u8;32])>, current_revision: Option<[u8; 32]>) -> String {
     let pins: &[crate::schema::snapshot::BitmapPinnedPixel] = if config.show_pins { &document.pinned } else { &[] };
-    if let Some(payload) = live_fill_payload(tool_run.filter(|run| current_revision == Some(run.identity.base_revision))) {
-        return layers_from_fill_payload(document, &payload, pins);
+    if let Some((payload,_)) = tool_run.filter(|(_,revision)| current_revision == Some(*revision)) {
+        return layers_from_fill_payload(document, payload, pins);
     }
     let fresh = current_revision.is_some_and(|revision| transient.source_revision == encode_base64(&revision)) && transient.output_width == document.output.width && transient.output_height == document.output.height;
     if fresh && transient.contradiction && transient.output_pixels.is_none() {

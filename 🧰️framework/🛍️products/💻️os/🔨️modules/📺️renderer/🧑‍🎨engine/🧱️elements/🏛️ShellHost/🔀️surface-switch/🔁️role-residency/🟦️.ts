@@ -4,12 +4,12 @@ import { dialectCoordinate,type AppRole,type ArtifactDialect } from "@semio-tech
 export const ROLE_RESIDENCY_TOPIC_V1 = "semio.os.role-residency/v1";
 
 /** 🔁️ Guest capability that gates the in-place path: the single bounded command that swaps the role projection over the live document. */
-export type RoleSwitchCapabilitiesV1 = Readonly<{ inPlace: boolean }>;
+export type RoleSwitchCapabilitiesV1 = Readonly<{ inPlace: boolean; overlap: boolean }>;
 
 export type RoleResidencyAppV1 = Readonly<{ id: string; role: AppRole; dialect: ArtifactDialect }>;
 export type RoleResidencyV1 = Readonly<{ schema: typeof ROLE_RESIDENCY_TOPIC_V1; owner: string; coordinate: string; roles: readonly ["editor","viewer"] }>;
 
-export type RoleSwitchPathV1 = "in-place" | "succession";
+export type RoleSwitchPathV1 = "in-place" | "overlapped-succession" | "succession";
 export type RoleSwitchCostV1 = Readonly<{ guestTurnsMin: number; guestTurnsMax: number | null; instances: number; transfers: number }>;
 export type RoleSwitchPlanV1 = Readonly<{ ok: true; path: RoleSwitchPathV1; cost: RoleSwitchCostV1 }> | Readonly<{ ok: false; code: string }>;
 
@@ -41,5 +41,5 @@ export function planRoleSwitchV1(apps: readonly RoleResidencyAppV1[],declaration
   const coordinate = dialectCoordinate(current.dialect);
   if (coordinate !== dialectCoordinate(target.dialect) || current.role === target.role) return { ok: false,code: "role-switch.not-siblings" };
   if (capabilities.inPlace && declarations.some(declaration => declaration.coordinate === coordinate)) return { ok: true,path: "in-place",cost: IN_PLACE_ROLE_SWITCH_COST_V1 };
-  return { ok: true,path: "succession",cost: SUCCESSION_ROLE_SWITCH_COST_V1 };
+  return { ok: true,path: capabilities.overlap ? "overlapped-succession" : "succession",cost: SUCCESSION_ROLE_SWITCH_COST_V1 };
 }

@@ -32,6 +32,9 @@ pub enum Grid2dMutation {
     UnpinCell(crate::standards::v1::subsets::any::schema::mutations::unpin_cell::UnpinCell),
     MaskCell(crate::standards::v1::subsets::any::schema::mutations::mask_cell::MaskCell),
     UnmaskCell(crate::standards::v1::subsets::any::schema::mutations::unmask_cell::UnmaskCell),
+    ChangeTileLabel(crate::standards::v1::subsets::any::schema::mutations::change_tile_label::ChangeTileLabel),
+    ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
+    ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
 }
 
 //#region 🏷️Kinds
@@ -53,6 +56,9 @@ pub const KINDS: &[&str] = &[
     "unpin-cell",
     "mask-cell",
     "unmask-cell",
+    "change-tile-label",
+    "change-rule",
+    "change-solver",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -123,6 +129,21 @@ pub fn change_seed(seed: u64) -> Grid2dMutation {
 /// 🏗️ Builder of the `change_tile_weight` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn change_tile_weight(id: String, weight: f64) -> Grid2dMutation {
     crate::standards::v1::subsets::any::schema::mutations::change_tile_weight::change_tile_weight::<Grid2dMutation>(id, weight)
+}
+
+/// 🏗️ Builder of the `change_tile_label` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn change_tile_label(id: String, label: Option<String>) -> Grid2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_tile_label::change_tile_label::<Grid2dMutation>(id, label)
+}
+
+/// 🏗️ Builder of the `change_solver` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn change_solver(solver: crate::schema::snapshot::WfcSolver2d) -> Grid2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_solver::change_solver::<Grid2dMutation>(solver)
+}
+
+/// 🏗️ Builder of the `change_rule` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn change_rule(id: String, direction: crate::schema::snapshot::WfcDirection2d, allowed: bool) -> Grid2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_rule::change_rule::<Grid2dMutation>(id, direction, allowed)
 }
 
 /// 🏗️ Builder of the `create_rule` leaf for this aggregate; the leaf builder stays generic over its aggregate.

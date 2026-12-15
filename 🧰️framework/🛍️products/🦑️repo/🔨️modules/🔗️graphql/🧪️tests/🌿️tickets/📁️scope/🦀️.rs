@@ -111,7 +111,7 @@ fn projected_draft_descendants_are_bounded_before_any_move_or_ticket_creation() 
     let mut request: TicketOpenRequest = serde_json::from_value(vectors()["open"].clone()).unwrap(); request.draft = "seed".into();
     let relative = format!("folder/{}", "x".repeat(80)); let source = join_path(service.layout.repo_meta_dir(), &format!("📝️drafts/seed/{relative}"));
     let id = TicketId::new(26, 10, 21, "SCOPED-TICKET"); let destination = join_path(&service.layout.ticket_dir(&id), &relative);
-    assert!(source.encode_utf16().count() <= 256); assert!(service.layout.important_path(&id).encode_utf16().count() <= 256); assert!(destination.encode_utf16().count() > 256);
+    assert!(source.encode_utf16().count() <= 256); assert!(service.layout.document_path(&id).encode_utf16().count() <= 256); assert!(destination.encode_utf16().count() > 256);
     store.seed_file(&source, "preserved"); let before = store.snapshot(); assert!(service.open(&request).is_err()); assert_eq!(store.snapshot(), before); assert!(!store.exists(&service.layout.ticket_dir(&id)));
 }
 
@@ -123,7 +123,7 @@ fn retitle_projected_descendants_are_bounded_before_renaming_the_ticket_tree() {
     let opened = service.open(&request).unwrap(); let id = TicketId::parse(&opened.id).unwrap();
     let relative = format!("{}/{}", "f".repeat(60), "x".repeat(80)); let source = join_path(&service.layout.ticket_dir(&id), &relative);
     let title = "r".repeat(120); let target_id = TicketId::new(26, 10, 21, ticket_slug_from_title(&title).unwrap());
-    assert!(source.encode_utf16().count() <= 256); assert!(service.layout.important_path(&target_id).encode_utf16().count() <= 256); assert!(join_path(&service.layout.ticket_dir(&target_id), &relative).encode_utf16().count() > 256);
+    assert!(source.encode_utf16().count() <= 256); assert!(service.layout.document_path(&target_id).encode_utf16().count() <= 256); assert!(join_path(&service.layout.ticket_dir(&target_id), &relative).encode_utf16().count() > 256);
     store.seed_file(&source, "preserved"); let before = store.snapshot();
     assert!(service.change(&TicketChangeRequest { id: opened.id, title: Some(title), no_management: true, ..Default::default() }).is_err()); assert_eq!(store.snapshot(), before); assert!(!store.exists(&service.layout.ticket_dir(&target_id)));
 }

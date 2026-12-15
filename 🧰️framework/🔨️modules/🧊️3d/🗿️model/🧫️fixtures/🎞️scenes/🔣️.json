@@ -568,17 +568,22 @@
         "durationS": 1,
         "loop": true,
         "events": [],
-        "channels": [
+        "times": [
+          0,
+          0.5,
+          1
+        ],
+        "tracks": [
           {
             "target": {
               "node": "arm",
               "path": "rotation"
             },
             "interpolation": "linear",
-            "times": [
+            "keys": [
               0,
-              0.5,
-              1
+              1,
+              2
             ],
             "values": [
               0,
@@ -601,9 +606,9 @@
               "path": "baseColor"
             },
             "interpolation": "linear",
-            "times": [
+            "keys": [
               0,
-              1
+              2
             ],
             "values": [
               0.8,

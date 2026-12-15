@@ -21,7 +21,7 @@ const store=(names:readonly string[],broken:readonly string[]):Readonly<{root:st
 };
 for(const vector of vectors.cases)test(vector.name,async()=>{
  const{root,digests}=store(vector.generations,vector.broken),said:string[]=[],ran:string[]=[];
- const exit=await runStoredGenerationV1({root,argv:["status"],environment:{},error:Error("missing export"),say:text=>{said.push(text);},spawnDoor:async({generation})=>{ran.push(generation.digest);return 0;}});
+ const exit=await runStoredGenerationV1({root,argv:["status"],environment:{},error:Error("missing export"),say:(text:string)=>{said.push(text);},spawnDoor:async({generation}:{generation:{digest:string}})=>{ran.push(generation.digest);return 0;}});
  if(vector.runs===null){expect(ran).toEqual([]);expect(exit).toBe(vector.exit!);expect(said.join("")).toContain("no stored generation is intact");expect(said.join("")).toContain("keine gespeicherte Generation ist intakt");return;}
  expect(ran).toEqual([digests[vector.runs]!]);expect(exit).toBe(0);expect(storedGenerationsV1(root)[0]!.rank).toBe(vector.rank!);
  expect(said.join("")).toContain(digests[vector.runs]!.slice(0,12));expect(said.join("")).toContain("missing export");expect(said.join("")).toContain("gespeicherte Generation");

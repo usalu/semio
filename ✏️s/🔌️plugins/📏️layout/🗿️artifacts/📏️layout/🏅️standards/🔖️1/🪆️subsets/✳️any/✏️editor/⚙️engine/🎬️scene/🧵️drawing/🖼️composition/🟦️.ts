@@ -21,7 +21,8 @@ const ink=(s:PathSegment):VectorSegment=>{const p=(a:readonly[number,number])=>(
 export class DrawingCompositionState{
  private fontDemand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};
  private active:DrawingPlanCursor|null=null;private plans=new NumericIndex<DrawingPlanCursor>();private paths=new NumericIndex<DrawingComposedPath>();private labels=new NumericIndex<Label>();private receipt=empty();private mode:'source'|'path'|'labelBytes'|'label'|'ink'|'emit'|'archive'='source';private labelPlan:DrawingTextPlan|null=null;private pathIndex=0;private labelIndex=0;private labelBase=0;private emitLabel=0;private emitGlyph=0;private inkGlyph=0;private inkSegment=0;private bounds=new DrawingPathBounds();private normalizer:DrawingSegmentCursor|null=null;private pendingSegment:PathSegment|null=null;private pendingPrimitive:DrawingPrimitive|null=null;private byteAt=0;private sourceBytes=0;private closeLabelPhase=0;private cancelled=false;private closePath=0;private closeLabel=0;private child:RetainedWorkRetirementCursor|null=null;private outputClose:RetainedWorkRetirementCursor|null=null;private pendingParagraph:FontParagraph|null=null;private closePending=false;private closePlan=0;private closing=false;
- constructor(private readonly resources:DrawingParagraphResources){}
+ private readonly resources:DrawingParagraphResources;
+ constructor(resources:DrawingParagraphResources){this.resources=resources;}
  hasActive():boolean{return this.active!==null;}
  begin(source:DrawingSourceAddress,placement:DrawingPlacement,target:DrawingTarget):void{if(this.active||this.mode!=='source'||this.cancelled||this.closing)throw Error('drawing.export.active');this.labelBase=this.labels.size;this.emitLabel=this.labelBase;this.active=new DrawingPlanCursor(source,placement,target,this.resources.bindingForSource?.(source));}
  lastReceipt():VectorSceneReceipt{return{...this.receipt};}

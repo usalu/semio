@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { quantileR7V1 } from "../../🎟️admission/📐️quantile/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { runContainedComponentPassV1 } from "../../🧯️warden-retry/🟦️.ts";
+import { retryArtifactCompilerTempfailV1 } from "../../🎟️admission/🔁️tempfail/🟦️.ts";
 import type { ResourceLeaseControl } from "../../../../🔒️leases/🟦️.ts";
 import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 
@@ -98,13 +99,13 @@ export async function retryNativeBuildLaneStorageV1<T>(run:()=>Promise<T>,ports:
  }
 }
 
-/** 🛣️ Reopens a contained preflight failure after its compiler leases settle. */
+/** 🛣️ Reopens a contained preflight failure after its compiler leases settle, and a pass that ended only on units that waited too long for admission or memory while every run finishes units (stopping after `tempfailStalledRuns` runs without one). */
 export async function retryComponentBuildStorageV1<T>(
   run:(control:ResourceLeaseControl,minimumLaneFreeBytes?:number)=>Promise<T>,
   ports:Readonly<{control:ResourceLeaseControl;recoverBacking:(minimumFreeBytes:number)=>Promise<boolean>}>,
 ):Promise<T>{
-  const attempt=(minimumLaneFreeBytes?:number)=>runContainedComponentPassV1(ports.control,control=>run(control,minimumLaneFreeBytes));
   const {signal}=ports.control;
+  const attempt=(minimumLaneFreeBytes?:number)=>retryArtifactCompilerTempfailV1(()=>runContainedComponentPassV1(ports.control,control=>run(control,minimumLaneFreeBytes)),{check:()=>signal.throwIfAborted(),signal});
   try{return await attempt();}catch(error){
     signal.throwIfAborted();
     if(!(error instanceof NativeBuildStorageShortfallV1))throw error;

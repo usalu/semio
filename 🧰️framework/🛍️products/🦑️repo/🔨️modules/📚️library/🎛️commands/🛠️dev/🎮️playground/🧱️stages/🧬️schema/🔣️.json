@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "directoryPrefix": "semio-playground-stage-",
+        "requestFile": "request.json",
+        "resultFile": "result.json",
+        "maximumBytes": 4194304,
+        "label": "playground:stage:",
+        "grantEnvironment": ["SEMIO_HOST_CAPACITY_GRANT", "SEMIO_HOST_CAPACITY_PLAN"],
+        "grants": {
+          "catalog": 1792,
+          "session": 512,
+          "generated": 1792,
+          "browser-support": 512,
+          "boot-components": 2048,
+          "model-passes": 1536,
+          "playground-engines": 1024,
+          "renderer-engines": 1024
+        },
+        "stages": ["catalog", "session", "generated", "browser-support", "boot-components", "model-passes", "playground-engines", "renderer-engines"]
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "stage", "workspace"],
+      "properties": {
+        "version": { "const": 1 },
+        "stage": { "enum": ["catalog", "session", "generated", "browser-support", "boot-components", "model-passes", "playground-engines", "renderer-engines"] },
+        "workspace": { "type": "string", "minLength": 1 },
+        "variant": { "type": "string", "minLength": 1 },
+        "scan": { "enum": ["react", "all"] },
+        "profile": { "enum": ["prototype", "release"] },
+        "configured": { "type": "string", "minLength": 1 },
+        "facet": { "enum": ["browser", "model"] },
+        "strategy": { "enum": ["grouped", "per-component"] },
+        "freshLane": { "type": "boolean" },
+        "deferPuzzle": { "type": "boolean" },
+        "emitterPin": { "type": "object" },
+        "generated": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "string" } }
+        },
+        "passes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["selected", "freshLane"],
+            "properties": {
+              "selected": { "type": "array", "items": { "type": "string" } },
+              "freshLane": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "stage"],
+      "properties": {
+        "version": { "const": 1 },
+        "stage": { "enum": ["catalog", "session", "generated", "browser-support", "boot-components", "model-passes", "playground-engines", "renderer-engines"] },
+        "root": { "type": "string", "minLength": 1 },
+        "refreshed": { "type": "boolean" },
+        "restaged": { "type": "boolean" },
+        "componentIds": { "type": "array", "items": { "type": "string" } },
+        "generated": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

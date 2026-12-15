@@ -1,0 +1,12 @@
+BEFORE lavender-bush 1:200 calm | elevation iou 0.998 h 0.0031 | front iou 0.998 h 0.0030 | plan iou 0.998 h 0.0031 PASS
+BEFORE lavender-bush 1:200 windy | elevation iou 0.998 h 0.0031 | front iou 0.997 h 0.0030 | plan iou 0.998 h 0.0031 PASS
+BEFORE lavender-bush 1:200 storm | elevation iou 0.998 h 0.0031 | front iou 0.992 h 0.0059 | plan iou 0.998 h 0.0031 PASS
+BEFORE lavender-bush 1:200 snow | elevation iou 0.998 h 0.0032 | front iou 0.997 h 0.0059 | plan iou 0.998 h 0.0032 PASS
+BEFORE lavender-bush 1:100 calm | elevation iou 0.998 h 0.0031 | front iou 0.997 h 0.0030 | plan iou 0.995 h 0.0031 PASS
+BEFORE lavender-bush 1:100 windy | elevation iou 0.998 h 0.0031 | front iou 0.992 h 0.0122 | plan iou 0.997 h 0.0031 PASS
+BEFORE lavender-bush 1:100 storm | elevation iou 0.998 h 0.0031 | front iou 0.978 h 0.0255 | plan iou 0.998 h 0.0031 PASS
+BEFORE lavender-bush 1:100 snow | elevation iou 0.998 h 0.0032 | front iou 0.996 h 0.0030 | plan iou 0.997 h 0.0032 PASS
+BEFORE lavender-bush 1:50 calm | elevation iou 0.998 h 0.0019 | front iou 0.997 h 0.0019 | plan iou 0.996 h 0.0027 PASS
+BEFORE lavender-bush 1:50 windy | elevation iou 0.998 h 0.0019 | front iou 0.988 h 0.0170 MISS | plan iou 0.997 h 0.0019 FAIL
+BEFORE lavender-bush 1:50 storm | elevation iou 0.998 h 0.0019 | front iou 0.979 h 0.0178 MISS | plan iou 0.998 h 0.0019 FAIL
+BEFORE lavender-bush 1:50 snow | elevation iou 0.998 h 0.0019 | front iou 0.995 h 0.0037 | plan iou 0.997 h 0.0019 PASS

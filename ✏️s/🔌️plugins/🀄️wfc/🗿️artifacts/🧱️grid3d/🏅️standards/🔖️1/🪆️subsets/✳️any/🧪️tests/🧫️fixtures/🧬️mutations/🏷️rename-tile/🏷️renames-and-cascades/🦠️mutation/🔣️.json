@@ -1,0 +1,6 @@
+{
+  "RenameTile": {
+    "id": "floor",
+    "newId": "ground"
+  }
+}

@@ -6,7 +6,11 @@ function code(value:number):number{return value>=65&&value<=90?value+32:value}
 
 /** 🏛️ Retains literal names while owning only explicit checked table-position backing. */
 export class ArtifactSqliteTableIndex {
- private constructor(private readonly names:readonly string[],private readonly slots:Uint32Array,private readonly operation:SqliteOperation,private readonly exact:boolean){}
+ private readonly names: readonly string[];
+ private readonly slots: Uint32Array;
+ private readonly operation: SqliteOperation;
+ private readonly exact: boolean;
+ private constructor(names:readonly string[],slots:Uint32Array,operation:SqliteOperation,exact:boolean){ this.names=names;this.slots=slots;this.operation=operation;this.exact=exact;}
  /** 🧱️ Admits the actual half-load slot array before any table position is materialized. */
  static async create(tables:readonly {readonly name:string}[],options:SqliteDatabaseOptions={},exact=false):Promise<ArtifactSqliteTableIndex>{
   const operation=sqliteOperation(options);

@@ -3,10 +3,13 @@ import {createHash} from "node:crypto";
 import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,extname,join} from "node:path";
-import {bootChannelBackoffV1,bootChannelPickV1,bootChannelVerdictV1,bootChannelPolicyV1,bootChannelV1,bootVersionV1,limitsV1,verifyV1} from "../../🟨️.mjs";
+import {gateClosureV1,bootChannelBackoffV1,bootChannelPickV1,bootChannelVerdictV1,bootChannelPolicyV1,bootChannelV1,bootVersionV1,limitsV1,verifyV1} from "../../🟨️.mjs";
 
 setDefaultTimeout(240_000);
 const sourceDirectory=join(import.meta.dirname,"..",".."),moduleRoot="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree",readerPath="🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs",readerFile=join(sourceDirectory,"..","..","..","..","..","..","🔨️modules","🏃️process","🆓️free-space","📖️statfs-reader","🟨️.mjs"),boot=`${moduleRoot}/🔁️replica/🥾️entry/`;
+const meshDirectory=join(sourceDirectory,"..","🧷️sidecars","🕸️mesh"),meshBase=`${moduleRoot}/🔁️replica/🧷️sidecars/🕸️mesh/`;
+const closureRows=():{path:string;text:string}[]=>{const first=bootChannelPolicyV1.closureSource.replace("../🧷️sidecars/🕸️mesh/",""),read=(path:string):string=>readFileSync(join(meshDirectory,...path.split("/")),"utf8");return [first,...gateClosureV1(`import "./${first}";`,read)].filter((path,index,all)=>all.indexOf(path)===index).map(path=>({path:`${meshBase}${path}`,text:read(path)}));};
+const stageAlone=(directory:string,from:(name:string)=>Buffer):void=>{for(const name of bootChannelPolicyV1.bootFiles)writeFileSync(join(directory,name),from(name));const file=join(directory,...bootChannelPolicyV1.closureFile.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,closureRows()[0].text);};
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)try{chmodSync(path,0o700);}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const sha=(data:string|Uint8Array):string=>createHash("sha256").update(data).digest("hex");
@@ -23,22 +26,31 @@ const box=(label:string):Box=>{
  expect(run.stdout.toString()).toContain("\"installed\"");
  return {base,entry,store,worktree,origin};
 };
-const snapshot=(b:Box,seed:string,options:Readonly<{version:number;noReader?:boolean;tamperReader?:boolean;broken?:boolean;tamper?:boolean;pin?:boolean;name?:string;createdMs?:number}>):string=>{
+const snapshot=(b:Box,seed:string,options:Readonly<{version:number;noReader?:boolean;tamperReader?:boolean;needsTree?:boolean;tamperTree?:boolean;broken?:boolean;tamper?:boolean;pin?:boolean;name?:string;createdMs?:number}>):string=>{
  const digest=options.name??sha(seed),directory=join(b.store,"v1","bootstrap","code",digest),rows:{path:string;bytes:number;sha256:string}[]=[];
  for(const [name,original] of Object.entries(sources())){
   let text=original;
   if(extname(name)===".mjs"){
    text=text.replace(/export const bootVersionV1=\d+;/u,`export const bootVersionV1=${options.version};`);
+   if(options.needsTree===true)text=text.replace("const loadedProgramV1=readFileSync(fileURLToPath(import.meta.url));","const loadedProgramV1=readFileSync(fileURLToPath(import.meta.url));\nif(process.env.SEMIO_CHANNEL_TEST_NEEDS_TREE===\"1\"&&!existsSync(join(dirname(fileURLToPath(import.meta.url)),\"🧩️marker.txt\")))throw Error(\"the tree around the program is missing\");");
    if(options.broken===true)text=text.replace("process.on(\"SIGTERM\",()=>{process.exit(0);});","process.on(\"SIGTERM\",()=>{process.exit(9);});");
   }
   const path=`${boot}${name}`,file=join(directory,"files",...path.split("/"));
   mkdirSync(dirname(file),{recursive:true});writeFileSync(file,options.tamper===true&&extname(name)===".mjs"?`${text}\n// tampered\n`:text);
   rows.push({path,bytes:Buffer.byteLength(text),sha256:sha(text)});
  }
+ if(options.needsTree===true){
+  const body="the tree around the boot program\n",file=join(directory,"files",...`${boot}🧩️marker.txt`.split("/"));
+  mkdirSync(dirname(file),{recursive:true});writeFileSync(file,options.tamperTree===true?`${body}// tampered\n`:body);
+  rows.push({path:`${boot}🧩️marker.txt`,bytes:Buffer.byteLength(body),sha256:sha(body)});
+ }
  if(options.noReader!==true){
   const body=readFileSync(readerFile,"utf8"),file=join(directory,"files",...readerPath.split("/"));
   mkdirSync(dirname(file),{recursive:true});writeFileSync(file,options.tamperReader===true?`${body}\n// tampered\n`:body);
   rows.push({path:readerPath,bytes:Buffer.byteLength(body),sha256:sha(body)});
+ }
+ for(const row of closureRows()){
+  const file=join(directory,"files",...row.path.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,row.text);rows.push({path:row.path,bytes:Buffer.byteLength(row.text),sha256:sha(row.text)});
  }
  const script=`${moduleRoot}/🔁️replica/📜️script.ts`,scriptFile=join(directory,"files",...script.split("/"));
  mkdirSync(dirname(scriptFile),{recursive:true});writeFileSync(scriptFile,"export const fine=1;\n");rows.push({path:script,bytes:20,sha256:sha("export const fine=1;\n")});
@@ -91,6 +103,35 @@ test("the state of the real store: the pin names a snapshot without a closed sea
  expect(JSON.parse(readFileSync(join(b.entry,"entry.json"),"utf8")).bootVersion).toBe(bootVersionV1+1);
 });
 
+test("the installer of the sealed snapshot runs in place, so a newer boot program may need the tree around it that the channel does not list, while a changed file of that tree makes the snapshot incomplete",async()=>{
+ const b=box("in-place"),start=snap(b.entry),tree={...env(b.entry),SEMIO_CHANNEL_TEST_NEEDS_TREE:"1"};
+ snapshot(b,"tampered-tree",{version:bootVersionV1+1,needsTree:true,tamperTree:true});
+ expect(await step(b,{environment:tree})).toBe("idle");
+ expect(snap(b.entry)).toBe(start);
+ snapshot(b,"in-place",{version:bootVersionV1+2,needsTree:true,createdMs:Date.now()+1000});
+ expect(await step(b,{environment:tree})).toBe("installed");
+ expect(JSON.parse(readFileSync(join(b.entry,"entry.json"),"utf8")).bootVersion).toBe(bootVersionV1+2);
+ expect(verifyV1(b.entry)).toEqual([]);
+ expect(readdirSync(b.entry).filter(name=>name.startsWith(".channel-"))).toEqual([]);
+});
+
+test("a boot program that older channels stage alone, three files and no reader beside it, installs and takes its reader from the sealed snapshot that holds it",()=>{
+ const b=box("stage-alone"),digest=snapshot(b,"alone",{version:bootVersionV1+1}),stage=join(b.base,"stage");
+ mkdirSync(stage);
+ stageAlone(stage,name=>readFileSync(join(b.store,"v1","bootstrap","code",digest,"files",...`${boot}${name}`.split("/"))));
+ const run=Bun.spawnSync([process.execPath,join(stage,"🟨️.mjs"),"install","--worktree",b.worktree,"--module",moduleRoot,"--store",b.store],{env:env(b.entry),stdout:"pipe",stderr:"pipe"});
+ expect(run.stdout.toString()+run.stderr.toString()).toContain("\"installed\"");
+ expect(JSON.parse(readFileSync(join(b.entry,"entry.json"),"utf8")).bootVersion).toBe(bootVersionV1+1);
+ expect(verifyV1(b.entry)).toEqual([]);
+ expect(readFileSync(join(b.entry,...bootChannelPolicyV1.readerFile.split("/")),"utf8")).toBe(readFileSync(readerFile,"utf8"));
+ const alone=join(b.base,"alone");mkdirSync(alone);
+ stageAlone(alone,name=>readFileSync(join(stage,name)));
+ rmSync(join(b.store,"v1","bootstrap","code",digest),{recursive:true,force:true});
+ const lone=Bun.spawnSync([process.execPath,join(alone,"🟨️.mjs"),"install","--worktree",b.worktree,"--module",moduleRoot,"--store",b.store],{env:{...env(b.entry),SEMIO_FLEET_ENTRY_DIR:join(b.base,"entry-two")},stdout:"pipe",stderr:"pipe"});
+ expect(lone.stdout.toString()).toContain("refused-incomplete");
+ expect(existsSync(join(b.base,"entry-two","boot.mjs"))).toBe(false);
+});
+
 test("a corrupted snapshot is never used: a changed boot file and a seal that names another directory are incomplete, nothing is staged or counted",async()=>{
  const b=box("corrupt"),start=snap(b.entry);
  snapshot(b,"tampered",{version:bootVersionV1+1,tamper:true});
@@ -139,9 +180,7 @@ test("a boot program that fails its own self-test is refused, the installed one 
 test("a cancelled update leaves the installed boot program untouched",async()=>{
  const b=box("cancel"),start=snap(b.entry),controller=new AbortController();
  snapshot(b,"cancel",{version:bootVersionV1+1});
- const pending=step(b,{signal:controller.signal});
- setTimeout(()=>{controller.abort();},150);
- expect(await pending).toBe("cancelled");
+ expect(await step(b,{signal:controller.signal,spawned:()=>{controller.abort();}})).toBe("cancelled");
  expect(snap(b.entry)).toBe(start);
  expect(await step(b,{signal:controller.signal})).toBe("idle");
 });

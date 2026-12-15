@@ -3,7 +3,7 @@ import{requireNativeStorageRootCapabilityV1}from"../../../../../../../../../../.
 import {nativeImageVolumeUsedBytesSyncV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🟦️.ts";
 import {type ImageRecoveryVolumeV1} from "../🧭️volume/🟦️.ts";
 import{nativeRecomputableRetirementVerdictAtV1,nativeRecomputableRetirementPendingV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🟦️.ts";
-import{nativeImageRootV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
+import{nativeImageRootV1,openExistingNativePlatformImageV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import nativeStorageSchema from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
 import nativeMountSchema from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🧬️schema/🔣️json/🟦️.ts";
 import {randomBytes} from "node:crypto";
@@ -203,7 +203,7 @@ async function kickRepositoryImageOnlineV1(given:Readonly<{directory:string;imag
  const unavailable={refusal:"kick-unavailable"} as const,sizeOf=():number|undefined=>{try{return statSync(given.image).size;}catch{return undefined;}},refused=(effective:boolean|undefined)=>({refusal:imageKickRefusalV1({imageBytes:sizeOf(),backoffUntilMs:ineffectiveKickUntilV1.get(given.image),nowMs:Date.now(),effective,unmapLimitBytes:NATIVE_IMAGE_KICK_V1.maximumEffectiveContainerBytes})} as const);
  const mount=nativeImageRootV1(given.directory);
  try{const root=lstatSync(mount),parent=lstatSync(given.directory);if(!root.isDirectory()||root.isSymbolicLink()||root.dev===parent.dev)return unavailable;}catch{return unavailable;}
- const output={maximumBytes:1048576,maximumLines:32768},port=existsSync(given.image)?createNativeImageKickPortV1(process.platform,{image:given.image,mountPoint:mount,run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,given.directory,{...signal===undefined?{}:{signal},control:given.control,output}),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,given.directory,{...signal===undefined?{}:{signal},output})}):null;
+ const output={maximumBytes:1048576,maximumLines:32768},port=existsSync(given.image)?createNativeImageKickPortV1(process.platform,{image:given.image,mountPoint:mount,run:repositoryImageCommandRunnerV1(given.control,given.directory,output),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,given.directory,{...signal===undefined?{}:{signal},output})}):null;
  if(port===null)return unavailable;
  if(imageKickRefusalV1({imageBytes:sizeOf(),backoffUntilMs:ineffectiveKickUntilV1.get(given.image),nowMs:Date.now(),effective:undefined,unmapLimitBytes:NATIVE_IMAGE_KICK_V1.maximumEffectiveContainerBytes})!=="kick-unavailable")return refused(undefined);
  let lease:Awaited<ReturnType<typeof acquireResourceLease>>;
@@ -225,7 +225,7 @@ export async function relayoutRepositoryPartitionIfQuiescentV1(invocation:Script
  let lease:Awaited<ReturnType<typeof acquireResourceLease>>;
  try{lease=await acquireResourceLease({directory:leaseDirectory,resource:"native-fixed-image:"+directory,mode:"exclusive",signal:control.signal,control,timeoutMs:0});}catch{checkResourceLeaseControl(control);return{status:"busy",steps:[],movedBytes:0};}
  try{
-  const check=()=>checkResourceLeaseControl(control),lifecycle=createNativeImageShardDarwinLifecycleV1({run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},control,output}),check});
+  const check=()=>checkResourceLeaseControl(control),lifecycle=createNativeImageShardDarwinLifecycleV1({run:repositoryImageCommandRunnerV1(control,directory,output),check});
   const lock=async<T>(body:()=>Promise<T>)=>{const ledger=await acquireResourceLease({directory:leaseDirectory,resource:NATIVE_IMAGE_SHARD_V1.ledgerLockResource+directory,mode:"exclusive",signal:control.signal,control,timeoutMs:NATIVE_IMAGE_SHARD_V1.commandMilliseconds});try{return await body();}finally{ledger.release();}};
   return await relayoutRepositoryPartitionV1({directory,rule:requireNativeImageShardRuleV1(shards),platform:process.platform,lifecycle,lock,hostFreeBytes:()=>{const row=nativeStatfsSyncV1(directory);return row.bavail*row.bsize;},reserveBytes:cachePolicy.elastic.rust.pressureFreeBytes,now:Date.now,check,...progress===undefined?{}:{progress}});
  }finally{lease.release();}
@@ -239,7 +239,7 @@ export async function dismantleRepositoryPartitionShardsIfQuiescentV1(invocation
  let lease:Awaited<ReturnType<typeof acquireResourceLease>>;
  try{lease=waitMilliseconds>0?await acquireQueuedResourceLease({directory:leaseDirectory,resource:"native-fixed-image:"+directory,mode:"exclusive",owner:randomBytes(12).toString("hex"),signal:control.signal,control,timeoutMs:waitMilliseconds,yielding:false}):await exclusive("native-fixed-image:"+directory,0);}catch(error){checkResourceLeaseControl(control);if(!/timed out/iu.test(String((error as Error)?.message)))throw error;return{status:"busy",retired:[]};}
  try{
-  const check=()=>checkResourceLeaseControl(control),real=createNativeImageShardDarwinLifecycleV1({run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},control,output}),check});
+  const check=()=>checkResourceLeaseControl(control),real=createNativeImageShardDarwinLifecycleV1({run:repositoryImageCommandRunnerV1(control,directory,output),check});
   const lifecycle={...real,async retire(layout:NativeImageShardLayoutV1){const own=await exclusive(layout.leaseResource,0);try{await real.retire(layout);}finally{own.release();}}} as typeof real;
   const lock=async<T>(body:()=>Promise<T>)=>{const ledger=await exclusive(NATIVE_IMAGE_SHARD_V1.ledgerLockResource+directory,NATIVE_IMAGE_SHARD_V1.commandMilliseconds);try{return await body();}finally{ledger.release();}};
   carryBeforeRetirementV1(partition,directory,nativeImageRootV1(directory));
@@ -254,7 +254,7 @@ async function kickRepositoryShardsOnlineV1(given:Readonly<{directory:string;rul
  const outcome=await reclaimNativeImageShardsV1({layouts,rule:given.reclaimRule,hooks:{check:()=>checkResourceLeaseControl(given.control),...given.progress===undefined?{}:{progress:given.progress}},ports:{
   measure:layout=>{const row=measureNativeImageShardV1(layout);return row&&{allocatedBytes:row.allocatedBytes,usedBytes:row.usedBytes,hostFreeBytes:row.hostFreeBytes,sinceLastKickMilliseconds:Date.now()-(shardKickedAtV1.get(layout.image)??0)};},
   lease:async layout=>{try{const lease=await acquireResourceLease({directory:given.leaseDirectory,resource:layout.leaseResource,mode:"shared",signal:given.control.signal,control:given.control,timeoutMs:0});return()=>lease.release();}catch{checkResourceLeaseControl(given.control);return undefined;}},
-  port:layout=>createNativeImageKickPortV1(process.platform,{image:layout.image,mountPoint:layout.mountPoint,run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,layout.directory,{...signal===undefined?{}:{signal},control:given.control,output}),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,layout.directory,{...signal===undefined?{}:{signal},output})}),
+  port:layout=>createNativeImageKickPortV1(process.platform,{image:layout.image,mountPoint:layout.mountPoint,run:repositoryImageCommandRunnerV1(given.control,layout.directory,output),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,layout.directory,{...signal===undefined?{}:{signal},output})}),
   backedOff:layout=>(ineffectiveKickUntilV1.get(layout.image)??0)>Date.now(),
   kicked:(layout,outcome)=>{shardKickedAtV1.set(layout.image,Date.now());if(outcome.effective)ineffectiveKickUntilV1.delete(layout.image);else ineffectiveKickUntilV1.set(layout.image,nativeImageKickBackoffUntilV1(Date.now()));}
  }});
@@ -299,7 +299,7 @@ export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,cont
     },recovery);
     if(reason!==undefined)return skip(reason);
    }
-   const port=existsSync(image)?createNativeImageReclaimPortV1(process.platform,{image,cwd:directory,mountPoint:nativeImageRootV1(directory),quiescent:true,run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},control,output:{maximumBytes:1048576,maximumLines:32768}}),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},output:{maximumBytes:1048576,maximumLines:32768}})}):null;
+   const port=existsSync(image)?createNativeImageReclaimPortV1(process.platform,{image,cwd:directory,mountPoint:nativeImageRootV1(directory),quiescent:true,run:repositoryImageCommandRunnerV1(control,directory,{maximumBytes:1048576,maximumLines:32768}),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},output:{maximumBytes:1048576,maximumLines:32768}})}):null;
    if(port===null)return skip("backing-unavailable");
    failure="reclaim-failed";
    const result=await reclaimNativeImageV1(port,{check:()=>checkResourceLeaseControl(control),progress});
@@ -432,6 +432,22 @@ export async function reclaimRepositoryRustImageWithWaitV1(invocation:ScriptInvo
   for(const detail of details)console.error(renderRustReclaimWaitFailureV1(detail.phase,detail.error));
   return skip(failure);
  }
+}
+
+/** ⏳️ Whether the automatic Rust retirement is deferred: only while no recomputable retirement is pending, the image is mounted and the host still has at least the floor of free bytes (an unknown free amount never defers).
+ * @see ./🧪️tests/🟦️.ts */
+export function deferAutomaticRustRetirementV1(row:Readonly<{pending:boolean;mounted:boolean;free:number|null;floor:number}>):boolean{return !row.pending&&row.mounted&&row.free!==null&&row.free>=row.floor;}
+
+/** ⏳️ Whether the Rust image may keep its task regrow instead of retiring: its retirement is not pending, the actual issued image mounts and, after a recheck of that receiver (closed in every case), the host still has the pressure-free bytes the policy names.
+ * @see ./🧪️tests/🟦️.ts */
+export async function deferUsableRustTaskRegrowV1(invocation:ScriptInvocation,control:ResourceLeaseControl):Promise<boolean>{
+ requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);
+ const workspace=requireNativeStorageRootCapabilityV1(callerOriginalRootV1(invocation.capabilities),"reset-partition").root,declaration=repositoryCacheBudgetV1(workspace).partitions.rust,directory=declaration.directory;
+ if(nativeRecomputableRetirementPendingV1(directory))return false;
+ let image:Awaited<ReturnType<typeof openExistingNativePlatformImageV1>>;
+ try{image=await openExistingNativePlatformImageV1({directory,leaseDirectory:repositoryLeaseDirectoryV1(workspace),filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control},"mounted");}catch{return false;}
+ try{await image.recheck();const host=nativeStatfsSyncV1(image.root);return deferAutomaticRustRetirementV1({pending:false,mounted:true,free:host.bavail*host.bsize,floor:cachePolicy.elastic.rust.pressureFreeBytes});}
+ finally{await image.close();}
 }
 
 /** 🎯️ Retires one exact idle home-image product lane under whole-image custody. */

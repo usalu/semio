@@ -11,6 +11,7 @@ import {nativeImageHolderCountV1} from "../../../../../../../../../../🔨️mod
 import {ensureNativeImageReserveV1,releaseNativeImageReserveV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🛟️reserve/🟦️.ts";
 import {acquireResourceLease,checkResourceLeaseControl,ResourceLeaseTimeoutErrorV1,type ResourceLeaseControl} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {captureOwnedCommandV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
+import {repositoryImageCommandRunnerV1} from "../♻️reset/🧰️maintenance/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🧾️ The measured reason a stale volume figure was not cured by this attempt. */
@@ -57,7 +58,7 @@ export async function refreshStaleImageIfQuiescentV1(options:Readonly<{directory
   const first=due();if(first!=="due")return skip(first);
   const last=(ports.lastCycleAt??(target=>{try{return(JSON.parse(readFileSync(stampPath(target),"utf8")) as {at:number}).at;}catch{return undefined;}}))(directory);
   if(last!==undefined&&now()-last<nativeImageRefreshRetryMillisecondsV1)return skip("retry-later");
-  const run=(program:string,args:readonly string[],signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},control,output:{maximumBytes:1048576,maximumLines:32768}});
+  const run=repositoryImageCommandRunnerV1(control,directory,{maximumBytes:1048576,maximumLines:32768});
   const busy=async():Promise<boolean>=>{try{return await(ports.holders??(mount=>nativeImageHolderCountV1(run,mount)))(root)>0;}catch{checkResourceLeaseControl(control);return true;}};
   if(await busy())return skip("in-use");
   failure="lease-failed";

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-commit-witness",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261214T1200",
+ "origin": "g1-server",
+ "atMs": 1797269577682,
+ "digest": "43e416709431e048",
+ "firstError": {
+  "code": "E0599",
+  "target": "lib:semio_plugin_commit_witness",
+  "message": "no method named `contiguous_at` found for reference `&PagedBytes<9223372036854775807>` in the current scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🧾️commit-witness/📦️packages/🦀️rust/../../📏️page-quote/🗺️plan.rs",
+  "line": 41
+ }
+}

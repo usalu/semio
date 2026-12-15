@@ -8,9 +8,9 @@ import shipped from "../../../../../../🛍️products/🦑️repo/🔨️module
 
 const policy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:unknown}).hostCapacity),now=1_000_000_000,total=16384,holder="holder0000000001";
 const request=(id:string,megabytes:number,label?:string)=>({id,operation:"command",...label===undefined?{}:{label},priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
-const held=(admittedAtMs:number):HostGrantV1[]=>[{id:holder,operation:"command",jobs:1,cpu:1,reservedMegabytes:1500,admittedAtMs,observedMegabytes:1500,pid:1,startMs:1,bootAtMs:0}];
+const held=(admittedAtMs:number):HostGrantV1[]=>[{id:holder,operation:"command",jobs:1,cpu:1,reservedMegabytes:1500,admittedAtMs,observedMegabytes:1500,priority:"batch",pid:1,startMs:1,bootAtMs:0}];
 
-const other=(admittedAtMs:number):HostGrantV1[]=>[{id:"other0000000001",operation:"command",jobs:1,cpu:1,reservedMegabytes:600,admittedAtMs,observedMegabytes:600,pid:1,startMs:1,bootAtMs:0}];
+const other=(admittedAtMs:number):HostGrantV1[]=>[{id:"other0000000001",operation:"command",jobs:1,cpu:1,reservedMegabytes:600,admittedAtMs,observedMegabytes:600,priority:"batch",pid:1,startMs:1,bootAtMs:0}];
 const admitted=(waitedMilliseconds:number,room:number,newcomers:HostWaiterV1[],parentOlder=false,beside=false)=>{
  const ledger=[...held(parentOlder?now-3_600_000:now-waitedMilliseconds+500),...beside?other(now-waitedMilliseconds+500):[]];
  const base:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:0,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0};

@@ -108,14 +108,15 @@ fn binary_oversized_and_far_apart_sides_are_never_merged() {
 }
 
 #[test]
-fn a_large_file_with_a_few_edits_on_each_side_merges_quickly() {
+fn a_large_file_with_a_few_edits_on_each_side_merges_in_as_many_rounds_as_edits() {
     let base: Vec<String> = (0..20000).map(|index| format!("fn item_{index}() -> usize {{ {index} }}\n")).collect();
     let (mut mine, mut yours) = (base.clone(), base.clone());
     mine[10] = "fn item_10() -> usize { 1010 }\n".into();
     yours[19990] = "fn item_19990() -> usize { 0 }\n".into();
-    let started = std::time::Instant::now();
+    assert_eq!(merge::edit_distance(base.concat().as_bytes(), mine.concat().as_bytes(), 8), Some(2), "one replaced line is two edits: the diff of a 20000 line file runs two rounds");
+    assert_eq!(merge::edit_distance(base.concat().as_bytes(), yours.concat().as_bytes(), 8), Some(2));
+    assert_eq!(merge::edit_distance(base.concat().as_bytes(), mine.concat().as_bytes(), 1), None, "the rounds stop at the limit of edits");
     let out = merged(&base.concat(), &mine.concat(), &yours.concat()).expect("clean");
-    assert!(started.elapsed().as_millis() < 500);
     let mut expected = base.clone();
     expected[10] = mine[10].clone();
     expected[19990] = yours[19990].clone();

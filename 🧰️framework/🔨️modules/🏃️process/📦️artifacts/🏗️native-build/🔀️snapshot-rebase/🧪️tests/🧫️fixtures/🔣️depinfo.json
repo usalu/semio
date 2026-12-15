@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "description": "Cargo dep-info bytes (hex) laid out as Cargo writes it (validated against real Cargo by the scenario test) for one source file below the old root, the old and new roots, and the bytes after renaming the root. Lengths are the little-endian prefixes Cargo writes.",
+  "from": "/s/c/aaaa",
+  "to": "/s/c/bbbbbbbb",
+  "input": "01000000ff010100000001100000002f732f632f616161612f6c69622e72730109120000000000000a000000626c616b65333d61626300000000",
+  "output": "01000000ff010100000001140000002f732f632f62626262626262622f6c69622e72730109120000000000000a000000626c616b65333d61626300000000"
+}

@@ -4,6 +4,7 @@ import {isAbsolute,join} from "node:path";
 import {sleepUnlessAborted,withDeadline} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {FLEET_POLICY_V1} from "../🪪️identity/🟦️.ts";
 import {createFleetOutageCheckV1} from "./🧯️outage/🟦️.ts";
+import {createFleetProbeGateV1} from "./🪜️ladder/🟦️.ts";
 import {fleetCacheRootV1,instanceRefusedV1,readLocalFleetCacheFactsV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
 
 const fleet=FLEET_POLICY_V1,EMPTY=createHash("sha256").digest("hex");
@@ -71,16 +72,19 @@ const sendable=(bytes:UploadBlobV1):Uint8Array<ArrayBuffer>|Blob=>!(bytes instan
 function fresh(path:string,windowMs:number):boolean{try{return Date.now()-statSync(path).mtimeMs<windowMs;}catch{return false;}}
 function stamp(directory:string,name:string,identity=""):void{try{mkdirSync(directory,{recursive:true});const path=join(directory,name);writeFileSync(path,identity);const now=new Date();utimesSync(path,now,now);}catch{}}
 
+/** 📡️ The one HTTP call the fleet client needs: a request and its answer, nothing of the platform's `fetch` surface beyond that. */
+export type FleetRequestV1=(input:RequestInfo|URL,init?:RequestInit)=>Promise<Response>;
 /** 📡️ Creates the client of one process. */
-export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fetch?:typeof fetch}>={}):FleetClientV1{
+export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fetch?:FleetRequestV1}>={}):FleetClientV1{
  let signing:Promise<typeof fetch>|undefined;
  const signedFetch=(): Promise<typeof fetch>=>signing??=import("../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts").then(module=>module.fleetSignedFetchV1({root:settings.signedRoot!,audience:"cache"}));
- const request:typeof fetch=world.fetch??(settings.signedRoot===undefined?fetch:(((input:RequestInfo|URL,init?:RequestInit)=>signedFetch().then(send=>send(input,init))) as typeof fetch)),base=`${settings.endpoint}/${settings.instance}`,headers=(extra:Record<string,string>={}):Record<string,string>=>({...(settings.token?{authorization:"Bearer "+settings.token}:{}),...extra});
+ const request:FleetRequestV1=world.fetch??(settings.signedRoot===undefined?fetch:((input:RequestInfo|URL,init?:RequestInit)=>signedFetch().then(send=>send(input,init)))),base=`${settings.endpoint}/${settings.instance}`,headers=(extra:Record<string,string>={}):Record<string,string>=>({...(settings.token?{authorization:"Bearer "+settings.token}:{}),...extra});
  const bounded=(milliseconds:number):number=>settings.timeoutMilliseconds===undefined?milliseconds:Math.min(milliseconds,settings.timeoutMilliseconds);
  const downNow=createFleetOutageCheckV1(join(settings.stateDirectory,fleet.layout.down),fleet.breaker.downFaults,fleet.breaker.downMilliseconds);
+ const gate=createFleetProbeGateV1(settings.stateDirectory,fleet.layout.episode,fleet.layout.probe,fleet.breaker);
  const deniedNow=():boolean=>{const path=join(settings.stateDirectory,fleet.layout.denied);if(!fresh(path,fleet.breaker.deniedMilliseconds))return false;try{return readFileSync(path,"utf8")===settings.identity;}catch{return false;}};
  const mark=(fault:FleetFaultV1)=>{
-  if(fault==="down"){try{mkdirSync(settings.stateDirectory,{recursive:true});appendFileSync(join(settings.stateDirectory,fleet.layout.down),Date.now()+"\n");}catch{}}
+  if(fault==="down"){gate.fault();try{mkdirSync(settings.stateDirectory,{recursive:true});appendFileSync(join(settings.stateDirectory,fleet.layout.down),Date.now()+"\n");}catch{}}
   else if(fault==="denied")stamp(settings.stateDirectory,fleet.layout.denied,settings.identity);
   else stamp(settings.stateDirectory,fleet.layout.noClaims);
  };
@@ -89,7 +93,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
  const reachablePath=join(settings.stateDirectory,fleet.layout.reachable);
  const reachableNow=():boolean=>fresh(reachablePath,fleet.breaker.reachableMilliseconds);
  let stampedAt=0;
- const reachable=():void=>{const at=Date.now();if(at-stampedAt<5000)return;stampedAt=at;stamp(settings.stateDirectory,fleet.layout.reachable);};
+ const reachable=():void=>{const at=Date.now();if(at-stampedAt<5000)return;stampedAt=at;stamp(settings.stateDirectory,fleet.layout.reachable);gate.success();};
  /** 📞️ One request with ride-through: the answer is the status and the whole body, read under the same deadline as the request ({@link withDeadline}: one timer and one listener on `signal`, both gone when the call returns, so a worker that makes thousands of calls on its long-lived signal keeps nothing per call, and no unread body holds a connection). */
  async function call(method:string,url:string,timeout:number,init:{body?:BodyInit;headers?:Record<string,string>;transfer?:boolean}={},signal?:AbortSignal):Promise<{status:number;body:Uint8Array}|FleetFaultV1>{
   const started=Date.now(),budget=reachableNow()?fleet.timeouts.rideThroughMilliseconds:0;
@@ -122,8 +126,8 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
  const blobTimeout=(size:number)=>bounded(fleet.timeouts.blobMilliseconds)+Math.ceil(size/fleet.timeouts.blobBytesPerSecond*1000);
  return Object.freeze<FleetClientV1>({
   settings,
-  state(){return downNow()?"down":deniedNow()?"denied":"ok";},
-  usable(){return!downNow()&&!deniedNow();},
+  state(){return downNow()||gate.open()?"down":deniedNow()?"denied":"ok";},
+  usable(){return!downNow()&&!deniedNow()&&gate.usable();},
   claimsUsable(){return settings.upload&&!fresh(join(settings.stateDirectory,fleet.layout.noClaims),fleet.breaker.noClaimsMilliseconds);},
   async getResult(key){
    const answer=await call("GET",`${base}/ac/${key}`,fleet.timeouts.lookupMilliseconds);

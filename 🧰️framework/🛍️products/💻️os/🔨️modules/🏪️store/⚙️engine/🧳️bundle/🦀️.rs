@@ -99,6 +99,14 @@ pub struct BatchBranchCost {
     pub copied_bytes: usize,
 }
 
+impl BatchBranchCost {
+    fn record(&mut self,progress:RetainedCloneProgress){
+        self.advances=self.advances.saturating_add(1);
+        self.copied_items=self.copied_items.saturating_add(progress.copied_items);
+        self.copied_bytes=self.copied_bytes.saturating_add(progress.copied_bytes);
+    }
+}
+
 const BATCH_BRANCHES: [&str; 12] = ["census", "item-close", "fold", "begin", "preparation", "fold-item", "cursor", "digest", "preflight", "publishing", "other", "blocked"];
 
 thread_local! {
@@ -129,9 +137,7 @@ fn note_batch_branch(branch: usize, result: &Result<ArtifactStoreOneItemAdvance,
     let slot = if matches!(result, Ok(ArtifactStoreOneItemAdvance::Blocked)) { 11 } else { branch };
     BATCH_BRANCH_COSTS.with(|costs| {
         let mut costs = costs.borrow_mut();
-        costs[slot].advances += 1;
-        costs[slot].copied_items += progress.copied_items;
-        costs[slot].copied_bytes += progress.copied_bytes;
+        costs[slot].record(progress);
     });
 }
 
@@ -1124,3 +1130,7 @@ fn blocked_here() -> ArtifactStoreOneItemAdvance {
     if batch_diagnostics_enabled(){BATCH_BLOCK_SITE.with(|site|site.set(Some(std::panic::Location::caller().line())));}
     ArtifactStoreOneItemAdvance::Blocked
 }
+
+#[cfg(test)]
+#[path="🧪️tests/batch-cost.rs"]
+mod batch_cost_tests;

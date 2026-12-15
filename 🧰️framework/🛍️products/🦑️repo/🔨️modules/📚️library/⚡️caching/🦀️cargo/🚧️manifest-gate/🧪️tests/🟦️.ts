@@ -22,9 +22,9 @@ function findCargo():string|undefined{
  return undefined;
 }
 const cargo=findCargo(),real=cargo===undefined?test.skip:test;
-const make=(files:Record<string,string>)=>{
+const make=(files:Readonly<Record<string,string|undefined>>)=>{
  const root=realpathSync(mkdtempSync(join(tmpdir(),"gate-")));scratch.push(root);
- for(const [path,text] of Object.entries(files)){mkdirSync(join(root,dirname(path)),{recursive:true});writeFileSync(join(root,path),text);}
+ for(const [path,text] of Object.entries(files)){if(text===undefined)continue;mkdirSync(join(root,dirname(path)),{recursive:true});writeFileSync(join(root,path),text);}
  return {root,state:join(root,"..",".gate-state-"+process.pid+"-"+scratch.length)};
 };
 const realPort:CargoManifestPortV1=async(args,cwd)=>{

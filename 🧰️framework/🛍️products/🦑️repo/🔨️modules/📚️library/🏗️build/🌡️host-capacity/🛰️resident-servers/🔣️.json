@@ -3,7 +3,7 @@
   "rows": [
     { "segments": ["dev", "mcp", "stdio"], "serviceMegabytes": 320 },
     { "segments": ["dev", "hub"], "retainReservation": true },
-    { "segments": ["dev", "playground"], "retainReservation": true },
+    { "segments": ["dev", "playground"], "retainReservation": true, "grantMegabytes": 1024 },
     { "segments": ["dev", "storybook"] },
     { "segments": ["os", "run"], "flag": "--watch" }
   ],

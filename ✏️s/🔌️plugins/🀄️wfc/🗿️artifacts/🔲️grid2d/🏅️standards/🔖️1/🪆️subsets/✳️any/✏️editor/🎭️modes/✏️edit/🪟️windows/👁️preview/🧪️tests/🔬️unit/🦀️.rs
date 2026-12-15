@@ -13,7 +13,7 @@ fn cached_json(commit: Grid2dInferenceCommit) -> String {
     semio_framework_pack_json::to_json_string(&crate::editor::grid2d::modes::edit::tools::fill::Grid2dCachedSolve { source_revision: vec![0; 32], commit })
 }
 
-fn layers(document: &Grid2dSnapshot, config: &Grid2dWindowConfig) -> Vec<Value> {
+fn layers(document: &Grid2dSnapshot, config: &str) -> Vec<Value> {
     serde_json::from_str(&layers_json(document, cached_commit(document, config, Some([0; 32])).as_ref())).expect("layers are real json")
 }
 
@@ -29,7 +29,7 @@ fn the_window_declares_a_canvas_surface_with_a_registered_icon() {
 #[test]
 fn an_unsolved_pane_draws_one_outline_per_unmasked_cell() {
     let document = crate::examples::grid2d::pipes::document();
-    let rendered = layers(&document, &Grid2dWindowConfig::default());
+    let rendered = layers(&document, "");
     assert_eq!(rendered.len(), 35, "the 6×6 grid minus its one masked cell");
     assert!(rendered.iter().all(|layer| layer.get("width").is_some() && layer.get("height").is_some()), "every bounds layer needs explicit extents or it silently draws nothing");
 }
@@ -38,7 +38,7 @@ fn an_unsolved_pane_draws_one_outline_per_unmasked_cell() {
 fn a_solved_vector_pane_draws_one_path_layer_per_connector() {
     let document = crate::examples::grid2d::pipes::document();
     let commit = solve_with_clock(&document, semio_framework_job::logical_now_us).expect("the example solves");
-    let config = Grid2dWindowConfig { solve_json: cached_json(commit.clone()), ..Default::default() };
+    let config = cached_json(commit.clone());
     let rendered = layers(&document, &config);
     assert!(!rendered.is_empty());
     assert!(rendered.iter().any(|layer| layer.get("segments").is_some()), "a vector tile must reach the canvas as a real path");
@@ -57,7 +57,7 @@ fn a_solved_vector_pane_draws_one_path_layer_per_connector() {
 fn a_solved_bitmap_pane_stays_inside_the_surface_budget() {
     let document = crate::examples::grid2d::terrain::document();
     let commit = solve_with_clock(&document, semio_framework_job::logical_now_us).expect("the example solves");
-    let config = Grid2dWindowConfig { solve_json: cached_json(commit.clone()), ..Default::default() };
+    let config = cached_json(commit.clone());
     let rendered = layers(&document, &config);
     assert_eq!(rendered.len(), 64, "64 assigned cells, one swatch each — the 1 024-rect form overflows the surface");
     assert!(rendered.iter().all(|layer| layer["color"].as_str().is_some_and(|color| color.starts_with('#'))), "a bounds layer's colour must be a css hex or the host falls back to a hue ramp");
@@ -76,7 +76,7 @@ fn a_small_bitmap_board_still_draws_one_rect_per_pixel() {
     document.pinned.retain(|cell| cell.x < 2 && cell.y < 2);
     document.masked.retain(|cell| cell.x < 2 && cell.y < 2);
     let commit = solve_with_clock(&document, semio_framework_job::logical_now_us).expect("the trimmed example solves");
-    let config = Grid2dWindowConfig { solve_json: cached_json(commit.clone()), ..Default::default() };
+    let config = cached_json(commit.clone());
     assert_eq!(layers(&document, &config).len(), 4 * 16, "4 cells × a 4×4 bitmap each");
 }
 
@@ -84,20 +84,20 @@ fn a_small_bitmap_board_still_draws_one_rect_per_pixel() {
 fn a_cached_commit_that_contradicts_falls_back_to_the_bare_grid() {
     let document = crate::examples::grid2d::pipes::document();
     let contradicted = Grid2dInferenceCommit { assignments: Vec::new(), contradiction: true, entropy: Vec::new() };
-    let config = Grid2dWindowConfig { solve_json: cached_json(contradicted), ..Default::default() };
+    let config = cached_json(contradicted);
     assert_eq!(layers(&document, &config).len(), 35);
 }
 
 #[test]
 fn a_malformed_cache_is_ignored_rather_than_failing_the_render() {
     let document = crate::examples::grid2d::pipes::document();
-    let config = Grid2dWindowConfig { solve_json: "not json".into(), ..Default::default() };
+    let config = String::from("not json");
     assert!(cached_commit(&document, &config, Some([0; 32])).is_none());
-    render(&document, &config, None, Some([0; 32]), semio_ui_locale::Locale::En).expect("the pane still renders");
+    render(&document, &Grid2dWindowConfig::default(), &config, None, Some([0; 32]), semio_ui_locale::Locale::En).expect("the pane still renders");
     assert!(layers(&document, &config).len() > 1, "a malformed cache falls back to the bare grid, not to nothing");
 }
 
-/// 🧊️ The cache lives in WINDOW CONFIG and the document can be replaced under it (the navbar
+/// 🧊️ The cache lives in app transient state and the document can be replaced under it (the navbar
 /// example switcher), so a commit that does not belong to the document in front of the pane must be
 /// dropped — otherwise the pipes assignment paints over the terrain grid as "unknown tile" boxes.
 #[test]
@@ -105,7 +105,7 @@ fn a_cache_from_another_document_is_dropped_rather_than_painted() {
     let pipes = crate::examples::grid2d::pipes::document();
     let terrain = crate::examples::grid2d::terrain::document();
     let solved = solve_with_clock(&pipes, semio_framework_job::logical_now_us).expect("pipes solves");
-    let config = Grid2dWindowConfig { solve_json: cached_json(solved), ..Default::default() };
+    let config = cached_json(solved);
     assert!(cached_commit(&pipes, &config, Some([0; 32])).is_some(), "its own document keeps the cache");
     assert!(cached_commit(&terrain, &config, Some([1; 32])).is_none(), "a foreign document drops it");
     let painted = layers(&terrain, &config);
@@ -116,8 +116,8 @@ fn a_cache_from_another_document_is_dropped_rather_than_painted() {
 fn the_rendered_surface_is_non_empty_for_every_example() {
     for source in crate::examples::grid2d::sources() {
         let document = <Grid2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document()).expect("example parses");
-        render(&document, &Grid2dWindowConfig::default(), None, Some([0; 32]), semio_ui_locale::Locale::En).unwrap_or_else(|error| panic!("{}: the preview pane must render: {error:?}", source.id()));
-        assert!(scene(&document, &Grid2dWindowConfig::default(), None, Some([0; 32])).layers_json.len() > 64, "{}: the canvas carries no layers", source.id());
+        render(&document, &Grid2dWindowConfig::default(), "", None, Some([0; 32]), semio_ui_locale::Locale::En).unwrap_or_else(|error| panic!("{}: the preview pane must render: {error:?}", source.id()));
+        assert!(scene(&document, &Grid2dWindowConfig::default(), "", None, Some([0; 32])).layers_json.len() > 64, "{}: the canvas carries no layers", source.id());
     }
 }
 
@@ -146,13 +146,13 @@ fn cached_and_live_previews_obey_the_portable_source_revision_contract() {
         let current: Option<[u8; 32]> = serde_json::from_value(case["currentRevision"].clone()).expect("current");
         let commit = Grid2dInferenceCommit { assignments: vec![(0, 0, document.tiles[0].id.clone())], contradiction: false, entropy: Vec::new() };
         let cache = Grid2dCachedSolve { source_revision: source_revision.clone(), commit };
-        let config = Grid2dWindowConfig { solve_json: semio_framework_pack_json::to_json_string(&cache), ..Default::default() };
+        let config = semio_framework_pack_json::to_json_string(&cache);
         let visible = case["visible"].as_bool().expect("visibility");
         assert_eq!(cached_commit(&document, &config, current).is_some(), visible, "cache {}", case["id"]);
         if let Ok(source) = <[u8; 32]>::try_from(source_revision.as_slice()) {
             let mut run = semio_plugin::ToolRunView::new("fill", ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 9 }, source), ToolRunState::Running);
             run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(Grid2dFillPayload { assignments: vec![Grid2dFillCell { x: 0, y: 0, tile_id: Some(document.tiles[0].id.clone()) }], ..Default::default() }.encode()));
-            assert_eq!(live_fill_payload(Some(&run), current).is_some(), visible, "live {}", case["id"]);
+            assert_eq!(select_fill_payload(&run.tool_id,run.state,&run.identity.base_revision,std::io::Cursor::new(run.payload.as_deref().unwrap()),current).is_some(), visible, "live {}", case["id"]);
             retire_run(run);
         }
     }
@@ -172,10 +172,34 @@ fn completed_assignments_override_trace_history_through_the_live_run_adapter() {
         let payload = Grid2dFillPayload { assignments: vec![Grid2dFillCell { x: 0, y: 0, tile_id: Some(document.tiles[assigned].id.clone()) }], done, trace: vec![Grid2dFillTraceEvent { x: 0, y: 0, tile_id: document.tiles[traced].id.clone(), discarded: case["discarded"].as_bool().unwrap() }], ..Default::default() };
         let mut run = semio_plugin::ToolRunView::new("fill", ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, [0; 32]), if done { ToolRunState::Complete } else { ToolRunState::Running });
         run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(payload.encode()));
-        let painted = paint_commit(&document, &Grid2dWindowConfig::default(), Some(&run), Some([0; 32])).expect("live assignment");
+        let decoded = select_fill_payload(&run.tool_id,run.state,&run.identity.base_revision,std::io::Cursor::new(run.payload.as_deref().unwrap()),Some([0;32]));
+        let painted = paint_commit_from_payload(&document, "", decoded, Some([0; 32])).expect("live assignment");
         assert_eq!(painted.assignments, vec![(0, 0, document.tiles[expected].id.clone())], "{}", case["id"]);
         retire_run(run);
     }
+}
+
+#[test]
+fn finalized_fill_keeps_its_complete_payload_until_transient_handoff() {
+    use crate::editor::grid2d::modes::edit::tools::fill::Grid2dFillPayload;
+    use semio_framework_tool_run::{ToolRunId, ToolRunIdentity, ToolRunState};
+    let revision = [7; 32];
+    for (state, done, visible) in [(ToolRunState::Finalized, true, true), (ToolRunState::Finalized, false, false), (ToolRunState::Aborted, true, false), (ToolRunState::Faulted, true, false), (ToolRunState::Aborting, false, false)] {
+        let payload = Grid2dFillPayload { done, ..Default::default() };
+        let mut run = semio_plugin::ToolRunView::new("fill", ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, revision), state);
+        run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(payload.encode()));
+        assert_eq!(select_fill_payload(&run.tool_id,run.state,&run.identity.base_revision,std::io::Cursor::new(run.payload.as_deref().unwrap()),Some(revision)).is_some(), visible, "{state:?}");
+        retire_run(run);
+    }
+}
+
+#[test]
+fn streamed_grid_payload_matches_the_native_codec() {
+    use crate::editor::grid2d::modes::edit::tools::fill::{Grid2dFillCell, Grid2dFillPayload};
+    use semio_framework_tool_run::ToolRunState;
+    let payload = Grid2dFillPayload { assignments: vec![Grid2dFillCell { x: 1, y: 2, tile_id: Some("air".into()) }], done: true, ..Default::default() };
+    let bytes = payload.encode();
+    assert_eq!(select_fill_payload("fill",ToolRunState::Finalized,&[7;32],std::io::Cursor::new(&bytes),Some([7;32])), Grid2dFillPayload::decode(&bytes));
 }
 
 /// ♻️ Retires the run's cold shared storages (its provisional entities and payload) so no original alias drops live.

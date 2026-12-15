@@ -21,15 +21,22 @@ export class ProctorReads {
   private reads = 0;
   private readonly adopted = new Map<Id, number>();
 
+  private readonly state: HeldState;
+  private readonly link: ProctorLink;
+  private readonly lifecycle: Lifecycle;
+  private readonly outbox: Outbox;
+  private readonly overlay: OutboxOverlay;
+  private readonly deputising: Deputising;
+  private readonly routing: DecisionRouting;
   constructor(
-    private readonly state: HeldState,
-    private readonly link: ProctorLink,
-    private readonly lifecycle: Lifecycle,
-    private readonly outbox: Outbox,
-    private readonly overlay: OutboxOverlay,
-    private readonly deputising: Deputising,
-    private readonly routing: DecisionRouting,
-  ) {}
+    state: HeldState,
+    link: ProctorLink,
+    lifecycle: Lifecycle,
+    outbox: Outbox,
+    overlay: OutboxOverlay,
+    deputising: Deputising,
+    routing: DecisionRouting,
+  ) {this.state = state;this.link = link;this.lifecycle = lifecycle;this.outbox = outbox;this.overlay = overlay;this.deputising = deputising;this.routing = routing;}
 
   /** 📚️ Reloads the course, retrying through connection shortages; concurrent calls collapse into one. */
   readonly refreshCourse = latestWins(async (): Promise<void> => {

@@ -1,0 +1,1 @@
+{"path":"hello.txt","content":"hello\n","sha256":"5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03","hlc":"1797043018788-000000-g1-server","same":1,"publish":0,"next":{"content":"world\n","sha256":"e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317","hlc":"1797043018789-000000-g1-server"}}

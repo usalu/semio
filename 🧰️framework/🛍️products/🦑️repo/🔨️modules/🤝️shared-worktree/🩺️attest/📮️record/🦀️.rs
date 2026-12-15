@@ -88,11 +88,15 @@ fn writer_code() -> &'static str {
 }
 
 /// ✍️ Appends one audit row (who, when, why, digest of the code of the writing binary), then replaces the retirement record of an origin (a machine retires or re-admits another origin, because that origin is silent): no record is ever in force without its row.
-pub fn write_retirement(store: &Path, retirement: &Value) -> Result<(), Error> {
+pub fn write_retirement(store: &Path, retirement: &Value) -> Result<(), Error> { write_retirement_with(store, retirement, &|| writer_code().to_owned()) }
+
+/// 🔌️ {@link write_retirement} with the port that answers the code digest of the audit row (the digest of the running binary by default): a test that does not exercise the digest passes a fixed one.
+pub fn write_retirement_with(store: &Path, retirement: &Value, code: &dyn Fn() -> String) -> Result<(), Error> {
     if let Err(error) = RETIREMENT.validate_json(&retirement.to_string()) { return Err(Error::Refused("fleet retirement", format!("{error:?}"))); }
+    if retirement["retired"] == false && retirement.get("probation").is_none() { return Err(Error::Refused("fleet retirement", "a lifted retirement needs a probation: no origin is re-admitted without every receiver watching its puts".to_owned())); }
     let origin = require_origin(retirement["originId"].as_str().unwrap_or(""))?;
     let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64);
-    let row = json!({"version": 1, "kind": retirement_audit_kind(retirement), "atMs": at, "code": writer_code(), "record": retirement});
+    let row = json!({"version": 1, "kind": retirement_audit_kind(retirement), "atMs": at, "code": code(), "record": retirement});
     if let Err(error) = AUDIT.validate_json(&row.to_string()) { return Err(Error::Refused("fleet retirement audit", format!("{error:?}"))); }
     let directory = store_paths(store).origins.join(origin);
     ensure_directory(store, &directory)?;
@@ -108,10 +112,20 @@ pub fn read_retirement_audit(store: &Path, origin: &str) -> Vec<Value> {
     text.lines().filter_map(|line| serde_json::from_str::<Value>(line).ok()).filter(|row| AUDIT.validate_json(&row.to_string()).is_ok() && row["record"]["originId"] == origin).collect()
 }
 
-/// 👀️ Reads the retirement record of one origin; `None` when there is none or it is invalid.
+/// 🪪️ Whether a reader honours a retirement record (schema `RetirementAuthorityCase`, twin of `retirementHonoredV1`): not the breach of probation that a retired origin wrote about another origin.
+pub fn retirement_honored(record: &Value, author_retired: bool) -> bool {
+    !(record["retired"] == true && record["by"] != record["originId"] && record["reason"].as_str().is_some_and(|reason| reason.starts_with("probation:")) && author_retired)
+}
+
+/// 👀️ Reads the retirement record of one origin; `None` when there is none or it is invalid. A breach record of a retired author is replaced by the newest audited record of the origin (`retirement_honored`).
 pub fn read_retirement(store: &Path, origin: &str) -> Option<Value> {
     let value: Value = serde_json::from_str(&read_text(&retired_path(store, origin))?).ok()?;
-    (RETIREMENT.validate_json(&value.to_string()).is_ok() && value["originId"] == origin).then_some(value)
+    if !(RETIREMENT.validate_json(&value.to_string()).is_ok() && value["originId"] == origin) { return None; }
+    let author = value["by"].as_str().unwrap_or("");
+    let author_retired = value["retired"] == true && author != origin && read_text(&retired_path(store, author)).and_then(|text| serde_json::from_str::<Value>(&text).ok()).is_some_and(|found| found["originId"] == author && found["retired"] == true);
+    if retirement_honored(&value, author_retired) { return Some(value); }
+    let earlier = read_retirement_audit(store, origin).into_iter().rev().map(|row| row["record"].clone()).find(|record| record["hlc"] != value["hlc"] && record["by"] != value["by"]);
+    Some(earlier.unwrap_or(value))
 }
 
 /// ✍️ Replaces the restart directive of an origin (schema `RestartDirective`).

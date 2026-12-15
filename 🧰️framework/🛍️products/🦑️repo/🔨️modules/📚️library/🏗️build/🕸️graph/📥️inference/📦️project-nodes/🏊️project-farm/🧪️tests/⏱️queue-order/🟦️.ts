@@ -25,7 +25,8 @@ test("an independent python implementation orders every case the same",()=>{
 
 class Scripted extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;
- constructor(readonly ran:{id:number;job:any}[]){super();queueMicrotask(()=>this.emit("message",{type:"ready",pid:7,identity:"law"}));}
+  readonly ran: {id:number;job:any}[];
+ constructor(ran:{id:number;job:any}[]){super(); this.ran=ran;queueMicrotask(()=>this.emit("message",{type:"ready",pid:7,identity:"law"}));}
  send(message:{type:string;id?:number;jobFile?:string}){
   if(message.type==="run")this.ran.push({id:message.id!,job:JSON.parse(readFileSync(message.jobFile!,"utf8"))});
   if(message.type==="shutdown"){this.exitCode=0;setImmediate(()=>this.emit("exit",0,null));}

@@ -6,37 +6,39 @@ use semio_framework_value::{ByteReadSource, RetainedCloneProgress, RetirementDem
 use semio_framework_value::retained_clone::{RetainedCloneRef, RetainedCloneSource, StagedSourceAdmission};
 use semio_framework_value::retirement::{RetireOwned, controlled::ControlledRetirement};
 use semio_plugin::RetainedOriginalHost;
-use semio_s_artifact_layout_layout_export_sources::asset_source::{
+use crate::asset_source::{
     PackageAssetBytes, PackageAssetPosition, PackageAssetProvider, PackageAssetRead, PackageAssetRequest,
     coordinator::{AssetSourceIdentity, PackageAssetPass, PackageAssetProviderWork, RetainedPackageAssetProvider},
 };
 
 use super::{invalid, package_stream::{OriginalAnswer, OriginalDescriptor, OriginalPage, OriginalRound, OriginalStep, page_length}};
 
-pub(super) struct StreamBytes {
+struct StreamPage(RwLock<Option<OriginalPage>>);
+
+#[derive(semio_framework_value::RetireOwned)]
+pub struct StreamBytes {
     length: usize,
-    page: RwLock<Option<OriginalPage>>,
+    page: StreamPage,
 }
 
 impl StreamBytes {
-    fn new(length: usize) -> Self { Self { length, page: RwLock::new(None) } }
+    fn new(length: usize) -> Self { Self { length, page: StreamPage(RwLock::new(None)) } }
 
     fn has_page(&self, pass: PackageAssetPass, offset: usize) -> bool {
-        self.page.read().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().is_some_and(|page| {
+        self.page.0.read().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().is_some_and(|page| {
             page.contains(pass, offset) || page.header.offset == 0 && page.header.length == self.length && offset < self.length
         })
     }
 
     fn page_release_bytes(&self) -> usize {
-        self.page.read().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().map_or(0, OriginalPage::capacity)
+        self.page.0.read().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().map_or(0, OriginalPage::capacity)
     }
 }
 
-impl RetireOwned for StreamBytes {
-    type RetirementCursor = <(usize, Option<Vec<u8>>) as RetireOwned>::RetirementCursor;
+impl RetireOwned for StreamPage {
+    type RetirementCursor = <Option<Vec<u8>> as RetireOwned>::RetirementCursor;
     fn retirement_seed(self) -> Self::RetirementCursor {
-        let page = self.page.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner).map(OriginalPage::into_frame);
-        (self.length, page).retirement_seed()
+        self.0.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner).map(OriginalPage::into_frame).retirement_seed()
     }
     fn controlled_retirement_supported() -> bool { true }
 }
@@ -49,7 +51,7 @@ impl ByteReadSource for StreamBytes {
         (self.read_bytes(index, &mut byte) == 1).then_some(byte[0])
     }
     fn read_bytes(&self, offset: usize, output: &mut [u8]) -> usize {
-        self.page.read().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().map_or(0, |page| page.read(offset, output))
+        self.page.0.read().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().map_or(0, |page| page.read(offset, output))
     }
 }
 
@@ -64,7 +66,7 @@ impl PackageAssetBytes for StreamBytes {
 type Source = RetainedCloneSource<StreamBytes>;
 type Admission = StagedSourceAdmission<StreamBytes, StreamBytes>;
 
-pub(super) struct HostPackageProvider {
+pub struct HostPackageProvider {
     identity: u64,
     operation: OperationId,
     generation: Generation,
@@ -81,7 +83,7 @@ pub(super) struct HostPackageProvider {
     source: ControlledRetirement<Option<Source>>,
 }
 
-pub(super) struct HostPackageProviderTurn<'a> {
+pub struct HostPackageProviderTurn<'a> {
     pub provider: &'a mut HostPackageProvider,
     pub document: &'a str,
 }
@@ -211,7 +213,7 @@ impl HostPackageProvider {
                 if self.page.is_some() {
                     let source = self.source.original().and_then(Option::as_ref).ok_or_else(|| invalid("package original source disappeared"))?;
                     let bytes = source.try_borrow()?.get();
-                    let mut page = bytes.page.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+                    let mut page = bytes.page.0.write().unwrap_or_else(std::sync::PoisonError::into_inner);
                     let released = page.as_ref().map_or(0, OriginalPage::capacity);
                     *page = self.page.take();
                     drop(page);
@@ -241,6 +243,16 @@ impl HostPackageProvider {
     }
 
     pub fn waiting(&self) -> bool { self.round.as_ref().is_some_and(OriginalRound::waiting) }
+
+    pub fn stage(&self) -> (&'static str, &'static [u8]) {
+        match self.round.as_ref().map(OriginalRound::step) {
+            Some(OriginalStep::Open) => ("layout.export.original.verify", r#"{"en":"Verifying image original","de":"Bildoriginal wird geprüft"}"#.as_bytes()),
+            Some(OriginalStep::Pull { pass: PackageAssetPass::Scan, .. }) => ("layout.export.original.scan", r#"{"en":"Reading image original","de":"Bildoriginal wird gelesen"}"#.as_bytes()),
+            Some(OriginalStep::Pull { pass: PackageAssetPass::Replay, .. }) => ("layout.export.original.archive", r#"{"en":"Writing image into package","de":"Bild wird ins Paket geschrieben"}"#.as_bytes()),
+            Some(OriginalStep::Close) => ("layout.export.original.release", r#"{"en":"Releasing image original","de":"Bildoriginal wird freigegeben"}"#.as_bytes()),
+            None => ("layout.export.original", b""),
+        }
+    }
 
     pub fn terminal_is_empty(&self) -> bool {
         self.round.is_none() && self.owner.is_none() && self.page.is_none() && self.admission.terminal_is_empty() && self.source.terminal_is_empty() && self.host.terminal_is_empty()

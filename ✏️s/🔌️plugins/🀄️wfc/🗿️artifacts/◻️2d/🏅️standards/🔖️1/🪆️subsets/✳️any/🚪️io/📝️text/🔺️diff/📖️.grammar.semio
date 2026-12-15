@@ -6,5 +6,5 @@ start diff
 artifact-mark = "wfc.wfc2d-diff"
 diff = artifact-mark change+
 change = scalar-change / collection-change
-scalar-change = "schema" "=" TEXT / "seed" "=" INT
+scalar-change = "schema" "=" TEXT / "seed" "=" INT / "solver" "=" TEXT
 collection-change = ("slots" / "edges" / "tiles" / "rules") ("-removed" IDENT / "-upserted" INT IDENT)

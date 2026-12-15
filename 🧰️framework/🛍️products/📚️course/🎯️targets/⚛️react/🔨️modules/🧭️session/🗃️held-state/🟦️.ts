@@ -13,11 +13,15 @@ export class HeldState {
   private current: CourseSnapshot;
   private readonly listeners = new Set<() => void>();
 
+  private readonly store: LocalStore;
+  private readonly connection: () => CourseConnection;
   constructor(
-    private readonly store: LocalStore,
-    private readonly connection: () => CourseConnection,
+    store: LocalStore,
+    connection: () => CourseConnection,
     initial: CourseState,
   ) {
+    this.store = store;
+    this.connection = connection;
     this.state = initial;
     this.current = this.freeze();
   }

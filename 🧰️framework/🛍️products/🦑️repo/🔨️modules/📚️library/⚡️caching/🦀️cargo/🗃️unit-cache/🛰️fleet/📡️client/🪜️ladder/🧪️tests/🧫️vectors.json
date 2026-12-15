@@ -1,0 +1,8 @@
+{"policy":{"ladderMilliseconds":[15000,30000,60000,300000],"episodeForgetMilliseconds":600000,"probeTtlMilliseconds":20000},
+ "cases":[
+  {"name":"first failure opens the first rung","events":[["fault",0],["phase",1],["phase",14999],["phase",15000]]},
+  {"name":"failed probes climb the ladder and stop at the top","events":[["fault",0],["fault",15000],["fault",45000],["fault",105000],["fault",405000],["phase",405001],["phase",704999],["phase",705000]]},
+  {"name":"a forgotten episode starts again at the first rung","events":[["fault",0],["fault",15000],["phase",700000],["fault",700000]]},
+  {"name":"a success closes the episode","events":[["fault",0],["success",5],["phase",6]]},
+  {"name":"no failure no episode","events":[["phase",0]]}
+ ]}

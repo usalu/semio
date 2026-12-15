@@ -49,11 +49,10 @@ const readExact = (descriptor: number, target: Uint8Array, position: number): bo
 
 type Record = { readonly start: number; readonly length: number };
 type Scan = { readonly records: readonly Record[]; readonly validLength: number };
-type Latest = Readonly<{ start: number; length: number; dataAt: number }>;
+type Latest = Readonly<{ start: number; dataAt: number; dataLength: number }>;
 type Index = { ino: number; validLength: number; tailStart: number; tail: Uint8Array | null; latest: Map<string, Latest> };
 
 const indexes = new Map<string, Index>();
-const KEY_PREFIX = 9 + 4 + 1024 + 4 + 4096 + 8;
 
 /** 🩹️ Walks complete records from `from` through bounded reads; an incomplete or unverifiable final record is excluded (`validLength` ends before it), corruption elsewhere throws. */
 function scan(descriptor: number, from = 0): Scan {
@@ -116,12 +115,41 @@ function advance(path: string, descriptor: number): Index {
   const fresh = index ?? { ino: stat.ino, validLength: 0, tailStart: 0, tail: null, latest: new Map<string, Latest>() };
   const { records, validLength } = scan(descriptor, fresh.validLength);
   for (const { start, length } of records) {
-    const prefix = new Uint8Array(Math.min(length, KEY_PREFIX));
-    if (!readExact(descriptor, prefix, start + HEADER) || prefix[0] !== ARCHIVE_PUT_EVENT) continue;
-    const view = new DataView(prefix.buffer);
-    const keyLength = view.getUint32(9, true);
+    const base = start + HEADER;
+    const head = new Uint8Array(13);
+    if (length < head.length || !readExact(descriptor, head, base)) throw new Error("folder event log: truncated event");
+    if (head[0] !== ARCHIVE_PUT_EVENT && head[0] !== 1) continue;
+    const number = (at: number, size: 4 | 8): number => {
+      if (at < 0 || at + size > length) throw new Error("folder event log: truncated field");
+      const bytes = new Uint8Array(size);
+      if (!readExact(descriptor, bytes, base + at)) throw new Error("folder event log: short read");
+      const view = new DataView(bytes.buffer);
+      const value = size === 4 ? BigInt(view.getUint32(0, true)) : view.getBigUint64(0, true);
+      if (value > BigInt(length)) throw new Error("folder event log: invalid field length");
+      return Number(value);
+    };
+    const keyLength = new DataView(head.buffer).getUint32(9, true);
     const metadataAt = 13 + keyLength;
-    fresh.latest.set(decoder.decode(prefix.subarray(13, metadataAt)), { start, length, dataAt: metadataAt + 4 + view.getUint32(metadataAt, true) + 8 });
+    const metadataLength = number(metadataAt, 4);
+    const dataLengthAt = metadataAt + 4 + metadataLength;
+    const dataLength = number(dataLengthAt, 8);
+    const dataAt = dataLengthAt + 8;
+    const secondaryLengthAt = dataAt + dataLength;
+    const secondaryLength = number(secondaryLengthAt, 8);
+    if (secondaryLengthAt + 8 + secondaryLength !== length) throw new Error("folder event log: trailing bytes");
+    const key = new Uint8Array(keyLength);
+    if (!readExact(descriptor, key, base + 13)) throw new Error("folder event log: short key");
+    const id = decoder.decode(key);
+    const metadataDecoder = new TextDecoder("utf-8", { fatal: true });
+    const metadata = new Uint8Array(Math.min(CHUNK, metadataLength));
+    for (let done = 0; done < metadataLength; done += metadata.length) {
+      const part = metadata.subarray(0, Math.min(metadata.length, metadataLength - done));
+      if (!readExact(descriptor, part, base + metadataAt + 4 + done)) throw new Error("folder event log: short metadata");
+      metadataDecoder.decode(part, { stream: true });
+    }
+    metadataDecoder.decode();
+    if (head[0] === ARCHIVE_PUT_EVENT) fresh.latest.set(id, { start, dataAt, dataLength });
+    else fresh.latest.delete(id);
   }
   const last = records.at(-1);
   if (last !== undefined) Object.assign(fresh, { tailStart: last.start, tail: readTail(descriptor, last.start) });
@@ -137,7 +165,7 @@ export function readLatestArchive(path: string, documentId: string): Uint8Array 
   try {
     const entry = advance(path, descriptor).latest.get(documentId);
     if (entry === undefined) return null;
-    const archive = new Uint8Array(entry.length - entry.dataAt);
+    const archive = new Uint8Array(entry.dataLength);
     if (!readExact(descriptor, archive, entry.start + HEADER + entry.dataAt)) throw new Error("folder event log: short read");
     return archive;
   } finally {
@@ -161,12 +189,13 @@ export function appendArchive(path: string, documentId: string, schema: string, 
     cursor += 4 + text.length;
   }
   prefixView.setBigUint64(cursor, BigInt(archive.length), true);
-  const payloadLength = prefix.length + archive.length;
+  const secondary = new Uint8Array(8);
+  const payloadLength = prefix.length + archive.length + secondary.length;
   const header = new Uint8Array(HEADER);
   header.set(MAGIC, 0);
   const headerView = new DataView(header.buffer);
   headerView.setBigUint64(8, BigInt(payloadLength), true);
-  headerView.setBigUint64(16, new Fnv64().update(prefix).update(archive).value(), true);
+  headerView.setBigUint64(16, new Fnv64().update(prefix).update(archive).update(secondary).value(), true);
   const created = !existsSync(path);
   mkdirSync(dirname(path), { recursive: true });
   const descriptor = openSync(path, "a+");
@@ -175,12 +204,18 @@ export function appendArchive(path: string, documentId: string, schema: string, 
     const { validLength } = index;
     if (fstatSync(descriptor).size !== validLength) ftruncateSync(descriptor, validLength);
     let position = validLength;
-    for (const part of [header, prefix]) position += writeSync(descriptor, part, 0, part.length, position);
-    for (let done = 0; done < archive.length; ) done += writeSync(descriptor, archive, done, Math.min(CHUNK * 16, archive.length - done), position + done);
+    for (const part of [header, prefix, archive, secondary]) {
+      for (let done = 0; done < part.length; ) {
+        const written = writeSync(descriptor, part, done, Math.min(CHUNK * 16, part.length - done), position + done);
+        if (written === 0) throw new Error("folder event log: short write");
+        done += written;
+      }
+      position += part.length;
+    }
     fsyncSync(descriptor);
-    if (fstatSync(descriptor).size === position + archive.length) {
-      index.latest.set(documentId, { start: validLength, length: payloadLength, dataAt: prefix.length });
-      Object.assign(index, { validLength: position + archive.length, tailStart: validLength, tail: header });
+    if (fstatSync(descriptor).size === position) {
+      index.latest.set(documentId, { start: validLength, dataAt: prefix.length, dataLength: archive.length });
+      Object.assign(index, { validLength: position, tailStart: validLength, tail: header });
     } else indexes.delete(path);
   } finally {
     closeSync(descriptor);

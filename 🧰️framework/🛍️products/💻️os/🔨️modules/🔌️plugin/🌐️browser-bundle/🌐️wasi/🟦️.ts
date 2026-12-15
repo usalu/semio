@@ -93,7 +93,8 @@ export function createBrowserWasiActivation(port: BrowserWasiPort, signal?: Abor
   };
   class Resource {
     children = 0;
-    constructor(token: symbol, readonly parent?: Resource) {
+    readonly parent?: Resource;
+    constructor(token: symbol, parent?: Resource) { this.parent=parent;
       check();
       if (token !== admission) throw new Error("browser wasi: private resource constructor");
       if (resources.size + errorReservations >= 256) throw new Error("browser wasi: resource capacity");

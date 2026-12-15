@@ -19,7 +19,7 @@ test("the ramp slots follow the memory above the floor and equal the oracle",()=
 });
 
 test("a request that asks for a ramp slot is served while the memory fits, and waits with the reason ramp when the slots are the default cargo reservations of the host",()=>{
- const rampers:HostGrantV1[]=Array.from({length:3},(_,at)=>({id:`ramper-${at}xxxxxxxx`,operation:"cargo",jobs:1,cpu:1,reservedMegabytes:1500,observedMegabytes:700,admittedAtMs:now-60000,rampMilliseconds:300000,rampSlot:true,pid:at+1,startMs:1,bootAtMs:1}) as never);
+ const rampers:HostGrantV1[]=Array.from({length:3},(_,at)=>({id:`ramper-${at}xxxxxxxx`,operation:"cargo",jobs:1,cpu:1,reservedMegabytes:1500,observedMegabytes:700,admittedAtMs:now-60000,rampMilliseconds:300000,rampSlot:true,priority:"interactive",pid:at+1,startMs:1,bootAtMs:1}) as never);
  const waiter:HostWaiterV1={request:{id:"ramp-slot-asker",operation:"cargo",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:500,perJobMegabytes:500,cpuPerJob:1,rampSlot:true},arrivedAtMs:now-1000,pid:9,startMs:1} as never;
  const roomy={...host,totalMegabytes:32768,availableMegabytes:30000,unmanagedMegabytes:1000,swapUsedMegabytes:0,compressedMegabytes:0},single={...policy,gates:{...policy.gates,cargo:{...policy.gates.cargo,megabytes:28672}}};
  expect(evaluateHostCapacityV1(policy,roomy,rampers,[waiter],now).decisions[0]).toMatchObject({verdict:"admit"});
@@ -27,7 +27,7 @@ test("a request that asks for a ramp slot is served while the memory fits, and w
 });
 
 test("a grant that was never measured for the declared window frees its ramp slot, a measured one that uses its reservation keeps it",()=>{
- const base={operation:"cargo",jobs:1,cpu:1,reservedMegabytes:1500,admittedAtMs:now-expected.afterMilliseconds-1000,rampMilliseconds:expected.afterMilliseconds*4,rampSlot:true,pid:1,startMs:1,bootAtMs:1};
+ const base={operation:"cargo",jobs:1,cpu:1,reservedMegabytes:1500,admittedAtMs:now-expected.afterMilliseconds-1000,rampMilliseconds:expected.afterMilliseconds*4,rampSlot:true,priority:"interactive",pid:1,startMs:1,bootAtMs:1};
  const unmeasured={...base,id:"unmeasured-1234",observedMegabytes:null} as never as HostGrantV1,using={...base,id:"using-1234xxxx",observedMegabytes:1400} as never as HostGrantV1;
  expect(hostIdleAtGateV1(policy,unmeasured,now)).toBe(true);
  expect(hostIdleAtGateV1(policy,{...unmeasured,admittedAtMs:now-1000},now),"too young").toBe(false);

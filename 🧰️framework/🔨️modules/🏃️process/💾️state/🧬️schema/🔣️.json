@@ -246,6 +246,217 @@
           "win32": "native-volume-cim-flush"
         }
       }
+    },
+    "HandoffLayout": {
+      "const": {
+        "intent": "persistent-development.handoff.intent.json",
+        "charge": "persistent-development.handoff.charge.json",
+        "stage": "persistent-development.handoff.stage",
+        "acceptance": "persistent-development.handoff.acceptance.json",
+        "nativeReceipt": "persistent-development.handoff.native-receipt.json",
+        "settlement": "persistent-development.handoff.settlement.json",
+        "releaseIntent": "persistent-development.handoff.release-intent.json",
+        "released": "persistent-development.handoff.released.json",
+        "completed": "persistent-development.handoff.completed.json"
+      }
+    },
+    "HandoffIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "purpose",
+        "directory",
+        "policy",
+        "source"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "purpose": {
+          "const": "state-transfer-staging"
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "policy": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sha256",
+            "byteLength"
+          ],
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "byteLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1074790400
+            }
+          }
+        }
+      }
+    },
+    "HandoffAcceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "intent",
+        "allocation",
+        "incoming"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "intent": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "allocation": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "incoming": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "sha256",
+            "byteLength",
+            "dev",
+            "ino",
+            "mtimeNs"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "byteLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1074790400
+            },
+            "dev": {
+              "type": "string",
+              "pattern": "^[0-9]{1,20}$"
+            },
+            "ino": {
+              "type": "string",
+              "pattern": "^[0-9]{1,20}$"
+            },
+            "mtimeNs": {
+              "type": "string",
+              "pattern": "^[0-9]{1,20}$"
+            }
+          }
+        }
+      }
+    },
+    "HandoffNativeReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "acceptance",
+        "sha256"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "acceptance": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "HandoffCharge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "intent",
+        "allocation"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "intent": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "allocation": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        }
+      }
+    },
+    "HandoffObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "intent",
+        "charge",
+        "allocation",
+        "ordinary",
+        "payload"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "intent": {
+          "enum": [
+            "absent",
+            "partial",
+            "complete",
+            "invalid"
+          ]
+        },
+        "charge": {
+          "enum": [
+            "absent",
+            "partial",
+            "complete",
+            "invalid"
+          ]
+        },
+        "allocation": {
+          "enum": [
+            "none",
+            "reserved",
+            "other"
+          ]
+        },
+        "ordinary": {
+          "type": "boolean"
+        },
+        "payload": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }

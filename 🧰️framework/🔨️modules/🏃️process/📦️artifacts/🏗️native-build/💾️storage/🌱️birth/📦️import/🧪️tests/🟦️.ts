@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import{expect,test}from"bun:test";
 import{existsSync,linkSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
@@ -11,7 +12,7 @@ import{installVerifiedNativeBackingV1}from"../🟦️.ts";
 declareBuildTestEnvelopeV1({owner:"test:native-verified-backing-import",maximumElapsedMilliseconds:45000,capabilities:{artifacts:true}});
 
 test("Native import resumes both same-inode paths and refuses foreign backing",()=>withBuildTestInvocationV1(async invocation=>{
- const scratch=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"native-import-")));
+ const scratch=realpathSync(mkdtempSync(join(hermeticScratchRootV1("native-build")??tmpdir(),"native-import-")));
  const leaseDirectory=join(scratch,"lease"),directory=join(scratch,"child"),stage=join(scratch,"stage"),destination=join(directory,"fixed.dmg"),resource="native-fixed-image:"+directory;
  mkdirSync(leaseDirectory);mkdirSync(directory);
  const bytes=Buffer.from("exact verified backing"),control=createIssuedResourceControlV1(invocation,"cache:native-import",35000);

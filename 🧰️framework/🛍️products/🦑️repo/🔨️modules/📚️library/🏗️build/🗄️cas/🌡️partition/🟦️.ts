@@ -5,6 +5,7 @@ import {volumeMountOfV1} from "../../../../../../../🔨️modules/🏃️proces
 import {machineHostCapV1,machineHostFloorV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import machinePolicy from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json" with {type:"json"};
 import volume from "../🧊️volume/🧬️schema/🔣️.json" with {type:"json"};
+import {casVolumePhysicalBytesV1} from "../🧊️volume/📏️physical/🟦️.ts";
 import {CAS_BUDGET_V1,CAS_POLICY_V1,CAS_RESERVE_FACTOR_V1,type CasBudgetV1,type CasPolicyV1,type CasRoleSizingV1,type CasRoleV1} from "../🧬️schema/🟦️.ts";
 
 /** 🌡️ The partition that holds a path: its mount point, size, the bytes a writer may still use, the role of the machine for the store and, for a store root on its own volume, the size of the host partition that holds the volume image (read where the partition is measured, so every cap computed from it agrees). */
@@ -21,7 +22,7 @@ export type CasMeasurePortsV1=Readonly<{space(path:string):ReturnType<typeof fre
 export const CAS_MEASURE_PORTS_V1:CasMeasurePortsV1=Object.freeze({
  space:path=>freeSpaceSyncV1(path,{nearest:true}),
  owned:root=>{try{return existsSync(root+volume.definitions.Protocol.const.imageSuffix)&&statSync(root).dev!==statSync(dirname(root)).dev;}catch{return false;}},
- allocated:image=>{try{return statSync(image).blocks*512;}catch{return 0;}},
+ allocated:image=>casVolumePhysicalBytesV1(image),
  role:root=>readCasRoleV1(root)
 });
 

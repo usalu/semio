@@ -38,6 +38,25 @@
     }
    ]
   },
+  "SetMark": {
+   "description": "EN: the change set an event belongs to: `id` is the hlc of the first member, `size` the number of members (2 to 256). The files saved in one quiet window by one origin form one set; a receiver applies all of its members together or none (protocol 4). DE: das Änderungspaket, zu dem ein Ereignis gehört: `id` ist der hlc des ersten Mitglieds, `size` die Zahl der Mitglieder (2 bis 256). Die in einem ruhigen Fenster von einem Ursprung gespeicherten Dateien bilden ein Paket; ein Empfänger wendet alle Mitglieder gemeinsam an oder keines (Protokoll 4).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "size"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/definitions/Hlc"
+    },
+    "size": {
+     "type": "integer",
+     "minimum": 2,
+     "maximum": 256
+    }
+   }
+  },
   "PutEvent": {
    "type": "object",
    "additionalProperties": false,
@@ -88,6 +107,9 @@
     },
     "base": {
      "$ref": "#/definitions/Base"
+    },
+    "set": {
+     "$ref": "#/definitions/SetMark"
     }
    }
   },
@@ -116,6 +138,9 @@
     },
     "base": {
      "$ref": "#/definitions/Base"
+    },
+    "set": {
+     "$ref": "#/definitions/SetMark"
     }
    }
   },
@@ -153,6 +178,9 @@
     },
     "base": {
      "$ref": "#/definitions/Base"
+    },
+    "set": {
+     "$ref": "#/definitions/SetMark"
     }
    }
   },
@@ -192,6 +220,9 @@
     },
     "base": {
      "$ref": "#/definitions/Base"
+    },
+    "set": {
+     "$ref": "#/definitions/SetMark"
     }
    }
   },
@@ -226,6 +257,9 @@
     },
     "base": {
      "$ref": "#/definitions/Base"
+    },
+    "set": {
+     "$ref": "#/definitions/SetMark"
     }
    }
   },

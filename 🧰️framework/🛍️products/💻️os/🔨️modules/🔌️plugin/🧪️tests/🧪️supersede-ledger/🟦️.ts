@@ -32,7 +32,9 @@ class Ledger {
   readonly undoStacks = new Map<string, number[]>();
   readonly redoStacks = new Map<string, [number, number][]>();
 
-  constructor(transitions: readonly Transition[], readonly originals: Readonly<Record<string, string>>) {
+  readonly originals: Readonly<Record<string, string>>;
+  constructor(transitions: readonly Transition[], originals: Readonly<Record<string, string>>) {
+    this.originals = originals;
     for (const transition of transitions) assert.ok(transition.inputs.length > 0, "a supersession names at least one input");
     this.records = [...transitions].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((transition) => ({ ...transition, role: "edit" as Role, entry: 0 }));
     this.records.forEach((_, index) => this.classify(index));

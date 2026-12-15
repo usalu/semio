@@ -223,23 +223,23 @@ test("records round-trip through frames of at most one mebibyte and unicode name
  expect(()=>decodeRecordsV1(payloads[0]!.subarray(0,payloads[0]!.length-3))).toThrow(StateCorruptV1);
 });
 
-test("a replica checkpoint of 272 000 entries loads in well under a second without parsing per entry",async()=>{
+test("a replica checkpoint of 272 000 entries loads in reads per chunk and not per entry",async()=>{
  const {replica,worktree}=await populated(0),total=272_000;
  for(let index=0;index<total;index++){
   const path=`group${index%97}/area${index%1013}/file-${index}.txt`;
   replica.files.set(path,{hlc:hlcOf(index),operation:"put",sha256:hex(index),bytes:index,executable:false,mtimeMs:1_700_000_000_000+index,seenMs:1_700_000_100_000});
   replica.folds.add(replica.book.find(path)!);
  }
- const started=performance.now();
  await checkpointReplicaV1(replica);
- const written=performance.now()-started,times:number[]=[];
+ const file=join(worktree,".cache","f","state.ckp"),size=statSync(file).size,reads={count:0},chunkBytes=1<<20;
+ const header=await readCheckpointV1(file,(_name,length)=>new Uint8Array(length),{chunkBytes,reads});
+ expect(header?.paths).toBeGreaterThanOrEqual(total);
+ expect(reads.count,"one read per chunk of the file plus one per part, never one per entry").toBeLessThanOrEqual(Math.ceil(size/chunkBytes)+(header?.parts??0)+2);
+ expect(reads.count*100).toBeLessThan(total);
  for(let round=0;round<3;round++){
-  const begin=performance.now(),again=await openReplicaV1({worktree,storeRoot:temp("store"),originId:"a1",groupId:"g1",lock:false});
-  times.push(performance.now()-begin);
+  const again=await openReplicaV1({worktree,storeRoot:temp("store"),originId:"a1",groupId:"g1",lock:false});
   expect(again.files.size).toBe(total+2);
  }
- process.stdout.write(`[state] write ${written.toFixed(0)} ms, loads ${times.map(time=>time.toFixed(0)).join("/")} ms, file ${(statSync(join(worktree,".cache","f","state.ckp")).size/1048576).toFixed(1)} MiB\n`);
- expect(Math.min(...times)).toBeLessThan(900);
 },120000);
 
 async function durableWorld(){
@@ -313,4 +313,17 @@ if(process.env.SEMIO_WRITE_FIXTURE==="1")test("writes the committed vectors",asy
  const logs=cases.map(item=>{const scan=python3Wal(Buffer.from(item.data));return {name:item.name,base64:Buffer.from(item.data).toString("base64"),generation:scan.generation,verdict:scan.verdict,good:scan.good,records:scan.records};});
  writeFileSync(fixturePath,`${JSON.stringify({version:1,checkpoints:[{name:"sixty files, six queued winners, twenty directories, one memo",base64:readFileSync(file).toString("base64"),decoded}],logs},null,1)}\n`);
  expect(existsSync(fixturePath)).toBe(true);
+});
+
+test("a log row of an older writer without the verified bit reads unverified and the bit is what verifies it",()=>{
+ const row=(unverified:boolean):WalRecordV1=>({kind:"files",path:"p/old.txt",entry:{hlc:hlcOf(7),operation:"put",sha256:hex(7),bytes:21,executable:false,mtimeMs:1.25,seenMs:2.5,...(unverified?{unverified:true as const}:{})}});
+ const bytes=(unverified:boolean):Uint8Array=>[...payloadsV1([row(unverified)])][0]!;
+ const at="p/old.txt".length+4,verified=bytes(false),unverified=bytes(true),older=Uint8Array.from(verified);
+ expect([verified[at]!&8,unverified[at]!&8]).toEqual([8,0]);
+ older[at]=older[at]!&~8;
+ expect(Buffer.from(older)).toEqual(Buffer.from(unverified));
+ for(const [payload,want] of [[verified,false],[unverified,true],[older,true]] as const){
+  const [record]=decodeRecordsV1(payload);
+  expect(record?.kind==="files"&&record.entry?.unverified===true).toBe(want);
+ }
 });

@@ -186,6 +186,61 @@
       "name": "raster-react",
       "url": "http://localhost:6060",
       "port": 6060
+    },
+    {
+      "name": "wfc-bitmap-react",
+      "runtimeExecutable": "repo",
+      "runtimeArgs": [
+        "run",
+        "@semio-tech/framework-os-dev:dev-bitmap-react-prototype",
+        "--parallel=1",
+        "--language=en"
+      ],
+      "port": 6041
+    },
+    {
+      "name": "wfc-grid2d-react",
+      "runtimeExecutable": "repo",
+      "runtimeArgs": [
+        "run",
+        "@semio-tech/framework-os-dev:dev-grid2d-react-prototype",
+        "--parallel=1",
+        "--language=en"
+      ],
+      "port": 6042
+    },
+    {
+      "name": "wfc-wfc2d-react",
+      "runtimeExecutable": "repo",
+      "runtimeArgs": [
+        "run",
+        "@semio-tech/framework-os-dev:dev-wfc2d-react-prototype",
+        "--parallel=1",
+        "--language=en"
+      ],
+      "port": 6043
+    },
+    {
+      "name": "wfc-grid3d-react",
+      "runtimeExecutable": "repo",
+      "runtimeArgs": [
+        "run",
+        "@semio-tech/framework-os-dev:dev-grid3d-react-prototype",
+        "--parallel=1",
+        "--language=en"
+      ],
+      "port": 6044
+    },
+    {
+      "name": "wfc-wfc3d-react",
+      "runtimeExecutable": "repo",
+      "runtimeArgs": [
+        "run",
+        "@semio-tech/framework-os-dev:dev-wfc3d-react-prototype",
+        "--parallel=1",
+        "--language=en"
+      ],
+      "port": 6045
     }
   ]
 }

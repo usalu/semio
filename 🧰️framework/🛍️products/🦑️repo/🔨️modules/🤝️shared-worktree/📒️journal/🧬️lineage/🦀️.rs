@@ -19,6 +19,9 @@ impl Lineage {
         row.push_back(sha256.to_owned());
     }
 
+    /// 🔗️ The versions `path` was superseded by, oldest first: the chain the relation of an inbound base to the applied version is read from.
+    pub fn chain(&self, path: &str) -> Vec<String> { self.ancestors.get(path).map(|row| row.iter().cloned().collect()).unwrap_or_default() }
+
     pub fn knows(&self, path: &str, sha256: &str) -> bool { self.ancestors.get(path).is_some_and(|row| row.iter().any(|each| each == sha256)) }
 }
 

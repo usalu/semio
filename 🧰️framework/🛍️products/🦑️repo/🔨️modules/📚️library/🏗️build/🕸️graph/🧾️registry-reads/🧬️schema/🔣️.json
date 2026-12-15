@@ -14,10 +14,10 @@
       "const": { "name": "owner-registry", "rowFields": ["name", "root", "manifest", "packages", "nativeRoots"], "unit": "\u0000" }
     },
     "Question": {
-      "description": "The questions a read may ask. `row`: the digest of the row of one owner name, or null. `package`: the owner that declares one package name, or null. `root`: the owner of one root or native root, or null. `within`: the owner whose root is a directory or its deepest ancestor, never the workspace root, or null. `providers`: the digest of the catalog providers that serve an owner root, [ownerRoot, hasTargets, inputNames]. `candidates`: the digest of the native manifests the owners declare. `wasm-index`: the digest of the compile output index of the owners (registered by the owner discovery). `digest`: the digest of the whole registry.",
+      "description": "The questions a read may ask. `row`: the digest of the row of one owner name, or null. `package`: the owner that declares one package name, or null. `root`: the owner of one root or native root, or null. `within`: the owner whose root is a directory or its deepest ancestor, never the workspace root, or null. `providers`: the digest of the catalog providers that serve an owner root, [ownerRoot, hasTargets, inputNames]. `candidates`: the digest of the native manifests the owners declare. `candidates-under`: [roots] the digest of the sorted [manifest, declared] pairs of those candidates that lie below one of the roots, declared being 1 when an owner names the manifest (its manifest or a native root) and 0 when it only follows from an owner root; an owner elsewhere changes no answer. `wasm-index`: the digest of the compile output index of the owners (registered by the owner discovery). `digest`: the digest of the whole registry.",
       "type": "array",
       "minItems": 1,
-      "prefixItems": [{ "enum": ["row", "package", "root", "within", "providers", "candidates", "wasm-index", "digest"] }]
+      "prefixItems": [{ "enum": ["row", "package", "root", "within", "providers", "candidates", "candidates-under", "wasm-index", "digest"] }]
     },
     "RowDigest": {
       "description": "sha256 hex of the JSON array [name, root, manifest, packages sorted by code point, nativeRoots sorted by code point] with no whitespace and no ASCII escaping.",

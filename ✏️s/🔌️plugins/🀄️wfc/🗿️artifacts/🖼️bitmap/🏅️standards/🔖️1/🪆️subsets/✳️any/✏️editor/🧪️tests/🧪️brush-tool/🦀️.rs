@@ -11,7 +11,7 @@ use crate::editor::bitmap::modes::edit::windows::input::WFC_BITMAP_WINDOW_INPUT;
 use crate::editor::bitmap::BitmapEditor;
 use crate::mutations::{paint_input_stroke, set_input_pixels, BitmapMutation, BitmapStrokePoint};
 use crate::{BitmapSnapshot, WFC_BITMAP_DOCUMENT_SCHEMA};
-use semio_plugin::{ActionMeta, App, EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
+use semio_plugin::{ActionMeta, App, ArtifactApp, EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
 use semio_framework_tool_machine::{drive_chart_gesture, GestureHostEvent, GestureLedger, ToolStep};
 
 fn point(x: u32, y: u32) -> BitmapStrokePoint {
@@ -266,6 +266,59 @@ fn edit_rows(result: &InvocationResult) -> Vec<semio_framework::kernel::HistoryE
 
 fn close(app: &mut BitmapApp) {
     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.scope.cx()).expect("bitmap app paid close");
+}
+
+#[test]
+fn a_mounted_change_seed_publishes_one_history_entry() {
+    let mut app = app();
+    let before = app.snapshot().expect("projection");
+    assert_ne!(before.seed, 4001);
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: block_on(app.app.app.instance_id()).to_string() }, command_id: "change-seed".into() };
+    let args = semio_framework_value::DslValue::from(&serde_json::json!({"seed": 4001}));
+    let meta = input_meta();
+    let dispatched = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.app, &address, Some(args), None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
+    let result = settle(&mut app, dispatched);
+    let rows = edit_rows(&result);
+    assert_eq!(rows.len(), 1, "one seed change, one history row: {rows:?}");
+    assert_eq!(app.snapshot().expect("projection").seed, 4001);
+    close(&mut app);
+}
+
+#[test]
+fn a_mounted_keep_preview_authors_one_complete_pin_edit() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🎮️commands/📌️pin-solution/🧪️tests/🧫️preview/🔣️.json")).unwrap();
+    let case = fixture["cursorCases"].as_array().unwrap().iter().find(|row| row["id"] == "mounted-keep-preview-64").unwrap();
+    let width = case["width"].as_u64().unwrap() as u32;
+    let height = case["height"].as_u64().unwrap() as u32;
+    let colors: Vec<u8> = case["paletteSequence"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let cells = width as usize * height as usize;
+    let pixels: Vec<u8> = (0..cells).map(|index| colors[index % colors.len()]).collect();
+    let mut app = app();
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: block_on(app.app.app.instance_id()).to_string() }, command_id: "resize-output".into() };
+    let args = semio_framework_value::DslValue::from(&serde_json::json!({"width": width, "height": height, "periodic": false}));
+    let input = input_meta();
+    let resized = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.app, &address, Some(args), None, &input, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
+    settle(&mut app, resized);
+    assert!(app.snapshot().unwrap().pinned.is_empty());
+    let kind = crate::editor::bitmap::modes::edit::windows::output::WFC_BITMAP_WINDOW_OUTPUT;
+    let view = ViewModel { window_instances: vec![ViewWindowInstance { id: kind.into(), window_kind_id: kind.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance(kind).unwrap();
+    let meta = ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..semio_plugin::artifact_app_laws::meta("local") };
+    let encode = crate::standards::v1::subsets::any::io::text::snapshot::encode_base64;
+    let revision = app.app.stores.store.content_revision();
+    let completion = semio_framework_value::DslValue::from(&serde_json::json!({"pixels": encode(&pixels), "width": width, "height": height, "contradiction": false, "sourceRevision": encode(&revision)}));
+    let completed = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app, "commit-fill-solve", Some(completion), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
+    let completed = settle(&mut app, completed);
+    assert!(edit_rows(&completed).is_empty(), "preview completion must not edit the document");
+    let pin = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app, "pin-preview", None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
+    let result = settle(&mut app, pin);
+    let rows = edit_rows(&result);
+    assert_eq!(rows.len(), 1, "one complete pinned solution is one history row: {rows:?}");
+    let snapshot = app.snapshot().unwrap();
+    assert_eq!(snapshot.pinned.len(), cells);
+    for (index, pin) in snapshot.pinned.iter().enumerate() {
+        assert_eq!((pin.x, pin.y, pin.color), ((index % width as usize) as u32, (index / width as usize) as u32, u32::from(pixels[index])));
+    }
+    close(&mut app);
 }
 
 #[test]

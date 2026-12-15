@@ -1,6 +1,13 @@
 {
   "schema": "s.wfc.grid2d",
   "seed": 99,
+  "solver": {
+    "heuristic": "weighted-entropy",
+    "restart": {
+      "kind": "never"
+    },
+    "maxAttempts": 1
+  },
   "width": 3,
   "height": 2,
   "cellWidth": 4.0,

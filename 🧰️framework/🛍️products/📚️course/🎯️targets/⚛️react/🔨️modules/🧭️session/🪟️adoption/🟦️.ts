@@ -15,13 +15,18 @@ import { mergeRunViews } from "../🧮️state/🟦️.ts";
 //#region 🪟️Adoption
 /** 🤲️ The adoption of one session. */
 export class Adoption {
+  private readonly state: HeldState;
+  private readonly store: LocalStore;
+  private readonly overlay: OutboxOverlay;
+  private readonly deputising: Deputising;
+  private readonly reads: ProctorReads;
   constructor(
-    private readonly state: HeldState,
-    private readonly store: LocalStore,
-    private readonly overlay: OutboxOverlay,
-    private readonly deputising: Deputising,
-    private readonly reads: ProctorReads,
-  ) {}
+    state: HeldState,
+    store: LocalStore,
+    overlay: OutboxOverlay,
+    deputising: Deputising,
+    reads: ProctorReads,
+  ) {this.state = state;this.store = store;this.overlay = overlay;this.deputising = deputising;this.reads = reads;}
 
   /** 🧲️ Takes in a change another tab made to the store: a cleared store restores everything, a run record is merged into the held run, any other slice replaces its own part of the state. */
   remote(change: LocalChange): void {

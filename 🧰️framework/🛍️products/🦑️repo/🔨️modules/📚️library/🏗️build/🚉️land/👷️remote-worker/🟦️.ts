@@ -1,8 +1,9 @@
 import {lstatSync,mkdirSync,readdirSync,rmSync,statSync} from "node:fs";
 import {join} from "node:path";
 import type {CheckoutTestOverlayPortV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
-import {landOverlayBaseV1,readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
-import {snapshotRetireBaseV1} from "../../📸️snapshot/🟦️.ts";
+import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
+import {landOverlayBaseV1} from "../🏠️overlay-base/🟦️.ts";
+import {snapshotRetireBaseV1} from "../../📸️snapshot/🪨️lane-store/🟦️.ts";
 import {landBuildOverlayV1,landOverlayRootV1} from "../🪟️overlay/🟦️.ts";
 import {cleanRemoteRootsV1,remoteOverlayClaimV1,remoteOverlayMarkV1,remoteOverlayUnmarkV1} from "../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";

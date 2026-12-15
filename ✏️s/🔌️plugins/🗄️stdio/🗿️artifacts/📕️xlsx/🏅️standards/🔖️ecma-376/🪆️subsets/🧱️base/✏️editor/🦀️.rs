@@ -60,7 +60,6 @@ pub const XLSX_CONTROLLER_ID: &str = "s.stdio.xlsx@ecma-376/*#editor";
 pub const XLSX_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.xlsx", standard: StandardId("ecma-376"), subset: SubsetId("*") };
 //#endregion 🔖️Dialect
 
-pub use semio_s_artifact_stdio_xlsx_base_reference_work::array_anchor_revision;
 use semio_s_artifact_stdio_xlsx_base_commands::array_creation_wire;
 
 #[path = "../🧬️schema/💡️inferences/🔢️number-format/🦀️.rs"]

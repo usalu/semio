@@ -5494,6 +5494,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-commit-witness"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-plugin-component-receipt"
 version = "0.1.0"
 dependencies = [
@@ -5618,6 +5626,7 @@ dependencies = [
  "semio-plugin-operation",
  "semio-plugin-ownership",
  "semio-plugin-window-config",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde",
@@ -6917,6 +6926,7 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin-child",
+ "semio-plugin-commit-witness",
  "semio-plugin-composition-publication",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -7336,6 +7346,7 @@ dependencies = [
  "semio-plugin-mounted-owner",
  "semio-plugin-operation",
  "semio-plugin-ownership",
+ "semio-plugin-publication-mounted",
  "semio-plugin-result-page",
  "semio-plugin-window-config",
  "semio-plugin-window-config-original",
@@ -7708,7 +7719,6 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-os-store-engine-bundle",
- "semio-os-store-snapshot-clone",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",
@@ -9657,6 +9667,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-binary",
  "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-xlsx-base-anchor-revision",
  "semio-s-artifact-stdio-xlsx-base-commands",
  "semio-s-artifact-stdio-xlsx-base-inferences",
  "semio-s-artifact-stdio-xlsx-base-io",
@@ -9669,6 +9680,16 @@ dependencies = [
  "semio-s-artifact-stdio-zip",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-xlsx-base-anchor-revision"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-stdio-xlsx-base-commands",
+ "semio-s-artifact-stdio-xlsx-base-model",
 ]
 
 [[package]]

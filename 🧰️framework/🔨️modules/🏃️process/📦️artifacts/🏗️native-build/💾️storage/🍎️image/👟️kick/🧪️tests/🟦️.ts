@@ -1,3 +1,4 @@
+import{detachTestMountV1}from"../../../../../../💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 /** 👟️ Tests for the in-place kick that returns freed image blocks to the host while the image stays mounted. */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
@@ -17,9 +18,13 @@ const oracle=(...args:string[])=>{
  const result=spawnSync(python,["-I",join(import.meta.dir,"🐍️.py"),...args],{encoding:"utf8"});
  if(result.status!==0)throw result.error??Error(result.stderr);return result.stdout.trim();
 };
+let lastMount="";
+const tabled=(inner:(program:string,args:readonly string[])=>Promise<string>)=>async(program:string,args:readonly string[])=>{if(basename(program)==="mount"&&args.length===0)return lastMount;if(args[0]==="mount")lastMount="/dev/"+args.at(-1)+" on "+args[args.indexOf("-mountPoint")+1]+" (apfs, local)\n";return inner(program,args);};
+const mountTableOf=(log:string[])=>{const line=[...log].reverse().find(row=>row.startsWith("diskutil mount "));if(line===undefined)return"";const words=line.split(" ");return"/dev/"+words.at(-1)+" on "+words[words.indexOf("-mountPoint")+1]+" (apfs, local)\n";};
 const scripted=(script:typeof fixture.scripts[number],log:string[])=>{
  const seen=new Map<string,number>();
  return async(program:string,args:readonly string[])=>{
+  if(basename(program)==="mount"&&args.length===0)return mountTableOf(log);
   const key=basename(program)+" "+args[0],values=Object.entries(script.outputs).find(([name])=>name===key)?.[1]??[""],index=seen.get(key)??0;seen.set(key,index+1);
   log.push(basename(program)+" "+args.join(" "));return values[Math.min(index,values.length-1)]!;
  };
@@ -80,9 +85,9 @@ test("a sibling volume that cannot be created is a failure and a mounted sibling
  await expect(refuse.ensure()).rejects.toThrow("sibling-volume-required-in");
  const list="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array><dict><key>DeviceIdentifier</key><string>disk7s2</string><key>Name</key><string>semio-trim</string></dict></array></dict></array></dict></plist>";
  const second:string[]=[];let unmounts=0;
- const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:async(program,args)=>{second.push(args.join(" "));return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"?list:"";},cleanupRun:async(_,args)=>{second.push("cleanup "+args.join(" "));if(args[0]==="unmount"&&args[1]!=="force"&&unmounts++===0)throw Error("busy");return "";}});
+ const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:tabled(async(program,args)=>{second.push(args.join(" "));return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"?list:"";}),cleanupRun:tabled(async(_,args)=>{second.push("cleanup "+args.join(" "));if(args[0]==="unmount"&&args[1]!=="force"&&unmounts++===0)throw Error("busy");return "";})});
  await port.ensure();
- const failing=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:async(program,args)=>{if(args[0]==="unmount")throw Error("unmount failed");return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"?list:"";},cleanupRun:async(_,args)=>{second.push("cleanup "+args.join(" "));if(args[0]==="unmount"&&args[1]!=="force")throw Error("busy");return "";}});
+ const failing=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:tabled(async(program,args)=>{if(args[0]==="unmount")throw Error("unmount failed");return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"?list:"";}),cleanupRun:tabled(async(_,args)=>{second.push("cleanup "+args.join(" "));if(args[0]==="unmount"&&args[1]!=="force")throw Error("busy");return "";})});
  await failing.ensure();await expect(failing.kick()).rejects.toThrow("unmount failed");await failing.dispose();
  expect(second.filter(line=>line.startsWith("cleanup"))).toEqual(["cleanup unmount disk7s2","cleanup unmount force disk7s2","cleanup apfs deleteVolume disk7s2"]);
 });
@@ -130,5 +135,5 @@ test.skipIf(process.platform!=="darwin")("a real busy image gives its deleted bl
    expect(again.afterBytes).toBeLessThanOrEqual(again.beforeBytes+16*MiB);
    expect(run("/usr/sbin/diskutil",["apfs","list",run("/usr/sbin/diskutil",["info","-plist",root]).match(/<key>APFSContainerReference<\/key>\s*<string>([^<]+)<\/string>/u)?.[1]??""])).not.toContain("semio-trim");
   }finally{closeSync(open);}
- }finally{spawnSync("/usr/bin/hdiutil",["detach",root,"-force"],{env});rmSync(directory,{recursive:true,force:true});void device;}
+ }finally{detachTestMountV1(root);rmSync(directory,{recursive:true,force:true});void device;}
 },240000);

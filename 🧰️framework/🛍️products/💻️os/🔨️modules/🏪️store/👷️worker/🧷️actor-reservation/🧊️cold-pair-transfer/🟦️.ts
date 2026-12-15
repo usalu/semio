@@ -15,7 +15,8 @@ declare module "../🧩️hub/🟦️.ts" {
 /** 🧊️ Installs the verified cold document pair into the live child page by page and applies it. */
 export class ReservationColdPairTransfer {
   private readonly session: ReservationSession;
-  constructor(private readonly hub: ReservationHub) { this.session = hub.session; }
+  private readonly hub: ReservationHub;
+  constructor(hub: ReservationHub) {this.hub=hub; this.session = hub.session; }
 
   async installColdPair(owner: VerifiedColdDocumentPair, retainedBackbone: readonly Uint8Array[] = []): Promise<void> {
     if (this.session.closed) throw new Error("document browser actor: closed reservation");

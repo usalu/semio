@@ -40,6 +40,7 @@ impl pack::snapshot::ArtifactPack for NativeSocketProbeSnapshot {
     fn decode_pack_with(bytes: &[u8], _options: &store::os_store::PackDecodeOptions) -> Result<Self, store::os_store::PackError> {
         String::from_utf8(bytes.to_vec()).map(Self).map_err(|error| store::os_store::PackError::from(semio_framework_value::ValueError::from(error)))
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, _options: &store::os_store::PackDecodeOptions) -> Result<Self, store::os_store::PackError> { Self::decode_pack_from_source_owned(source, _options) }
 
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
         Some(semio_framework_dsl_record::RecordSpec::new(Some("native-socket-probe"), semio_framework_dsl_record::RecordLayout::Inline, vec![semio_framework_dsl_record::FieldSpec::new(0, "value", semio_framework_dsl_record::Shape::Value)]))

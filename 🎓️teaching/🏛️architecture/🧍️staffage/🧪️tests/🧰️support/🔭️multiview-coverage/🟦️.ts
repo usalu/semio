@@ -357,7 +357,9 @@ export function subjects(asset: Asset, requested: number): Subject[] {
 class Collector {
   readonly cells = new Map<string, { checked: number; failures: Map<string, { count: number; first: { subject: string; message: string }[]; worst?: { deltaMm: number; subject: string; pair: string }; byKey?: Record<string, { deltaMm: number; subject: string }> }> }>();
 
-  constructor(private readonly keyOf: (view: PlanarViewpoint, mode: View) => string) {
+  private readonly keyOf: (view: PlanarViewpoint, mode: View) => string;
+  constructor(keyOf: (view: PlanarViewpoint, mode: View) => string) {
+    this.keyOf = keyOf;
     for (const view of VIEWPOINT_LIST) for (const mode of MODE_LIST) this.cells.set(keyOf(view, mode), { checked: 0, failures: new Map() });
   }
 

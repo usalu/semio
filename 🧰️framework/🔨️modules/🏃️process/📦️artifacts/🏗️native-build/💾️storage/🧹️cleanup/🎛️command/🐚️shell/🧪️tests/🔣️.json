@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "description": "Quarantine of shadowed receiver root content: the target lies in the declared quarantine home outside every receiver directory, so shell removal is never blocked by it; unknown sibling entries still refuse.",
+  "cases": [
+    {
+      "name": "quarantine target lies outside the receiver and the receiver shell is removable afterwards",
+      "receiver": "p",
+      "files": {"m/inference/selections/x": "kept", "m/remote-execution/y": "also kept"},
+      "readOnlyRoot": false,
+      "stamp": 7,
+      "quarantine": {
+        "target": "p-m-stranded-7",
+        "files": {"inference/selections/x": "kept", "remote-execution/y": "also kept"}
+      },
+      "receiverEntriesAfterQuarantine": ["m"],
+      "rootEntriesAfterQuarantine": [],
+      "removeShell": "removed"
+    },
+    {
+      "name": "a read-only unmounted root is quarantined too and keeps its protective mode",
+      "receiver": "p",
+      "files": {"m/remote-execution/x": "kept"},
+      "readOnlyRoot": true,
+      "stamp": 9,
+      "quarantine": {"target": "p-m-stranded-9", "files": {"remote-execution/x": "kept"}},
+      "receiverEntriesAfterQuarantine": ["m"],
+      "rootEntriesAfterQuarantine": [],
+      "removeShell": "removed"
+    },
+    {
+      "name": "an empty root is not quarantined",
+      "receiver": "p",
+      "files": {},
+      "readOnlyRoot": false,
+      "stamp": 8,
+      "quarantine": null,
+      "receiverEntriesAfterQuarantine": ["m"],
+      "rootEntriesAfterQuarantine": [],
+      "removeShell": "removed"
+    },
+    {
+      "name": "an unknown sibling entry of the receiver still refuses shell removal and stays",
+      "receiver": "p",
+      "files": {},
+      "siblings": {"m-stranded-1": "foreign", "fixed.dmg.partial": "x"},
+      "readOnlyRoot": false,
+      "stamp": 1,
+      "quarantine": null,
+      "receiverEntriesAfterQuarantine": ["fixed.dmg.partial", "m", "m-stranded-1"],
+      "rootEntriesAfterQuarantine": [],
+      "removeShell": "refused"
+    }
+  ]
+}

@@ -6838,7 +6838,11 @@
      "trough-foot-0",
      "trough-foot-1",
      "trough-foot-2",
-     "trough-foot-3"
+     "trough-foot-3",
+     "bearer-ground-0",
+     "bearer-ground-1",
+     "bearer-ground-2",
+     "bearer-ground-3"
     ],
     "thermal": {
      "operating": {
@@ -6949,7 +6953,11 @@
      "trough-foot-0",
      "trough-foot-1",
      "trough-foot-2",
-     "trough-foot-3"
+     "trough-foot-3",
+     "bearer-ground-0",
+     "bearer-ground-1",
+     "bearer-ground-2",
+     "bearer-ground-3"
     ],
     "thermal": {
      "operating": {
@@ -7198,6 +7206,26 @@
      },
      {
       "anchor": "trough-foot-3",
+      "fromS": 0,
+      "toS": 600
+     },
+     {
+      "anchor": "bearer-ground-0",
+      "fromS": 0,
+      "toS": 600
+     },
+     {
+      "anchor": "bearer-ground-1",
+      "fromS": 0,
+      "toS": 600
+     },
+     {
+      "anchor": "bearer-ground-2",
+      "fromS": 0,
+      "toS": 600
+     },
+     {
+      "anchor": "bearer-ground-3",
       "fromS": 0,
       "toS": 600
      }
@@ -7659,8 +7687,8 @@
      "de": "Kein Auflager ist dauerhaft: jede Pose nennt ihre Kontakte. Gelagert liegt die 14.7 kg schwere Wanne mit ihrem Boden über den vier Nivellierwinkeln auf zwei Nadelholz-Kanthölzern 80 x 80 mm, die mit ihren vier Enden auf dem Boden liegen (Kontakte, Reibung 0,5); getragen halten zwei Personen die beiden Rahmenenden (Gelenke); eingebaut stehen die vier Nivellierwinkel auf der Rohdecke (Kontakte)."
     },
     {
-     "en": "The solver treats the whole asset as one rigid body: carried, the 3.6 kg of bearers and the 5.5 kg grille coil left on the floor are counted in the reactions of the carriers, reinstalled they are carried by the trough feet (38 % of the asset weight).",
-     "de": "Der Löser behandelt das ganze Asset als einen starren Körper: getragen gehen die 3.6 kg der Kanthölzer und die 5.5 kg der Rostrolle, die am Boden liegen, in die Reaktionen der Träger ein, eingebaut tragen die Wannenfüße sie (38 % des Assetgewichts)."
+     "en": "The solver treats the whole asset as one rigid body: carried, the 3.6 kg of bearers and the 5.5 kg grille coil left on the floor are counted in the reactions of the carriers; reinstalled, the trough stands on its four levelling brackets and the bearers with the grille coil lie 2.3 m aside on their own four floor contacts, so the eight contacts share the weight as those of one body.",
+     "de": "Der Löser behandelt das ganze Asset als einen starren Körper: getragen gehen die 3.6 kg der Kanthölzer und die 5.5 kg der Rostrolle, die am Boden liegen, in die Reaktionen der Träger ein; eingebaut steht die Wanne auf ihren vier Nivellierwinkeln und die Kanthölzer mit der Rostrolle liegen 2,3 m daneben auf ihren eigenen vier Bodenkontakten, sodass die acht Kontakte das Gewicht wie die eines Körpers teilen."
     },
     {
      "en": "The trough is a folded open channel of 1.25 mm sheet (A 5.67 cm2, I 67.5 cm4) spanning 1.70 m between the bearers; reinstalled it carries the 0.55 l of water (5.4 N) and the two connection hoses (25 N each); the element, frame and brackets are rigid with it.",

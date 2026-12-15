@@ -8,7 +8,7 @@ import fixture from "./playground-budget.json" with { type: "json" };
 
 test("the retained PDF playground uses the authored bound for its exact request", async () => {
   const root = process.cwd();
-  const original = await rootDevPlaygroundFreshCapabilitiesV1(root, fixture.argv, {}) as NativeBuildCallerCapabilitiesV1;
+  const original = await rootDevPlaygroundFreshCapabilitiesV1(root, fixture.argv, {}) as unknown as NativeBuildCallerCapabilitiesV1;
   expect(original.native.child.maximumElapsedMilliseconds).toBe(14400000);
   const issue = (value: unknown) => rootCommandFreshCapabilitiesV1(root, fixture.argv, { SEMIO_SCRIPT_CAPABILITIES: JSON.stringify(value) });
   const validate = new Ajv({ strict: true }).compile(authoringSchema);

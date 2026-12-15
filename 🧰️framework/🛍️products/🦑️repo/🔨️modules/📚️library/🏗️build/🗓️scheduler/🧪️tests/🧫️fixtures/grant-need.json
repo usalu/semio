@@ -1,0 +1,12 @@
+{
+ "version": 1,
+ "description": "Which scheduled commands carry the capacity grant of their job: a nested `repo` command without an inherited grant does, everything else runs as before.",
+ "grantNeed": [
+  {"name": "repo cargo by bare name", "command": ["repo", "cargo", "--store=shared", "--", "test"], "environment": {}, "expect": "grant"},
+  {"name": "repo by absolute path", "command": ["/home/a/.local/share/semio/repo/g/x/repo", "cargo"], "environment": {}, "expect": "grant"},
+  {"name": "repo.exe by windows path", "command": ["C:\\tools\\repo.exe", "cargo"], "environment": {}, "expect": "grant"},
+  {"name": "repo that already inherits a grant", "command": ["repo", "cargo"], "environment": {"SEMIO_HOST_CAPACITY_GRANT": "abc"}, "expect": "none"},
+  {"name": "another executable", "command": ["sleep", "1"], "environment": {}, "expect": "none"},
+  {"name": "a name that only ends in repo", "command": ["my-repo", "cargo"], "environment": {}, "expect": "none"}
+ ]
+}

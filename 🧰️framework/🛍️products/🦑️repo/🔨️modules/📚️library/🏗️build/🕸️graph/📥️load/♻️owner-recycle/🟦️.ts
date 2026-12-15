@@ -31,6 +31,14 @@ export function createOwnerRecycleV1(ports:OwnerRecyclePortsV1,policy=OWNER_RECY
  });
 }
 
+/** 💾 Makes every holder of the owner progress (the owner checkpoint, the vouch ledger) durable, each on its own with a final flush, so one failing holder never keeps another from landing; answers how many landed.
+ * @see ./🧪️tests/🟨️flush/🟦️.ts */
+export function flushOwnerProgressV1(holders:readonly (Readonly<{flush:(final?:boolean)=>void}>|undefined)[]):number{
+ let landed=0;
+ for(const holder of holders){if(holder===undefined)continue;try{holder.flush(true);landed++;}catch{}}
+ return landed;
+}
+
 type InventoryHandoverPortsV1=Readonly<{environment?:EnvironmentV1;heapBytes:()=>number;durable:()=>boolean;owners:number}>;
 
 /** 🚪️ Hands the read to a fresh worker once, between the inventory of the tree and the owners round: everything the inventory worker holds (observation rows, string pools, restored owner facts) is dead weight for the owners round, which restarts from the published admission memo and the owner checkpoints. Only when `durable` proves that the memo is on disk (a worker that cannot be replaced by a lighter one never hands over, as everywhere in the recycle protocol), and never when the fresh worker is not smaller than its predecessor.

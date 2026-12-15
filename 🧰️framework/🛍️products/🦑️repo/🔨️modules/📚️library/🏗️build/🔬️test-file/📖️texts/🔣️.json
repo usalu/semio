@@ -126,6 +126,10 @@
       "en": "[test-file] {file}: remote execution required; no local run: {reason}",
       "de": "[test-file] {file}: entfernte Ausführung erforderlich; kein lokaler Lauf: {reason}"
     },
+    "run.remote-grace": {
+      "en": "[test-file] {file} did not finish on another machine within {seconds} s: running it here too, the first of both to finish wins",
+      "de": "[test-file] {file} wurde auf einer anderen Maschine nicht innerhalb von {seconds} s fertig: läuft auch hier, der Erste von beiden gewinnt"
+    },
     "run.remote-local": {
       "en": "[test-file] {file} runs here, the remote run was not used: {reason}",
       "de": "[test-file] {file} läuft hier, der entfernte Lauf wurde nicht genutzt: {reason}"
@@ -181,6 +185,14 @@
     "row.ran-on": {
       "en": ", ran on {origin}",
       "de": ", lief auf {origin}"
+    },
+    "row.failure": {
+      "en": "  FAIL {name}{detail}",
+      "de": "  FEHLGESCHLAGEN {name}{detail}"
+    },
+    "row.failures-more": {
+      "en": "  ... and {count} more failing tests (see the tail or --json)",
+      "de": "  ... und {count} weitere fehlgeschlagene Tests (siehe Ausgabeende oder --json)"
     },
     "row.error": {
       "en": "  error: {error}",

@@ -1,5 +1,7 @@
 import {existsSync} from "node:fs";
+import {join} from "node:path";
 import {readFleetSettingsV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📡️client/🟦️.ts";
+import {createFleetOutageCheckV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📡️client/🧯️outage/🟦️.ts";
 import {FLEET_POLICY_V1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {forgetSpoolV1,readSpoolRegistryV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📮️registry/🟦️.ts";
 import {startUploaderV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts";
@@ -25,7 +27,8 @@ export function sweepSpoolsV1(environment:Environment,yielding:boolean=false):Sp
   waiting+=depth;
   const token=environment.SEMIO_REMOTE_CACHE_TOKEN,effective={...registration.environment,...token===undefined||token===""?{}:{SEMIO_REMOTE_CACHE_TOKEN:token}},settings=readFleetSettingsV1(registration.root,effective);
   if(settings===undefined||!settings.upload||settings.identity!==registration.identity){skipped++;continue;}
-  if(startUploaderV1(registration.root,effective))started++;
+  if(createFleetOutageCheckV1(join(settings.stateDirectory,FLEET_POLICY_V1.layout.down),FLEET_POLICY_V1.breaker.downFaults,FLEET_POLICY_V1.breaker.downMilliseconds)()){skipped++;continue;}
+  if(startUploaderV1(registration.root,effective,{parent:process.pid}))started++;
  }
  return Object.freeze({roots,waiting,started,skipped,forgotten});
 }

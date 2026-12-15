@@ -75,7 +75,8 @@ export const stallCauseV1=(overloaded:boolean):StallCauseV1=>overloaded?"starved
 /** 👁️ The clock of one watch: the tree progresses when its processes changed or its summed CPU time grew by `progressMilliseconds` since the last progress; a stopped or queued tree restarts the clock too. The host (broker queue, load) is asked only for a tree that did not progress and is not stopped. */
 export class StallWatchV1{
  private signature="";private cpu=0;private since:number;
- constructor(private readonly limits:StallLimitsV1,began:number){this.since=began;}
+ private readonly limits: StallLimitsV1;
+ constructor(limits:StallLimitsV1,began:number){ this.limits=limits;this.since=began;}
  async observe(tree:readonly ProcessRowV1[],now:number,world:Readonly<{suspended:boolean;probe:()=>Promise<Readonly<{queued:boolean;overloaded:boolean}>>}>):Promise<StallStateV1>{
   const signature=tree.map(row=>row.pid).sort((a,b)=>a-b).join(","),cpu=tree.reduce((sum,row)=>sum+row.cpuSeconds,0),progressed=signature!==this.signature||(cpu-this.cpu)*1000>=this.limits.progressMilliseconds;
   const asked=progressed||world.suspended?{queued:false,overloaded:false}:await world.probe();

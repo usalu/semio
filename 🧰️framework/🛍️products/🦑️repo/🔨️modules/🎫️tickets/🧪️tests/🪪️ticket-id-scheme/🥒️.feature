@@ -47,5 +47,5 @@ Feature: A ticket is named by a date and a slug, in two spellings of the same id
   @mode-conformance
   Scenario: The layout derives every ticket-owned path from one meta directory
     Given the identity vectors shared://🪪️ticket-id-scheme/🪪️id-vectors.json
-    When the tickets directory, folder, document, important directory and important document are derived for every id
-    Then every implementation projects the same five paths for each id
+    When the tickets directory, folder and document are derived for every id
+    Then every implementation projects the same three paths for each id

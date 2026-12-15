@@ -116,14 +116,15 @@ fn write_record(directory: &Path, record: &Record) {
     if std::fs::write(&scratch, row.to_string()).is_ok() && std::fs::rename(&scratch, &path).is_err() { let _ = std::fs::remove_file(&scratch); }
 }
 
-/// 🔁 What a caller that arrived after this record may do: observe a record written since it began, refuse a failure of the same snapshot that is still inside the backoff, or run the install.
+/// 🔁 What a caller that arrived after this record may do: observe a success written since it began, observe a failure only of its own snapshot (written since it began, or still inside the backoff), or run the install: a failure of another snapshot says nothing about the sources the caller wants installed, so a flight never inherits the failure of a background install that began on older sources.
 pub(super) fn observe(record: Option<&Record>, began: u64, now: u64, snapshot: &str, binary: &dyn Fn() -> PathBuf) -> Option<Outcome> {
     let record = record?;
     let since = record.at_ms >= began;
     let held = !record.ok && record.snapshot == snapshot && now.saturating_sub(record.at_ms) < number("failureBackoffSeconds") * 1000;
     match (record.ok, since, held) {
         (true, true, _) => Some(Outcome::Installed(binary())),
-        (false, true, _) | (false, _, true) => Some(Outcome::Failed(record.output.clone())),
+        (false, true, _) if record.snapshot == snapshot => Some(Outcome::Failed(record.output.clone())),
+        (false, _, true) => Some(Outcome::Failed(record.output.clone())),
         _ => None,
     }
 }

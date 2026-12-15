@@ -68,6 +68,7 @@ export interface Product {
   parameterDomains: ParameterDomain[];
   variants: ProductVariant[];
   staticProperties: PropertyValue[];
+  type5: Type5Evidence | null;
 }
 
 export type Iso16757ExchangeProcess = "CreateFromDictionary" | "ProvideCatalogue" | "DetermineProduct" | "IntegrateIntoSystem" | "ExchangeSystemModel";
@@ -156,6 +157,22 @@ export interface ProductVariant {
   propertyValues: PropertyValue[];
   articleNumber: string | null;
   geometryId: string | null;
+  type5: Type5Evidence | null;
+}
+
+export type RecognitionResult = "recognized" | "notRecognized";
+
+export interface RecognitionAssessment {
+  result: RecognitionResult;
+  assessedClassId: string;
+  assessedGeometryFingerprint: string;
+  assessor: string;
+  assessedAt: string;
+}
+
+export interface Type5Evidence {
+  geometryId: string;
+  recognition: RecognitionAssessment | null;
 }
 
 export interface PropertyValue {
@@ -331,7 +348,10 @@ export const parseProductClass: NormWireReader<ProductClass> = normWireObject<Pr
 export const parseGeometryObject: NormWireReader<GeometryObject> = normWireObject<GeometryObject>({ id: normWireRequired(normWireString), shape: normWireDefault(normWireNullable(normWireRef(() => parseGeometryNode)), () => null), symbolic: normWireDefault(normWireNullable(normWireRef(() => parseGeometryNode)), () => null), spaces: normWireRequired(normWireArray(normWireRef(() => parseIso16757SpaceEnvelope))), surfaces: normWireRequired(normWireArray(normWireRef(() => parseIso16757SurfaceDefinition))), ports: normWireRequired(normWireArray(normWireRef(() => parseIso16757PortDefinition))), parameterBindings: normWireRequired(normWireMap(normWireString)) });
 export const parsePropertyDefinition: NormWireReader<PropertyDefinition> = normWireObject<PropertyDefinition>({ id: normWireRequired(normWireString), names: normWireRequired(normWireRef(() => parseNames)), dataType: normWireRequired(normWireString), unit: normWireDefault(normWireNullable(normWireRef(() => parseCatalogueUnit)), () => null), cardinality: normWireRequired(normWireRef(() => parseIso16757Cardinality)), kind: normWireRequired(normWireRef(() => parseIso16757PropertyKind)), dictionaryPropertyId: normWireDefault(normWireNullable(normWireString), () => null) });
 export const parseProductSeries: NormWireReader<ProductSeries> = normWireObject<ProductSeries>({ id: normWireRequired(normWireString), classId: normWireRequired(normWireString), names: normWireRequired(normWireRef(() => parseNames)), sharedPropertyValues: normWireRequired(normWireMap(normWireRef(() => parseCatalogueValue))), geometryId: normWireDefault(normWireNullable(normWireString), () => null) });
-export const parseProduct: NormWireReader<Product> = normWireObject<Product>({ id: normWireRequired(normWireString), seriesId: normWireRequired(normWireString), names: normWireRequired(normWireRef(() => parseNames)), parameterDomains: normWireRequired(normWireArray(normWireRef(() => parseParameterDomain))), variants: normWireRequired(normWireArray(normWireRef(() => parseProductVariant))), staticProperties: normWireRequired(normWireArray(normWireRef(() => parsePropertyValue))) });
+export const parseRecognitionResult: NormWireReader<RecognitionResult> = normWireLiteral("recognized", "notRecognized");
+export const parseRecognitionAssessment: NormWireReader<RecognitionAssessment> = normWireObject<RecognitionAssessment>({ result: normWireRequired(normWireRef(() => parseRecognitionResult)), assessedClassId: normWireRequired(normWireString), assessedGeometryFingerprint: normWireRequired(normWireString), assessor: normWireRequired(normWireString), assessedAt: normWireRequired(normWireString) });
+export const parseType5Evidence: NormWireReader<Type5Evidence> = normWireObject<Type5Evidence>({ geometryId: normWireRequired(normWireString), recognition: normWireDefault(normWireNullable(normWireRef(() => parseRecognitionAssessment)), () => null) });
+export const parseProduct: NormWireReader<Product> = normWireObject<Product>({ id: normWireRequired(normWireString), seriesId: normWireRequired(normWireString), names: normWireRequired(normWireRef(() => parseNames)), parameterDomains: normWireRequired(normWireArray(normWireRef(() => parseParameterDomain))), variants: normWireRequired(normWireArray(normWireRef(() => parseProductVariant))), staticProperties: normWireRequired(normWireArray(normWireRef(() => parsePropertyValue))), type5: normWireDefault(normWireNullable(normWireRef(() => parseType5Evidence)), () => null) });
 export const parseIso16757ExchangeProcess: NormWireReader<Iso16757ExchangeProcess> = normWireLiteral("CreateFromDictionary", "ProvideCatalogue", "DetermineProduct", "IntegrateIntoSystem", "ExchangeSystemModel");
 export const parseProductIndex: NormWireReader<ProductIndex> = normWireObject<ProductIndex>({ id: normWireRequired(normWireString), productId: normWireRequired(normWireString), variantId: normWireDefault(normWireNullable(normWireString), () => null), searchTags: normWireRequired(normWireArray(normWireString)) });
 export const parseSelectionConstraint: NormWireReader<SelectionConstraint> = normWireObject<SelectionConstraint>({ id: normWireRequired(normWireString), propertyId: normWireRequired(normWireString), operator: normWireRequired(normWireRef(() => parseIso16757ConstraintOperator)), value: normWireRequired(normWireRef(() => parseCatalogueValue)) });
@@ -358,7 +378,7 @@ export const parseIso16757PortDefinition: NormWireReader<Iso16757PortDefinition>
 export const parseIso16757Cardinality: NormWireReader<Iso16757Cardinality> = normWireObject<Iso16757Cardinality>({ min: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), max: normWireDefault(normWireNullable(normWireRange(normWireInteger, {"minimum":0})), () => null) });
 export const parseIso16757PropertyKind: NormWireReader<Iso16757PropertyKind> = normWireLiteral("Static", "Dynamic", "Selection", "External");
 export const parseParameterDomain: NormWireReader<ParameterDomain> = normWireObject<ParameterDomain>({ parameterId: normWireRequired(normWireString), allowedValues: normWireRequired(normWireArray(normWireRef(() => parseCatalogueValue))), defaultValue: normWireDefault(normWireNullable(normWireRef(() => parseCatalogueValue)), () => null) });
-export const parseProductVariant: NormWireReader<ProductVariant> = normWireObject<ProductVariant>({ id: normWireRequired(normWireString), parameterValues: normWireRequired(normWireMap(normWireRef(() => parseCatalogueValue))), propertyValues: normWireRequired(normWireArray(normWireRef(() => parsePropertyValue))), articleNumber: normWireDefault(normWireNullable(normWireString), () => null), geometryId: normWireDefault(normWireNullable(normWireString), () => null) });
+export const parseProductVariant: NormWireReader<ProductVariant> = normWireObject<ProductVariant>({ id: normWireRequired(normWireString), parameterValues: normWireRequired(normWireMap(normWireRef(() => parseCatalogueValue))), propertyValues: normWireRequired(normWireArray(normWireRef(() => parsePropertyValue))), articleNumber: normWireDefault(normWireNullable(normWireString), () => null), geometryId: normWireDefault(normWireNullable(normWireString), () => null) , type5: normWireDefault(normWireNullable(normWireRef(() => parseType5Evidence)), () => null) });
 export const parsePropertyValue: NormWireReader<PropertyValue> = normWireObject<PropertyValue>({ definitionId: normWireRequired(normWireString), value: normWireRequired(normWireRef(() => parseCatalogueValue)), functionId: normWireDefault(normWireNullable(normWireString), () => null) });
 export const parseIso16757ConstraintOperator: NormWireReader<Iso16757ConstraintOperator> = normWireLiteral("Equal", "NotEqual", "LessThan", "GreaterThan", "InRange");
 export const parseDimensionSignature: NormWireReader<DimensionSignature> = normWireObject<DimensionSignature>({ length: normWireRequired(normWireInteger), mass: normWireRequired(normWireInteger), time: normWireRequired(normWireInteger), temperature: normWireRequired(normWireInteger) });

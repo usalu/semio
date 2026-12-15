@@ -1,0 +1,21 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
+import { specificCatalogPublicationV1 } from "../../../../../../../✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts";
+import { stdioFormatClaimsTextV1 } from "../../../../../../../✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧭️format-claims/📜️generate.ts";
+import { publishCatalogFilesV1, renderCatalogFiles } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📽️projection/🟦️.ts";
+import { recordingCatalogViewV1, writeCatalogReceiptV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🧾️catalog-receipt/🟦️.ts";
+import { TAXONOMY } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts";
+import { registryCatalogInputView } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
+
+const repoRoot = resolve(import.meta.dir, "../../../../../../..");
+const variant = process.env.WFC_CATALOG_STAGE;
+if (variant !== undefined && !/^[a-z0-9-]+$/u.test(variant)) throw new Error("Invalid catalog stage");
+const outDir = resolve(import.meta.dir, "🗑️generated", ...(variant === undefined ? [] : [variant]), "catalog");
+const outputRoot = relative(repoRoot, outDir).replaceAll("\\", "/");
+const publication = specificCatalogPublicationV1(path => readFileSync(resolve(repoRoot, path), "utf8"));
+const recording = recordingCatalogViewV1(registryCatalogInputView(repoRoot, TAXONOMY), repoRoot);
+const { files, entries, playgrounds } = renderCatalogFiles(repoRoot, recording.view, "exclude", { ...publication, outputRoot });
+publishCatalogFilesV1(outDir, files);
+writeCatalogReceiptV1(repoRoot, outDir, recording.observations());
+writeFileSync(resolve(outDir, "../stdio-format-claims.json"), stdioFormatClaimsTextV1(repoRoot));
+console.log(JSON.stringify({ outDir, entries: entries.length, playgrounds: playgrounds.length }));

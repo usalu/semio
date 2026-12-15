@@ -1,10 +1,11 @@
+import{detachTestMountV1}from"../../../../💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 import {expect,test} from "bun:test";
 import {forgetStorageKitVerdictsV1} from "../../../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/🩺️storagekit/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,statSync,unlinkSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {join} from "node:path";
-import {landOverlayBaseV1} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts";
+import {landOverlayBaseV1} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🏠️overlay-base/🟦️.ts";
 import {landCloneTreeV1,landSpawnWaitV1,landUpdateTreeV1} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🪟️overlay/🟦️.ts";
 import type {LandOverlayVolumeStepV1} from "../🟦️.ts";
 import {landEnsureOverlayVolumeV1,landMirroredPortsV1,landOverlayVolumeBaseNameV1,landOverlayVolumeMarkV1,landOverlayVolumeNextV1,landOverlayVolumeOfHomeV1,landOverlayVolumeOfV1,landOverlayVolumePathsV1,readLandOverlayVolumePolicyV1} from "../🟦️.ts";
@@ -45,7 +46,8 @@ const simulate=(home:string,image:boolean,persisted:boolean)=>{
  if(persisted){landOverlayVolumeMarkV1(join(home,"disk"),limits);}
  const run=(command:string,args:readonly string[])=>{
   if(args.includes("--help"))return {status:0,output:""};
-  const name=args[0]==="eject"?"detach":args[1]!;
+  if(args[0]==="info")return {status:0,output:`<plist><dict><key>images</key><array><dict><key>image-path</key><string>${paths.image}</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk99</string><key>mount-point</key><string>${paths.mount}</string></dict></array></dict></array></dict></plist>`};
+  const name=args[0]==="detach"||args[0]==="create"?args[0]:args[1]!;
   commands.push(name);
   if(name==="create")writeFileSync(paths.image,"");
   if(name==="attach"){mounted=true;mkdirSync(paths.mount,{recursive:true});cpSync(join(home,"disk"),paths.mount,{recursive:true});}
@@ -105,7 +107,7 @@ test("a lock held by a dead process is taken over and one held by a live process
  const paths=landOverlayVolumePathsV1(directory,limits);
  mkdirSync(paths.lock);writeFileSync(join(paths.lock,"pid"),"4242");
  const calls:string[]=[],notices:string[]=[];let clock=0;
- const ports={platform:"darwin",environment:{},deviceOf:()=>1,notice:(line:string)=>notices.push(line),now:()=>clock,sleep:(milliseconds:number)=>{clock+=milliseconds;},run:(_command:string,args:readonly string[])=>{calls.push(args[1]??args[0]!);return {status:1,output:"stop"};}};
+ const ports={platform:"darwin",environment:{},deviceOf:()=>1,notice:(line:string)=>notices.push(line),now:()=>clock,sleep:(milliseconds:number)=>{clock+=milliseconds;},run:(_command:string,args:readonly string[])=>{calls.push(args[0]==="create"?"create":args[1]??args[0]!);return {status:1,output:"stop"};}};
  landEnsureOverlayVolumeV1(directory,{...ports,alive:()=>false},limits);
  expect(calls).toEqual(["create"]);
  expect(existsSync(paths.lock)).toBe(false);
@@ -182,6 +184,7 @@ test.skipIf(!darwin)("a real volume is created, mounted invisible, marked, off S
   expect(mount).toBe(landOverlayVolumePathsV1(directory,limits).mount);
   const marked=JSON.parse(oracle("marked",mount!)) as Record<string,boolean>;
   expect(Object.values(marked).every(Boolean)).toBe(true);
+  expect(statSync(mount!).uid).toBe(process.getuid!());
   const placement=JSON.parse(oracle("placement",mount!,directory)) as Record<string,boolean>;
   expect(placement).toEqual({otherDevice:true,mounted:true,nobrowse:true,apfs:true,spotlightOff:true});
   const started=Date.now();
@@ -196,6 +199,6 @@ test.skipIf(!darwin)("a real volume is created, mounted invisible, marked, off S
   expect(oracle("digest",join(overlay,"🧰️framework"))).toBe(oracle("digest",join(root,"🧰️framework")));
   expect(readFileSync(join(overlay,"🧰️framework","a","x.txt"),"utf8")).toBe("one");
  }finally{
-  if(mount!==undefined)for(let attempt=0;attempt<10&&(attempt<5?spawnSync("diskutil",["eject",mount]):spawnSync("hdiutil",["detach","-force",mount])).status!==0;attempt++)Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,1000);
+  if(mount!==undefined)for(let attempt=0;attempt<10&&detachTestMountV1(mount,attempt>=5).status!==0;attempt++)Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,1000);
  }
 },homedir()),180000);

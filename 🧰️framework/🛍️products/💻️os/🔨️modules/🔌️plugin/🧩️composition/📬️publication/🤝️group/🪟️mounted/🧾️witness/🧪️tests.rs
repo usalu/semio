@@ -59,3 +59,26 @@ fn abort_and_overflow_never_expose_partial_bytes() {
     assert!(owner.committed_bytes().is_none());
     close(&mut owner);
 }
+#[test]
+fn group_commit_records_every_mutation_in_order_and_publishes_only_after_commit() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let rows: Vec<Vec<String>> = fixture["rows"].as_array().unwrap().iter().map(|row| row.as_array().unwrap().iter().map(|field| field.as_str().unwrap().to_owned()).collect()).collect();
+    let mut owner = ProvisionalCommitWitness::new();
+    for row in &rows {
+        for _ in 0..100_000 {
+            let step = owner.capture_step(&row[0], &row[1], &row[2], grant()).unwrap();
+            assert!(owner.committed_bytes().is_none());
+            if matches!(step, RetainedCloneStep::Complete(_)) { break; }
+        }
+    }
+    assert_eq!(owner.extent(), (fixture["twoRowBytes"].as_u64().unwrap() as usize, rows.len() as u64));
+    for _ in 0..100_000 { if owner.ready_to_commit() { break; } effect_harness::driven(grant(), |effect| owner.prepare_step(42, 17, effect)).unwrap(); }
+    assert!(owner.committed_bytes().is_none());
+    assert!(matches!(owner.commit_step(grant()), RetainedCloneStep::Complete(_)));
+    let actual: Vec<u8> = owner.committed_bytes().unwrap().iter().collect();
+    let expected: Vec<u8> = rows.iter().flat_map(|row| row.iter().flat_map(|field| (field.len() as u32).to_be_bytes().into_iter().chain(field.bytes()).collect::<Vec<u8>>())).collect();
+    assert_eq!(actual, expected);
+    let digest: String = owner.committed_digest().unwrap().iter().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(digest, fixture["twoRowSha256"].as_str().unwrap());
+    close(&mut owner);
+}

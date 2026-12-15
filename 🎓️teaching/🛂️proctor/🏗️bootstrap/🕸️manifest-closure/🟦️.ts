@@ -47,7 +47,8 @@ class Crate {
   enabledByDep = new Set<string>();
   edges: Edge[] = [];
   loaded = false;
-  constructor(readonly manifest: string, readonly member: boolean) {}
+  readonly manifest: string;readonly member: boolean;
+  constructor(manifest: string, member: boolean) {this.manifest=manifest;this.member=member;}
 }
 
 const TABLES = [["dependencies", "normal"], ["build-dependencies", "build"], ["dev-dependencies", "dev"]] as const;
@@ -62,7 +63,9 @@ class Manifests {
   private readonly documents = new Map<string, Promise<CargoTomlTable>>();
   private readonly control: CargoControl;
 
-  constructor(private readonly options: ManifestClosureOptions) {
+  private readonly options: ManifestClosureOptions;
+  constructor(options: ManifestClosureOptions) {
+    this.options = options;
     const deadline = Date.now() + MANIFEST_TIMEOUT_MS;
     this.control = {
       signal: options.signal ?? new AbortController().signal,

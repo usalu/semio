@@ -6,7 +6,7 @@ import {dirname,join} from "node:path";
 import vectors from "./vectors.json";
 import policy from "../../🔣️.json" with {type:"json"};
 import {snapshotLeaseTakeV1} from "../../🔒️lease/🟦️.ts";
-import {snapshotPruneBackingV1} from "../../🟦️.ts";
+import {snapshotPruneBackingV1} from "../../🪨️lane-store/🟦️.ts";
 
 const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
 

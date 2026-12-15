@@ -13,7 +13,8 @@ export type SharedReservationResult=Readonly<{kind:null;value:SharedReservation}
 /** 🪪️ Source/sink and published cause handles retain the same admitted ledger. */
 export class SharedContext{
  #active=true;
- constructor(private readonly state:ContextState){}
+ private readonly state:ContextState;
+ constructor(state:ContextState){this.state=state;}
  get committedBytes():bigint{this.requireActive();return this.state.committedBytes;}
  clone():SharedContext{this.requireActive();this.state.references++;return new SharedContext(this.state);}
  cancel():void{this.requireActive();this.state.canceled=true;}
@@ -52,7 +53,8 @@ export class SharedContext{
 /** 🧾️ Unused concurrent reserves refund their own charge rather than restoring an obsolete whole-ledger snapshot. */
 export class SharedReservation{
  #active=true;
- constructor(private readonly context:SharedContext,private readonly cell:CaptureCell,private readonly storage:CaptureStorage,readonly category:PackTransportCategory,readonly retry:"never"|"transient"){}
+ private readonly context:SharedContext;private readonly cell:CaptureCell;private readonly storage:CaptureStorage;readonly category:PackTransportCategory;readonly retry:"never"|"transient";
+ constructor(context:SharedContext,cell:CaptureCell,storage:CaptureStorage,category:PackTransportCategory,retry:"never"|"transient"){this.context=context;this.cell=cell;this.storage=storage;this.category=category;this.retry=retry;}
  publish(source:Error):CapturedTransport{
   if(!this.#active)throw new Error("shared reservation was consumed");
   this.#active=false;this.cell.source=source;this.cell.references=1;

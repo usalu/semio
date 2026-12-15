@@ -27,7 +27,8 @@ const slashed=(path:string):string=>path.replaceAll("\\","/");
 const sleepSyncV1=(milliseconds:number):void=>{Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds);};
 
 class SealScanErrorV1 extends Error {
- constructor(readonly rows:readonly SealBlockV1[]){super(rows[0]?.message);}
+ readonly rows: readonly SealBlockV1[];
+ constructor(rows:readonly SealBlockV1[]){super(rows[0]?.message); this.rows=rows;}
 }
 
 /** 📥️ Reads every file the entries can run: static imports and quoted file literals (lazy `require`, `new URL`, `with {type:"json"}`) of every code file, transitively. A file a static import names that cannot be read fails the capture. */

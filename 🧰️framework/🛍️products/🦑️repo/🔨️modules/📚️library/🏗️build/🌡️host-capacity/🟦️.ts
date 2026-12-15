@@ -1,5 +1,5 @@
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
-import {measuredHostPeakV1,recordHostOutcomeV1,hostGrowthLabelV1,hostRunAfterNeedV1,declareHostCapacityNeedV1,hostCapacityErrorV1,readLiveHostGrantV1,adoptUpgradedHostPlanV1,attachHostCapacityProcessV1,currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,wholeHostProbeV1,hostClassBoundV1,hostTaughtFixedMegabytesV1,hostOutgrownPeakV1,hostClassCeilingV1,hostLearnCeilingV1,hostProfileV1,createHostPhaseResizerV1,estimateHostPhasesV1,forecastHostQuietV1,formatHostCapacityV1,hostCapacityDirectoryV1,hostEstimateLineageV1,hostFloorMegabytesV1,hostRebuildSlotsV1,hostRequestPriorityV1,learnableHostRunV1,newHostCapacityIdV1,quietHostRequestV1,sizeHostNeedV1,readHostEstimateStoreV1,recordHostForecastV1,recordHostPhasesV1,requestHostCapacityUpgradeV1,requestHostRebuildCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostActionKindV1,type HostRunV1,type HostCapacityHandleV1,type HostCapacityPolicyV1,type HostCapacityPortsV1,type HostRequestV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {type HostScheduleV1,realHostScheduleV1,measuredHostPeakV1,recordHostOutcomeV1,hostGrowthLabelV1,hostRunAfterNeedV1,declareHostCapacityNeedV1,hostCapacityErrorV1,readLiveHostGrantV1,adoptUpgradedHostPlanV1,attachHostCapacityProcessV1,currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,wholeHostProbeV1,hostClassBoundV1,hostTaughtFixedMegabytesV1,hostOutgrownPeakV1,hostClassCeilingV1,hostLearnCeilingV1,hostProfileV1,createHostPhaseResizerV1,estimateHostPhasesV1,forecastHostQuietV1,formatHostCapacityV1,hostCapacityDirectoryV1,hostEstimateLineageV1,hostFloorMegabytesV1,hostRebuildSlotsV1,hostRequestPriorityV1,hostEnvironmentPriorityV1,learnableHostRunV1,newHostCapacityIdV1,quietHostRequestV1,sizeHostNeedV1,readHostEstimateStoreV1,recordHostForecastV1,recordHostPhasesV1,requestHostCapacityUpgradeV1,requestHostRebuildCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostActionKindV1,type HostRunV1,type HostCapacityHandleV1,type HostCapacityPolicyV1,type HostCapacityPortsV1,type HostRequestV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {schedulerTextV1} from "../🗓️scheduler/🟦️.ts";
 import {ownedRequesterEnvironmentV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -163,23 +163,23 @@ export function requestBuildFarmCapacityV1(input:HostCapacityPortsV1&Readonly<{p
 
 /** 🚪️ Gives a root command (`repo ./📜️script.ts dev playground ...`, its descriptor emitter prerequisite and the cargo and tool children it starts) a grant of the machine-wide gate for its whole life, like `repo run` has one, so no child of it is a tree without a grant that the warden may end for lacking one: a command that already runs under a grant (the inherited grant variable) or a host with the gate off asks for nothing. Answers the promise of the admission and the release. Foreground callers can require propagation of an admission failure. A retained admitted grant stays charged on cancellation until its owner explicitly releases it after cleanup; cancellation before admission still ends the wait.
  * @see ../🌡️host-capacity/🟦️.ts `reserveRootCommandCapacityV1` and the warden rule `unadmittedWardenRootsV1` */
-export function reserveRootCommandCapacityV1(input:HostCapacityPortsV1&Readonly<{label:string;megabytes?:number;priority?:HostRequestV1["priority"];environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;requireAdmission?:boolean;retainReservation?:boolean;service?:boolean}>):Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>;release:()=>void;ended:()=>Promise<void>}>{
+export function reserveRootCommandCapacityV1(input:HostCapacityPortsV1&Readonly<{label:string;megabytes?:number;priority?:HostRequestV1["priority"];environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;requireAdmission?:boolean;retainReservation?:boolean;service?:boolean}>):Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>;release:()=>void;ended:()=>Promise<void>;serve:()=>Promise<boolean>;rebuild:(signal?:AbortSignal)=>Promise<boolean>}>{
  const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,environment:NodeJS.ProcessEnv={...(input.environment??process.env)},inherited=environment["SEMIO_HOST_CAPACITY_GRANT"]!==undefined;
  
  const megabytes=Math.max(1,Math.ceil(input.megabytes??policy.kinds.script.megabytes)),existing=input.retainReservation===true?readLiveHostCapacityReservationV1({...environment,...input.directory===undefined?{}:{SEMIO_HOST_CAPACITY_DIRECTORY:input.directory}},policy):undefined,reuse=inherited&&(input.retainReservation!==true||existing!==undefined&&existing.retainReservation===true&&existing.reservedMegabytes>=megabytes);
  if(inherited&&!reuse){delete environment.SEMIO_HOST_CAPACITY_GRANT;delete environment.SEMIO_HOST_CAPACITY_PLAN;}
  const request:HostRequestV1=Object.freeze({id:newHostCapacityIdV1(),operation:input.service===true?"interactive-service":"command",priority:input.priority??"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...input.retainReservation===true||input.service===true?{retainReservation:true}:{},label:input.label.replace(/\p{Cc}/gu,"").slice(0,120)||"command"}),session=currentAgentSessionV1({environment});
- if(!policy.enabled||environment["SEMIO_HOST_CAPACITY"]==="off"||reuse)return Object.freeze({granted:Promise.resolve(Object.freeze({jobs:1,megabytes,...reuse?{environment:Object.freeze(Object.fromEntries(Object.entries(environment).filter(([key,value])=>key.startsWith("SEMIO_HOST_CAPACITY_")&&typeof value==="string")) as Record<string,string>)}:{}})),release:()=>{},ended:()=>Promise.resolve()});
+ if(!policy.enabled||environment["SEMIO_HOST_CAPACITY"]==="off"||reuse)return Object.freeze({granted:Promise.resolve(Object.freeze({jobs:1,megabytes,...reuse?{environment:Object.freeze(Object.fromEntries(Object.entries(environment).filter(([key,value])=>key.startsWith("SEMIO_HOST_CAPACITY_")&&typeof value==="string")) as Record<string,string>)}:{}})),release:()=>{},ended:()=>Promise.resolve(),serve:()=>Promise.resolve(false),rebuild:()=>Promise.resolve(false)});
  const controller=new AbortController(),control:ResourceLeaseControl=Object.freeze({signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))});
  let release=()=>{},admitted=false;const held=new Promise<void>(done=>{release=done;});
  const cancel=()=>{if(!admitted)controller.abort(refuseCapacityV1("cancelled","root-wait-cancelled",{}, {cause:input.signal?.reason}));if(!admitted||input.retainReservation!==true)release();};
  const finish=()=>{input.signal?.removeEventListener("abort",cancel);if(!admitted)controller.abort(refuseCapacityV1("cancelled","root-wait-cancelled",{}, {cause:input.signal?.reason}));release();};
  if(input.signal){if(input.signal.aborted)cancel();else input.signal.addEventListener("abort",cancel,{once:true});}
- let ended:Promise<void>=Promise.resolve();
+ let ended:Promise<void>=Promise.resolve(),taken:HostCapacityHandleV1|undefined;
  const granted=new Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>((accept,reject)=>{
-  ended=withHostCapacityV1({...input,directory:input.directory??hostCapacityDirectoryV1(environment),policy,request,control,environment,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{admitted=true;accept(Object.freeze({jobs:handle.jobs,megabytes:Math.floor(handle.plan.memoryMegabytes/Math.max(1,handle.jobs))||megabytes,environment:handle.environment}));await held;}).then(()=>accept(undefined),cause=>{if(input.requireAdmission)reject(cause);else accept(undefined);});
+  ended=withHostCapacityV1({...input,directory:input.directory??hostCapacityDirectoryV1(environment),policy,request,control,environment,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{admitted=true;taken=handle;accept(Object.freeze({jobs:handle.jobs,megabytes:Math.floor(handle.plan.memoryMegabytes/Math.max(1,handle.jobs))||megabytes,environment:handle.environment}));await held;}).then(()=>accept(undefined),cause=>{if(input.requireAdmission)reject(cause);else accept(undefined);});
  });
- return Object.freeze({granted,release:finish,ended:()=>ended});
+ return Object.freeze({granted,release:finish,ended:()=>ended,serve:()=>taken?.serve?.()??Promise.resolve(false),rebuild:signal=>taken?.rebuild?.(signal)??Promise.resolve(false)});
 }
 
 /** 📈️ The memory facts of one machine for grant growth: the total, the free-memory floor and interactive reserve of the host-capacity policy at that total, the share of the rest reservations may take and, for this machine, the memory available now.
@@ -217,10 +217,18 @@ function queuedGrowthV1(directory:string,id:string,megabytes:number):boolean{
  }catch{return false;}
 }
 
+
+/** ⏳️ Runs `work` under a deadline that the given schedule fires, so a manual schedule decides when the wait ends; the signal also follows `signal`.
+ * @see ../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts `withDeadline` */
+const withScheduledDeadlineV1=async<T>(schedule:HostScheduleV1,milliseconds:number,signal:AbortSignal|undefined,work:(signal:AbortSignal)=>Promise<T>):Promise<T>=>{
+ const controller=new AbortController(),unlink=followAbort(controller,signal),stop=schedule.after(()=>controller.abort(new DOMException("The operation timed out.","TimeoutError")),Math.max(0,milliseconds));
+ try{return await work(controller.signal);}finally{stop();unlink();}
+};
+
 /** 📈️ The port through which the admission broker grows a parent memory grant: this machine's facts from the live sample, the fleet from the group store, and `acquire`, a supplementary reservation of the difference requested of the machine-wide gate in the fair queue beside the grant the invocation holds (never the grant row itself: its holder keeps its own books; a grant that books no rebuild, like the root command grant of a resident server, has nothing to pin and grows through the supplementary reservation alone), so every other run, the warden thresholds and the interactive reserve see it. The wait ends after `waitMilliseconds`, when the signal aborts or when the gate refuses; the booking is held until `release` and a gate that is off books nothing and grants at once.
  * @see ../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts (`startAdmissionBrokerV1`) */
 export function createGrantGrowthPortV1(input:HostCapacityPortsV1&Readonly<{environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;origin?:string}>={}):GrantGrowthPortV1{
- const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,origin=input.origin??"local";
+ const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,origin=input.origin??"local",schedule=input.schedule??realHostScheduleV1;
  return Object.freeze({
   local:()=>{const available=hostAvailableBytesV1();return growthHostV1(policy,{origin,totalMegabytes:Math.floor(totalmem()/1048576),...available===undefined?{}:{availableMegabytes:Math.floor(available/1048576)}});},
   fleet:()=>readFleetGrowthHostsV1(policy,input.environment??process.env),
@@ -228,18 +236,18 @@ export function createGrantGrowthPortV1(input:HostCapacityPortsV1&Readonly<{envi
    const environment:NodeJS.ProcessEnv={...(input.environment??process.env)},parentGrant=environment["SEMIO_HOST_CAPACITY_GRANT"];delete environment["SEMIO_HOST_CAPACITY_GRANT"];delete environment["SEMIO_HOST_CAPACITY_PLAN"];
    if(!policy.enabled||environment["SEMIO_HOST_CAPACITY"]==="off")return Object.freeze({granted:true as const,release:()=>{}});
    try{ask.write(`[capacity] growth request ${ask.unit}: ${Math.ceil(ask.extraMegabytes)} MB / [capacity] Wachstumsanfrage ${ask.unit}: ${Math.ceil(ask.extraMegabytes)} MB`);}catch{}
-   const session=currentAgentSessionV1({environment}),startedMs=Date.now();
-   let deadlineMs=startedMs+ask.waitMilliseconds;const remaining=()=>deadlineMs-Date.now();
+   const session=currentAgentSessionV1({environment}),startedMs=schedule.now();
+   let deadlineMs=startedMs+ask.waitMilliseconds;const remaining=()=>deadlineMs-schedule.now();
    let releaseParent: (()=>void)|undefined, handedOff=false;
    const parentEnvironment={...(input.environment??process.env),...input.directory===undefined?{}:{SEMIO_HOST_CAPACITY_DIRECTORY:input.directory}};
    const parentRow=parentGrant===undefined?undefined:readLiveHostGrantV1(parentEnvironment,parentGrant,policy),unscoped=parentRow!==undefined&&parentRow.rebuildScope===undefined;
    if(parentGrant!==undefined&&!unscoped){
-    const refused=await withDeadline(Math.max(1,ask.waitMilliseconds),ask.signal,async signal=>{
+    const refused=await withScheduledDeadlineV1(schedule,Math.max(1,ask.waitMilliseconds),ask.signal,async signal=>{
     const control:ResourceLeaseControl=Object.freeze({signal,remainingMilliseconds:()=>Math.max(0,remaining()),publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))});
     try {
-     const upgraded=await requestHostCapacityUpgradeV1(parentEnvironment,control);
+     const upgraded=await requestHostCapacityUpgradeV1(parentEnvironment,control,{schedule:input.schedule});
      if(upgraded==="absent")return Object.freeze({granted:false as const,reason:"timeout" as const});
-     releaseParent=await requestHostRebuildCapacityV1(parentEnvironment,control,undefined,"compiler-growth");
+     releaseParent=await requestHostRebuildCapacityV1(parentEnvironment,control,undefined,"compiler-growth",input.schedule);
      if(!releaseParent){try{ask.write(`[capacity] unit ${ask.unit} cannot acquire authenticated parent rebuild capacity / [capacity] Einheit ${ask.unit} kann keine authentifizierte Kapazität des übergeordneten Neuaufbaus erhalten`);}catch{}return Object.freeze({granted:false as const,reason:"authentication" as const});}
      return undefined;
     } catch(error) {
@@ -257,7 +265,7 @@ export function createGrantGrowthPortV1(input:HostCapacityPortsV1&Readonly<{envi
      if(!Number.isSafeInteger(actual)||actual<0||actual>extraMegabytes)throw refuseBuildV1("invalid","host-capacity.actual-bounded-growth-requirement-required");
      extraMegabytes=actual;
     }
-    if(ask.retry&&parentGrant!==undefined&&ask.recalculate&&extraMegabytes===ask.retry.queuedMegabytes&&Number.isSafeInteger(ask.retry.waitMilliseconds)&&ask.retry.waitMilliseconds>0&&ask.retry.valid())deadlineMs=Math.min(deadlineMs,Date.now()+ask.retry.waitMilliseconds);
+    if(ask.retry&&parentGrant!==undefined&&ask.recalculate&&extraMegabytes===ask.retry.queuedMegabytes&&Number.isSafeInteger(ask.retry.waitMilliseconds)&&ask.retry.waitMilliseconds>0&&ask.retry.valid())deadlineMs=Math.min(deadlineMs,schedule.now()+ask.retry.waitMilliseconds);
     if(ask.signal.aborted){releasePin();return Object.freeze({granted:false as const,reason:"cancelled" as const});}
     if(extraMegabytes!==Math.ceil(ask.extraMegabytes))try{ask.write(`[capacity] parent rebooked; ${ask.unit} needs ${extraMegabytes} MB more / [capacity] Übergeordnete Reservierung erneuert; ${ask.unit} benötigt ${extraMegabytes} MB zusätzlich`);}catch{}
     if(extraMegabytes===0){handedOff=true;return Object.freeze({granted:true as const,megabytes:0,release:releasePin});}
@@ -464,7 +472,7 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
   if(inherited||await fleetAdmission(fleetEnvironment,{...ports.offloadAdmission,...ports.control===undefined?{}:{signal:ports.control.signal}})!==undefined)return await runWithFleet();
  }
  const stored=readHostEstimateStoreV1(directory),client=ports.plannedByService===true,phaseless=client||ports.verifiedTaskExecution===true||nativeFrontendRecovery||PHASELESS_COMMANDS_V1.includes(ask.operation),learned=phaseless?Object.freeze({...stored,classes:Object.fromEntries(Object.entries(stored.classes).filter(([name])=>!PLANNER_PHASE_CLASSES_V1.includes(name)))}) as typeof stored:stored,estimate=estimateHostPhasesV1(policy,learned,ask.lineage,base,now());
- const total=hostProfileV1(environment).totalMegabytes,capacity=Math.max(0,total-hostFloorMegabytesV1(policy,{totalMegabytes:total})),priority=ports.background===true&&base.priority!=="lent"?"batch":hostRequestPriorityV1(base.priority,leasePriorityClassV1(environment,{agentSession:session.agent.client!=="human",interactiveTerminal:session.agent.client==="human"}),estimate),prioritized={...base,priority};
+ const total=hostProfileV1(environment).totalMegabytes,capacity=Math.max(0,total-hostFloorMegabytesV1(policy,{totalMegabytes:total})),priority=base.priority!=="lent"&&hostEnvironmentPriorityV1(environment)==="speculative"?"speculative":ports.background===true&&base.priority!=="lent"?"batch":hostRequestPriorityV1(base.priority,leasePriorityClassV1(environment,{agentSession:session.agent.client!=="human",interactiveTerminal:session.agent.client==="human"}),estimate),prioritized={...base,priority};
  const planFloor=policy.operations.find(row=>row.name===ask.operation)?.shape==="tasks"?policy.estimates.nestedPlanFloorMegabytes??0:0,floor=estimate.floorMegabytes,sized=(ratioBasisPoints:number)=>sizeHostNeedV1(policy,learned,prioritized,ask.lineage,capacity,now(),{estimate,ratioBasisPoints,floorMegabytes:floor,planFloorMegabytes:planFloor,rampFrom:base}),bound=<R extends HostRequestV1>(row:R):R=>ask.operation==="cargo"?boundCargoRequestV1(row,Math.floor(capacity*policy.estimates.maximumShareBasisPoints/10000),cargoSelectionPeakHintV1(cargoPeakHintOfLineageV1(directory,ask.lineage),measuredHostPeakV1(policy,learned,ask.lineage,now())),ask.lineage[1]?.split(":")[1]):row;
  const taught=fixed&&!light&&observed===undefined?hostTaughtFixedMegabytesV1(policy,learned,ask.lineage,prioritized.fixedMegabytes,now()):prioritized.fixedMegabytes,request=fixed?taught>prioritized.fixedMegabytes?{...prioritized,fixedMegabytes:taught,minimumMegabytes:taught}:prioritized:bound(sized(estimate.ratioBasisPoints)),growth=!fixed&&estimate.growRatioBasisPoints<estimate.ratioBasisPoints?bound(sized(estimate.growRatioBasisPoints)):request;
  if(!fixed&&estimate.floorMegabytes>estimate.phases.execution!.megabytes)write(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"phased",{operation:ask.operation,percent:Math.round(estimate.ratioBasisPoints/100),samples:estimate.samples,floor:estimate.floorMegabytes,phase:(estimate.phases.plan?.megabytes??0)>=(estimate.phases.assembly?.megabytes??0)?"plan":"assembly"}));
@@ -588,7 +596,7 @@ export async function withBuildCapacityV1<T>(...[args,environment,body,ports]:Pa
 
 /** 🚪️ Runs `body` under the grant of {@link reserveRootCommandCapacityV1} and releases it after, whatever the body does. A resident server (`background`, see `residentServerV1`) starts at once and asks for its grant in the background: its handshake never waits for host memory, the wait keeps its progress lines (a gate waiter is not an unadmitted tree for the warden) and ends with the body.
  * @see ./🛰️resident-servers/🟦️.ts */
-export async function withRootCommandCapacityV1<T>(label:string,body:(environment:Readonly<Record<string,string>>,pending:Promise<Readonly<Record<string,string>>>)=>Promise<T>,input:HostCapacityPortsV1&Readonly<{megabytes?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;background?:boolean;noticeMilliseconds?:number;retainReservation?:boolean;service?:boolean}>={}):Promise<T>{
+export async function withRootCommandCapacityV1<T>(label:string,body:(environment:Readonly<Record<string,string>>,pending:Promise<Readonly<Record<string,string>>>,service:Readonly<{serve:()=>Promise<boolean>;rebuild:(signal?:AbortSignal)=>Promise<boolean>}>)=>Promise<T>,input:HostCapacityPortsV1&Readonly<{megabytes?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;background?:boolean;noticeMilliseconds?:number;retainReservation?:boolean;service?:boolean}>={}):Promise<T>{
  const{background,noticeMilliseconds,...ports}=input,reservation=reserveRootCommandCapacityV1({...ports,label,requireAdmission:true});let grantId:string|undefined;
  const pending=reservation.granted.then(grant=>{if(!grant)throw refuseCapacityV1("cancelled","root-wait-cancelled");grantId=grant.environment?.SEMIO_HOST_CAPACITY_GRANT;return grant.environment??{};});
  void pending.catch(()=>undefined);
@@ -602,7 +610,7 @@ export async function withRootCommandCapacityV1<T>(label:string,body:(environmen
    admitted=await pending;
    if(ports.signal?.aborted)throw refuseCapacityV1("cancelled","root-wait-cancelled",{}, {cause:ports.signal.reason});
   }
-  return await body(admitted,pending);
+  return await body(admitted,pending,Object.freeze({serve:reservation.serve,rebuild:reservation.rebuild}));
  }finally{clearTimeout(notice);if(input.service===true&&grantId!==undefined)await learnResidentFootprintV1(label,grantId,input);reservation.release();await reservation.ended();}
 }
 

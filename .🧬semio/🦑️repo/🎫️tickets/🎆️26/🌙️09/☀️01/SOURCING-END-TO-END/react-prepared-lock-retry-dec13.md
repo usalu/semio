@@ -1,0 +1,13 @@
+# React prepared-lock retry
+
+The first `react-python-scope-2560-dec13` attempt reported three inner snapshot retries and then the first managed restart with `Prepared lock differs from captured cut`, anchored at the live `🌎️hub/Cargo.lock`. The guard in `prepareComponentCut` compares each held preparation row's lock SHA-256 with a fresh hash of the corresponding file inside the captured cut; inequality raises a `ConcurrentEditErrorV1` of kind `bytes` and stage `build`. The message does not by itself establish which side changed or that either changed during the comparison. The later managed restart progressed past that point into overlay copy, so repeated first-attempt messages do not establish a deterministic terminal fault.
+
+At a read-only sample, live Hub `Cargo.lock` hashed to `def9ed8203105f29dd19a9e1c712112efdb6f42bf9a77624a9743b2cd4574038` and had an mtime of 15:16:55 UTC. The separate recent physical snapshot `b5d087a8ac18` had Hub lock hash `c00719cc1dba7bf6408fd36aea69b61057b8369883f565c8c18cfd46208e1e5a`; its `.snapshot.rows` records that same hash. Compared with the sampled live file, the snapshot adds the schema edge to MCP tools inference and adds async-macros to FEM 2D result commands. The workspace edge remains in both versions. The older `db391642c2a6` cut's lock matches the sampled live hash. This proves distinct retained lock contents at the sample, but the log did not identify b5d as the particular failed comparison or expose the held preparation row's digest; it cannot assign a writer, establish contemporaneous churn or prove a cause.
+
+The strict preparation/cut binding remains necessary. The current restart should be evaluated on its own actual result; no source, lock, cut, process or lease was changed during this audit.
+
+## Live lock correction
+
+After the subsequent `react-cut-lane-2560-dec13` preparation again reported a Hub lock mismatch, the current owning manifests were re-read. They declare both missing edges. The live Hub lock was corrected with exactly those two additive rows; the workspace edge and all other bytes were preserved. Its resulting SHA-256 is `c00719cc1dba7bf6408fd36aea69b61057b8369883f565c8c18cfd46208e1e5a`, identical to the already retained b5d Hub lock. The retained cut was not modified.
+
+`repo --language=en tools exec --light python -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/hub-prepared-lock-edges-dec13.py` passed. Python's TOML parser and an in-memory SQLite query independently checked both corrected edges, the preserved MCP workspace edge, and the kit-member edges of the Sourcing composition, editor, and viewer against their current manifests and unique target package rows. This is a static check; no Cargo resolution or build was run.

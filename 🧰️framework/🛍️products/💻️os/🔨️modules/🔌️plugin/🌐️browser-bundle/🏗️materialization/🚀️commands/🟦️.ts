@@ -1,6 +1,9 @@
 import {captureBrowserReceiptV1,verifyInspectedBrowserReceiptV1} from "../🧾️browser-receipt/🟦️.ts";
 import {assertComponentCheckoutProvenanceV1} from "../../../📦️model/📸️provenance/🟦️.ts";
-import {requirePreparedComponentCutV1,requirePreparedComponentCutDeclarationV1,type PreparedComponentCutV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+import {requireRetainedBrowserModelV1,type RetainedBrowserModelV1} from "../../../📦️model/👓️reading/🟦️.ts";
+import {requireRetainedBrowserAdmissionV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🏭️producer/💽️admission/🟦️.ts";
+import {requirePreparedComponentCutV1,requirePreparedComponentCutDeclarationV1,requirePreparedComponentFactoryRostersV1,type PreparedComponentCutV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+import {requireRetainedBrowserSourceV1,requireRetainedBrowserSourcePlanV1,type RetainedBrowserSourceV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts";
 import { admitTranspileReceiptV1, verifyPublishedCoresV1, type TranspileObservationV1, type TranspileReceiptV1 } from "../🧾️transpile-receipt/🟦️.ts";
 import { stageKeyDigestV1, type StageFileV1, type StageKeyV1, type StageResultV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
 import type { StageMemoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts";
@@ -19,8 +22,9 @@ import { readBuildMode } from "../../../../../../../🔨️modules/🏃️proces
 
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+import {isDeepStrictEqual} from "node:util";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, posix, relative, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, posix, relative, sep } from "node:path";
 import { BundleScript } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { componentModuleOwnerV1, MODULE_BRIDGE_FILE, MODULE_SHARD_DIRECTORY, moduleDirectoryName } from "../../../📇️registry/📦️deployment/🟦️.ts";
 import type { ComponentSourceOwnerV1 } from "@semio-tech/plugin-registry/discovery";
@@ -104,11 +108,35 @@ async function probeModuleDescriptor(module: string, repoRoot: string, control: 
 
 /** 🧺️ The private state one component module is materialized in: its source identity, the deliverable the module is built from, the stage cache and a
  * private work directory. */
-export type ComponentModuleWorkV1 = Readonly<{ invocation:ScriptInvocation; repoRoot: string; preparedCut?:PreparedComponentCutV1; target: ComponentSourceOwnerV1; deliverable: ComponentDeliverableV1; cache: StageCacheV1; work: string; environment?: Readonly<Record<string, string | undefined>>; control: CompilerAdmissionControl; memory?: StageMemoryV1 }>;
+export type ComponentModuleWorkV1 = Readonly<{ invocation:ScriptInvocation; repoRoot: string; preparedCut?:PreparedComponentCutV1; retainedBrowserSource?:RetainedBrowserSourceV1; retainedBrowserModel?:RetainedBrowserModelV1; target: ComponentSourceOwnerV1; deliverable: ComponentDeliverableV1; cache: StageCacheV1; work: string; environment?: Readonly<Record<string, string | undefined>>; control: CompilerAdmissionControl; memory?: StageMemoryV1 }>;
+
+/** 📂️ Selects private factory paths as data; publication still requires its held source proof. */
+export function factoryBrowserLayoutV1(root:string,manifest:string):Readonly<{directory:string;receiptDirectory:string;owner:string}>{
+ if(!isAbsolute(root)||!manifest.endsWith("/Cargo.toml")||manifest.startsWith("/")||manifest.split("/").some(part=>!part||part==="."||part==="..")||/[\\:\u0000-\u001f\u007f]/u.test(manifest))throw Error("Canonical factory layout required");
+ const key=createHash("sha256").update(manifest).digest("hex").slice(0,24);return Object.freeze({directory:join(root,".f",key),receiptDirectory:join(root,".r",".f",key),owner:componentModuleOwnerV1(posix.dirname(manifest))});
+}
+
+async function preparedFactoryV1(work:ComponentModuleWorkV1){
+ if(!work.preparedCut)return undefined;
+ const groups=await requirePreparedComponentFactoryRostersV1(work.preparedCut,work.invocation,work.control,new Set([work.target.pluginId])),manifest=work.target.cratePath+"/Cargo.toml";
+ const found=groups.flatMap(group=>group.shards.filter(row=>row.manifest===manifest&&row.package===work.target.packageName).map(row=>({group,row})));
+ if(found.length>1)throw Error("Distinct held factory membership required");return found[0];
+}
 
 /** 📸️ Selects browser products only from the actual prepared component cut when present. */
 export function componentBrowserProductsRootV1(work:ComponentModuleWorkV1):string{
  const authority=readNativeCallerAuthorityV1(work.invocation.capabilities),mode=authority.original.buildMode;
+ if(work.retainedBrowserSource!==undefined){
+  if(work.preparedCut!==undefined||work.memory===undefined||mode!=="prototype"||!sameCallerCheckoutV1(authority.original,work.repoRoot))throw Error("Exact retained browser workspace and stage admission required");
+  if(work.retainedBrowserModel===undefined)throw Error("Live retained browser model required");
+  requireRetainedBrowserAdmissionV1(work.memory,work.invocation,work.retainedBrowserSource,work.retainedBrowserModel,work.control);
+  const held=requireRetainedBrowserModelV1(work.retainedBrowserModel,work.invocation,work.control);
+  if(held.source!==work.retainedBrowserSource||held.model.component!==work.deliverable.wasm||held.model.intent.pluginId!==work.target.pluginId||held.model.intent.cratePath!==work.target.cratePath)throw Error("Exact retained browser model required");
+  const cut=requireRetainedBrowserSourceV1(work.retainedBrowserSource,work.invocation,work.control),plan=requireRetainedBrowserSourcePlanV1(work.retainedBrowserSource,work.invocation,work.control,new Set([work.target.pluginId]));
+  if(plan.passes.length!==1||plan.passes[0]?.packages.length!==1||plan.passes[0].packages[0]?.name!==work.target.packageName||plan.passes[0].packages[0]?.manifest!==join(work.repoRoot,work.target.cratePath,"Cargo.toml")||(plan.jobs?.length??0)!==0||Object.values(plan.stageAfter??{}).some(rows=>rows.length))throw Error("Exact retained browser target required");
+  return builtPluginModulesRootIn(work.repoRoot,mode,{version:1,sourceDigest:cut.sourceDigest});
+ }
+ if(work.retainedBrowserModel!==undefined)throw Error("Retained browser source required");
  if(work.preparedCut===undefined)return builtPluginModulesRootIn(work.repoRoot,mode);if(!sameCallerCheckoutV1(authority.original,work.repoRoot))throw Error("Actual browser component workspace required");
  const cut=requirePreparedComponentCutDeclarationV1(work.preparedCut,work.invocation,work.control,join(work.repoRoot,work.target.cratePath,"Cargo.toml"),work.target.packageName);return builtPluginModulesRootIn(work.repoRoot,mode,{version:1,sourceDigest:cut.sourceDigest});
 }
@@ -176,7 +204,7 @@ function heldStageV1<T>(work: ComponentModuleWorkV1, stage: string, inputBytes: 
 
 /** 🧬️ Transpiles the debug-stripped component through the staged native executable and caches the location-independent module files. */
 export async function transpileComponentModulesV1(work: ComponentModuleWorkV1): Promise<TranspiledComponentV1> {
-  checkResourceLeaseControl(work.control);
+  checkResourceLeaseControl(work.control);if(work.retainedBrowserSource!==undefined||work.retainedBrowserModel!==undefined)componentBrowserProductsRootV1(work);
   const base = componentBaseV1(work.target), output = join(work.work, "transpiled");
   const nativeBinary = nativeTranspileBinaryV1(work.repoRoot, work.deliverable.profile, work.environment);
   const { rawBytes, rawSha256, strippedSha256 } = wasmTranspileInputIdentityV1(readFileSync(work.deliverable.wasm));
@@ -241,6 +269,7 @@ export function transpileStageRemoteV1(work: ComponentModuleWorkV1, binary: stri
 
 /** 🪶️ Optimizes small shipped cores with Binaryen and strips larger cores with bounded I/O. Both paths verify their inputs and outputs. */
 export async function optimizeComponentCoresV1(work: ComponentModuleWorkV1, transpiled: TranspiledComponentV1, cores?: number): Promise<OptimizedComponentV1 | null> {
+  if(work.retainedBrowserSource!==undefined||work.retainedBrowserModel!==undefined)componentBrowserProductsRootV1(work);
   checkResourceLeaseControl(work.control);
   if (!COMPONENT_PROFILE_POLICIES[work.deliverable.profile].shipped) return null;
   const output = join(work.work, "optimized"), signal = work.control.signal;
@@ -277,7 +306,7 @@ export async function optimizeComponentCoresV1(work: ComponentModuleWorkV1, tran
 /** 🧩️ Assembles the module next to its final directory (so relative imports resolve exactly as published): the transpiled files with the optimized cores
  * swapped in, the host shim, and the preview2 shim imports pointed at the plugin-modules vendor directory. */
 async function assembleComponentModuleV1(work:ComponentModuleWorkV1,transpiled:string,optimized:string|null,temporary:string,vendor:string,maximumFiles:number,maximumBytes:number):Promise<string>{
- checkResourceLeaseControl(work.control);if(work.target.directoryName===undefined)throw Error("Authored deployment directory required");mkdirSync(temporary,{recursive:true});const shim=hostShimSource();let bytes=Buffer.byteLength(shim);if(bytes>maximumBytes)throw Error("Finite browser shim extent required");for(const[name,path]of artifactFiles(transpiled,maximumFiles-1,maximumBytes-bytes)){const source=optimized&&existsSync(join(optimized,name))?join(optimized,name):path,destination=join(temporary,name),facts=lstatSync(source),extent=facts.size;if(!facts.isFile()||facts.isSymbolicLink()||facts.nlink!==1||destination.length>publicationSchema.definitions.Protocol.const.maximumPathUnits||extent>maximumBytes-bytes)throw Error("Finite assembled browser extent required");bytes+=extent;mkdirSync(dirname(destination),{recursive:true});await withArtifactDescriptorSlotV1(()=>withArtifactDescriptorSlotV1(()=>copyFile(source,destination)));}writeFileSync(join(temporary,PLUGIN_HOST_SHIM_FILE),shim);rewritePreview2ShimImports(join(temporary,`${componentBaseV1(work.target)}.js`),vendor);checkResourceLeaseControl(work.control);return temporary;
+ checkResourceLeaseControl(work.control);if(work.target.directoryName===undefined&&!await preparedFactoryV1(work))throw Error("Authored deployment directory or held factory required");mkdirSync(temporary,{recursive:true});const shim=hostShimSource();let bytes=Buffer.byteLength(shim);if(bytes>maximumBytes)throw Error("Finite browser shim extent required");for(const[name,path]of artifactFiles(transpiled,maximumFiles-1,maximumBytes-bytes)){const source=optimized&&existsSync(join(optimized,name))?join(optimized,name):path,destination=join(temporary,name),facts=lstatSync(source),extent=facts.size;if(!facts.isFile()||facts.isSymbolicLink()||facts.nlink!==1||destination.length>publicationSchema.definitions.Protocol.const.maximumPathUnits||extent>maximumBytes-bytes)throw Error("Finite assembled browser extent required");bytes+=extent;mkdirSync(dirname(destination),{recursive:true});await withArtifactDescriptorSlotV1(()=>withArtifactDescriptorSlotV1(()=>copyFile(source,destination)));}writeFileSync(join(temporary,PLUGIN_HOST_SHIM_FILE),shim);rewritePreview2ShimImports(join(temporary,`${componentBaseV1(work.target)}.js`),vendor);checkResourceLeaseControl(work.control);return temporary;
 }
 
 /** 🔎️ The probe stage: the assembled module's own `describe()` under JSPI, cached by the digest of every module file and the node version. */
@@ -346,11 +375,11 @@ async function probeComponentModuleV1(work: ComponentModuleWorkV1, module: strin
  * @see ../../../🖨️describe/🏷️component-receipt/🌳️sources/🧬️schema/🔣️.json */
 async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: string, semantic: Uint8Array, receipt: ComponentReceiptV1,sources:ComponentSourcesV1,transpileReceipt:TranspileReceiptV1,maximumFiles:number,maximumBytes:number): Promise<string> {
   checkResourceLeaseControl(work.control);
-  const mode=readNativeCallerAuthorityV1(work.invocation.capabilities).original.buildMode,output=join(componentBrowserProductsRootV1(work),work.target.directoryName!),base=componentBaseV1(work.target);
+  const mode=readNativeCallerAuthorityV1(work.invocation.capabilities).original.buildMode,root=componentBrowserProductsRootV1(work),factory=await preparedFactoryV1(work),layout=factory?factoryBrowserLayoutV1(root,factory.row.manifest):undefined,base=componentBaseV1(work.target);if(!layout&&work.target.directoryName===undefined)throw Error("Actual browser destination required");const output=layout?.directory??join(root,work.target.directoryName!);
   if(receipt.profile!==mode)throw Error("Component receipt must match its actual Original mode");
     if (createHash("sha256").update(semantic).digest("hex") !== receipt.semanticDescriptorSha256) throw new Error(`${work.target.pluginId}: the module's describe() is not the semantic descriptor its receipt names`);
     if (sources.sourceTreeDigest !== receipt.sourceTreeDigest) throw new Error(`${work.target.pluginId}: the published sources are not the sources its receipt names`);
-    const descriptor=finalizePluginDescriptor(semantic,work.target.pluginId),payload=new Map<string,Uint8Array|string>([["🛂️.descriptor.semio",descriptor.pack],["🔣️.json",descriptor.json],[MODULE_BRIDGE_FILE,pluginComponentBridgeSource(base,monolithicComponentTable(JSON.parse(descriptor.json),base))],[COMPONENT_RECEIPT_FILE,encodeComponentReceiptV1(receipt)],[COMPONENT_SOURCES_FILE,encodeComponentSourcesV1(sources)],["🧾️transpile.json",JSON.stringify(admitTranspileReceiptV1(transpileReceipt))+"\n"]]),existing=artifactFiles(module,maximumFiles,maximumBytes);let bytes=0,count=existing.size;
+    const descriptor=finalizePluginDescriptor(semantic,work.target.pluginId),parsed=JSON.parse(descriptor.json);if(factory&&(!isDeepStrictEqual(parsed.components,[{id:factory.row.component,apps:factory.row.apps}])||!isDeepStrictEqual(parsed.manifest?.apps?.map((app:{id:string})=>app.id),factory.row.apps)))throw Error("Browser descriptor must cover exactly its held factory apps");const payload=new Map<string,Uint8Array|string>([["🛂️.descriptor.semio",descriptor.pack],["🔣️.json",descriptor.json],[COMPONENT_RECEIPT_FILE,encodeComponentReceiptV1(receipt)],[COMPONENT_SOURCES_FILE,encodeComponentSourcesV1(sources)],["🧾️transpile.json",JSON.stringify(admitTranspileReceiptV1(transpileReceipt))+"\n"]]);if(!factory)payload.set(MODULE_BRIDGE_FILE,pluginComponentBridgeSource(base,monolithicComponentTable(parsed,base)));const existing=artifactFiles(module,maximumFiles,maximumBytes);if(factory&&existing.has(MODULE_BRIDGE_FILE))throw Error("Factory intermediate cannot contain a final bridge");let bytes=0,count=existing.size;
     for(const[name,path]of existing)if(!payload.has(name))bytes+=lstatSync(path).size;for(const[name,value]of payload){if(!existing.has(name))count++;bytes+=typeof value==="string"?Buffer.byteLength(value):value.byteLength;}if(count>maximumFiles||bytes>maximumBytes)throw Error("Final browser module exceeds combined scratch grant");for(const[name,value]of payload)writeFileSync(join(module,name),value);
     const finalCores: StageFileV1[] = [];
     for (const [name, path] of artifactFiles(module)) if (name.startsWith(`${base}.core`) && name.endsWith(".wasm")) finalCores.push({ path: name, bytes: lstatSync(path).size, sha256: await fileDigest(path, work.control.signal) });
@@ -386,9 +415,10 @@ async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: str
         }
         await artifact.recheck();
         if (work.preparedCut !== undefined) requirePreparedComponentCutV1(work.preparedCut, work.invocation, artifact.control);
+        if(factory&&!isDeepStrictEqual(await preparedFactoryV1({...work,control:artifact.control}),factory))throw Error("Held factory changed during browser publication");
         const receiptFile = join(dirname(module), "browser-receipt.json");
         writeFileSync(receiptFile, JSON.stringify(browserReceipt) + "\n");
-        const receiptDirectory = join(componentBrowserProductsRootV1(work), ".r", work.target.directoryName!);
+        const receiptDirectory = layout?.receiptDirectory??join(componentBrowserProductsRootV1(work), ".r", work.target.directoryName!);
         await withRepositoryArtifactDestinationV1({
           workspace: work.repoRoot, invocation: work.invocation, storage: store.storage,
           control: store.control, phaseControl: artifact.control, directory: receiptDirectory,
@@ -402,7 +432,7 @@ async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: str
 /** 🌐️ Retains one genuine vendor reader and funded assembled module through actual probe and final publication. */
 export async function publishComponentBrowserV1(work:ComponentModuleWorkV1,transpiled:TranspiledComponentV1,optimized:OptimizedComponentV1|null,receipt:ComponentReceiptV1,sources:ComponentSourcesV1,withCompilerFiles:<T>(phase:CompilerAdmissionControl,body:(writer:CompilerAdmissionControl)=>Promise<T>)=>Promise<T>):Promise<void>{
  const mode=readNativeCallerAuthorityV1(work.invocation.capabilities).original.buildMode,policy=publicationSchema.definitions.Protocol.const;if(receipt.profile!==mode)throw Error("Exact actual browser publication mode required");
- if(work.preparedCut!==undefined){const cut=requirePreparedComponentCutV1(work.preparedCut,work.invocation,work.control);componentBrowserProductsRootV1(work);if(receipt.sourceTreeDigest!==sources.sourceTreeDigest)throw Error("Browser receipt provenance mismatch");await assertComponentCheckoutProvenanceV1(cut.sourceRoot,{sourceTreeDigest:sources.sourceTreeDigest,sources:sources.rows},work.control.signal);}
+ if(work.preparedCut!==undefined||work.retainedBrowserSource!==undefined){const cut=work.retainedBrowserSource!==undefined?requireRetainedBrowserSourceV1(work.retainedBrowserSource,work.invocation,work.control):requirePreparedComponentCutV1(work.preparedCut!,work.invocation,work.control);componentBrowserProductsRootV1(work);if(work.retainedBrowserSource!==undefined){const held=requireRetainedBrowserModelV1(work.retainedBrowserModel!,work.invocation,work.control);if(receipt!==held.model.receipt||sources!==held.sources)throw Error("Held browser model evidence required");}if(receipt.sourceTreeDigest!==sources.sourceTreeDigest)throw Error("Browser receipt provenance mismatch");await assertComponentCheckoutProvenanceV1(cut.sourceRoot,{sourceTreeDigest:sources.sourceTreeDigest,sources:sources.rows},work.control.signal);}
  await withRepositoryCacheStoreV1(work.repoRoot,"products",work.invocation,work.control,(store,storePhase)=>withRepositoryArtifactV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,path:join(componentBrowserProductsRootV1(work),PREVIEW2_VENDOR_RELATIVE),owner:"browser-support:preview2",maximumBytes:policy.maximumOutputBytes,maximumFiles:policy.maximumFiles}},reader=>withRepositoryArtifactTaskV1(reader,work.invocation,async artifact=>{
   await withArtifactScratchV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:artifact.control,request:{version:1,mode,owner:"browser/module/"+work.target.pluginId}},scratch=>withArtifactDestinationTaskV1(scratch,work.invocation,async sink=>{
    let total=0;const vendor=join(sink.directory,PREVIEW2_VENDOR_RELATIVE);for(const name of artifact.files){const source=join(artifact.path,name),destination=join(vendor,name),size=lstatSync(source).size;if(destination.length>policy.maximumPathUnits||size>policy.maximumOutputBytes-total)throw Error("Browser vendor scratch extent exceeded");total+=size;mkdirSync(dirname(destination),{recursive:true});await withArtifactDescriptorSlotV1(()=>withArtifactDescriptorSlotV1(()=>copyFile(source,destination)));}

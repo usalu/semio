@@ -57,6 +57,7 @@ impl<I:NativeValueSource+?Sized,S:Send+'static> NativeReceiver<I,ArtifactChild<S
     fn close_original_step<'reply>(&mut self,original:&mut OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'reply,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'reply,RetainedCloneStep,OriginalRetirementFailure>,ValueError> { self.header.close_original_step(original,body,effect,reply) }
     fn recover_close_original_step<'reply>(&mut self,original:&mut OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'reply,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'reply,RetainedCloneStep,OriginalRetirementFailure>,ValueError> { self.header.recover_close_original_step(original,body,effect,reply) }
     fn terminal_is_empty(&self)->bool { self.header.terminal_is_empty() }
+    fn native_terminal_release(&self)->Option<semio_framework_value_native_owned::native_decoding::owned::RetainedCursorRelease<Self>> { self.terminal_is_empty().then(||unsafe{semio_framework_value_native_owned::native_decoding::owned::RetainedCursorRelease::native(|owner:&Self|owner.terminal_is_empty())}) }
 }
 
 #[cfg(test)]

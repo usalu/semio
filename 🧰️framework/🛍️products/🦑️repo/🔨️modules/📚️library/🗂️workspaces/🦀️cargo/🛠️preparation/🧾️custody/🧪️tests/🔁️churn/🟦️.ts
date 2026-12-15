@@ -81,7 +81,7 @@ test("registry directory custody depends on children the discovery actually exam
 test("membership discovery retries an observed concurrent write",async()=>{
  const source=readFileSync(new URL("../../../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("cargo.ts",source,ts.ScriptTarget.Latest,true);
  const owner=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="publishMembership");
- const guard=owner?.body?.statements.find(node=>ts.isIfStatement(node)&&node.getText(tree).includes("Cargo workspace changed during member discovery"));
+ const guard=(owner as ts.FunctionDeclaration|undefined)?.body?.statements.find(node=>ts.isIfStatement(node)&&node.getText(tree).includes("Cargo workspace changed during member discovery"));
  if(!guard)throw Error("Actual membership guard required");
  const root="/workspace",manifest="Cargo.toml",db=new Database(":memory:");
  try{

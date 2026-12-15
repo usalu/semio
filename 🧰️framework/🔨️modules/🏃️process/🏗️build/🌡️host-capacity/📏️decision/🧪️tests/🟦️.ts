@@ -14,7 +14,7 @@ const casesV1=()=>{
    load:1,openFiles:0,openFilesMaximum:1,attachedImages:0,...scenario.host} as HostSampleV1;
   const grants=(scenario.grants??[]).map((row,at)=>{
    const {age,lowAge,childlessAge,...grant}=row as typeof row&{age?:number;lowAge?:number;childlessAge?:number};
-   return {...{id:"",operation:"command",pid:at+10,bootAtMs:0,jobs:1,cpu:1,reservedMegabytes:1024,observedMegabytes:null,admittedAtMs:now-(age??2000)-variation},
+   return {...{id:"",operation:"command",priority:"batch",pid:at+10,bootAtMs:0,jobs:1,cpu:1,reservedMegabytes:1024,observedMegabytes:null,admittedAtMs:now-(age??2000)-variation},
     ...lowAge===undefined?{}:{lowSinceMs:now-lowAge},...childlessAge===undefined?{}:{childlessSinceMs:now-childlessAge},...grant} as HostGrantV1;
   });
   const waiters=scenario.requests.map((row,at)=>{
@@ -33,10 +33,12 @@ const casesV1=()=>{
  return {corpus,sqlCases,neutralPolicy};
 };
 
-test("host admission matches the independent SQL reading for authored snapshots, perturbed arrivals and random hosts",()=>{
+const SLICES=12;
+for(let slice=0;slice<SLICES;slice++)test(`host admission matches the independent SQL reading for authored snapshots, perturbed arrivals and random hosts (slice ${slice+1} of ${SLICES})`,()=>{
  const {corpus,sqlCases,neutralPolicy}=casesV1();
  expect(corpus.length).toBeGreaterThan(sqlCases.length);
  for(const [at,row] of sqlCases.entries()){
+  if(at%SLICES!==slice)continue;
   const mine=corpus[corpus.length-sqlCases.length+at]!;
   expect(JSON.parse(JSON.stringify(evaluateHostCapacityV1(mine.policy,mine.host,mine.ledger,mine.waiters,mine.now))),row.name).toEqual(JSON.parse(JSON.stringify(sqliteHostOracleV1(neutralPolicy,row as never))));
  }
@@ -58,7 +60,7 @@ test("a unit growth of a live parent is served by the memory the host has, a pla
  expect(scenarios.length).toBe(2);
  const verdicts=scenarios.map(scenario=>{
   const host={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:0,...scenario.host} as HostSampleV1;
-  const ledger=(scenario.grants??[]).map((row,at)=>({...{id:"",operation:"command",pid:at+10,bootAtMs:0,jobs:1,cpu:1,reservedMegabytes:1024,observedMegabytes:null,admittedAtMs:now-(row as {age?:number}).age!},...row} as unknown as HostGrantV1));
+  const ledger=(scenario.grants??[]).map((row,at)=>({...{id:"",operation:"command",priority:"batch",pid:at+10,bootAtMs:0,jobs:1,cpu:1,reservedMegabytes:1024,observedMegabytes:null,admittedAtMs:now-(row as {age?:number}).age!},...row} as unknown as HostGrantV1));
   const waiters=scenario.requests.map((row,at)=>({pid:at+30,arrivedAtMs:now-2,request:{...{operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:0,cpuPerJob:1},...row} as unknown as HostRequestV1} as HostWaiterV1));
   const evaluation=evaluateHostCapacityV1(policy,host,ledger,waiters,now);
   return {binding:evaluation.binding,room:evaluation.headroomMegabytes,verdict:evaluation.decisions[0]!.verdict,reason:evaluation.decisions[0]!.reason};
@@ -72,10 +74,21 @@ test("a session over its budget uses memory no competing session can use, and st
  const decide=(name:string)=>{
   const scenario=fixture.scenarios.find(row=>row.name.startsWith(name))!;
   const host={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:0,...scenario.host} as HostSampleV1;
-  const ledger=(scenario.grants??[]).map((row,at)=>({...{id:"",operation:"command",pid:at+10,bootAtMs:0,jobs:1,cpu:1,reservedMegabytes:1024,observedMegabytes:null,admittedAtMs:now-(row as {age?:number}).age!},...row} as unknown as HostGrantV1));
+  const ledger=(scenario.grants??[]).map((row,at)=>({...{id:"",operation:"command",priority:"batch",pid:at+10,bootAtMs:0,jobs:1,cpu:1,reservedMegabytes:1024,observedMegabytes:null,admittedAtMs:now-(row as {age?:number}).age!},...row} as unknown as HostGrantV1));
   const waiters=scenario.requests.map((row,at)=>({pid:at+30,arrivedAtMs:now-((row as {age?:number}).age??2),session:(row as {session?:string}).session,request:{...{operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:0,cpuPerJob:1},...row} as unknown as HostRequestV1} as HostWaiterV1));
   return Object.fromEntries(evaluateHostCapacityV1({...policy,lightLane:undefined,memory:{...policy.memory,sessionCapBasisPoints:4000}} as typeof policy,host,ledger,waiters,now).decisions.map(row=>[row.id,row.verdict+":"+row.reason]));
  };
  expect(decide("a session-limited request is admitted when the competing session's").older,"nothing the other session asked fits the free memory: the budget leaves none idle").toMatch(/^admit/u);
  expect(decide("an older session-limited request leaves usable memory").smaller,"a competitor that fits is served first").toMatch(/^admit/u);
+});
+
+test("an idle host keeps a request waiting that not even the drained memory holds",()=>{
+ const run=(name:string)=>{
+  const scenario=fixture.scenarios.find(row=>row.name.startsWith(name))!;
+  const host={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:0,...scenario.host} as HostSampleV1;
+  const waiters=scenario.requests.map((row,at)=>{const {age,...request}=row as typeof row&{age?:number};return {pid:at+30,arrivedAtMs:now-(age??2),request:{...{operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:0,cpuPerJob:1},...request}} as HostWaiterV1;});
+  return evaluateHostCapacityV1(policy,host,[],waiters,now).decisions[0]!;
+ };
+ expect(run("idle host short of its floor")).toMatchObject({verdict:"wait",reason:"memory"});
+ expect(run("idle host without the memory")).toMatchObject({verdict:"wait",reason:"memory"});
 });

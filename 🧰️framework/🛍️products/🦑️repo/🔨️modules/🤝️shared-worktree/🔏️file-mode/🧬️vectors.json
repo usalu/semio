@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "description": "EN: What `chmodFileOnlyV1(path, 0o666)` does to a path of each kind: a regular file takes the mode, a directory, a symbolic link (and its target) and a missing path are never touched. DE: Was `chmodFileOnlyV1(path, 0o666)` mit einem Pfad jeder Art tut: eine reguläre Datei nimmt den Modus an, ein Verzeichnis, ein symbolischer Link (und sein Ziel) und ein fehlender Pfad bleiben unberührt.",
+ "cases": [
+  {"kind": "file", "before": 420, "mode": 438, "changed": true, "after": 438},
+  {"kind": "directory", "before": 493, "mode": 438, "changed": false, "after": 493},
+  {"kind": "link-to-directory", "before": 493, "mode": 438, "changed": false, "after": 493},
+  {"kind": "link-to-file", "before": 420, "mode": 438, "changed": false, "after": 420},
+  {"kind": "missing", "before": 0, "mode": 438, "changed": false, "after": 0}
+ ]
+}

@@ -156,7 +156,9 @@ export class Mover {
   private dir: Vec3 = { x: 1, y: 0, z: 0 };
   /** ⏳️ The largest number of seconds a leg arrived after its requested time. */
   lateness = 0;
-  constructor(start: Vec3, readonly limits: Limits = LIMITS) {
+  readonly limits: Limits;
+  constructor(start: Vec3, limits: Limits = LIMITS) {
+    this.limits = limits;
     this.p = { x: start.x, y: 0, z: start.z };
   }
 

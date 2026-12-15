@@ -17,7 +17,7 @@ test("every launcher front end of the checkout declares the version of the Go la
 });
 
 test("the verdict follows the vector of installed launchers", () => {
-  const rows: readonly (readonly [string, boolean, string])[] = [
+  const rows: readonly (readonly [string, boolean, string, boolean?])[] = [
     ["repo launcher 1.0.0 (contract 1)\nruntime bun 1.4.2: ready", false, "1.0.0"],
     ["repo Launcher 1.0.0 (Vertrag 1)", false, "1.0.0"],
     [`repo launcher ${policy.minimumLauncher} (contract 1)`, true, policy.minimumLauncher],
@@ -25,8 +25,10 @@ test("the verdict follows the vector of installed launchers", () => {
     ["repo launcher 2.0.0 (contract 2)", true, "2.0.0"],
     ["unknown command", false, "?"],
     ["", false, "?"],
+    ["repo launcher 1.1.0 (contract 1), seed, runtime /b/bun, root /r\nrepo Launcher 1.1.0 (Vertrag 1), Starter-Seed, Laufzeit /b/bun, Wurzel /r", true, "1.1.0", true],
+    ["repo launcher 1.1.0 (contract 1)\nruntime bun 1.4.2: ready, /b/bun", true, "1.1.0", false],
   ];
-  for (const [output, current, installed] of rows) expect(launcherVerdictV1(output, "1.1.0")).toEqual({current, installed});
+  for (const [output, current, installed, seed = false] of rows) expect(launcherVerdictV1(output, "1.1.0")).toEqual({current, installed, seed});
 });
 
 test("a stale launcher refuses the publication in both languages naming the installer, a missing or current one passes", () => {

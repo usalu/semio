@@ -308,7 +308,7 @@ fn dialog_choices_keyboard_clears_the_name_takes_the_ungated_choice_and_escape_c
     PointerCtx::of(&mut shell).handle_keyboard(semio_ui_wgpu_input::KeyAction::Tab, &PointerModifiers { shift: true, ..PointerModifiers::default() }, &mut input);
     PointerCtx::of(&mut shell).handle_keyboard(semio_ui_wgpu_input::KeyAction::Enter, &modifiers, &mut input);
     assert!(!shell.chrome.chrome_build.dialog_open());
-    let taken = shell.settle.deferred_actions.pop().expect("the choice dispatched");
+    let taken = shell.settle.deferred_actions.pop().expect("the choice dispatched").action;
     let cleared = fixture["cases"].as_array().expect("cases").iter().find(|case| case["case"] == "cleared").expect("cleared case");
     assert_eq!(taken.action, cleared["dispatches"][0]["action"].as_str().expect("action"));
     assert_eq!(serde_json::to_value(taken.args.expect("args")).expect("args wire"), cleared["dispatches"][0]["args"]);
@@ -316,7 +316,7 @@ fn dialog_choices_keyboard_clears_the_name_takes_the_ungated_choice_and_escape_c
     shell.chrome.chrome_build.open_dialog(request);
     PointerCtx::of(&mut shell).handle_keyboard(semio_ui_wgpu_input::KeyAction::Escape, &modifiers, &mut input);
     assert!(!shell.chrome.chrome_build.dialog_open());
-    assert_eq!(shell.settle.deferred_actions.pop().map(|event| event.action), Some("historyEditBack".to_string()));
+    assert_eq!(shell.settle.deferred_actions.pop().map(|entry| entry.action.action), Some("historyEditBack".to_string()));
 }
 
 /// ♿️ The open dialog is published as a modal accessibility tree, as React's `UIDialog` is: one `dialog` node named
@@ -372,7 +372,7 @@ fn the_dialog_accessibility_tree_is_operable_like_its_keyboard() {
     assert!(!shell.input.handle_chrome_dialog_accessibility_event("ui.search.toggle", &ui_render::AccessibilityEvent::Activate, &mut shell.chrome, &mut shell.settle), "a key outside the dialog is not the dialog's");
     assert!(shell.input.handle_chrome_dialog_accessibility_event(&key("choice.overwrite"), &ui_render::AccessibilityEvent::Activate, &mut shell.chrome, &mut shell.settle));
     assert!(!shell.chrome.chrome_build.dialog_open());
-    let taken = shell.settle.deferred_actions.pop().expect("the choice dispatched");
+    let taken = shell.settle.deferred_actions.pop().expect("the choice dispatched").action;
     assert_eq!(serde_json::to_value(taken.args.expect("args")).expect("args wire"), fixture["cases"][1]["dispatches"][0]["args"]);
 }
 /// 🎨️ A colour arg and a vector arg of a declared dialog.

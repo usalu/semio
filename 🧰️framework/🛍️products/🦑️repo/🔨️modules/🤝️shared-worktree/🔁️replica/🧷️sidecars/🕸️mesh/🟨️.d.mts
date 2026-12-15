@@ -25,7 +25,7 @@ export function meshGateVerdictV1(command: string, policy?: MeshRowV1): MeshRowV
 /** 🔄️ Whether a key of this age rotates or stays. */
 export const meshRotationV1: (createdMs: number, nowMs: number, policy?: MeshRowV1) => "rotate" | "keep";
 /** 📇️ The roster entries that are not revoked and not expired. */
-export function meshUsableRosterV1(roster: readonly MeshRowV1[], revocations: readonly MeshRowV1[], nowMs: number, policy?: MeshRowV1): MeshRowV1[];
+export function meshUsableRosterV1(roster: readonly MeshRowV1[], revocations: readonly MeshRowV1[], nowMs: number, policy?: MeshRowV1, originKeys?: MeshRowV1): MeshRowV1[];
 /** 🔑️ The `authorized_keys` text of the usable roster. */
 export function meshAuthorizedKeysV1(input: MeshRowV1): string;
 /** 🔑️ The `known_hosts` text of the usable roster. */
@@ -41,7 +41,7 @@ export const meshBinaryV1: (kind: string, platform?: MeshPlatformV1) => string |
 /** 🗂️ The store paths of the mesh. */
 export function meshStorePathsV1(storeRoot: string): Readonly<Record<string, any>>;
 /** 📇️ The roster, the revocations and the state rows of the store, validated by `validate`. */
-export function meshReadStoreV1(storeRoot: string, validate?: (definition: string, value: unknown) => boolean): Readonly<{ roster: readonly MeshRowV1[]; revocations: MeshRowV1 }>;
+export function meshReadStoreV1(storeRoot: string, validate?: (definition: string, value: unknown) => boolean): Readonly<{ roster: readonly MeshRowV1[]; revocations: MeshRowV1; originKeys: MeshRowV1 }>;
 /** 🚫️ Appends one revocation row. */
 export function meshRevokeV1(storeRoot: string, row: MeshRowV1): MeshRowV1;
 /** 🔑️ Ensures the keys of one kind exist and rotate in time. */
@@ -70,6 +70,8 @@ export function meshGateStatusV1(directory: string, platform?: MeshPlatformV1, n
 export function meshResumeV1(directory: string, pids: readonly (string | number)[], platform?: MeshPlatformV1, policy?: MeshRowV1): Readonly<{ resumed: number[]; refused: number[] }>;
 /** 🧹️ Reaps the parents of zombies. */
 export function meshReapV1(directory: string, platform?: MeshPlatformV1, policy?: MeshRowV1): Promise<MeshRowV1>;
+/** 📜️ The answer of the read-only gate verb `log`. */
+export function meshLogV1(platform?: MeshPlatformV1, nowMs?: number, policy?: MeshRowV1, home?: string): Readonly<{ version: 1; platform: MeshPlatformV1; wallMs: number; files: readonly Readonly<{ name: string; bytes: number | null; ageMs: number | null; tail: readonly string[] | null }>[] }>;
 /** 🔢️ The version of the gate script. */
 export const meshGateVersionV1: number;
 /** 🔢️ The gate version a script text declares, `0` when it declares none. */
@@ -96,8 +98,26 @@ export const meshCommandFailureV1: (out: Readonly<{ stderr?: string | null; stat
 export function meshReplicaChangedV1(before: number | null, platform: MeshPlatformV1, policy?: MeshRowV1, pidOf?: (platform: MeshPlatformV1) => number | null, sleep?: (milliseconds: number) => void): boolean;
 /** 🧩️ Installs the native binary a sealed snapshot carries, `null` when it carries none. */
 export function meshAdoptNativeV1(entry: string, directory: string, digest: string, platform?: MeshPlatformV1): Promise<MeshRowV1 | null>;
+/** 🩹️ Loads the replica agent again (macOS) when launchd lost it but its property list exists; answers whether it did. */
+export function meshRegisterReplicaV1(platform?: MeshPlatformV1, home?: string): boolean;
 /** 🔁️ Restarts the replica daemon of this machine. */
 export function meshRestartReplicaV1(platform?: MeshPlatformV1): MeshRowV1;
+/** 🗄️ What a rebaseline kept under `.cache/f/lost/`. */
+export function meshLostFactsV1(worktree: string, policy?: MeshRowV1): MeshRowV1 | null;
+/** 🔌️ Removes the pause switch of the replica of this worktree. */
+export function meshSyncOnV1(platform?: MeshPlatformV1): MeshRowV1;
+/** 🔇️ Writes the pause switch of the worktree; the twin of `meshSyncOnV1`. */
+export function meshSyncOffV1(platform?: MeshPlatformV1): MeshRowV1;
+export type MeshOrphanRowV1 = {pid: number; ppid: number; etimeSeconds: number; args: string};
+export type MeshOrphanUploaderPolicyV1 = {marker: string; parentFlag: string; maximumAgeSeconds: number};
+export type MeshOrphansPolicyV1 = {allowList: readonly string[]; minimumAgeSeconds: number; graceMilliseconds: number; uploader?: MeshOrphanUploaderPolicyV1};
+export function meshOrphanRowsV1(rows: readonly MeshOrphanRowV1[], worktree: string, policy?: Pick<MeshOrphansPolicyV1, "allowList" | "minimumAgeSeconds"> & {uploader?: MeshOrphanUploaderPolicyV1}, alive?: (pid: number) => boolean): MeshOrphanRowV1[];
+export function meshProcessAliveV1(pid: number): boolean;
+export function meshEndOrphansV1(platform?: MeshPlatformV1, options?: {worktree?: string; policy?: MeshOrphansPolicyV1; rows?: () => readonly MeshOrphanRowV1[]; kill?: (pid: number, signal: string) => boolean; sleep?: (milliseconds: number) => Promise<void>}): Promise<{ended: {pid: number}[]; count: number; killed: number[]}>;
+/** 🧭️ The bytes of the rebaseline marker. */
+export function meshRebaselineMarkerV1(atMs: number, policy?: MeshRowV1): string;
+/** 🔄️ Marks (or with `cancel` unmarks) this worktree for a receive-only rebaseline and restarts the replica. */
+export function meshRebaselineV1(cancel: boolean, platform?: MeshPlatformV1, nowMs?: number, restart?: (platform?: MeshPlatformV1) => MeshRowV1): MeshRowV1;
 /** 📦️ The bytes of the adoption stream of this directory. */
 export function meshAdoptStreamV1(directory: string): Generator<Uint8Array>;
 /** 📥️ Adopts the code of `digest` from `stream`. */
@@ -105,7 +125,7 @@ export function meshAdoptV1(digest: string, stream: AsyncIterable<Uint8Array> | 
 /** 🖼️ One build image of a retirement round and what became of it. */
 export type MeshImageRowV1 = Readonly<{ name: string; bytes: number; freedBytes: number; state: string; notice: MeshRowV1 }>;
 /** 🗑️ What a collect round did. */
-export type MeshCollectResultV1 = Readonly<{ floorBytes: number; freeBeforeBytes: number | null; freeAfterBytes: number | null; freedBytes: number; reached: boolean; steps: MeshRowV1[]; remaining: MeshRowV1[]; blocked: MeshRowV1[]; images: MeshImageRowV1[] }>;
+export type MeshCollectResultV1 = Readonly<{ floorBytes: number; freeBeforeBytes: number | null; freeAfterBytes: number | null; freedBytes: number; reached: boolean; cancelled?: boolean; steps: MeshRowV1[]; remaining: MeshRowV1[]; blocked: MeshRowV1[]; images: MeshImageRowV1[] }>;
 /** 🖼️ The seams of the build image retirement of collect: free bytes, mounted, open holders, plain detach, cancellation and the spent time budget; each defaults to the system. */
 export interface MeshImagePortsV1 {
   free?(): number | null;
@@ -115,8 +135,15 @@ export interface MeshImagePortsV1 {
   cancelled?(): boolean;
   spent?(): boolean;
   nested?(mount: string): readonly string[];
+  alive?(pid: number): boolean;
 }
-/** 🖼️ Retires build images below the hard floor, least recently written first, never a held or recently written one. */
+/** 🎯️ The reclaim thresholds derived from the hard floor: collect retires images and ledger trees below `trigger` until `target`. */
+export function meshReclaimV1(floorBytes?: number, policy?: MeshRowV1): Readonly<{ trigger: number; target: number }>;
+/** 🗃️ The collectable ledger trees of the worktree cache (native, tree, quiet or pid custody). */
+export function meshLedgerTreesV1(worktree: string, ledger?: readonly string[]): MeshRowV1[];
+/** 🗂️ Removes the unheld, aged, rebuildable entries of the ledger trees; stops when cancelled or the deadline passes. */
+export function meshCollectLedgerV1(directory: string, worktree: string, nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean): Readonly<{ bytes: number; files: number; note?: string }>;
+/** 🖼️ Retires build images below the reclaim trigger, least recently written first, never a held or recently written one. */
 export function meshRetireImagesV1(directory: string, category: Readonly<{ roots: readonly string[] }>, floorBytes: number, nowMs: number, deadline: number, ports: MeshImagePortsV1): MeshImageRowV1[];
 /** 🗑️ Collects the disk of this machine. */
 export function meshCollectV1(directory: string, platform?: MeshPlatformV1, environment?: Record<string, string | undefined>, floorBytes?: number, nowMs?: number, imagePorts?: MeshImagePortsV1): MeshCollectResultV1;
@@ -134,3 +161,24 @@ export function meshProbeReasonV1(outcome: Readonly<{ status: number; answer?: u
 export function meshProbeDueV1(input: MeshRowV1): string[];
 /** 📡️ One probe round: the probes of the roster peers after pinging the due ones. */
 export function meshProbeRoundV1(input: MeshRowV1): Promise<Readonly<Record<string, MeshRowV1>>>;
+/** 🩻️ What the files of the worktree say about the daemon child while it hangs or loads, structured and without log text; null when `worktree` is not a string. */
+export function meshDaemonFactsV1(worktree: string, nowMs?: number, alive?: (pid: number) => boolean): MeshRowV1 | null;
+/** 🗂️ The categories of disk use the semio account of this machine owns, cheapest to rebuild first. */
+export function meshDiskPlanV1(platform?: string, environment?: Readonly<Record<string, string | undefined>>): MeshRowV1[];
+/** 🛖️ What the disk warden says about a stuck disk (level, futile passes, the one thing that helps), or undefined when it says nothing recent. */
+export function meshDiskStuckV1(platform?: string, nowMs?: number, environment?: Readonly<Record<string, string | undefined>>): MeshRowV1 | undefined;
+/** 📏️ The disk use of a tree or one file in bytes and files; it stops at `deadlineMs` and says `partial`. */
+export function meshTreeSizeV1(root: string, deadlineMs?: number, skip?: readonly string[]): Readonly<{ bytes: number; files: number; partial: boolean }>;
+/** 🪪️ The private origin key of the fleet identity of a worktree, or `undefined`. */
+export function meshIdentityKeyV1(worktree?: string): string | undefined;
+/** 📮️ The addresses a peer published in its store row, or `undefined`. */
+export function meshStoreAddressesV1(storeRoot: string, originId: string, policy?: MeshRowV1): Readonly<{ observedAtMs: number; addresses: string[] }> | undefined;
+/** 🔊️ The first bytes the listener of a port sends on loopback. */
+export function meshLoopbackBannerV1(port: number, timeoutMs: number): Promise<string>;
+/** 🔎️ The facts `meshEnrolPlanV1` plans from, read from this machine. */
+export function meshEnrolFactsV1(input: MeshRowV1): MeshRowV1;
+/** 🗺️ The reach matrix of `self` read from the store. */
+export function meshReachReadV1(input: MeshRowV1): MeshRowV1[];
+/** 🩹️ Installs what the gate closure lacks in a mesh directory from a source folder. */
+export function meshClosureHealV1(input: Readonly<{ directory: string; source: string }>): Readonly<{ action: string; installed: string[] }>;
+export { meshReachCauseV1, meshReachMatrixV1, meshAddressUnionV1, meshProbeNextV1, meshConnectTimeoutV1, meshEnrolPlanV1, meshBannerOkV1, meshSelfCheckStepV1, meshServicePriorityV1, meshEntryBodyV1, meshEntrySignV1, meshEntryVerifyV1, meshEntryAdmittedV1, meshClosureMissingPathsV1 } from "./🧭️reach/🟨️.d.mts";

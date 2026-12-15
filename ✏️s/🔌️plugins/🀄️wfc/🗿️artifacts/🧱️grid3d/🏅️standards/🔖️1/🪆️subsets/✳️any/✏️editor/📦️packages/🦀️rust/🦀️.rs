@@ -5,6 +5,7 @@
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
+extern crate semio_os_kernel as vcs;
 
 pub use crate::standards::v1::subsets::any::schema::mutations::Grid3dMutation;
 pub use crate::standards::v1::subsets::any::schema::snapshot::Grid3dSnapshot;

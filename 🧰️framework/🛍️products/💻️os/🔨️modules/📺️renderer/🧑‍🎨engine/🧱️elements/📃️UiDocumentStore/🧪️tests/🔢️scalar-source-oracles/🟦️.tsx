@@ -101,7 +101,7 @@ export async function registerScalarSourceOraclesTests(vitest: TypedWireVitest, 
        recordShell: OriginalIdentity | null; cellResult: OriginalIdentity | null;
        bodyEmpty: boolean; domainProof: boolean; aliasPhase: string; fault: object | null; faultOwner: string | null;
       };
-      class OriginalIdentity { constructor(readonly id: string) { Object.freeze(this); } }
+      class OriginalIdentity { readonly id: string;constructor(id: string) {this.id=id; Object.freeze(this); } }
       //#endregion
       const importedLeb: unknown = createRequire(source.url)("@webassemblyjs/leb128/lib/leb.js");
       assert(importedLeb!==null&&typeof importedLeb==="object");

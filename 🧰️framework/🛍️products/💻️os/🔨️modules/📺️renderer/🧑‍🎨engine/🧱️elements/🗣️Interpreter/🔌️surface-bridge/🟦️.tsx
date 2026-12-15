@@ -11,6 +11,8 @@ import {
   type UiComponentSceneNode,
   type UiMenuRef,
   type SceneLane,
+  canvas2dSceneFromLanes,
+  sceneFromLanes,
   BOARD2D_SCENE_LANES,
   CANVAS2D_SCENE_LANES,
   PAINT2D_SCENE_LANES,
@@ -77,6 +79,13 @@ const SURFACE_KIND_SCENE_LANES: Record<string, readonly SceneLane<Record<string,
  * See {@link SURFACE_KIND_SCENE_LANES}. */
 export function surfaceKindSceneLanes(kind: string): readonly SceneLane<Record<string, unknown>>[] | undefined {
   return SURFACE_KIND_SCENE_LANES[kind];
+}
+
+/** 🧩️ Reassembles a surface kind's decoded spine and its arrived lane texts (keyed by reserved carrier key) into the scene its host reads: `canvas-2d` folds its overlay lane into `layersJson` through {@link canvas2dSceneFromLanes}, every other laned kind goes through {@link sceneFromLanes}, and a kind without lanes keeps its spine untouched. Never throws. */
+export function surfaceKindSceneFromLanes(kind: string, spine: Record<string, unknown>, laneTexts: ReadonlyMap<string, string>): Record<string, unknown> {
+  if (kind === "canvas-2d") return canvas2dSceneFromLanes(spine as never, laneTexts) as unknown as Record<string, unknown>;
+  const lanes = SURFACE_KIND_SCENE_LANES[kind];
+  return lanes ? sceneFromLanes(spine, laneTexts, lanes) : spine;
 }
 
 function menuRefFromContract(menu: UiNodeRecord["menu"]): UiMenuRef | undefined {

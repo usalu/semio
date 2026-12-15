@@ -1,0 +1,125 @@
+{
+  "memory": {
+    "rampMilliseconds": 60000,
+    "settledAfterMilliseconds": 60000,
+    "retainedKeepMegabytes": 256,
+    "retainedKeepBasisPoints": 12500
+  },
+  "budgetMegabytes": 12800,
+  "interactiveReserveMegabytes": 1536,
+  "nowMs": 1000000000,
+  "cases": [
+    {
+      "name": "three settled retaining commands declared 4096 MB each but observed far less: the declared sum leaves 512 MB, the charge leaves room",
+      "grants": [
+        {
+          "id": "a",
+          "ageSeconds": 650,
+          "reserved": 4096,
+          "observed": 1728,
+          "retain": true
+        },
+        {
+          "id": "b",
+          "ageSeconds": 362,
+          "reserved": 4096,
+          "observed": 892,
+          "retain": true
+        },
+        {
+          "id": "c",
+          "ageSeconds": 590,
+          "reserved": 4096,
+          "observed": 1847,
+          "retain": true
+        }
+      ],
+      "need": 3000,
+      "wanted": 3000
+    },
+    {
+      "name": "young retaining grants are charged what they reserved until they settle",
+      "grants": [
+        {
+          "id": "a",
+          "ageSeconds": 10,
+          "reserved": 4096,
+          "observed": 500,
+          "retain": true
+        },
+        {
+          "id": "b",
+          "ageSeconds": 59,
+          "reserved": 4096,
+          "observed": 700,
+          "retain": true
+        },
+        {
+          "id": "c",
+          "ageSeconds": 600,
+          "reserved": 1024,
+          "observed": 1500,
+          "retain": true
+        }
+      ],
+      "need": 1500,
+      "wanted": 1500
+    },
+    {
+      "name": "unobserved grants and ramping plain grants hold their reservation, a settled plain grant what it observes",
+      "grants": [
+        {
+          "id": "a",
+          "ageSeconds": 900,
+          "reserved": 4096,
+          "observed": null,
+          "retain": false
+        },
+        {
+          "id": "b",
+          "ageSeconds": 20,
+          "reserved": 2048,
+          "observed": 300,
+          "retain": false
+        },
+        {
+          "id": "c",
+          "ageSeconds": 900,
+          "reserved": 4096,
+          "observed": 800,
+          "retain": false
+        }
+      ],
+      "need": 4000,
+      "wanted": 4000
+    },
+    {
+      "name": "room exactly equal to the need admits",
+      "grants": [
+        {
+          "id": "a",
+          "ageSeconds": 900,
+          "reserved": 4096,
+          "observed": 800,
+          "retain": false
+        }
+      ],
+      "need": 10464,
+      "wanted": 10464
+    },
+    {
+      "name": "one megabyte over the room waits",
+      "grants": [
+        {
+          "id": "a",
+          "ageSeconds": 900,
+          "reserved": 4096,
+          "observed": 800,
+          "retain": false
+        }
+      ],
+      "need": 10465,
+      "wanted": 10465
+    }
+  ]
+}

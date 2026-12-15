@@ -99,3 +99,19 @@ fn a_build_runs_on_the_pinned_sources_and_an_edit_of_the_worktree_during_it_cann
     pin(&entry, &worktree, &last).unwrap();
     assert!(!source.join("🧰️framework").join("a").join("🦀️.rs").exists());
 }
+
+#[test]
+fn the_pinned_tree_keeps_the_companion_crates_the_workspace_members_name_so_its_lock_can_be_refreshed() {
+    let (entry, worktree) = (scratch("entry"), scratch("worktree"));
+    fs::create_dir_all(native::directory(&entry)).unwrap();
+    for (path, text) in [("Cargo.toml", "[workspace]\nmembers = [\n    \"🧰️framework/a/📦️packages/🦀️rust\",\n    \"🧰️framework/a/🧪️tests/🌱️companion/📦️packages/🦀️rust\",\n]\n"), ("🧰️framework/a/📦️packages/🦀️rust/Cargo.toml", "[package]"), ("🧰️framework/a/🧪️tests/🌱️companion/📦️packages/🦀️rust/Cargo.toml", "[lib]\npath = \"../../🦀️.rs\""), ("🧰️framework/a/🧪️tests/🌱️companion/🦀️.rs", "fn t(){}")] {
+        let target = path.split('/').fold(worktree.clone(), |base, part| base.join(part));
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::write(target, text).unwrap();
+    }
+    let wanted = native_digest(&worktree).unwrap();
+    let source = pin(&entry, &worktree, &wanted).unwrap();
+    assert!(source.join("🧰️framework/a/🧪️tests/🌱️companion/📦️packages/🦀️rust/Cargo.toml").is_file(), "the manifest of the companion member is pinned");
+    assert!(source.join("🧰️framework/a/🧪️tests/🌱️companion/🦀️.rs").is_file(), "its library file is pinned");
+    assert_eq!(native_digest(&source).unwrap(), wanted, "the digest stays that of the sources");
+}

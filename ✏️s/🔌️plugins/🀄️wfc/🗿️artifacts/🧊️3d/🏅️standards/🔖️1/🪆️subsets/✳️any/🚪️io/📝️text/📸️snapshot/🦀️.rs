@@ -16,7 +16,7 @@ pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
 pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.grammar.semio");
 //#endregion 📖️SemioGrammar
 
-use crate::schema::snapshot::{GraphRule, Slot3d, SlotEdge, Tile, TileMedia3d, Wfc3dSnapshot, WFC3D_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{GraphRule, Slot3d, SlotEdge, Tile, TileMedia3d, Wfc3dSnapshot, Wfc3dSolver, WFC3D_DOCUMENT_SCHEMA};
 
 //#region 🔖️Examples
 /// 📄️ The three authored problem specs this subset ships, in their own `.wfc3d` DSL.
@@ -121,12 +121,23 @@ pub(crate) struct Wfc3dSnapshotDsl {
     tiles: Vec<TileDsl>,
     #[dsl(table)]
     rules: Vec<GraphRuleDsl>,
+    solver: Option<String>,
 }
 
 impl Default for Wfc3dSnapshotDsl {
     fn default() -> Self {
-        Self { schema: WFC3D_DOCUMENT_SCHEMA.into(), seed: 0, slots: Vec::new(), edges: Vec::new(), tiles: Vec::new(), rules: Vec::new() }
+        Self { schema: WFC3D_DOCUMENT_SCHEMA.into(), seed: 0, solver: None, slots: Vec::new(), edges: Vec::new(), tiles: Vec::new(), rules: Vec::new() }
     }
+}
+
+/// ⚙️ The canonical solver text of a document, `None` while the settings are the default, which no text or binary carrier stores.
+pub fn solver_to_dsl(solver: &Wfc3dSolver) -> Option<String> {
+    (!solver.is_default()).then(|| solver.to_canonical_text())
+}
+
+/// ⚙️ The settings a carrier's solver text names; an absent text is the default, anything else must be canonical and valid.
+pub fn solver_from_dsl(text: Option<&str>) -> Result<Wfc3dSolver, semio_framework_diagnostic::TextError> {
+    text.map_or(Ok(Wfc3dSolver::default()), |text| Wfc3dSolver::from_canonical_text(text).map_err(|reason| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, reason.to_string(), semio_framework_diagnostic::TextSpan::at(1, 1))))
 }
 //#endregion 🔖️DslMirror
 
@@ -162,6 +173,7 @@ pub(crate) fn wfc3d_document_to_dsl(document: &Wfc3dSnapshot) -> Wfc3dSnapshotDs
     Wfc3dSnapshotDsl {
         schema: document.schema.clone(),
         seed: document.seed,
+        solver: solver_to_dsl(&document.solver),
         slots: document.slots.iter().map(slot_to_dsl).collect(),
         edges: document.edges.iter().map(edge_to_dsl).collect(),
         tiles: document.tiles.iter().map(tile_to_dsl).collect(),
@@ -173,6 +185,7 @@ pub(crate) fn wfc3d_document_from_dsl(parsed: Wfc3dSnapshotDsl) -> Result<Wfc3dS
     Ok(Wfc3dSnapshot {
         schema: parsed.schema,
         seed: parsed.seed,
+        solver: solver_from_dsl(parsed.solver.as_deref())?,
         slots: parsed.slots.into_iter().map(slot_from_dsl).collect(),
         edges: parsed.edges.into_iter().map(edge_from_dsl).collect(),
         tiles: parsed.tiles.into_iter().map(tile_from_dsl).collect::<Result<Vec<_>, _>>()?,

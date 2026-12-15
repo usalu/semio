@@ -10,6 +10,7 @@ import stampSchema from "../../../🧬️schema/🔣️.json";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {createFormatStampsV1,StaleImplementationErrorV1,formatStampProtocolV1,staleImplementationOfV1} from "../../../🟨️.mjs";
 import {partitionDigestVariableV1,partitionRootVariableV1} from "../../../../🏛️sealed/🔀️partition/📌️retention/🟦️.ts";
+import {staleImplementationV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {registerRestartResumptionV1,resumedArgumentsV1,runWithStaleReexecV1,settleHalfEditedLoadV1,superviseReplacementsV1} from "../../🟨️.mjs";
 import {replacementEnvironmentV1,supervisionOfV1,takeReplacementRequestV1} from "../../🤝️supervision/🟨️.mjs";
 import {implementationPinnedV1} from "../../../../📥️inputs/🔏️revision/🟨️.mjs";
@@ -167,4 +168,22 @@ process.exitCode=outcome.status==="completed"?7:outcome.code;
  expect(rows.slice(1).every(row=>row.argv.at(-1)==="--source-cut="+fixture.chain.digest)).toBe(true);
  expect(readdirSync(tmpdir()).filter(name=>name.startsWith(policy.channelPrefix+supervisor+"-"))).toEqual([]);
  expect(stampSchema.$defs.Protocol.const.exitCode).toBe(75);
+});
+
+test("a host that waited on the sealed entry lock for hours and published nothing never resets the restart count, backs off, and ends exhausted; one that published does reset",async()=>{
+ const run=async(published:boolean)=>{
+  let environment:Record<string,string|undefined>={SEMIO_LANGUAGE:"en"},clock=0;const sleeps:number[]=[],calls:{environment:Record<string,string|undefined>}[]=[];
+  const launch=async(row:{environment:Record<string,string|undefined>})=>{calls.push(row);return 0;};
+  let status="reexecuted",count=0;
+  while(status==="reexecuted"&&count<protocol.maximumReexecutions*3){
+   const outcome=await runWithStaleReexecV1(async()=>{throw staleImplementationV1("Stale loaded exact Source reader; restart required");},{environment,argv:["bun","/repo/script.ts","service","host"],execPath:"bun",execArgv:[],launch,write:()=>undefined,outermost:true,now:()=>clock,ranMilliseconds:protocol.progressMilliseconds*6,progressed:()=>published,sleep:async milliseconds=>{sleeps.push(milliseconds);}});
+   status=outcome.status;count++;clock+=protocol.progressMilliseconds*6;environment=calls.at(-1)?.environment??environment;
+  }
+  return{status,count,sleeps};
+ };
+ const idle=await run(false);
+ expect(idle.status).toBe("exhausted");expect(idle.count).toBe(protocol.maximumReexecutions+1);
+ expect(idle.sleeps).toEqual(protocol.restartFailure.backoffMs.slice(1,protocol.maximumReexecutions).filter(delay=>delay>0));
+ const busy=await run(true);
+ expect(busy.status).toBe("reexecuted");
 });

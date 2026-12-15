@@ -1,3 +1,4 @@
+import{detachTestMountV1}from"../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 /** 🧪️ Contract: the slack of the fixed cache images (host blocks that an image no longer uses and never returns) is measured from the host allocation and the filesystem inside, the gate retires only idle recomputable elastic images above the floor (largest first, only as many as the volume needs, never one that a command holds mapped), the volume is read again after each one, every skip names its reason in both languages, the refusal always names the image slack and the replica store with sizes and the exact command, and on a real synthetic image the retirement returns the host blocks while a held or skipped image keeps its bytes. */
 import {afterAll,describe,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
@@ -9,11 +10,12 @@ import budgetPolicy from "../../../../../⚡️caching/💾️storage/🔒️enf
 import resetSchema from "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json" with {type:"json"};
 import {DISK_WRITERS_V1,consumersOfV1,refuseDiskRecoveryV1,requireDiskWritersV1,type DiskRecoveryV1,type DiskWriterRowV1,type DiskWriterV1} from "../../🟦️.ts";
 import {renderRepoErrorV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {IMAGE_SLACK_V1,collectImageSlackV1,decideImageSlackV1,describeImageSlackV1,measureImagesV1,type ImageOutcomeV1,type ImageRowV1} from "../🟦️.ts";
 
 const GIB=1024**3,MIB=1024**2,roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"image-slack-"));roots.push(root);return root;};
 const staged=(relative:string):string=>{const mirror=process.env.R172_MIRROR;const live=join("/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library",relative);return mirror&&existsSync(join(mirror,relative))?join(mirror,relative):live;};
-const detachUnder=(root:string)=>{if(process.platform!=="darwin")return;for(const block of String(spawnSync("/usr/bin/hdiutil",["info"],{encoding:"utf8"}).stdout).split("================================================"))if(block.includes("image-path      : "+root)){const disk=/^\/dev\/disk\d+/mu.exec(block.slice(block.indexOf("/dev/disk")));if(disk)spawnSync("/usr/bin/hdiutil",["detach",disk[0],"-force","-quiet"]);}};
+const detachUnder=(root:string)=>{if(process.platform!=="darwin")return;for(const block of String(spawnSync("/usr/bin/hdiutil",["info"],{encoding:"utf8"}).stdout).split("================================================"))if(block.includes("image-path      : "+root)){const disk=/^\/dev\/disk\d+/mu.exec(block.slice(block.indexOf("/dev/disk")));if(disk)detachTestMountV1(disk[0]);}};
 afterAll(()=>{for(const root of roots){detachUnder(root);rmSync(root,{recursive:true,force:true});}});
 
 const row=(id:string,allocatedGiB:number,usedGiB:number,mounted:boolean=true):ImageRowV1=>({id,directory:"/ws/.cache/b/"+id,mounted,allocatedBytes:allocatedGiB*GIB,usedBytes:usedGiB*GIB,slackBytes:mounted?Math.max(0,(allocatedGiB-usedGiB)*GIB-IMAGE_SLACK_V1.filesystemOverheadBytes):0});
@@ -31,7 +33,7 @@ describe("the policy is the product's own partition table",()=>{
   const slack=DISK_WRITERS_V1.find(item=>item.id==="image-slack")!,store=DISK_WRITERS_V1.find(item=>item.id==="replica-store")!;
   expect(slack.collector).toBe("image-reset");expect(store.collector).toBe("store-compaction");
   expect(slack.priority).toBeGreaterThan(store.priority);
-  for(const item of DISK_WRITERS_V1.filter(entry=>entry.class==="derivable"&&entry.id!=="bun-cache"))expect(item.priority).toBeLessThan(store.priority);
+  for(const item of DISK_WRITERS_V1.filter(entry=>entry.class==="derivable"&&entry.collector!=="manual"&&entry.id!=="bun-cache"))expect(item.priority).toBeLessThan(store.priority);
   const bun=DISK_WRITERS_V1.find(item=>item.id==="bun-cache")!;expect(bun.class).toBe("derivable");expect(bun.priority).toBeGreaterThan(slack.priority);expect(bun.priority).toBe(Math.max(...DISK_WRITERS_V1.filter(entry=>entry.collector!=="manual").map(entry=>entry.priority)));
   expect(DISK_WRITERS_V1.find(item=>item.id==="cas-lru")!.priority).toBeLessThan(store.priority);
  });
@@ -42,24 +44,26 @@ describe("the decision",()=>{
   const verdicts=decideImageSlackV1(thisMac,10*GIB);
   expect(verdicts.filter(item=>item.action==="retire").map(item=>item.id)).toEqual(["rust"]);
   const by=Object.fromEntries(verdicts.map(item=>[item.id,item.reason]));
-  expect(by).toMatchObject({rust:"slack",dependencies:"not-elastic",tools:"not-elastic",graph:"below-floor",nx:"not-elastic",diagnostics:"not-elastic",products:"below-floor"});
+  expect(by).toMatchObject({rust:"slack",dependencies:"not-elastic",tools:"not-elastic",graph:"serving",nx:"not-elastic",diagnostics:"not-elastic",products:"below-floor"});
  });
  test("only as many images as the volume needs are retired, the largest slack first; a detached image is never judged by a guess",()=>{
   const rows=[row("rust",30,10),row("graph",12,2),row("products",8,1),row("nx",9,1,false)];
   const verdicts=decideImageSlackV1(rows,15*GIB);
-  expect(verdicts.map(item=>[item.id,item.action,item.reason])).toEqual([["rust","retire","slack"],["graph","skip","not-needed"],["products","skip","not-needed"],["nx","skip","not-elastic"]]);
-  expect(decideImageSlackV1(rows,25*GIB).filter(item=>item.action==="retire").map(item=>item.id)).toEqual(["rust","graph"]);
+  expect(verdicts.map(item=>[item.id,item.action,item.reason])).toEqual([["rust","retire","slack"],["graph","skip","serving"],["products","skip","not-needed"],["nx","skip","not-elastic"]]);
+  expect(decideImageSlackV1(rows,25*GIB).filter(item=>item.action==="retire").map(item=>item.id)).toEqual(["rust","products"]);
   expect(decideImageSlackV1([row("rust",30,10,false)],GIB)[0]).toMatchObject({action:"skip",reason:"unmounted"});
   expect(decideImageSlackV1(rows,0).every(item=>item.action==="skip")).toBe(true);
  });
  test("an independent Python implementation decides the same for random machines",()=>{
   let seed=7;const next=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
   const ids=["rust","graph","products","nx","dependencies","tools"];
+  const cases:{rows:ImageRowV1[];need:number}[]=[];
   for(let round=0;round<40;round++){
    const rows=ids.filter(()=>next()>0.2).map(id=>{const allocated=Math.round(next()*40*GIB),used=Math.round(next()*allocated),mounted=next()>0.1;return{id,directory:"/d/"+id,mounted,allocatedBytes:allocated,usedBytes:used,slackBytes:mounted?Math.max(0,allocated-used-IMAGE_SLACK_V1.filesystemOverheadBytes):0};});
-   const need=Math.round((next()-0.1)*30*GIB),answer=JSON.parse(spawnSync("python3",["-I",join(import.meta.dirname,"oracle.py")],{input:JSON.stringify({policy:IMAGE_SLACK_V1,rows,need}),encoding:"utf8"}).stdout);
-   expect(decideImageSlackV1(rows,need).map(item=>({id:item.id,action:item.action,reason:item.reason}))).toEqual(answer);
+   cases.push({rows,need:Math.round((next()-0.1)*30*GIB)});
   }
+  const answers=JSON.parse(spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dirname,"oracle.py")],{input:JSON.stringify({policy:IMAGE_SLACK_V1,cases}),encoding:"utf8"}).stdout);
+  for(const [index,row] of cases.entries())expect(decideImageSlackV1(row.rows,row.need).map(item=>({id:item.id,action:item.action,reason:item.reason}))).toEqual(answers[index]);
  });
 });
 
@@ -77,23 +81,23 @@ describe("the collection with a fake product",()=>{
   expect(lines).toHaveLength(1);expect(lines[0]).toContain("rust");
  });
  test("trusts the volume and not the claim: an image that returned nothing does not satisfy the target",async()=>{
-  const rows=[row("rust",30,10),row("graph",12,2)];
-  const {result,calls}=await run(rows,5*GIB,20*GIB,{},{rust:0,graph:9*GIB});
-  expect(calls).toEqual(["rust","graph"]);expect(result.freedBytes).toBe(9*GIB);
+  const rows=[row("rust",30,10),row("products",12,2)];
+  const {result,calls}=await run(rows,5*GIB,20*GIB,{},{rust:0,products:9*GIB});
+  expect(calls).toEqual(["rust","products"]);expect(result.freedBytes).toBe(9*GIB);
  });
  test("an image a command holds mapped is skipped with its named reason in both languages and the next one is tried",async()=>{
-  const rows=[row("rust",30,10),row("graph",12,2)];
-  const english=await run(rows,5*GIB,30*GIB,{rust:{kind:"held"}},{graph:9*GIB});
-  expect(english.result.held).toEqual(["rust"]);expect(english.result.retired).toEqual(["graph"]);expect(english.lines[0]).toContain("holds it mapped");
-  const german=await run(rows,5*GIB,30*GIB,{rust:{kind:"held"}},{graph:9*GIB},"de");
+  const rows=[row("rust",30,10),row("products",12,2)];
+  const english=await run(rows,5*GIB,30*GIB,{rust:{kind:"held"}},{products:9*GIB});
+  expect(english.result.held).toEqual(["rust"]);expect(english.result.retired).toEqual(["products"]);expect(english.lines[0]).toContain("holds it mapped");
+  const german=await run(rows,5*GIB,30*GIB,{rust:{kind:"held"}},{products:9*GIB},"de");
   expect(german.lines[0]).toContain("eingehängt");
-  const journal=await run(rows,5*GIB,30*GIB,{rust:{kind:"journal"}},{graph:9*GIB});
+  const journal=await run(rows,5*GIB,30*GIB,{rust:{kind:"journal"}},{products:9*GIB});
   expect(journal.lines[0]).toContain("journal");
  });
  test("a failing retirement never stops the next and cancellation stops between images",async()=>{
-  const rows=[row("rust",30,10),row("graph",12,2)];
-  const failed=await run(rows,5*GIB,30*GIB,{rust:new Error("boom")},{graph:9*GIB});
-  expect(failed.calls).toEqual(["rust","graph"]);expect(failed.lines[0]).toContain("boom");expect(failed.result.retired).toEqual(["graph"]);
+  const rows=[row("rust",30,10),row("products",12,2)];
+  const failed=await run(rows,5*GIB,30*GIB,{rust:new Error("boom")},{products:9*GIB});
+  expect(failed.calls).toEqual(["rust","products"]);expect(failed.lines[0]).toContain("boom");expect(failed.result.retired).toEqual(["products"]);
   const controller=new AbortController();volume_.free=0;const calls:string[]=[];
   await expect(collectImageSlackV1({rows,targetFreeBytes:99*GIB,freeBytes:()=>volume_.free,language:"en",signal:controller.signal,retire:async id=>{calls.push(id);controller.abort();return{kind:"retired"};}})).rejects.toBeDefined();
   expect(calls).toEqual(["rust"]);
@@ -147,8 +151,9 @@ describe.skipIf(!darwin)("a real synthetic fixed image (hdiutil, the product's o
   const full=measureImagesV1(workspace,small,partitions)[0];
   expect(full.mounted).toBe(true);expect(full.usedBytes).toBeGreaterThan(160*MIB);
   for(let index=0;index<4;index++)rmSync(join(directory,"m","f"+index));
-  spawnSync("/bin/sync");await new Promise(done=>setTimeout(done,2500));
-  const after=measureImagesV1(workspace,small,partitions)[0];
+  spawnSync("/bin/sync");
+  let after=measureImagesV1(workspace,small,partitions)[0];
+  for(let attempt=0;attempt<40&&!(after.usedBytes!==undefined&&after.usedBytes<40*MIB);attempt++){await new Promise(done=>setTimeout(done,500));after=measureImagesV1(workspace,small,partitions)[0];}
   expect(after.usedBytes).toBeLessThan(40*MIB);
   expect(after.allocatedBytes).toBeGreaterThan(full.allocatedBytes-20*MIB);
   expect(after.slackBytes).toBeGreaterThan(80*MIB);
@@ -170,7 +175,7 @@ describe.skipIf(!darwin)("a real synthetic fixed image (hdiutil, the product's o
    const workspace=fresh(),directory=join(workspace,".cache/b/r");mkdirSync(directory,{recursive:true});
    makeImage(directory,128);writeFileSync(join(directory,"m","keep"),"keep ".repeat(500_000));const digest=sha(join(directory,"m","keep"));
    const script=join(workspace,"kill.mjs");
-   writeFileSync(script,`import {spawnSync} from "node:child_process";import {rmSync} from "node:fs";const [d,at]=process.argv.slice(2);spawnSync("/usr/bin/hdiutil",["detach",d+"/m","-quiet"]);if(at==="after-detach")process.kill(process.pid,"SIGKILL");rmSync(d+"/fixed.dmg");process.kill(process.pid,"SIGKILL");`);
+   writeFileSync(script,`import {rmSync} from "node:fs";import {detachTestMountV1} from "${import.meta.dir}/../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";const [d,at]=process.argv.slice(2);detachTestMountV1(d+"/m",false);if(at==="after-detach")process.kill(process.pid,"SIGKILL");rmSync(d+"/fixed.dmg");process.kill(process.pid,"SIGKILL");`);
    const child=spawnSync(process.execPath,[script,directory,killAt]);expect(child.signal).toBe("SIGKILL");
    if(killAt==="after-detach"){
     expect(hdiutil("attach",join(directory,"fixed.dmg"),"-nobrowse","-noautoopen","-owners","on","-mountpoint",join(directory,"m"),"-quiet").status).toBe(0);

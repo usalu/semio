@@ -41,6 +41,16 @@ pub mod standards {
                             pub mod inverse;
                         }
                         #[path = "."]
+                        pub mod change_solver {
+                            #[path = "../../../../🧬️mutations/⚙️change-solver/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🧬️mutations/⚙️change-solver/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🧬️mutations/⚙️change-solver/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod move_slot {
                             #[path = "../../../../🧬️mutations/↔️move-slot/🦀️.rs"]
                             mod component;

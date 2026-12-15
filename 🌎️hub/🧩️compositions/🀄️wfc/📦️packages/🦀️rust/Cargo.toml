@@ -16,6 +16,12 @@ role = "hub"
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-hub-wfc-apps = { workspace = true }
+semio-hub-wfc-bitmap-registration = { workspace = true }
+semio-hub-wfc-grid2d-registration = { workspace = true }
+semio-hub-wfc-grid3d-registration = { workspace = true }
+semio-hub-wfc-wfc2d-registration = { workspace = true }
+semio-hub-wfc-wfc3d-registration = { workspace = true }
 semio-framework-pack = { path = "../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-async = { path = "../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
 semio-s-artifact-wfc-2d = { workspace = true }

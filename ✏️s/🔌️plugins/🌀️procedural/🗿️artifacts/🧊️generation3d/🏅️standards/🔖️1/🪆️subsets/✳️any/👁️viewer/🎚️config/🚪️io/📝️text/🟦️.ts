@@ -3,11 +3,15 @@ import type { Generation3dViewCamera, Generation3dViewConfig } from "../../🧬�
 //#region 🚪️Parsers
 /** 🚪️ Refusal of one instance position, the shape every parser below rejects with. */
 export class Generation3dViewConfigGuardRefusal extends Error {
+  readonly at: string;
+  readonly why: string;
   constructor(
-    readonly at: string,
-    readonly why: string,
+    at: string,
+    why: string,
   ) {
     super(`${at}: ${why}`);
+    this.at = at;
+    this.why = why;
   }
 }
 

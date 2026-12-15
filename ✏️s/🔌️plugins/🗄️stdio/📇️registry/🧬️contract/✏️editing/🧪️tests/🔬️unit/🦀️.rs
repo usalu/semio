@@ -609,3 +609,55 @@ fn an_unaddressable_path_with_an_admitted_payload_is_left_to_the_typed_reducer_r
   assert_eq!(set_value(&mut value,pointer,DslValue::String("x".into())).expect_err("refused").code,code,"{pointer}");
  }
 }
+
+#[derive(Clone, Debug, PartialEq)]
+struct Octets(Vec<u8>);
+
+impl ToValue for Octets {
+    fn to_value(&self) -> DslValue {
+        DslValue::Bytes(self.0.clone())
+    }
+}
+
+impl FromValue for Octets {
+    fn from_value(value: DslValue) -> Result<Self, semio_framework_value::ValueError> {
+        match value {
+            DslValue::Bytes(bytes) => Ok(Self(bytes)),
+            DslValue::String(text) => semio_framework_value::bytes::decode_base64(&text).map(Self).map_err(|error| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error)),
+            _ => Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "expected octets")),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[value(deny_unknown_fields)]
+struct OctetSnapshot {
+    schema: String,
+    empty: Octets,
+    filled: Octets,
+}
+
+#[test]
+fn an_octet_string_equals_its_padded_base64_text_against_an_independent_oracle() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🟰️octet-equivalence/🔤️base64.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let octets = row["octets"].as_array().unwrap().iter().map(|octet| octet.as_u64().unwrap() as u8).collect::<Vec<_>>();
+        let text = DslValue::String(row["text"].as_str().unwrap().to_owned());
+        let expected = row["equivalent"].as_bool().unwrap();
+        assert_eq!(values_equivalent(&DslValue::Bytes(octets.clone()), &text), expected, "{}", row["name"]);
+        assert_eq!(values_equivalent(&text, &DslValue::Bytes(octets)), expected, "{} is symmetric", row["name"]);
+    }
+}
+
+#[test]
+fn an_untouched_source_with_empty_and_filled_octets_applies_without_a_lossy_refusal() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🟰️octet-equivalence/🔤️base64.json")).unwrap();
+    let row = &fixture["roundTrip"];
+    let octets = row["octets"].as_array().unwrap().iter().map(|octet| octet.as_u64().unwrap() as u8).collect::<Vec<_>>();
+    let base = OctetSnapshot { schema: row["schema"].as_str().unwrap().to_owned(), empty: Octets(Vec::new()), filled: Octets(octets) };
+    let source = snapshot_edit_source(&base);
+    let written: serde_json::Value = serde_json::from_str(&source).unwrap();
+    assert_eq!(written["empty"], row["empty"]);
+    assert_eq!(written["filled"], row["filled"]);
+    assert_eq!(snapshot_from_edit_source::<OctetSnapshot>(&source).unwrap(), base);
+}

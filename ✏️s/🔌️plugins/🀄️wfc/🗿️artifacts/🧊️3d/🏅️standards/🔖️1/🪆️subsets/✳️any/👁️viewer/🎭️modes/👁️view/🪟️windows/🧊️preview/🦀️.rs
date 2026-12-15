@@ -47,7 +47,7 @@ pub fn render(document: &Wfc3dSnapshot, cache: &crate::editor::wfc3d::transient:
     let empty = crate::editor::wfc3d::transient::Wfc3dTransient::default();
     let transient = if crate::editor::wfc3d::transient::source_matches(&cache.source_revision, revision) { cache } else { &empty };
     let scene = World3dScene {
-        instances_delta_json: Some(editor_preview::instances_delta_json(document, transient)),
+        instances_delta_json: Some(editor_preview::instances_delta_json(document, transient, None)),
         ..World3dScene::base(editor_preview::camera_json(document, 1.0), editor_preview::meshes_json(document), editor_preview::instances_json(document, transient), world3d_selection_json("replace", &[], None))
     };
     let scene = scene_surface(WFC_3D_VIEW_SURFACE, ContractSurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)?;

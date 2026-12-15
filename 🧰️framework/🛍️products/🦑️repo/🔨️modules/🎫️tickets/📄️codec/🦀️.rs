@@ -177,7 +177,6 @@ pub fn decode_ticket_document(text: &str) -> TicketResult<Ticket> {
         agents,
         folder_path: String::new(),
         json_path: String::new(),
-        important_path: String::new(),
     };
     if let Some(Value::Array(entries)) = members.get("sessions") {
         for entry in entries.iter().filter_map(Value::as_str) {

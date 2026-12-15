@@ -75,7 +75,7 @@ test("a linked macOS output leaves the debug map out like a local compile does, 
 });
 
 test("a tree larger than the upload bound is no reason to stay: blobs the store already holds do not travel, and only what is missing counts against the bound; one blob past the per-entry limit of the store can never be held, so it declines at once",async()=>{
- const server=readRemoteCachePolicyV1().server,entry=Math.min(server.maximumEntryBytes,Math.floor(server.maximumBytes/2)),seed=plan("/",0o644,"large"),extra=new Map<string,string>(),base=mkdtempSync(join(testScratchRootV1("rexec-action"),"big-"));scratch.push(base);
+ const server=readRemoteCachePolicyV1().server,entry=Math.min(server.maximumEntryBytes,Math.floor(server.sizing.minimumBytes/2)),seed=plan("/",0o644,"large"),extra=new Map<string,string>(),base=mkdtempSync(join(testScratchRootV1("rexec-action"),"big-"));scratch.push(base);
  const big=Array.from({length:Math.floor(policy.limits.maximumUploadBytes/entry)+1},(_,at)=>{const path=join(base,`big-${at}.bin`);writeFileSync(path,"");truncateSync(path,entry);extra.set(`.semio-offload/p/big-${at}.bin`,path);return path;});
  const input:OffloadPlanV1=Object.freeze({...seed,files:new Map([...seed.files,...extra])});
  const held=new class extends Sink{override async missing(_:string,digests:readonly RemoteExecutionDigestV1[]){return digests.filter(row=>row.size<1048576);}}();

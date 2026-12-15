@@ -40,7 +40,8 @@ export class Oracle {
   readonly problems: string[] = [];
   readonly tickets = new Map<string, Json>();
 
-  constructor(readonly root: string, catalogRoot?:string) {
+  readonly root: string;
+  constructor(root: string, catalogRoot?:string) { this.root=root;
     const graphPath = buildGraphPathV1(root);
     const graph = existsSync(graphPath) ? JSON.parse(readFileSync(graphPath, "utf8")) : { version: 1, projects: {}, dependencies: [] };
     const skipped = (folder: string): boolean => folder.split("/").some((part) => part !== "." && (part.startsWith(".") || SKIPPED.has(keyOf(part))));

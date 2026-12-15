@@ -28,6 +28,11 @@ fn lost(worktree: &Path) -> Vec<String> {
     out
 }
 
+fn lost_texts(worktree: &Path, suffix: &str) -> Vec<String> {
+    let base = worktree.join(".cache").join("f").join("lost");
+    fs::read_dir(&base).into_iter().flatten().flatten().filter_map(|hlc| fs::read_to_string(hlc.path().join(suffix.replace('/', std::path::MAIN_SEPARATOR_STR))).ok()).collect()
+}
+
 fn run(scenario: &Value) {
     let store = temp("store");
     let mut people: BTreeMap<String, Who> = BTreeMap::new();
@@ -86,6 +91,7 @@ fn run(scenario: &Value) {
                 }
             }
             "die" => entry.replica = None,
+            "rebaseline" => entry.replica.as_ref().unwrap().mark_rebaseline(serde_json::json!({"by": "join"})),
             "refresh" => { entry.replica.as_mut().unwrap().refresh().unwrap(); }
             "expect" => {
                 let tree = entry.replica.as_ref().unwrap().shared_tree();
@@ -242,7 +248,7 @@ fn a_loose_git_object_the_register_already_holds_with_the_same_bytes_is_never_pu
     pack_file(&settings.worktree, &relative, &object, 1_700_000_001);
     assert_eq!(replica.publish_paths(&[path.clone()]).unwrap().published, 1);
     let held = replica.manifest.get(&path).unwrap().clone();
-    replica.files.insert(path.clone(), crate::Known { entry: semio_framework_replica_journal::event::Entry { hlc: held.hlc.clone(), operation: semio_framework_replica_journal::event::Operation::Delete }, mtime_ms: 0.0, seen_ms: None });
+    replica.files.insert(path.clone(), crate::Known { entry: semio_framework_replica_journal::event::Entry { hlc: held.hlc.clone(), operation: semio_framework_replica_journal::event::Operation::Delete }, mtime_ms: 0.0, seen_ms: None, unverified: true });
     pack_file(&settings.worktree, &relative, &object, 1_700_000_300);
     assert_eq!(replica.publish_paths(&[path.clone()]).unwrap().published, 0);
     assert!(matches!(replica.files.get(&path).unwrap().entry.operation, semio_framework_replica_journal::event::Operation::Put { .. }));
@@ -264,8 +270,8 @@ fn a_replica_that_reads_the_store_on_a_thread_folds_a_remote_change_without_wait
     b.read_in_background();
     put(&sa.worktree, "second.txt", "second", 1_700_000_001);
     a.publish_paths(&["second.txt".to_owned()]).unwrap();
-    let began = std::time::Instant::now();
-    while !sb.worktree.join("second.txt").exists() && began.elapsed() < std::time::Duration::from_secs(120) {
+    for _ in 0..6_000 {
+        if sb.worktree.join("second.txt").exists() { break; }
         b.follow_once().unwrap();
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
@@ -339,6 +345,24 @@ fn an_emptied_worktree_publishes_none_of_its_few_files_as_deletes_and_no_confirm
 }
 
 #[test]
+fn the_walk_never_publishes_a_delete_for_a_path_without_a_live_manifest_row() {
+    let store = temp("phstore");
+    let settings = settings_of("a", &store);
+    for name in ["keep.txt", "gone.txt", "other.txt", "more.txt"] { put(&settings.worktree, name, "x", 1_700_000_000); }
+    let mut a = Replica::open(settings.clone()).unwrap();
+    a.publish_all().unwrap();
+    let phantom = a.files["keep.txt"].clone();
+    a.files.insert("phantom.txt".into(), phantom);
+    assert!(!a.manifest.contains_key("phantom.txt"));
+    assert_eq!(a.publish_paths(&["phantom.txt".to_owned()]).unwrap().deleted, 0);
+    assert!(!a.files.contains_key("phantom.txt"));
+    assert!(!a.manifest.contains_key("phantom.txt"));
+    fs::remove_file(settings.worktree.join("gone.txt")).unwrap();
+    assert_eq!(a.publish_paths(&["gone.txt".to_owned()]).unwrap().deleted, 1);
+    assert!(matches!(a.manifest["gone.txt"].operation, semio_framework_replica_journal::event::Operation::Delete));
+}
+
+#[test]
 fn a_burst_of_peer_deletes_is_quarantined_and_applied_on_confirm() {
     let store = temp("rstore");
     let (sa, sb) = (settings_of("a", &store), settings_of("b", &store));
@@ -389,6 +413,26 @@ fn the_walk_publishes_the_shared_git_paths_and_keeps_the_private_ones_and_never_
     assert!(matches!(a.manifest[".git/objects/ab/cdef"].operation, semio_framework_replica_journal::event::Operation::Put { .. }));
     assert_eq!(a.heal_git(&|| false), 1);
     assert!(a.queue.contains(".git/objects/ab/cdef"));
+}
+
+#[test]
+fn the_deletion_of_a_path_the_boundary_keeps_on_the_machine_is_never_published_even_when_the_manifest_holds_an_older_row_of_it() {
+    use semio_framework_replica_journal::event::{Entry, Operation};
+    let store = temp("private-delete-store");
+    let mut a = Replica::open(settings_of("private-a", &store)).unwrap();
+    let root = a.settings.worktree.clone();
+    let (private, shared) = (".git/refs/codex/turn-diffs/checkpoints/abc", ".git/refs/heads/x");
+    put(&root, "a.txt", "text", 1_700_000_000);
+    put(&root, shared, "0000000000000000000000000000000000000001\n", 1_700_000_000);
+    a.publish_all().unwrap();
+    let row = Entry { hlc: "1700000000000-000000-old".to_owned(), operation: Operation::Put { sha256: "a".repeat(64), bytes: 41, executable: false } };
+    a.manifest.insert(private.to_owned(), row.clone());
+    a.files.insert(private.to_owned(), crate::Known { entry: row, mtime_ms: 0.0, seen_ms: None, unverified: true });
+    let report = a.publish_paths(&[private.to_owned(), shared.to_owned()]).unwrap();
+    assert_eq!(report.deleted, 0, "the private path is not published as a delete");
+    assert!(a.files.get(private).is_none() && matches!(a.manifest[private].operation, Operation::Put { .. }));
+    fs::remove_file(root.join(shared)).unwrap();
+    assert_eq!(a.publish_paths(&[shared.to_owned()]).unwrap().deleted, 1, "a shared ref still publishes its deletion");
 }
 
 #[test]
@@ -452,10 +496,10 @@ fn the_follow_drain_rule_decides_every_shared_case_like_the_typescript_replica()
     }
 }
 
-/// 🧓️ The older-copy guard plays the shared fixture like the TypeScript replica: a disk file older than the inbound entry is replaced, a fresh one is kept as a local edit and published.
+/// 🛡️ The base-content guard plays the shared fixture like the TypeScript replica: a disk file whose bytes the fleet published is replaced, any other content is a local edit that is kept whatever its age.
 #[test]
-fn an_older_copy_on_disk_is_replaced_by_the_newest_entry_and_a_fresh_edit_is_kept_like_the_typescript_replica() {
-    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🧓️older-copy.json")).unwrap();
+fn a_published_copy_on_disk_is_replaced_and_any_other_content_is_kept_by_content_alone_like_the_typescript_replica() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🛡️base-guard.json")).unwrap();
     let path = fixture["path"].as_str().unwrap();
     for case in fixture["cases"].as_array().unwrap() {
         let store = temp("older-store");
@@ -468,6 +512,8 @@ fn an_older_copy_on_disk_is_replaced_by_the_newest_entry_and_a_fresh_edit_is_kep
         b.follow_once().unwrap();
         assert_eq!(fs::read_to_string(sb.worktree.join(path)).unwrap(), fixture["base"].as_str().unwrap());
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+        let applied_age = case["appliedAgeSeconds"].as_u64().unwrap_or(0);
+        if applied_age > 0 { if let Some(known) = b.files.get_mut(path) { known.mtime_ms = (now - applied_age) as f64 * 1000.0; } }
         put(&sb.worktree, path, case["disk"].as_str().unwrap(), now - case["diskAgeSeconds"].as_u64().unwrap());
         if case["published"].as_bool().unwrap() { put(&sa.worktree, path, case["disk"].as_str().unwrap(), now); a.publish_paths(&[path.to_owned()]).unwrap(); }
         put(&sa.worktree, path, fixture["newest"].as_str().unwrap(), now);
@@ -645,7 +691,7 @@ fn a_local_write_of_the_content_an_apply_replaced_is_held_and_the_applied_conten
     time.set(time.get() + 1_000);
     settle(&mut [&mut a, &mut b], 2);
     assert_eq!(read(&sb), "applied");
-    put(&sb.worktree, "v.txt", "committed", 1_700_000_020);
+    put(&sb.worktree, "v.txt", "committed", 1_700_000_005);
     let held = b.publish_paths(&["v.txt".to_owned()]).unwrap();
     assert_eq!((held.published, held.echo.len(), held.retry.clone()), (0, 1, vec!["v.txt".to_owned()]));
     assert_ne!(held.echo[0].1, held.echo[0].2);
@@ -812,6 +858,12 @@ fn stale_event_at(store: &Path, origin: &str, path: &str, hlc_ms: u64, text: &st
     stored.sha256
 }
 
+fn delete_event_at(store: &Path, origin: &str, path: &str, hlc_ms: u64, base: Option<&str>) {
+    use semio_framework_replica_journal::{append::append_events, event::{Event, Operation}};
+    let event = Event { hlc: format!("{hlc_ms:013}-000000-{origin}"), path: path.to_owned(), operation: Operation::Delete, base: base.map(str::to_owned), kind: None };
+    append_events(store, origin, &[event], &mut |_| {}, &|| false).unwrap();
+}
+
 fn sha_of(text: &str) -> String {
     let source = temp("sha").join("content");
     fs::write(&source, text).unwrap();
@@ -897,7 +949,7 @@ fn puts_after_the_retirement_of_their_origin_are_refused_audited_and_never_the_h
 }
 
 #[test]
-fn a_put_that_differs_from_the_head_during_the_probation_is_refused_and_queues_the_origin_for_retirement() {
+fn during_the_probation_a_fast_forward_is_admitted_and_a_stale_base_or_regressive_put_or_stale_delete_is_refused_and_queues_the_origin_for_retirement() {
     use semio_framework_replica_journal::event::Operation;
     use serde_json::json;
     let (store, time) = faulty_world();
@@ -923,16 +975,200 @@ fn a_put_that_differs_from_the_head_during_the_probation_is_refused_and_queues_t
     settle(&mut [&mut a, &mut b], 2);
     assert_eq!((read(&sb, "v.txt"), read(&sb, "n.txt")), ("one".to_owned(), "a new path".to_owned()));
     assert!(b.probation_breaches.is_empty());
+    stale_event_at(&store, "m05", "v.txt", time.get() + 1, "an edit on the head", Some(&sha_of("one")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb, "v.txt"), "an edit on the head");
+    assert!(b.probation_breaches.is_empty(), "a fast-forward (base is the head) is no breach");
+    delete_event_at(&store, "m05", "n.txt", time.get() + 1, Some(&sha_of("a new path")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert!(!sb.worktree.join("n.txt").exists() && b.probation_breaches.is_empty(), "a delete on the head as its base is a fast-forward");
     stale_event_at(&store, "m05", "v.txt", time.get() + 1, "stale tree", Some(&sha_of("one")));
     time.set(time.get() + 1_000);
     settle(&mut [&mut a, &mut b], 2);
-    assert_eq!(read(&sb, "v.txt"), "one");
-    assert!(b.manifest.get("v.txt").is_some_and(|entry| matches!(&entry.operation, Operation::Put { sha256, .. } if *sha256 == sha_of("one"))));
+    assert_eq!(read(&sb, "v.txt"), "an edit on the head");
+    assert!(b.manifest.get("v.txt").is_some_and(|entry| matches!(&entry.operation, Operation::Put { sha256, .. } if *sha256 == sha_of("an edit on the head"))));
     assert_eq!(b.probation_breaches.iter().map(|(origin, path, _)| (origin.as_str(), path.as_str())).collect::<Vec<_>>(), vec![("m05", "v.txt")]);
     let audit = fs::read_to_string(sb.worktree.join(".cache").join("f").join("held-stale.jsonl")).unwrap();
     assert!(audit.lines().any(|line| line.contains("\"probation\"") && line.contains(&sha_of("stale tree"))));
+    stale_event_at(&store, "m05", "v.txt", time.get() + 1, "one", Some(&sha_of("stale tree")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb, "v.txt"), "an edit on the head", "a regressive put (older content on a base that is not the head) is refused");
+    assert_eq!(b.probation_breaches.len(), 2);
+    delete_event_at(&store, "m05", "v.txt", time.get() + 1, Some(&sha_of("stale tree")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb, "v.txt"), "an edit on the head", "a delete on a stale base is refused");
+    assert_eq!(b.probation_breaches.len(), 3);
+    stale_event_at(&store, "m06", "later.txt", time.get() + 1, "published after the last fold", None);
+    assert!(b.confirm_breaches().is_empty() && b.probation_breaches.len() == 3, "a receiver that is not caught up with every origin head writes no retirement record");
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(b.confirm_breaches().len(), 3, "caught up, each pending breach is judged again against the head and confirmed");
+    assert!(b.probation_breaches.is_empty());
     let finding = b.faults.findings(16).into_iter().find(|row| row["kind"] == "probation-put-refused").unwrap();
     assert!(finding["en"].as_str().unwrap().contains("probation") && finding["de"].as_str().unwrap().contains("Bewährung"));
+}
+
+#[test]
+fn a_put_a_retired_origin_published_on_the_head_is_held_and_the_holder_publishes_the_head_over_it_so_the_journals_agree() {
+    use semio_framework_replica_journal::event::Operation;
+    use serde_json::json;
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    let record = json!({"version": 1, "originId": "m05", "by": "server", "hlc": format!("{:013}-000000-server", time.get()), "wallMs": time.get(), "reason": "test", "retired": true});
+    let directory = store.join("v1").join("origins").join("m05");
+    fs::create_dir_all(&directory).unwrap();
+    fs::write(directory.join("retired.json"), record.to_string()).unwrap();
+    time.set(time.get() + 6_000);
+    let held_at = time.get() + 1;
+    stale_event(&store, "m05", held_at, "held", Some(&sha_of("one")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    a.publish_paths(&[]).unwrap();
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 3);
+    let held_hlc = format!("{held_at:013}-000000-m05");
+    for replica in [&a, &b] {
+        let head = replica.manifest.get("v.txt").unwrap();
+        assert!(head.hlc > held_hlc, "the journal head is newer than the held put");
+        assert!(matches!(&head.operation, Operation::Put { sha256, .. } if *sha256 == sha_of("one")), "every machine holds the same head");
+    }
+    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "one");
+}
+
+#[test]
+fn the_rows_of_the_ledger_that_exist_already_resolve_with_the_rule_once_and_only_where_the_held_put_is_newer_than_the_head() {
+    use semio_framework_replica_journal::event::Operation;
+    let (store, time) = faulty_world();
+    let sa = timed("a", &store, &time);
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    put(&sa.worktree, "w.txt", "two", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    time.set(time.get() + 5_000);
+    let head_of = |replica: &Replica, path: &str| replica.manifest.get(path).unwrap().hlc.clone();
+    let (old, new) = (format!("{:013}-000000-m13", time.get() - 6_000), format!("{:013}-000000-m13", time.get() + 500));
+    let row = |hlc: &str, path: &str, sha: &str| serde_json::json!({"version": 1, "wallMs": time.get(), "origin": "m13", "hlc": hlc, "path": path, "operation": "put", "sha256": sha, "base": sha_of("one"), "head": sha_of("one"), "reason": "publish-held"}).to_string();
+    let ledger = sa.worktree.join(".cache").join("f").join("held-stale.jsonl");
+    fs::create_dir_all(ledger.parent().unwrap()).unwrap();
+    fs::write(&ledger, [row(&new, "v.txt", &sha_of("held")), row(&old, "w.txt", &sha_of("older")), row(&new, "v.txt", &sha_of("one"))].join("\n") + "\n").unwrap();
+    let before = head_of(&a, "v.txt");
+    assert_eq!(a.publish_paths(&[]).unwrap().published, 1, "only the path whose held put is newer than its head is reasserted");
+    assert!(head_of(&a, "v.txt") > before && head_of(&a, "w.txt") > old);
+    assert!(matches!(&a.manifest.get("v.txt").unwrap().operation, Operation::Put { sha256, .. } if *sha256 == sha_of("one")));
+    time.set(time.get() + 1_000);
+    assert_eq!(a.publish_paths(&[]).unwrap().published, 0, "a row is judged once");
+    let marker = fs::read_to_string(sa.worktree.join(".cache").join("f").join("held-swept.json")).unwrap();
+    assert!(marker.contains("\"offset\""));
+}
+
+#[test]
+fn a_delete_held_during_the_probation_is_never_the_head_the_holder_publishes_the_head_over_it() {
+    use semio_framework_replica_journal::event::Operation;
+    use serde_json::json;
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    let record = json!({"version": 1, "originId": "m05", "by": "server", "hlc": format!("{:013}-000000-server", time.get()), "wallMs": time.get(), "reason": "", "retired": false, "probation": {"untilMs": time.get() + 3_600_000}});
+    let directory = store.join("v1").join("origins").join("m05");
+    fs::create_dir_all(&directory).unwrap();
+    fs::write(directory.join("retired.json"), record.to_string()).unwrap();
+    time.set(time.get() + 6_000);
+    let held_at = time.get() + 1;
+    delete_event_at(&store, "m05", "v.txt", held_at, Some(&sha_of("never seen")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    a.publish_paths(&[]).unwrap();
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 3);
+    let held_hlc = format!("{held_at:013}-000000-m05");
+    for replica in [&a, &b] {
+        let head = replica.manifest.get("v.txt").unwrap();
+        assert!(head.hlc > held_hlc, "the journal head is newer than the held delete");
+        assert!(matches!(&head.operation, Operation::Put { sha256, .. } if *sha256 == sha_of("one")), "every machine holds the same head");
+    }
+    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "one");
+}
+
+#[test]
+fn during_the_probation_a_put_on_the_content_of_a_held_fast_forward_put_is_admitted_and_one_on_an_unknown_base_is_refused() {
+    use serde_json::json;
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    let record = json!({"version": 1, "originId": "m05", "by": "server", "hlc": format!("{:013}-000000-server", time.get()), "wallMs": time.get(), "reason": "", "retired": false, "probation": {"untilMs": time.get() + 3_600_000}});
+    let directory = store.join("v1").join("origins").join("m05");
+    fs::create_dir_all(&directory).unwrap();
+    fs::write(directory.join("retired.json"), record.to_string()).unwrap();
+    time.set(time.get() + 6_000);
+    for worktree in [&sa.worktree, &sb.worktree] {
+    let ledger = worktree.join(".cache").join("f").join("held-stale.jsonl");
+    fs::create_dir_all(ledger.parent().unwrap()).unwrap();
+    fs::write(&ledger, json!({"version": 1, "wallMs": time.get(), "origin": "m13", "hlc": format!("{:013}-000000-m13", time.get() - 20_000), "path": "v.txt", "operation": "put", "sha256": sha_of("held"), "base": sha_of("one"), "head": sha_of("one"), "reason": "publish-held"}).to_string() + "\n").unwrap();
+    }
+    stale_event(&store, "m05", time.get() + 1, "built on the held put", Some(&sha_of("held")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert!(b.probation_breaches.is_empty(), "the base is a held fast-forward put");
+    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "built on the held put");
+    stale_event(&store, "m05", time.get() + 1, "on an unknown base", Some(&sha_of("never seen")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(b.probation_breaches.len(), 1);
+    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "built on the held put");
+}
+
+#[test]
+fn during_the_probation_a_held_put_without_a_recorded_head_is_a_fast_forward_while_its_base_is_still_the_head() {
+    use serde_json::json;
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    let record = json!({"version": 1, "originId": "m05", "by": "server", "hlc": format!("{:013}-000000-server", time.get()), "wallMs": time.get(), "reason": "", "retired": false, "probation": {"untilMs": time.get() + 3_600_000}});
+    let directory = store.join("v1").join("origins").join("m05");
+    fs::create_dir_all(&directory).unwrap();
+    fs::write(directory.join("retired.json"), record.to_string()).unwrap();
+    time.set(time.get() + 6_000);
+    for worktree in [&sa.worktree, &sb.worktree] {
+    let ledger = worktree.join(".cache").join("f").join("held-stale.jsonl");
+    fs::create_dir_all(ledger.parent().unwrap()).unwrap();
+    fs::write(&ledger, json!({"version": 1, "wallMs": time.get(), "origin": "m13", "hlc": format!("{:013}-000000-m13", time.get() - 20_000), "path": "v.txt", "operation": "put", "sha256": sha_of("held"), "base": sha_of("one")}).to_string() + "\n").unwrap();
+    }
+    stale_event(&store, "m05", time.get() + 1, "built on the held put", Some(&sha_of("held")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert!(b.probation_breaches.is_empty(), "the held row has no head, its base is still the head: a fast-forward");
+    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "built on the held put");
+    stale_event(&store, "m05", time.get() + 1, "on an unknown base", Some(&sha_of("never seen")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(b.probation_breaches.len(), 1);
+    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "built on the held put");
 }
 
 #[test]
@@ -1003,6 +1239,7 @@ fn a_receive_only_restart_holds_until_caught_up_keeps_differing_files_under_lost
     fs::create_dir_all(marker.parent().unwrap()).unwrap();
     fs::write(&marker, "{}").unwrap();
     put(&sa.worktree, "c.txt", "newer on the mesh", seconds + 6);
+    put(&sa.worktree, "a.txt", "two", seconds + 6);
     a.publish_all().unwrap();
     let held = b.publish_all().unwrap();
     assert_eq!((held.published, held.deleted), (0, 0), "a lagging receive-only replica publishes nothing");
@@ -1010,7 +1247,7 @@ fn a_receive_only_restart_holds_until_caught_up_keeps_differing_files_under_lost
     let mut published = 0;
     for _ in 0..4 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; if !marker.exists() { break; } }
     assert!(!marker.exists(), "the marker is lifted after the catch-up");
-    assert_eq!(fs::read_to_string(sb.worktree.join("a.txt")).unwrap(), "one");
+    assert_eq!(fs::read_to_string(sb.worktree.join("a.txt")).unwrap(), "two");
     assert_eq!(fs::read_to_string(sb.worktree.join("b.txt")).unwrap(), "keep");
     assert!(b.files.contains_key("a.txt"));
     let kept = sb.worktree.join(".cache").join("f").join("lost");
@@ -1060,6 +1297,40 @@ fn a_cold_join_of_a_divergent_checkout_keeps_local_bytes_under_lost_and_never_ov
     assert_eq!(fs::read_to_string(sa.worktree.join("new.txt")).unwrap(), "local only", "the fleet receives the local-only work");
 }
 
+/// 🪦️ A cold join over a checkout that still holds a file the fleet deleted: the receive-only replica keeps the stale copy under `lost/` and applies the delete, so the lift never republishes it and the fleet's delete stands; an untouched peer and a stale copy edited after the marker behave as before.
+#[test]
+fn a_cold_join_keeps_a_stale_copy_of_a_fleet_deleted_file_under_lost_and_never_resurrects_it() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "gone.txt", "fleet before delete", seconds - 20);
+    put(&sa.worktree, "keep.txt", "keep", seconds - 20);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    fs::remove_file(sa.worktree.join("gone.txt")).unwrap();
+    time.set(time.get() + 2_000);
+    a.publish_all().unwrap();
+    put(&sb.worktree, "gone.txt", "stale local copy", seconds - 10);
+    put(&sb.worktree, "keep.txt", "keep", seconds - 10);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.mark_rebaseline(serde_json::json!({"by": "join", "reason": "differing"}));
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    time.set(time.get() + 7_000);
+    let mut published = 0;
+    for _ in 0..8 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; if !marker.exists() { break; } }
+    assert!(!marker.exists(), "the marker is lifted after the catch-up");
+    for _ in 0..3 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; }
+    assert!(!sb.worktree.join("gone.txt").exists(), "the fleet's delete is applied over the stale copy");
+    assert_eq!(published, 0, "the stale copy is never republished");
+    let lost = sb.worktree.join(".cache").join("f").join("lost");
+    let mut kept = Vec::new();
+    let mut pending = vec![lost];
+    while let Some(directory) = pending.pop() { for item in fs::read_dir(&directory).into_iter().flatten().flatten() { if item.path().is_dir() { pending.push(item.path()); } else { kept.push(fs::read_to_string(item.path()).unwrap_or_default()); } } }
+    assert!(kept.iter().any(|text| text == "stale local copy"), "the stale copy is kept under lost/");
+    for _ in 0..2 { a.follow_once().unwrap(); }
+    assert!(!sa.worktree.join("gone.txt").exists(), "the fleet keeps its delete");
+}
+
 /// 🛡️ The daemon never calls `publish_all`: its incremental publish must lift the receive-only marker once the compare is done and the replica is caught up, and an edit made after the marker was written is published, never set back to the head.
 #[test]
 fn the_incremental_publish_of_the_daemon_lifts_the_receive_only_marker_and_an_edit_after_it_is_published_not_set_back() {
@@ -1087,6 +1358,33 @@ fn the_incremental_publish_of_the_daemon_lifts_the_receive_only_marker_and_an_ed
     assert_eq!(fs::read_to_string(sa.worktree.join("a.txt")).unwrap(), "edit after the marker", "the peer receives the edit");
 }
 
+/// 🛡️ An edit made while the origin was retired (written before the lift marker, after the applied row of its path was stamped) is an edit on top of the head, not the stale tree: the receive-only compare after the lift keeps it and publishes it.
+#[test]
+fn an_edit_made_before_the_lift_marker_on_top_of_the_applied_head_is_kept_and_published_not_set_back() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "a.txt", "one", seconds);
+    put(&sa.worktree, "b.txt", "keep", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    put(&sb.worktree, "a.txt", "edit while retired", seconds + 5);
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    fs::create_dir_all(marker.parent().unwrap()).unwrap();
+    fs::write(&marker, format!("{{\"atMs\":{}}}", (seconds + 60) * 1_000)).unwrap();
+    let paths = vec!["a.txt".to_owned(), "b.txt".to_owned()];
+    let mut published = 0;
+    for _ in 0..8 { b.follow_once().unwrap(); published += b.publish_paths(&paths).unwrap().published; if !marker.exists() { break; } }
+    assert!(!marker.exists(), "the compare ends and the marker is lifted");
+    for _ in 0..3 { b.follow_once().unwrap(); published += b.publish_paths(&paths).unwrap().published; }
+    assert_eq!(fs::read_to_string(sb.worktree.join("a.txt")).unwrap(), "edit while retired", "an edit on top of the applied head is never set back");
+    assert_eq!(published, 1, "the edit is published once");
+    a.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sa.worktree.join("a.txt")).unwrap(), "edit while retired", "the peer receives the edit");
+}
+
 #[test]
 fn a_lifted_retirement_resyncs_receive_only_before_the_first_publish_and_runs_once() {
     use serde_json::json;
@@ -1112,6 +1410,7 @@ fn a_lifted_retirement_resyncs_receive_only_before_the_first_publish_and_runs_on
     put(&sb.worktree, "a.txt", "stale edit", seconds + 5);
     fs::remove_file(sb.worktree.join("b.txt")).unwrap();
     put(&sa.worktree, "c.txt", "newer on the mesh", seconds + 6);
+    put(&sa.worktree, "a.txt", "two", seconds + 6);
     a.publish_all().unwrap();
     time.set(time.get() + 6_000);
     let lifted = record(false);
@@ -1124,7 +1423,7 @@ fn a_lifted_retirement_resyncs_receive_only_before_the_first_publish_and_runs_on
     let mut published = 0;
     for _ in 0..4 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; if !marker.exists() { break; } }
     assert!(!marker.exists(), "the marker is lifted after the catch-up");
-    assert_eq!(fs::read_to_string(sb.worktree.join("a.txt")).unwrap(), "one");
+    assert_eq!(fs::read_to_string(sb.worktree.join("a.txt")).unwrap(), "two");
     assert_eq!(fs::read_to_string(sb.worktree.join("b.txt")).unwrap(), "keep");
     assert!(lost(&sb.worktree).iter().any(|name| name.ends_with("a.txt")), "the old bytes are kept under lost/");
     published += b.publish_all().unwrap().published;
@@ -1230,8 +1529,7 @@ fn first_pass_workload() -> u64 {
     let mut replica = Replica::open(settings_of("w", &store)).unwrap();
     replica.read_in_background();
     let total = (MEMORY_ORIGINS * MEMORY_PER_ORIGIN) as u64;
-    let started = std::time::Instant::now();
-    while replica.stats.folded_events < total && started.elapsed() < std::time::Duration::from_secs(300) { replica.refresh().unwrap(); std::thread::sleep(std::time::Duration::from_millis(1)); }
+    for _ in 0..200_000 { if replica.stats.folded_events >= total { break; } replica.refresh().unwrap(); std::thread::sleep(std::time::Duration::from_millis(1)); }
     assert_eq!(replica.stats.folded_events, total);
     replica.requeue();
     for _ in 0..2 { replica.save_state_in_background().unwrap().finish().unwrap(); }
@@ -1459,6 +1757,140 @@ fn a_retired_origin_applies_the_head_over_old_bytes_with_a_copy_in_lost_and_atte
     assert!(b.sync_complete(), "a retired origin can fulfil the sync condition of the lift");
 }
 
+fn published_by(store: &Path, origin: &str, text: &str) -> bool {
+    let sha = sha_of(text);
+    fs::read_dir(store.join("v1").join("origins").join(origin).join("segments")).into_iter().flatten().flatten().any(|segment| fs::read_to_string(segment.path()).is_ok_and(|body| body.contains(&sha)))
+}
+
+fn retired_edit(retired_first: bool) {
+    let edit = "\"landed live by b\"";
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "plants/ash.json", "\"first head\"", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    retire_origin(&store, "b", time.get(), true);
+    if retired_first { b.follow_once().unwrap(); }
+    time.set(time.get() + 5_000);
+    put(&sb.worktree, "plants/ash.json", edit, seconds + 5);
+    if b.receive_only { b.publish_new_paths(&["plants/ash.json".to_owned()]).unwrap(); } else { b.publish_all().unwrap(); }
+    assert_eq!(published_by(&store, "b", edit), !retired_first, "the edit is published exactly when the retirement was not yet seen");
+    time.set(time.get() + 5_000);
+    put(&sa.worktree, "plants/ash.json", "\"stale regress of a\"", seconds + 10);
+    a.publish_all().unwrap();
+    b.follow_once().unwrap();
+    let disk = fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap();
+    let kept: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("ash.json")).collect();
+    let saved = lost_texts(&sb.worktree, "plants/ash.json").iter().any(|text| *text == edit);
+    if retired_first { assert!(disk == edit || saved, "the unpublished edit survives on disk or in lost: disk={disk:?} lost={kept:?}"); }
+}
+
+#[test]
+fn a_retired_origins_edit_made_before_it_saw_its_retirement_is_published_and_one_made_after_never_is_and_survives() {
+    retired_edit(false);
+    retired_edit(true);
+}
+
+#[test]
+fn older_known_bytes_under_a_register_row_that_was_never_verified_are_not_published_as_an_edit_on_the_head() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "plants/ash.json", "\"version one\"", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    time.set(time.get() + 5_000);
+    put(&sa.worktree, "plants/ash.json", "\"version two\"", seconds + 5);
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"");
+    time.set(time.get() + 5_000);
+    put(&sb.worktree, "plants/ash.json", "\"version one\"", seconds + 10);
+    let row = b.files.get_mut("plants/ash.json").unwrap();
+    row.mtime_ms = 0.0;
+    row.seen_ms = None;
+    b.publish_all().unwrap();
+    a.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sa.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the earlier version never became the head");
+    b.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the replica follows the head");
+    let kept: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("ash.json")).collect();
+    assert!(lost_texts(&sb.worktree, "plants/ash.json").iter().any(|text| *text == "\"version one\""), "the bytes are kept in lost: {kept:?}");
+}
+
+#[test]
+fn a_bootstrap_file_with_an_older_known_version_is_kept_then_stale_at_the_publish_and_the_head_is_followed() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "plants/ash.json", "\"version one\"", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    time.set(time.get() + 5_000);
+    put(&sa.worktree, "plants/ash.json", "\"version two\"", seconds + 5);
+    a.publish_all().unwrap();
+    put(&sb.worktree, "plants/ash.json", "\"version one\"", seconds + 10);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    assert!(b.files.get("plants/ash.json").is_none_or(|row| matches!(&row.entry.operation, semio_framework_replica_journal::event::Operation::Put { sha256, .. } if *sha256 == sha_of("\"version one\""))), "the adoption never claims the head for bytes that are not the head");
+    b.follow_once().unwrap();
+    b.publish_all().unwrap();
+    b.follow_once().unwrap();
+    a.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sa.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the earlier version never became the head");
+    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the head is followed");
+    let kept: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("ash.json")).collect();
+    assert!(lost_texts(&sb.worktree, "plants/ash.json").iter().any(|text| *text == "\"version one\""), "the bytes are kept in lost: {kept:?}");
+}
+
+#[test]
+fn a_bootstrap_file_with_new_bytes_is_published_as_an_edit_on_the_head_and_nothing_is_parked_in_lost() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "plants/ash.json", "\"version one\"", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    time.set(time.get() + 5_000);
+    put(&sb.worktree, "plants/ash.json", "\"an edit made while the daemon was down\"", seconds + 5);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.follow_once().unwrap();
+    b.publish_all().unwrap();
+    a.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sa.worktree.join("plants").join("ash.json")).unwrap(), "\"an edit made while the daemon was down\"", "the edit became the head");
+    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"an edit made while the daemon was down\"", "the edit stays on disk");
+    assert!(lost_texts(&sb.worktree, "plants/ash.json").iter().all(|body| body != "\"an edit made while the daemon was down\""), "the edit itself is never parked in lost");
+}
+
+#[test]
+fn a_bootstrap_edit_on_a_head_that_moved_before_the_publish_never_overwrites_the_head_and_is_kept() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "plants/ash.json", "\"two first\"", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    time.set(time.get() + 5_000);
+    put(&sb.worktree, "plants/ash.json", "\"two edited while down\"", seconds + 5);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.follow_once().unwrap();
+    time.set(time.get() + 5_000);
+    put(&sa.worktree, "plants/ash.json", "\"two moved on by a\"", seconds + 10);
+    a.publish_all().unwrap();
+    b.follow_once().unwrap();
+    b.publish_all().unwrap();
+    a.follow_once().unwrap();
+    let survives = |text: &str| {
+        let kept = lost_texts(&sb.worktree, "plants/ash.json").iter().any(|body| body == text);
+        kept || [&sa, &sb].iter().any(|side| fs::read_to_string(side.worktree.join("plants").join("ash.json")).is_ok_and(|body| body == text))
+    };
+    assert!(survives("\"two moved on by a\""), "the head that moved is merged or held, never lost");
+    assert!(survives("\"two edited while down\""), "the edit is merged, held or kept, never lost");
+}
+
 #[test]
 fn old_bytes_stay_when_their_copy_in_lost_cannot_be_written_and_the_path_is_named() {
     let (_a, mut b, _sa, sb, store, time) = kept_world();
@@ -1544,7 +1976,7 @@ fn measure_content_compare() {
         fs::write(&target, &text).unwrap();
         let entry = semio_framework_replica_journal::event::Entry { hlc: "1799000000000-000000-peer".to_owned(), operation: semio_framework_replica_journal::event::Operation::Put { sha256: sha.clone(), bytes: text.len() as u64, executable: false } };
         replica.manifest.insert(path.clone(), entry.clone());
-        replica.files.insert(path, semio_framework_replica_engine::Known { entry, mtime_ms: 0.0, seen_ms: None });
+        replica.files.insert(path, semio_framework_replica_engine_base::Known { entry, mtime_ms: 0.0, seen_ms: None, unverified: true });
     }
     let marker = settings.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
     fs::create_dir_all(marker.parent().unwrap()).unwrap();
@@ -2003,7 +2435,7 @@ fn a_refold_does_not_bring_an_absorbed_object_back_as_work_because_its_register_
     let (_a, mut b, _sa, _sb) = two_machines_with(30);
     let path = "d3/f3.txt".to_owned();
     let head = b.manifest[&path].clone();
-    b.files.insert(path.clone(), semio_framework_replica_engine::Known { entry: semio_framework_replica_journal::event::Entry { hlc: head.hlc.clone(), operation: semio_framework_replica_journal::event::Operation::Delete }, mtime_ms: 0.0, seen_ms: None });
+    b.files.insert(path.clone(), semio_framework_replica_engine_base::Known { entry: semio_framework_replica_journal::event::Entry { hlc: head.hlc.clone(), operation: semio_framework_replica_journal::event::Operation::Delete }, mtime_ms: 0.0, seen_ms: None, unverified: true });
     b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
     b.refold_delay_ms = 0;
     b.begin_refold("a test of the absorbed rows".into()).unwrap();
@@ -2135,12 +2567,11 @@ fn bulk_events(store: &Path, origin: &str, count: usize) {
 #[test]
 fn a_background_reader_asks_for_the_next_round_after_the_fold_so_no_round_is_discarded() {
     let store = temp("roundstore");
-    let total = 3 * semio_framework_replica_engine::policy("readEvents") as usize + 5_000;
+    let total = 3 * semio_framework_replica_engine_base::policy("readEvents") as usize + 5_000;
     bulk_events(&store, "peer", total);
     let mut replica = Replica::open(settings_of("w", &store)).unwrap();
     replica.read_in_background();
-    let started = std::time::Instant::now();
-    while replica.stats.folded_events < total as u64 && started.elapsed() < std::time::Duration::from_secs(120) { replica.refresh().unwrap(); std::thread::sleep(std::time::Duration::from_millis(2)); }
+    for _ in 0..60_000 { if replica.stats.folded_events >= total as u64 { break; } replica.refresh().unwrap(); std::thread::sleep(std::time::Duration::from_millis(2)); }
     assert_eq!(replica.stats.folded_events, total as u64, "every event of the origin is folded once");
     assert_eq!((replica.stats.wasted_rounds, replica.stats.wasted_events), (0, 0), "no round read behind a stale cursor is thrown away");
 }
@@ -2345,7 +2776,7 @@ fn a_bounded_refresh_folds_one_origin_per_turn_keeps_the_rest_and_reports_growin
 #[test]
 fn a_killed_first_pass_continues_from_its_last_checkpoint_and_marks_the_unsaved_folds() {
     let store = temp("killstore");
-    let per = semio_framework_replica_engine::policy("readEvents") as usize;
+    let per = semio_framework_replica_engine_base::policy("readEvents") as usize;
     bulk_events(&store, "peer", 2 * per + per / 2);
     let settings = settings_of("w", &store);
     let mut first = Replica::open(settings.clone()).unwrap();
@@ -2498,7 +2929,7 @@ fn a_stale_blind_put_of_an_ancestor_never_becomes_the_current_version_on_apply()
 }
 
 #[test]
-fn a_blind_re_put_of_a_replaced_content_on_a_head_the_origin_never_held_is_held_but_the_authors_own_revert_applies() {
+fn a_re_put_of_a_replaced_content_applies_on_a_base_that_is_the_head_and_is_held_on_an_unknown_or_older_base() {
     use semio_framework_replica_journal::event::{Event, Kind, Operation};
     let (store, time) = faulty_world();
     let mut a = Replica::open(timed("a", &store, &time)).unwrap();
@@ -2510,9 +2941,13 @@ fn a_blind_re_put_of_a_replaced_content_on_a_head_the_origin_never_held_is_held_
     a.fold_testkit("g1-m08", vec![put(1, "g1-m08", "1", None)]).unwrap();
     a.fold_testkit("g1-m03", vec![put(2, "g1-m03", "2", Some("1"))]).unwrap();
     a.fold_testkit("g1-m14", vec![put(3, "g1-m14", "1", Some("2"))]).unwrap();
+    assert_eq!(head(&a), at("1"), "a put whose base is the head applies, whoever wrote it");
+    a.fold_testkit("g1-m03", vec![put(4, "g1-m03", "2", Some("1"))]).unwrap();
     assert_eq!(head(&a), at("2"));
-    a.fold_testkit("g1-m03", vec![put(4, "g1-m03", "1", Some("2"))]).unwrap();
-    assert_eq!(head(&a), at("1"));
+    a.fold_testkit("g1-m14", vec![put(5, "g1-m14", "1", None)]).unwrap();
+    assert_eq!(head(&a), at("2"), "an older content on an unknown base is held");
+    a.fold_testkit("g1-m14", vec![put(6, "g1-m14", "1", Some("1"))]).unwrap();
+    assert_eq!(head(&a), at("2"), "an older content on an older base is held");
 }
 
 #[test]
@@ -2568,7 +3003,7 @@ fn a_held_stale_put_makes_the_holder_republish_the_head_on_top_of_it_once() {
     settle(&mut [&mut a, &mut b], 3);
     assert_eq!(fs::read_to_string(sb.worktree.join("rr").join("c.txt")).unwrap(), "two version\n");
     tick();
-    let stale = Event { hlc: format!("{}-000000-g1-m14", time.get() + 500), path: "rr/c.txt".to_owned(), operation: Operation::Put { sha256: old.clone(), bytes: 4, executable: false }, base: Some(head.clone()), kind: Some(Kind::File { executable: None }) };
+    let stale = Event { hlc: format!("{}-000000-g1-m14", time.get() + 500), path: "rr/c.txt".to_owned(), operation: Operation::Put { sha256: old.clone(), bytes: 4, executable: false }, base: None, kind: Some(Kind::File { executable: None }) };
     b.fold_testkit("g1-m14", vec![stale]).unwrap();
     assert_eq!(sha_of(&b), head);
     tick();
@@ -2582,7 +3017,7 @@ fn a_held_stale_put_makes_the_holder_republish_the_head_on_top_of_it_once() {
 }
 
 #[test]
-fn a_blind_re_put_of_the_previous_content_on_a_head_the_receiver_authored_is_held_but_the_marked_republish_applies() {
+fn a_blind_re_put_of_the_previous_content_on_a_head_the_receiver_authored_is_held_but_a_put_on_the_head_applies() {
     use semio_framework_replica_journal::event::{Event, Kind, Operation};
     let (store, time) = faulty_world();
     let mut a = Replica::open(timed("a", &store, &time)).unwrap();
@@ -2597,10 +3032,10 @@ fn a_blind_re_put_of_the_previous_content_on_a_head_the_receiver_authored_is_hel
     a.publish_paths(&["rr/d.txt".to_owned()]).unwrap();
     let head = sha_of(&a);
     let at = time.get() + 500;
-    let put = |step: u64, kind: Kind| Event { hlc: format!("{}-000000-g1-m14", at + step), path: "rr/d.txt".to_owned(), operation: Operation::Put { sha256: old.clone(), bytes: 4, executable: false }, base: Some(head.clone()), kind: Some(kind) };
-    a.fold_testkit("g1-m14", vec![put(0, Kind::File { executable: None })]).unwrap();
+    let put = |step: u64, base: Option<String>| Event { hlc: format!("{}-000000-g1-m14", at + step), path: "rr/d.txt".to_owned(), operation: Operation::Put { sha256: old.clone(), bytes: 4, executable: false }, base, kind: Some(Kind::File { executable: None }) };
+    a.fold_testkit("g1-m14", vec![put(0, None)]).unwrap();
     assert_eq!(sha_of(&a), head);
-    a.fold_testkit("g1-m14", vec![put(1, Kind::Reassert)]).unwrap();
+    a.fold_testkit("g1-m14", vec![put(1, Some(head.clone()))]).unwrap();
     assert_eq!(sha_of(&a), old);
 }
 
@@ -2781,6 +3216,7 @@ fn a_retired_sender_publishes_only_the_first_put_of_paths_without_head_or_tombst
     assert!(a.new_path("fresh/n.txt") && !a.new_path("v.txt"));
     let report = a.publish_new_paths(&paths).unwrap();
     assert_eq!(report.published, 1);
+    assert_eq!(a.held_edits, ["v.txt".to_owned()].into_iter().collect());
     b.follow_once().unwrap();
     assert_eq!(fs::read_to_string(sb.worktree.join("fresh").join("n.txt")).unwrap(), "new while retired");
     assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "one");
@@ -2803,9 +3239,11 @@ fn a_bounded_follow_turn_with_a_huge_queue_costs_its_slice_and_not_the_queue() {
         replica.queue.insert(path);
     }
     let room = |_: u64| false;
-    let stop = || false;
+    let polls = std::cell::Cell::new(0usize);
+    let stop = || { polls.set(polls.get() + 1); polls.get() > 2_000 };
     for _ in 0..3 {
-        replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(std::time::Duration::from_millis(500)), stop: &stop, room: &room }).unwrap();
+        polls.set(0);
+        replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(std::time::Duration::from_secs(60)), stop: &stop, room: &room }).unwrap();
     }
     assert!(!replica.follow_plan.is_empty(), "the ranked head of the queue is kept for the next turns");
     assert_eq!(replica.stats.rank_passes, 1, "the {total} queued paths are ranked once for three turns: a turn behind the first one costs its slice, not a pass over the queue");
@@ -2822,7 +3260,7 @@ fn turn_cost_table_of_a_retired_replica_with_a_large_tree() {
         let path = if index % 3 == 0 { format!(".git/objects/{:02x}/{:038x}", index % 256, index) } else { format!("d{}/e{}/file{index}.txt", index % 97, index % 13) };
         let entry = put(index);
         replica.manifest.insert(path.clone(), entry.clone());
-        replica.files.insert(path.clone(), crate::Known { entry: if index < queued { put(index + 1) } else { entry }, mtime_ms: 1.0, seen_ms: None });
+        replica.files.insert(path.clone(), crate::Known { entry: if index < queued { put(index + 1) } else { entry }, mtime_ms: 1.0, seen_ms: None, unverified: false });
         if index < queued { replica.queue.insert(path); }
     }
     let time = |label: &str, run: &mut dyn FnMut()| { let started = std::time::Instant::now(); run(); println!("STAGE {label}: {} ms", started.elapsed().as_millis()); };
@@ -3560,20 +3998,18 @@ fn the_rows_and_digest_of_a_large_manifest_after_a_fold_cost_a_pass_over_the_tab
     let mut replica = Replica::open(settings_of("a", &store)).unwrap();
     let row = |index: u64| (format!("🧰\u{fe0f}framework/🛍\u{fe0f}products/🦑\u{fe0f}repo/🔨\u{fe0f}modules/🤝\u{fe0f}shared-worktree/🔁\u{fe0f}replica/⚙\u{fe0f}engine/dir{}/file{index}.rs", index % 900), Entry { hlc: format!("1799000000000-{:06}-peer", index % 999_999), operation: Operation::Put { sha256: "0".repeat(64), bytes: 10, executable: false } });
     for index in 0..120_000u64 { let (path, entry) = row(index); replica.manifest.insert(path, entry); }
-    let first = std::time::Instant::now();
     let (rows, digest) = replica.manifest_rows();
-    let first = first.elapsed();
     assert_eq!(rows, 120_000);
+    assert_eq!(replica.verdict_count(), 120_000, "the first pass judges every row once");
+    let poisoned: Vec<String> = replica.manifest.keys().take(1_000).cloned().collect();
+    for path in &poisoned { replica.remember_verdict(path, false); }
     let (path, entry) = row(120_000);
     replica.manifest.insert(path, entry);
     replica.stats.folded_events += 1;
-    let second = std::time::Instant::now();
     let (again, changed) = replica.manifest_rows();
-    let second = second.elapsed();
-    assert_eq!(again, 120_001);
+    assert_eq!(again, 120_001 - 1_000, "a pass after one fold reads the remembered verdicts and judges only the new row");
     assert_ne!(changed, digest);
-    println!("APL first {} ms second {} ms", first.as_millis(), second.as_millis());
-    assert!(second * 4 < first, "a pass after one fold took {} ms against {} ms for the first judgement of every row", second.as_millis(), first.as_millis());
+    assert_eq!(replica.verdict_count(), 120_001, "exactly one row was judged by the second pass");
 }
 
 /// 🏎️ g1-m06 came back with a queue of 250k paths and drained 40 to 150 a minute: the steps before the apply of a follow turn (the register repair counted the whole queue every turn, the loose absorb ran for half of the slice whatever it settled) spent the slice, and the apply loop stops after the first path once the slice is spent. The apply now always gets half of the slice.
@@ -3588,12 +4024,15 @@ fn a_follow_turn_behind_a_queue_of_a_hundred_thousand_paths_applies_a_batch_and_
         b.queue.insert(path);
     }
     let (stop, room) = (|| false, |_: u64| true);
-    let slice = std::time::Duration::from_millis(400);
-    b.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(slice), stop: &stop, room: &room }).unwrap();
+    let budget = turn(8, &stop, &room);
+    b.follow_within(&budget).unwrap();
+    let before = b.stats;
     let mut applied = 0;
-    for _ in 0..4 { applied += b.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(slice), stop: &stop, room: &room }).unwrap().applied; }
+    for _ in 0..4 { applied += b.follow_within(&budget).unwrap().applied; }
     println!("APL applied {applied} in 4 turns");
-    assert!(applied >= 24, "{applied} paths in four turns: the apply got one path a turn behind the steps before it");
+    println!("APL absorb examined {} in 4 turns", b.stats.absorb_examined - before.absorb_examined);
+    assert_eq!(applied, 32, "{applied} paths in four turns: the apply got fewer paths than its budget behind the steps before it");
+    assert!(b.stats.absorb_examined - before.absorb_examined <= 4 * 64, "the loose absorb examined {} paths in four turns: its work is bounded by the turn, not by the queue", b.stats.absorb_examined - before.absorb_examined);
 }
 
 #[test]
@@ -3664,4 +4103,407 @@ fn a_register_below_the_manifest_behind_a_large_apply_queue_publishes_nothing_un
     assert_eq!(fs::read_to_string(sb.worktree.join("bulk").join("f3.txt")).unwrap(), "same");
     assert_eq!(b.publish_all().unwrap().published, 1);
     assert_eq!(b.publish_ground(), "ok");
+}
+
+/// 🧳️ Marks the events of one origin as the members of a change set (the way the TypeScript publisher does): every line gets `set: {id, size}` and the head is brought to the new length.
+fn mark_set(store: &Path, origin: &str, size: u64) -> String {
+    let segment = semio_framework_replica_journal::store::store_paths(store).origins.join(origin).join("segments").join(semio_framework_replica_journal::store::segment_name(0));
+    let text = fs::read_to_string(&segment).unwrap();
+    let id = serde_json::from_str::<Value>(text.lines().next().unwrap()).unwrap()["hlc"].as_str().unwrap().to_owned();
+    let marked: String = text.lines().map(|line| format!("{},\"set\":{{\"id\":\"{id}\",\"size\":{size}}}}}\n", line.strip_suffix('}').unwrap())).collect();
+    fs::write(&segment, &marked).unwrap();
+    let head = semio_framework_replica_journal::read::read_head(store, origin).unwrap().unwrap();
+    fs::write(segment.parent().unwrap().parent().unwrap().join("head.json"), semio_framework_replica_journal::event::Head { bytes: marked.len() as u64, ..head }.to_json()).unwrap();
+    id
+}
+
+#[test]
+fn the_members_of_a_change_set_land_together_and_a_set_with_a_missing_member_waits_then_is_abandoned() {
+    let (store, time) = faulty_world();
+    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+    put(&a.settings.worktree, "s/one.txt", "one", 1_700_000_000);
+    put(&a.settings.worktree, "s/two.txt", "two", 1_700_000_000);
+    a.publish_all().unwrap();
+    let id = mark_set(&store, "a", 3);
+    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+    for _ in 0..3 { b.follow_once().unwrap(); }
+    assert!(!b.settings.worktree.join("s").join("one.txt").exists() && !b.settings.worktree.join("s").join("two.txt").exists(), "a set with a missing member applies none of its files");
+    time.set(time.get() + 301_000);
+    for _ in 0..3 { b.follow_once().unwrap(); }
+    assert_eq!(fs::read_to_string(b.settings.worktree.join("s").join("one.txt")).unwrap(), "one", "an abandoned set {id} applies file by file");
+    assert_eq!(fs::read_to_string(b.settings.worktree.join("s").join("two.txt")).unwrap(), "two");
+}
+
+#[test]
+fn a_complete_change_set_is_committed_through_the_ledger_with_all_files_at_once() {
+    let (store, time) = faulty_world();
+    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+    put(&a.settings.worktree, "s/one.txt", "one", 1_700_000_000);
+    put(&a.settings.worktree, "s/two.txt", "two", 1_700_000_000);
+    a.publish_all().unwrap();
+    let id = mark_set(&store, "a", 2);
+    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+    b.follow_once().unwrap();
+    assert_eq!(b.shared_tree().keys().filter(|path| path.starts_with("s/")).count(), 2);
+    let rows = semio_framework_replica_engine_sets::ledger(&b.settings.worktree);
+    assert_eq!(rows.iter().filter(|row| row["id"] == id).map(|row| row["event"].as_str().unwrap()).collect::<Vec<_>>(), ["set-applying", "set-applied"]);
+}
+
+#[test]
+fn a_member_with_a_local_edit_leaves_the_set_is_recorded_and_the_others_still_land_together() {
+    let (store, time) = faulty_world();
+    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+    put(&a.settings.worktree, "s/one.txt", "one", 1_700_000_000);
+    put(&a.settings.worktree, "s/two.txt", "two", 1_700_000_000);
+    a.publish_all().unwrap();
+    mark_set(&store, "a", 2);
+    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+    put(&b.settings.worktree, "s/one.txt", "my own edit", 1_700_000_100);
+    for _ in 0..3 { b.follow_once().unwrap(); }
+    assert_eq!(fs::read_to_string(b.settings.worktree.join("s").join("two.txt")).unwrap(), "two");
+    let log = fs::read_to_string(b.settings.worktree.join(".cache").join("f").join("conflicts").join("events.jsonl")).unwrap();
+    assert!(log.lines().any(|line| serde_json::from_str::<Value>(line).unwrap()["reason"] == "set" && line.contains("s/one.txt")));
+}
+
+#[test]
+fn a_put_written_without_seeing_the_applied_version_is_recorded_as_a_stale_base_and_the_applied_bytes_are_kept() {
+    let (store, time) = faulty_world();
+    let (mut a, mut b, mut c) = (Replica::open(timed("a", &store, &time)).unwrap(), Replica::open(timed("b", &store, &time)).unwrap(), Replica::open(timed("c", &store, &time)).unwrap());
+    let seconds = time.get() / 1_000;
+    put(&a.settings.worktree, "v.txt", "one", seconds);
+    a.publish_all().unwrap();
+    settle(&mut [&mut b, &mut c], 2);
+    time.set(time.get() + 1_000);
+    put(&a.settings.worktree, "v.txt", "two", seconds + 1);
+    a.publish_all().unwrap();
+    b.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(b.settings.worktree.join("v.txt")).unwrap(), "two");
+    time.set(time.get() + 1_000);
+    put(&c.settings.worktree, "v.txt", "three from a writer that never saw two", seconds + 2);
+    assert_eq!(c.publish_paths(&["v.txt".to_owned()]).unwrap().published, 1);
+    for _ in 0..3 { b.follow_once().unwrap(); }
+    assert_eq!(fs::read_to_string(b.settings.worktree.join("v.txt")).unwrap(), "three from a writer that never saw two");
+    let log = fs::read_to_string(b.settings.worktree.join(".cache").join("f").join("conflicts").join("events.jsonl")).unwrap();
+    assert!(log.lines().any(|line| { let row: Value = serde_json::from_str(line).unwrap(); row["reason"] == "stale-base" && row["path"] == "v.txt" }), "{log}");
+    let kept: Vec<String> = fs::read_dir(b.settings.worktree.join(".cache").join("f").join("lost")).unwrap().flatten().map(|entry| fs::read_to_string(entry.path().join("v.txt")).unwrap_or_default()).collect();
+    assert!(kept.iter().any(|text| text == "two"), "{kept:?}");
+}
+
+#[test]
+fn the_deletes_of_a_change_set_remove_their_files_together_and_a_set_missing_one_delete_removes_none() {
+    for size in [2u64, 3] {
+        let (store, time) = faulty_world();
+        let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+        put(&a.settings.worktree, "d/one.txt", "one", 1_700_000_000);
+        put(&a.settings.worktree, "d/two.txt", "two", 1_700_000_000);
+        a.publish_all().unwrap();
+        let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+        b.follow_once().unwrap();
+        assert_eq!(b.shared_tree().keys().filter(|path| path.starts_with("d/")).count(), 2);
+        time.set(time.get() + 1_000);
+        fs::remove_file(a.settings.worktree.join("d").join("one.txt")).unwrap();
+        fs::remove_file(a.settings.worktree.join("d").join("two.txt")).unwrap();
+        a.publish_all().unwrap();
+        let segment = semio_framework_replica_journal::store::store_paths(&store).origins.join("a").join("segments").join(semio_framework_replica_journal::store::segment_name(0));
+        let text = fs::read_to_string(&segment).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        let tail = &lines[lines.len() - 2..];
+        let id = serde_json::from_str::<Value>(tail[0]).unwrap()["hlc"].as_str().unwrap().to_owned();
+        let marked: String = lines[..lines.len() - 2].iter().map(|line| format!("{line}\n")).chain(tail.iter().map(|line| format!("{},\"set\":{{\"id\":\"{id}\",\"size\":{size}}}}}\n", line.strip_suffix('}').unwrap()))).collect();
+        fs::write(&segment, &marked).unwrap();
+        let head = semio_framework_replica_journal::read::read_head(&store, "a").unwrap().unwrap();
+        fs::write(segment.parent().unwrap().parent().unwrap().join("head.json"), semio_framework_replica_journal::event::Head { bytes: marked.len() as u64, ..head }.to_json()).unwrap();
+        for _ in 0..3 { b.follow_once().unwrap(); }
+        let remaining = ["one.txt", "two.txt"].iter().filter(|name| b.settings.worktree.join("d").join(name).exists()).count();
+        assert_eq!(remaining, if size == 2 { 0 } else { 2 }, "size {size}");
+    }
+}
+
+#[test]
+fn a_change_set_that_does_not_fit_the_volume_stays_whole_until_there_is_room() {
+    let (store, time) = faulty_world();
+    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+    put(&a.settings.worktree, "s/one.txt", &"1".repeat(2000), 1_700_000_000);
+    put(&a.settings.worktree, "s/two.txt", &"2".repeat(2000), 1_700_000_000);
+    a.publish_all().unwrap();
+    mark_set(&store, "a", 2);
+    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+    b.follow_within(&Budget { paths: usize::MAX - 1, slice: None, stop: &|| false, room: &|bytes| bytes < 1000 }).unwrap();
+    assert!(!b.settings.worktree.join("s").join("one.txt").exists() && !b.settings.worktree.join("s").join("two.txt").exists(), "a set that does not fit applies none of its files");
+    b.follow_within(&Budget::unbounded()).unwrap();
+    assert_eq!(b.shared_tree().keys().filter(|path| path.starts_with("s/")).count(), 2);
+}
+
+fn published_lines(store: &Path, origin: &str) -> Vec<Value> {
+    let segment = semio_framework_replica_journal::store::store_paths(store).origins.join(origin).join("segments").join(semio_framework_replica_journal::store::segment_name(0));
+    fs::read_to_string(segment).unwrap_or_default().lines().map(|line| serde_json::from_str(line).unwrap()).collect()
+}
+
+#[test]
+fn a_grouping_publisher_marks_one_window_with_puts_and_deletes_as_one_set_and_a_bulk_window_stays_unmarked() {
+    let (store, time) = faulty_world();
+    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+    a.group_sets = true;
+    put(&a.settings.worktree, "old.txt", "old", 1_700_000_000);
+    a.publish_all().unwrap();
+    fs::remove_file(a.settings.worktree.join("old.txt")).unwrap();
+    put(&a.settings.worktree, "new.txt", "old", 1_700_000_100);
+    a.publish_all().unwrap();
+    let rows = published_lines(&store, "a");
+    let marked: Vec<&Value> = rows.iter().filter(|row| row.get("set").is_some()).collect();
+    assert_eq!(marked.iter().map(|row| row["operation"].as_str().unwrap()).collect::<Vec<_>>(), ["put", "delete"]);
+    assert_eq!(marked[0]["set"], marked[1]["set"]);
+    assert_eq!(marked[0]["set"]["size"], 2);
+    let mut bulk = Replica::open(timed("c", &store, &time)).unwrap();
+    bulk.group_sets = true;
+    for index in 0..300 { put(&bulk.settings.worktree, &format!("bulk/f{index}.txt"), &format!("{index}"), 1_700_000_000); }
+    bulk.publish_all().unwrap();
+    assert!(published_lines(&store, "c").iter().all(|row| row.get("set").is_none()), "a window of more than 256 files is never marked");
+}
+
+#[test]
+fn a_missing_blob_holds_the_whole_set_of_a_grouping_publisher_and_the_set_lands_when_the_blob_returns() {
+    let (store, time) = faulty_world();
+    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+    b.group_sets = true;
+    put(&b.settings.worktree, "x.txt", "lost content", 1_700_000_000);
+    put(&b.settings.worktree, "y.txt", "kept content", 1_700_000_000);
+    b.publish_all().unwrap();
+    assert_eq!(published_lines(&store, "b").iter().filter(|row| row.get("set").is_some()).count(), 2);
+    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+    a.refresh().unwrap();
+    let Some(semio_framework_replica_journal::event::Operation::Put { sha256, .. }) = a.manifest.get("x.txt").map(|entry| entry.operation.clone()) else { panic!("x.txt entry") };
+    let blob = semio_framework_replica_journal::blob::blob_path(&store, &sha256).unwrap();
+    let bytes = fs::read(&blob).unwrap();
+    fs::remove_file(&blob).unwrap();
+    a.follow_once().unwrap();
+    assert!(a.shared_tree().is_empty(), "the whole set waits for its missing blob");
+    fs::write(&blob, bytes).unwrap();
+    a.follow_once().unwrap();
+    assert_eq!(a.shared_tree().keys().cloned().collect::<Vec<_>>(), ["x.txt", "y.txt"]);
+}
+
+#[test]
+fn a_deliberate_revert_to_an_older_content_sticks_on_every_peer_at_once() {
+    let (store, time) = faulty_world();
+    let (sa, sb, sc) = (timed("a", &store, &time), timed("b", &store, &time), timed("c", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "notes.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    let mut c = Replica::open(sc.clone()).unwrap();
+    b.follow_once().unwrap();
+    c.follow_once().unwrap();
+    time.set(time.get() + 60_000);
+    put(&sa.worktree, "notes.txt", "two", seconds + 30);
+    a.publish_all().unwrap();
+    b.follow_once().unwrap();
+    c.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sc.worktree.join("notes.txt")).unwrap(), "two");
+    time.set(time.get() + 60_000);
+    put(&sa.worktree, "notes.txt", "one", seconds + 90);
+    let report = a.publish_all().unwrap();
+    assert_eq!(report.published, 1, "{report:?}");
+    let bases = bases_of(&store, "a", "notes.txt");
+    assert!(bases.len() == 3 && bases[2].is_some(), "the author reverts over its own verified head and claims it as the base: {bases:?}");
+    settle(&mut [&mut a, &mut b, &mut c], 3);
+    for who in [&sa, &sb, &sc] { assert_eq!(fs::read_to_string(who.worktree.join("notes.txt")).unwrap(), "one", "{:?}", who.origin); }
+}
+
+#[test]
+fn a_fresh_local_write_of_an_older_content_on_a_machine_that_applied_the_head_sticks_on_every_peer() {
+    let (store, time) = faulty_world();
+    let (sa, sb, sc) = (timed("a", &store, &time), timed("b", &store, &time), timed("c", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "Cargo.toml", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    let mut c = Replica::open(sc.clone()).unwrap();
+    b.follow_once().unwrap();
+    c.follow_once().unwrap();
+    time.set(time.get() + 60_000);
+    put(&sa.worktree, "Cargo.toml", "two", seconds + 30);
+    a.publish_all().unwrap();
+    b.follow_once().unwrap();
+    c.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sb.worktree.join("Cargo.toml")).unwrap(), "two");
+    time.set(time.get() + 10_000);
+    put(&sb.worktree, "Cargo.toml", "one", seconds + 100);
+    let report = b.publish_all().unwrap();
+    assert_eq!((report.published, report.echo.len()), (1, 0), "{report:?}");
+    let bases = bases_of(&store, "b", "Cargo.toml");
+    assert!(bases.len() == 1 && bases[0].is_some(), "the edit claims the head it was written over: {bases:?}");
+    settle(&mut [&mut a, &mut b, &mut c], 3);
+    for who in [&sa, &sb, &sc] { assert_eq!(fs::read_to_string(who.worktree.join("Cargo.toml")).unwrap(), "one", "{:?}", who.origin); }
+}
+
+fn bases_of(store: &Path, origin: &str, path: &str) -> Vec<Option<String>> {
+    let mut rows: Vec<(String, Option<String>)> = Vec::new();
+    let directory = semio_framework_replica_journal::store::store_paths(store).origins.join(origin).join("segments");
+    for segment in fs::read_dir(directory).into_iter().flatten().flatten() {
+        for line in fs::read_to_string(segment.path()).unwrap_or_default().lines() {
+            if let Ok(event) = serde_json::from_str::<Value>(line) { if event["path"] == path && event["operation"] == "put" { rows.push((event["hlc"].as_str().unwrap().to_owned(), event["base"].as_str().map(str::to_owned))); } }
+        }
+    }
+    rows.sort();
+    rows.into_iter().map(|row| row.1).collect()
+}
+
+fn flag_of(replica: &Replica, path: &str) -> Option<bool> { replica.files.get(path).map(|known| known.unverified) }
+
+fn scan_until_done(replica: &mut Replica) {
+    replica.mark_rebaseline(serde_json::json!({"why": "register-flag"}));
+    while !replica.compare_step(std::time::Duration::from_secs(5)) {}
+}
+
+#[test]
+fn a_verified_row_publishes_its_base_and_an_unverified_row_publishes_none() {
+    let store = temp("vstore");
+    let sa = settings_of("a", &store);
+    put(&sa.worktree, "notes.txt", "one", 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    put(&sa.worktree, "notes.txt", "two", 1_700_000_100);
+    a.publish_all().unwrap();
+    let bases = bases_of(&store, "a", "notes.txt");
+    assert_eq!(bases.len(), 2);
+    assert!(bases[0].is_none() && bases[1].is_some(), "a verified row keeps its base: {bases:?}");
+    assert_eq!(flag_of(&a, "notes.txt"), Some(false), "a published row is verified");
+    let head = a.files.get("notes.txt").unwrap().clone();
+    a.files.insert("notes.txt".into(), crate::Known { unverified: true, ..head });
+    put(&sa.worktree, "notes.txt", "three", 1_700_000_200);
+    a.publish_paths(&["notes.txt".to_owned()]).unwrap();
+    let bases = bases_of(&store, "a", "notes.txt");
+    assert_eq!(bases.len(), 3);
+    assert!(bases[2].is_none(), "an edit over an unverified row publishes no base: {bases:?}");
+    assert_eq!(flag_of(&a, "notes.txt"), Some(false), "the edit is matched against the disk, so the row is verified again");
+}
+
+#[test]
+fn adopt_worktree_verifies_the_row_whose_bytes_match_and_leaves_an_own_absent_row_unverified_until_the_scan_matched_it() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "same.txt", "same", seconds);
+    put(&sb.worktree, "mine.txt", "mine", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut first = Replica::open(sb.clone()).unwrap();
+    first.publish_all().unwrap();
+    drop(first);
+    put(&sb.worktree, "same.txt", "same", seconds);
+    fs::remove_file(sb.worktree.join("mine.txt")).unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    assert_eq!(flag_of(&b, "same.txt"), Some(false), "adopt_worktree: the bytes are the head's, the row carries the stamp of the match");
+    assert_eq!(flag_of(&b, "mine.txt"), Some(true), "adopt_worktree: an own head whose file is gone is adopted without a stamp");
+    put(&sb.worktree, "mine.txt", "mine", seconds);
+    scan_until_done(&mut b);
+    assert_eq!((flag_of(&b, "same.txt"), flag_of(&b, "mine.txt")), (Some(false), Some(false)), "the scan matched the file of the unverified row against the head");
+}
+
+#[test]
+fn keep_local_and_install_merged_leave_an_unverified_row_and_the_publish_matches_it() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    let lines = |first: &str, last: &str| format!("{first}\nl2\nl3\nl4\n{last}\n");
+    put(&sa.worktree, "m.txt", &lines("l1", "l5"), seconds);
+    put(&sa.worktree, "k.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    time.set(time.get() + 60_000);
+    put(&sb.worktree, "k.txt", "local edit", seconds + 30);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.follow_once().unwrap();
+    assert_eq!(flag_of(&b, "m.txt"), Some(false), "an applied row is verified by the stamp of its apply");
+    assert_eq!(flag_of(&b, "k.txt"), Some(true), "keep_local: the head is the known state of a file that holds other bytes");
+    b.publish_all().unwrap();
+    assert_eq!(bases_of(&store, "b", "k.txt"), [None], "the publish of a kept edit carries no base");
+    assert_eq!(flag_of(&b, "k.txt"), Some(false), "the publish matched the row against the disk");
+    time.set(time.get() + 60_000);
+    put(&sb.worktree, "m.txt", &lines("l1", "l5 by b"), seconds + 90);
+    put(&sa.worktree, "m.txt", &lines("l1 by a", "l5"), seconds + 91);
+    a.publish_all().unwrap();
+    b.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sb.worktree.join("m.txt")).unwrap(), lines("l1 by a", "l5 by b"));
+    assert_eq!(flag_of(&b, "m.txt"), Some(true), "install_merged: the merge is a local edit on top of the head");
+    b.publish_all().unwrap();
+    assert_eq!(bases_of(&store, "b", "m.txt"), [None], "the publish of a merge carries no base");
+    assert_eq!(flag_of(&b, "m.txt"), Some(false));
+}
+
+#[test]
+fn the_puts_of_a_change_set_land_as_verified_rows_and_its_deletes_as_unverified_rows() {
+    let (store, time) = faulty_world();
+    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+    put(&a.settings.worktree, "s/one.txt", "one", 1_700_000_000);
+    put(&a.settings.worktree, "s/two.txt", "two", 1_700_000_000);
+    a.publish_all().unwrap();
+    mark_set(&store, "a", 2);
+    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+    b.follow_once().unwrap();
+    assert_eq!((flag_of(&b, "s/one.txt"), flag_of(&b, "s/two.txt")), (Some(false), Some(false)), "gate_sets: a put member is learned with the stamp of its install");
+    time.set(time.get() + 1_000);
+    fs::remove_file(a.settings.worktree.join("s").join("one.txt")).unwrap();
+    fs::remove_file(a.settings.worktree.join("s").join("two.txt")).unwrap();
+    a.publish_all().unwrap();
+    let segment = semio_framework_replica_journal::store::store_paths(&store).origins.join("a").join("segments").join(semio_framework_replica_journal::store::segment_name(0));
+    let text = fs::read_to_string(&segment).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    let tail = &lines[lines.len() - 2..];
+    let id = serde_json::from_str::<Value>(tail[0]).unwrap()["hlc"].as_str().unwrap().to_owned();
+    let marked: String = lines[..lines.len() - 2].iter().map(|line| format!("{line}\n")).chain(tail.iter().map(|line| format!("{},\"set\":{{\"id\":\"{id}\",\"size\":2}}}}\n", line.strip_suffix('}').unwrap()))).collect();
+    fs::write(&segment, &marked).unwrap();
+    let head = semio_framework_replica_journal::read::read_head(&store, "a").unwrap().unwrap();
+    fs::write(segment.parent().unwrap().parent().unwrap().join("head.json"), semio_framework_replica_journal::event::Head { bytes: marked.len() as u64, ..head }.to_json()).unwrap();
+    for _ in 0..3 { b.follow_once().unwrap(); }
+    assert!(!b.settings.worktree.join("s").join("one.txt").exists() && !b.settings.worktree.join("s").join("two.txt").exists());
+    assert_eq!((flag_of(&b, "s/one.txt"), flag_of(&b, "s/two.txt")), (Some(true), Some(true)), "gate_sets: a delete member has no bytes to match, its row has no stamp");
+}
+
+#[test]
+fn the_stage_rows_of_emit_and_settle_are_unverified() {
+    use semio_framework_replica_git::stage::{Event as Emit, Host};
+    let (store, time) = faulty_world();
+    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+    let path = format!("{}x", semio_framework_replica_git::INDEX_PREFIX);
+    let emitted = crate::stage::Hosted::new(&mut a).emit(&[Emit { link: true, path: path.clone(), target: Some("tree 0000".into()) }]);
+    assert_eq!(emitted.map(|hlcs| hlcs.len()), Some(1));
+    assert_eq!(flag_of(&a, &path), Some(true), "emit: the stage row is the register's own row without a stamp");
+    a.files.remove(&path);
+    crate::stage::Hosted::new(&mut a).settle(&[path.clone()]);
+    assert_eq!(flag_of(&a, &path), Some(true), "settle: the stage row is taken from the register without a stamp");
+}
+
+#[test]
+fn a_jump_folds_into_the_manifest_only_and_a_cold_seed_adopts_every_row_by_its_bytes() {
+    let (_a, mut b, sb, _store) = compacted_pair(0, false);
+    let before = b.files.clone();
+    b.start_seed("jump");
+    while b.seed_active() { b.seed_step(std::time::Duration::from_millis(300)); }
+    assert_eq!(b.files, before, "a jump writes rows of the manifest and none of the register");
+    drop(b);
+    let cold = Replica::open(sb).unwrap();
+    let shared: Vec<&crate::Known> = cold.files.iter().filter(|(path, _)| path.starts_with('d') || path.as_str() == "tail.txt").map(|(_, known)| known).collect();
+    assert!(shared.len() >= 300, "{} rows", shared.len());
+    assert!(shared.iter().all(|known| !known.unverified), "a cold seed adopts a file by its bytes, with the stamp of the match");
+}
+
+#[test]
+fn a_saved_state_keeps_the_flag_of_every_row_and_the_scan_verifies_the_unverified_row() {
+    let store = temp("fstore");
+    let settings = settings_of("a", &store);
+    put(&settings.worktree, "x/one.txt", "one", 1_700_000_000);
+    put(&settings.worktree, "x/two.txt", "two", 1_700_000_000);
+    let mut a = Replica::open(settings.clone()).unwrap();
+    a.publish_all().unwrap();
+    a.files.get_mut("x/two.txt").unwrap().unverified = true;
+    assert_eq!(a.save_state(&|| false).unwrap(), 1);
+    drop(a);
+    let mut b = Replica::open(settings).unwrap();
+    assert_eq!((flag_of(&b, "x/one.txt"), flag_of(&b, "x/two.txt")), (Some(false), Some(true)), "the flag of each row survives a restart exactly");
+    scan_until_done(&mut b);
+    assert_eq!((flag_of(&b, "x/one.txt"), flag_of(&b, "x/two.txt")), (Some(false), Some(false)), "the scan matched the unverified row against the disk");
 }

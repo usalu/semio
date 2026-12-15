@@ -75,7 +75,10 @@ export class Visibility {
   private readonly stamp: Int32Array;
   private clock = 0;
 
-  constructor(readonly triangles: Triangles, readonly tolerance: Tolerance) {
+  readonly triangles: Triangles;readonly tolerance: Tolerance;
+  constructor(triangles: Triangles, tolerance: Tolerance) {
+    this.triangles = triangles;
+    this.tolerance = tolerance;
     const n = triangles.indices.length / 3;
     this.count = n;
     this.live = new Uint8Array(n);

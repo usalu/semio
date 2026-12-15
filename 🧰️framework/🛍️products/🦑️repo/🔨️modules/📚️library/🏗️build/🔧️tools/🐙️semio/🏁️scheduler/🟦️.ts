@@ -92,7 +92,8 @@ class Slots{
  private free:number;
  private first:SlotWaiter|undefined;
  private last:SlotWaiter|undefined;
- constructor(count:number,private readonly signal:AbortSignal){
+ private readonly signal: AbortSignal;
+ constructor(count:number,signal:AbortSignal){ this.signal=signal;
   this.free=count;
   signal.addEventListener("abort",()=>{
    for(let waiter=this.first;waiter;waiter=waiter.next)waiter.refuse(signal.reason);

@@ -250,10 +250,10 @@ impl Wfc3dInferenceJob {
                     let topology = self.topology.take().ok_or("wfc3d-compiled-topology-missing")?;
                     let fixed = std::mem::take(&mut self.fixed);
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology, engine::job::WfcJobConfig::default(), None, fixed, checkpoint)?);
+                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology, self.snapshot.solver.job_config(), None, fixed, checkpoint)?);
                         self.stage = Wfc3dInferenceStage::Restore;
                     } else {
-                        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, engine::job::WfcJobConfig::default(), None, fixed));
+                        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
                         self.stage = Wfc3dInferenceStage::Solve;
                     }
                     self.cursor = 0;

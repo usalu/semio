@@ -1,3 +1,4 @@
+import{detachTestMountV1}from"../../../../../../💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 /** 🪜️ Tests for the growth of an image and the sizing of a lane image: the plan and the lane sizing against an independent Python oracle (hand-checked rows and 300 seeded random states), the planned growth with a fake lifecycle (held, busy, grown, never shrinks), and on macOS a real scratch shard that cannot be stretched while attached, waits while a holder keeps a file open and grows when it is quiet. */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
@@ -128,7 +129,7 @@ test.skipIf(process.platform!=="darwin")("on macOS a mounted image cannot be str
   expect(JSON.parse(readFileSync(layout.receipt,"utf8")).capacityBytes).toBe(2*GiB);expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).get("lane1")!.capacityBytes).toBe(2*GiB);
   const df=run("/bin/df",["-k",layout.mountPoint]).split("\n")[1]!.split(/\s+/u);expect(Number(df[1])*1024).toBeGreaterThan(1.8*GiB);
   expect(await growNativeImageShardPlannedV1(given() as never)).toEqual({kind:"none",reason:"at-cap"});
- }finally{for(const path of[join(home.mountPoint,"u/l/lane1"),home.mountPoint])spawnSync("/usr/bin/hdiutil",["detach",path,"-force"],{env});rmSync(directory,{recursive:true,force:true});}
+ }finally{for(const path of[join(home.mountPoint,"u/l/lane1"),home.mountPoint])detachTestMountV1(path);rmSync(directory,{recursive:true,force:true});}
 },600000);
 
 const shrinker=(directory:string,log:string[],extra:Record<string,unknown>={})=>({directory,rule:{...rule,maximumImageBytes:32*GiB},platform:"darwin",id:"lane1",measure:()=>({usedBytes:3*GiB,hostFreeBytes:24*GiB}),available:()=>0,now:()=>7,lifecycle:fakeLifecycle(log),lock:serial(),...extra});
@@ -171,5 +172,5 @@ test.skipIf(process.platform!=="darwin")("on macOS a real image that declares mo
   expect(readFileSync(join(layout.mountPoint,"keep")).equals(Buffer.alloc(8*MiB,5))).toBe(true);
   expect(JSON.parse(readFileSync(layout.receipt,"utf8")).capacityBytes).toBe(GiB);expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).get("lane1")!.capacityBytes).toBe(GiB);
   writeFileSync(join(layout.mountPoint,"after"),"writable");
- }finally{for(const path of[join(home.mountPoint,"u/l/lane1"),home.mountPoint])spawnSync("/usr/bin/hdiutil",["detach",path,"-force"],{env});rmSync(directory,{recursive:true,force:true});}
+ }finally{for(const path of[join(home.mountPoint,"u/l/lane1"),home.mountPoint])detachTestMountV1(path);rmSync(directory,{recursive:true,force:true});}
 },600000);

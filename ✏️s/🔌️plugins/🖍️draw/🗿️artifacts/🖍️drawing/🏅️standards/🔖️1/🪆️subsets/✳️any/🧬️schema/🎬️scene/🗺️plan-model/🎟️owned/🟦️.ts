@@ -70,7 +70,8 @@ function resourceBuffer<T>(body:PlanStorage,bytes:number,rowOwners:number,finalO
 class SceneContentCopy{
  #runtime=new RetainedWorkProducerRuntime();#phase="path";#index=0;#work=0;#ready=false;#failed=false;#failure:unknown;#source:ScenePlanContent|null;#reuseFill:Fill|null=null;#reuseStroke:Stroke|null=null;
  #segments:RetainedWorkBuffer<PathSegment>|null=null;#children:RetainedWorkBuffer<string>|null=null;#matrix:RetainedWorkBuffer<Matrix>|null=null;#content:RetainedWorkBuffer<ScenePlanContent>|null=null;#fills:RetainedWorkBuffer<Fill>|null=null;#stops:RetainedWorkBuffer<Stop>|null=null;#strokes:RetainedWorkBuffer<Stroke>|null=null;#dashes:RetainedWorkBuffer<number>|null=null;
- constructor(private readonly body:PlanStorage,source:ScenePlanContent,readonly maximumWork:number,previous:ScenePlanContent|null){this.#source=source;if(previous!==null&&"fill"in previous&&"fill"in source&&source.fill!==null&&source.fill===previous.fill)this.#reuseFill=source.fill;if(previous!==null&&"stroke"in previous&&"stroke"in source&&source.stroke!==null&&source.stroke===previous.stroke)this.#reuseStroke=source.stroke;}
+ private readonly body:PlanStorage;readonly maximumWork:number;
+ constructor(body:PlanStorage,source:ScenePlanContent,maximumWork:number,previous:ScenePlanContent|null){this.body=body;this.maximumWork=maximumWork;this.#source=source;if(previous!==null&&"fill"in previous&&"fill"in source&&source.fill!==null&&source.fill===previous.fill)this.#reuseFill=source.fill;if(previous!==null&&"stroke"in previous&&"stroke"in source&&source.stroke!==null&&source.stroke===previous.stroke)this.#reuseStroke=source.stroke;}
  lastTurnWork(){return this.#runtime.lastTurnWork();}lastTurnSemanticWork(){return this.#runtime.lastTurnSemanticWork();}
  settlementPending(){return this.#phase==="publication";}failurePending(){return this.#failed;}
  progress(){return{phase:this.#phase,work:this.#work,done:this.#ready};}resultReady(){return this.#ready;}result(){if(!this.#ready)throw Error("Scene content copy incomplete");return this.#content!.at(0)!;}
@@ -114,7 +115,8 @@ class SceneContentCopy{
 class SceneNodeAppend{
  #runtime=new RetainedWorkProducerRuntime();#phase="address";#index=0;#work=0;#ready=false;#failure:unknown;#failed=false;
  #paths:RetainedWorkBuffer<number>|null=null;#groups:RetainedWorkBuffer<RasterSceneGroup>|null=null;#content:SceneContentCopy|null=null;
- constructor(private readonly body:PlanStorage,private readonly source:ScenePlanNode,readonly maximumWork:number){}
+ private readonly body:PlanStorage;private readonly source:ScenePlanNode;readonly maximumWork:number;
+ constructor(body:PlanStorage,source:ScenePlanNode,maximumWork:number){this.body=body;this.source=source;this.maximumWork=maximumWork;}
  lastTurnWork(){return this.#runtime.lastTurnWork();}lastTurnSemanticWork(){return this.#runtime.lastTurnSemanticWork();}
  resultReady(){return this.#ready;}failurePending(){return this.#failed;}
  settlementPending(){return this.#phase==="path"&&this.#content?.settlementPending()===true||this.#phase==="complete";}
@@ -174,7 +176,8 @@ export type ScenePlanAssetSamples={readonly id:string;readonly width:number;read
 export class ScenePlanBuildJob{
  #body=new PlanStorage();#runtime=new RetainedWorkProducerRuntime();#phase="waiting";#work=0;#assets=0;#nodes=0;#pixel=0;#sourceBytes=0;#sealed=false;#ready=false;#cancelled=false;#moved=false;#failed=false;#failure:unknown;#quote=emptyDemand();
  #asset:ScenePlanAssetSamples|null=null;#bytes:RetainedWorkBytes|null=null;#node:ScenePlanNode|null=null;#child:SceneNodeAppend|null=null;
- constructor(readonly maximumWork:number){if(!Number.isSafeInteger(maximumWork)||maximumWork<1)throw Error("Invalid scene builder semantic limit");}
+ readonly maximumWork:number;
+ constructor(maximumWork:number){this.maximumWork=maximumWork;if(!Number.isSafeInteger(maximumWork)||maximumWork<1)throw Error("Invalid scene builder semantic limit");}
  lastTurnWork(){return this.#runtime.lastTurnWork();}lastTurnSemanticWork(){return this.#runtime.lastTurnSemanticWork();}
  nextWorkDemand(){return this.#quote;}failurePending(){return this.#failed;}resultReady(){return this.#ready&&!this.#failed&&!this.#cancelled&&!this.#moved;}
  settlementPending(){return this.#phase==="assetPublication"||this.#phase==="assetPixels"&&this.#asset!==null&&this.#pixel===this.#asset.width*this.#asset.height*4||this.#phase==="node"&&(this.#child?.resultReady()===true||this.#child?.settlementPending()===true)||this.#phase==="waiting"&&this.#sealed;}
@@ -215,7 +218,9 @@ function oldContentResource(body:PlanStorage,content:ScenePlanContent,replacemen
 export class ScenePlanContentReplaceJob{
  #sourceChecked=false;#body:PlanStorage;#old:ScenePlanNode|null;#source:ScenePlanContent|null;#child:SceneContentCopy|null=null;#runtime=new RetainedWorkProducerRuntime();#phase="source";#work=0;#ready=false;#cancelled=false;#moved=false;#failed=false;#failure:unknown;#quote=emptyDemand();#scan=0;#oldResources=0;#matched=false;
  readonly maximumWork:number;
- constructor(owner:ScenePlanOwner,private readonly index:number,source:ScenePlanContent,options:{maxWork:number}){
+ private readonly index:number;
+ constructor(owner:ScenePlanOwner,index:number,source:ScenePlanContent,options:{maxWork:number}){
+  this.index=index;
   const body=inspectOwner(owner);if(!Number.isSafeInteger(index)||index<0||index>=body.nodes.length||source===null||typeof source!=="object"||!Number.isSafeInteger(options.maxWork)||options.maxWork<1)throw Error("Invalid scene content replacement");
   this.maximumWork=options.maxWork;this.#old=row(body.nodes,index);this.#source=source;this.#oldResources=body.resources.length;this.#body=takeOwner(owner);
  }

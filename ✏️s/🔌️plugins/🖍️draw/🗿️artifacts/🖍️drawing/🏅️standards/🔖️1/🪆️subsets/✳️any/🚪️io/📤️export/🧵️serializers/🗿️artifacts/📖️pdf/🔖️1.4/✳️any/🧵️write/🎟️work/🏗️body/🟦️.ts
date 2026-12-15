@@ -7,7 +7,8 @@ export type PdfBody={readonly pages:BytePageWriter;used:number;length:number;rea
 export type PdfRecord={parent:number|null;constant:readonly number[]|null;readonly stops:RetainedWorkBuffer<number>;readonly spans:RetainedWorkBuffer<PdfSpan>;asset:number;gradient:boolean};
 export class PdfObjectStore{
  #objects=new RetainedWorkBuffer<number|null>(8);#offsets=new RetainedWorkBuffer<number>(8);#bodies=new RetainedWorkBuffer<PdfBody>(40);#records=new RetainedWorkBuffer<PdfRecord>(48);#creatingId:number|null=null;#creatingIndex=0;#transferred=false;
- constructor(private readonly maximumBytes:number,readonly objectCount:number){}
+ private readonly maximumBytes:number;readonly objectCount:number;
+ constructor(maximumBytes:number,objectCount:number){this.maximumBytes=maximumBytes;this.objectCount=objectCount;}
  get length(){this.#check();return this.#objects.length;}
  get recordCount(){this.#check();return this.#records.length;}
  #check(){if(this.#transferred)throw Error("PDF object custody already transferred");}

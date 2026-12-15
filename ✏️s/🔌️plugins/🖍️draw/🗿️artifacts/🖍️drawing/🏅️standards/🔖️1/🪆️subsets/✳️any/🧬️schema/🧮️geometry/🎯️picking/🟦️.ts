@@ -14,7 +14,12 @@ export class PathHitCursor {
   private next=0;private current:Point=[0,0];private start:Point=[0,0];private open=false;private finished=false;private invalid=false;
   private winding=0;private boundary=false;private stroke=false;private work:Piece[]=[];
   maximumDepth=0;
-  constructor(private point:Point,private matrix:Matrix,private radius:number,private flatness:number){
+  private point:Point;private matrix:Matrix;private radius:number;private flatness:number;
+  constructor(point:Point,matrix:Matrix,radius:number,flatness:number){
+    this.point=point;
+    this.matrix=matrix;
+    this.radius=radius;
+    this.flatness=flatness;
     this.invalid=![...point,...matrix,radius,flatness].every(Number.isFinite)||radius<0||flatness<=0;
     this.flatness=Math.max(flatness,1e-9);
   }

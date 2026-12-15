@@ -1,12 +1,12 @@
-import {idleHostGrantReportV1,type HostCapacityPolicyV1,type HostGrantV1} from "../../📏️decision/🟦️.ts";
+import {hostChargeViewV1,type HostGrantV1} from "../../📏️decision/🟦️.ts";
 import {LANE_POLICY_V1,decideLaneV1,laneOfV1,type LaneAskV1,type LaneDecisionV1,type LaneV1} from "../🟦️.ts";
 
 /** 🧱️ The fields of a ledger row the lane wiring reads. */
 export type LaneRowV1=Readonly<{id:string;operation:string;priority?:string;label?:string;heldMegabytes:number;lentSinceMs?:number;foreign?:unknown}>;
-/** 📏️ Projects the lane's memory charge while retaining the holder's occupied execution slot. */
-export function hostLaneRowV1(grant:HostGrantV1,policy:HostCapacityPolicyV1,nowMs:number):LaneRowV1{
- const heldMegabytes=idleHostGrantReportV1(policy,grant,nowMs)?.chargedMegabytes??grant.reservedMegabytes;
- return {...grant,heldMegabytes};
+/** 📏️ Projects the lane's memory charge: the memory the host gate charges the grant (`hostChargeViewV1`), never the memory it declared, so the lane budget and the decision cannot disagree.
+ * @see ../../🧪️tests/🏧️lane-charge/🟦️.ts */
+export function hostLaneRowV1(grant:HostGrantV1,charges:Pick<ReturnType<typeof hostChargeViewV1>,"committedOf">):LaneRowV1{
+ return {...grant,heldMegabytes:charges.committedOf(grant)};
 }
 /** ⏳️ A queued request as the wiring reads it. */
 export type LaneWaiterV1=Readonly<{request:Readonly<{id:string;operation:string;priority?:string;label?:string}>;arrivedAtMs:number}>;

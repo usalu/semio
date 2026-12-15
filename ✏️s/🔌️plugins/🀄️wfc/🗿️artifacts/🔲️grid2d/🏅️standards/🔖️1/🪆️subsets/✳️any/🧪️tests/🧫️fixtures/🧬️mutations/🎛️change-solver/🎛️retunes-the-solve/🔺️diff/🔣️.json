@@ -1,0 +1,44 @@
+{
+  "schema": null,
+  "seed": null,
+  "solver": {
+    "heuristic": "mrv",
+    "maxBacktracks": 1000,
+    "restart": {
+      "kind": "geometric",
+      "base": 10,
+      "factor": 1.5
+    },
+    "maxAttempts": 4
+  },
+  "width": null,
+  "height": null,
+  "cellWidth": null,
+  "cellHeight": null,
+  "periodicX": null,
+  "periodicY": null,
+  "tiles": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "rules": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "pinned": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "masked": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

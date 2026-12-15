@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "id": "typed-cache", "input": { "solveJson": "{}" }, "valid": true },
+    { "id": "empty-cache", "input": { "solveJson": "" }, "valid": false },
+    { "id": "missing-cache", "input": {}, "valid": false },
+    { "id": "duplicate-revision", "input": { "solveJson": "{}", "sourceRevision": [0] }, "valid": false }
+  ]
+}

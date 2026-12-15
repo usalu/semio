@@ -7,7 +7,8 @@ const FIXED=2048,empty=():Progress=>({copiedItems:0,copiedBytes:0,retainedCapaci
 const admits=(g:Grant,d:Demand)=>[g.maximumItems,g.maximumCopyBytes,g.maximumCapacityBytes,g.maximumReleaseBytes,g.maximumDepth].every(x=>Number.isSafeInteger(x)&&x>=0)&&g.maximumItems>0&&g.maximumCopyBytes>=d.copyBytes&&g.maximumCapacityBytes>=d.capacityBytes&&g.maximumReleaseBytes>=d.releaseBytes&&g.maximumDepth>=d.depth;
 /** 🔺️ Logical portable custody mirrors native field preparation while the caller owns every admitted partial sparse row. */
 export class OverrideOutput{private plan:OverrideRowsPlan;private phase=0;private index=0;private keyStage=0;private keyOffset=0;private key='';private keyCapacity=0;private rowCapacity=0;private keyTransferred=0;private closing=false;
- constructor(private page:number){this.plan=new OverrideRowsPlan(page)}
+ private page:number;
+ constructor(page:number){this.page=page;this.plan=new OverrideRowsPlan(page)}
  ready(){return this.phase===8&&!this.closing}diffCapacityBytes(){return this.rowCapacity+this.keyTransferred}
  private needsKey(){return this.index<this.plan.oldLength()&&(this.phase===5?this.plan.removed(this.index):this.plan.moved(this.index)!==undefined)}
  demand(m:LayoutMutation,b:LayoutSnapshot,body:number):Demand{if(this.closing)throw Error('override output closing');this.plan.verify(m,b);if(this.phase===0)return add(this.plan.demand(m,b,Math.max(0,body-FIXED)));const d=fixed();if(this.phase===2)d.capacityBytes=this.plan.removedCount()*32;else if(this.phase===3)d.capacityBytes=this.plan.insertedCount()*128;else if(this.phase===4)d.capacityBytes=this.plan.movedCount()*40;else if((this.phase===5||this.phase===7)&&this.needsKey()&&this.keyStage===0)d.capacityBytes=this.plan.originalKeyBytes(this.index);return d}

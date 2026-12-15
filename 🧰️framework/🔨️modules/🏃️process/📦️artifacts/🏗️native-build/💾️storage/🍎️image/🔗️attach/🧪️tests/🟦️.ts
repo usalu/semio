@@ -8,7 +8,7 @@ import{join}from"node:path";
 import{nativeImageInformationV1}from"../../📥️information/🟦️.ts";
 import{NativeImageInventoryExhaustedErrorV1}from"../../📥️information/🟦️.ts";
 import{NativeImageAttachDeadlineErrorV1}from"../../🚪️attach-admission/🟦️.ts";
-import{attachNativeImageV1,removeNativeImageSiblingVolumesV1}from"../🟦️.ts";
+import{attachNativeImageV1,detachDeadOwnerNativeImageV1,removeNativeImageSiblingVolumesV1}from"../🟦️.ts";
 const tool=(program:string,args:string[])=>spawnSync(program,args,{encoding:"utf8"});
 const plist=(image:string,entities:string)=>`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array><dict><key>image-path</key><string>${image}</string><key>system-entities</key><array>${entities}</array></dict></array></dict></plist>`;
 const entity=(device:string,mount?:string)=>`<dict><key>dev-entry</key><string>${device}</string>${mount===undefined?"":`<key>mount-point</key><string>${mount}</string>`}</dict>`;
@@ -108,7 +108,22 @@ test("a busy attach is repeated and succeeds; a stale attachment of a dead owner
   };
   expect(await attachNativeImageV1(run,"/i/m",image,quick([],dead))).toBe("attached");
   expect(attaches).toBe(3);
-  expect(calls.includes("/usr/bin/hdiutil detach /dev/disk4 -force"),`dead ${dead}`).toBe(dead);
+  expect(calls.includes("/usr/bin/hdiutil detach -force /dev/disk4"),`dead ${dead}`).toBe(false);
+ }
+});
+
+test("the detach of a dead owner's stale attachment is forced only after a polite refusal, and never on a device that another image now holds",async()=>{
+ const image="/i/fixed.dmg";
+ for(const reused of[false,true]){
+  const calls:string[]=[];let reads=0;
+  const run=async(program:string,args:readonly string[])=>{
+   calls.push(program+" "+args.join(" "));
+   if(args[0]==="info"){reads++;return reused&&reads>=2?plist("/Users/u/.cache/semio/cas.sparsebundle",entity("/dev/disk4s1","/Users/u/.cache/semio/cas")):pidPlist(image,4242,entity("/dev/disk4"));}
+   if(args[0]==="detach"&&!args.includes("-force"))throw Error("hdiutil detach exited with status 16 signal null");
+   return"";
+  };
+  expect(await detachDeadOwnerNativeImageV1(run,image,()=>false)).toBe(reused?0:1);
+  expect(calls.filter(row=>row.includes("detach")),`reused ${reused}`).toEqual(reused?[]:["/usr/bin/hdiutil detach /dev/disk4","/usr/bin/hdiutil detach -force /dev/disk4"]);
  }
 });
 

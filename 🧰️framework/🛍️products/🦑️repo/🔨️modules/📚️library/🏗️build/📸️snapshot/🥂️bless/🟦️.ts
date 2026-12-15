@@ -1,7 +1,8 @@
 import {createHash} from "node:crypto";
 import {copyFileSync,lstatSync,mkdirSync,readFileSync,renameSync,rmSync} from "node:fs";
 import {dirname,isAbsolute,join} from "node:path";
-import {snapshotEnumerateV1,snapshotFingerprintV1,snapshotStatV1,type SnapshotPolicyV1} from "../🟦️.ts";
+import {snapshotEnumerateV1,snapshotFingerprintV1,snapshotStatV1} from "../🟦️.ts";
+import {type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const place=(root:string,path:string):string=>join(root,...path.split("/"));

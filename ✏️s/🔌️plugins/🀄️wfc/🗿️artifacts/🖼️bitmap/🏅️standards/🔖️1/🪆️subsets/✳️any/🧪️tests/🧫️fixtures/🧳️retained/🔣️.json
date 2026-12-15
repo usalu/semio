@@ -3,6 +3,13 @@
   "base": {
     "schema": "s.wfc.bitmap",
     "seed": 7,
+    "solver": {
+      "heuristic": "weighted-entropy",
+      "restart": {
+        "kind": "never"
+      },
+      "maxAttempts": 1
+    },
     "input": {
       "width": 2,
       "height": 2,
@@ -319,6 +326,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -437,6 +451,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -558,6 +579,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -610,6 +638,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -689,6 +724,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -878,6 +920,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -951,6 +1000,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -1034,6 +1090,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -1101,6 +1164,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -1158,6 +1228,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -1246,6 +1323,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -1301,6 +1385,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -1366,6 +1457,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -1454,6 +1552,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -1511,6 +1616,13 @@
       "base": {
         "schema": "s.wfc.bitmap",
         "seed": 7,
+        "solver": {
+          "heuristic": "weighted-entropy",
+          "restart": {
+            "kind": "never"
+          },
+          "maxAttempts": 1
+        },
         "input": {
           "width": 2,
           "height": 2,
@@ -1553,6 +1665,80 @@
           }
         ]
       }
+    },
+    {
+      "id": "solver-changes",
+      "mutation": {
+        "ChangeSolver": {
+          "solver": {
+            "heuristic": "mrv",
+            "maxBacktracks": 50,
+            "restart": {
+              "kind": "geometric",
+              "base": 4,
+              "factor": 1.5
+            },
+            "maxAttempts": 3
+          }
+        }
+      },
+      "expectedCodes": [],
+      "classification": "applied"
+    },
+    {
+      "id": "solver-identical",
+      "mutation": {
+        "ChangeSolver": {
+          "solver": {
+            "heuristic": "weighted-entropy",
+            "restart": {
+              "kind": "never"
+            },
+            "maxAttempts": 1
+          }
+        }
+      },
+      "expectedCodes": [
+        "mutation.no-op"
+      ],
+      "classification": "noop"
+    },
+    {
+      "id": "solver-zero-attempts",
+      "mutation": {
+        "ChangeSolver": {
+          "solver": {
+            "heuristic": "scanline",
+            "restart": {
+              "kind": "never"
+            },
+            "maxAttempts": 0
+          }
+        }
+      },
+      "expectedCodes": [
+        "mutation.invariant"
+      ],
+      "classification": "refused"
+    },
+    {
+      "id": "solver-geometric-without-factor",
+      "mutation": {
+        "ChangeSolver": {
+          "solver": {
+            "heuristic": "scanline",
+            "restart": {
+              "kind": "geometric",
+              "base": 2
+            },
+            "maxAttempts": 2
+          }
+        }
+      },
+      "expectedCodes": [
+        "mutation.invariant"
+      ],
+      "classification": "refused"
     }
   ]
 }

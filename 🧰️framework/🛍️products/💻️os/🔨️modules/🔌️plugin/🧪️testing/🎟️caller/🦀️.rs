@@ -10,14 +10,15 @@ thread_local!{static FIXTURE_DEADLINE_AFTER_READS:std::cell::Cell<Option<(u64,u6
 fn fixture_now_us()->Option<u64>{FIXTURE_DEADLINE_AFTER_READS.with(|armed|match armed.get(){Some((0,deadline))=>Some(deadline),Some((reads,deadline))=>{armed.set(Some((reads-1,deadline)));Some(1000)},None=>Some(1000)})}
 
 /// 🪙️ One original ledger, cancellation root, cursor and cumulative recipient own the fixture's whole financed body; its roots are born and closed through the production effect-threaded admissions of the framework fixture caller. Its Source return table and publisher are born up front, as the production host births them before a turn that requested them: a lent long-lived context has no host to serve them between turns, so a body that needs them would otherwise wait on its own request forever.
-pub struct OriginalFixtureCaller{policy:CallerPolicy,caller:OriginalJobFixtureCaller,decoder:semio_framework_job::OriginalJobDecodeOwner,lent:bool,hosted:bool}
+pub struct OriginalFixtureCaller{policy:CallerPolicy,caller:OriginalJobFixtureCaller,decoder:semio_framework_job::OriginalJobDecodeOwner,lent:bool,hosted:bool,_hygiene:semio_framework_job::LawHygiene}
 impl OriginalFixtureCaller{
  /// 🚪️ Creates original authority from closed test input before semantic work begins.
  pub fn admit()->Result<Self,ValueError>{
+  let hygiene=semio_framework_job::LawHygiene::admit();semio_framework_job::register_law_reset("fixture-deadline-after-reads",||{FIXTURE_DEADLINE_AFTER_READS.with(|armed|armed.set(None));0});
   let policy:CallerPolicy=serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🎟️caller.json")).expect("closed original fixture caller policy");assert_eq!(policy.source_kind,"original-parent");assert_eq!(policy.clock_us,fixture_now_us().unwrap());
   let mut caller=OriginalJobFixtureCaller::admit(OperationId(policy.operation),Generation(policy.generation),policy.grant,fixture_now_us,policy.deadline_us,policy.fuel);caller.birth_returns(policy.grant);
   let decoder=caller.receipted_decoder(policy.grant);
-  Ok(Self{policy,caller,decoder,lent:false,hosted:false})
+  Ok(Self{policy,caller,decoder,lent:false,hosted:false,_hygiene:hygiene})
  }
  /// 🪢️ Lends one original context; another call cannot recreate its original fuel or ceiling.
  pub fn context(&mut self)->StepContext<'_>{assert!(!self.lent,"original fixture context can only be issued once");self.lent=true;self.caller.lend_refreshed_context().with_original_decoder(&mut self.decoder)}

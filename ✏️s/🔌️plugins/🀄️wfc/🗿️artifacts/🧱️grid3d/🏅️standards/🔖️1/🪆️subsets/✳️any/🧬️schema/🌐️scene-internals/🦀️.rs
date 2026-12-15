@@ -199,18 +199,21 @@ fn preview_instance(snapshot: &Grid3dSnapshot, row: &Grid3dAssignment) -> DslVal
 /// removed}`, where `changed` carries whole records so an applying consumer never diffs fields.
 /// `instances_json` stays AUTHORITATIVE on every publication; a consumer not at `base` reads it.
 pub fn preview_instances_delta_value(snapshot: &Grid3dSnapshot, previous: &[Grid3dAssignment], next: &[Grid3dAssignment], revision: u64) -> DslValue {
-    let changed: Vec<DslValue> = next.iter().filter(|row| in_grid(snapshot, row) && !previous.contains(row)).map(|row| preview_instance(snapshot, row)).collect();
-    let removed: Vec<DslValue> = previous
-        .iter()
-        .filter(|row| !next.iter().any(|candidate| (candidate.x, candidate.y, candidate.z) == (row.x, row.y, row.z)))
-        .map(|row| DslValue::String(cell_key(row.x, row.y, row.z)))
-        .collect();
+    let before: std::collections::HashMap<(u32, u32, u32), &Grid3dAssignment> = previous.iter().map(|row| ((row.x, row.y, row.z), row)).collect();
+    let after: std::collections::HashSet<(u32, u32, u32)> = next.iter().map(|row| (row.x, row.y, row.z)).collect();
+    let changed: Vec<Grid3dAssignment> = next.iter().filter(|row| in_grid(snapshot, row) && before.get(&(row.x, row.y, row.z)).copied() != Some(row)).cloned().collect();
+    let removed: Vec<(u32, u32, u32)> = previous.iter().map(|row| (row.x, row.y, row.z)).filter(|cell| !after.contains(cell)).collect();
+    preview_instances_lane_value(snapshot, revision.saturating_sub(1), revision, next.len() as u64, &changed, &removed)
+}
+
+/// 🚚️ One instance-lane record built from the cells that changed, never from the whole set: `changed` carries whole records, `removed` carries cell keys, `count` is the size of the set the consumer holds after applying it, and `base` 0 marks a full generation.
+pub fn preview_instances_lane_value(snapshot: &Grid3dSnapshot, base: u64, revision: u64, count: u64, changed: &[Grid3dAssignment], removed: &[(u32, u32, u32)]) -> DslValue {
     object([
-        ("base".to_string(), revision.saturating_sub(1).to_value()),
+        ("base".to_string(), base.to_value()),
         ("revision".to_string(), revision.to_value()),
-        ("count".to_string(), (next.len() as u64).to_value()),
-        ("changed".to_string(), DslValue::Array(changed)),
-        ("removed".to_string(), DslValue::Array(removed)),
+        ("count".to_string(), count.to_value()),
+        ("changed".to_string(), DslValue::Array(changed.iter().filter(|row| in_grid(snapshot, row)).map(|row| preview_instance(snapshot, row)).collect())),
+        ("removed".to_string(), DslValue::Array(removed.iter().map(|(x, y, z)| DslValue::String(cell_key(*x, *y, *z))).collect())),
     ])
 }
 //#endregion 👁️PreviewWindow

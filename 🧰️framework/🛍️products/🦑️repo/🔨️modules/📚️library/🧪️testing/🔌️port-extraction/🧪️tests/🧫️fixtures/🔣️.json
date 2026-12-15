@@ -1,0 +1,509 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "parameters-and-locals",
+      "source": [
+        "const outerDefault = 1;",
+        "const outerFree = 2;",
+        "export function f(a, {b, c: d}, [e, ...g], h = a + outerDefault) {",
+        "  var v = a;",
+        "  let l = b;",
+        "  const k = d + e + g.length + h;",
+        "  return v + l + k + outerFree;",
+        "}"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "outerDefault",
+          "outerFree"
+        ],
+        "imports": [],
+        "declarations": [
+          "outerDefault",
+          "outerFree"
+        ],
+        "globals": [],
+        "overridden": []
+      }
+    },
+    {
+      "id": "block-shadowing",
+      "source": [
+        "const shared = 1;",
+        "function risky() { return 0; }",
+        "export function f(list) {",
+        "  const out = [];",
+        "  for (const shared of list) { out.push(shared); }",
+        "  { let inner = shared; out.push(inner); }",
+        "  try { risky(); } catch (shared) { out.push(shared); }",
+        "  return out;",
+        "}"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "risky",
+          "shared"
+        ],
+        "imports": [],
+        "declarations": [
+          "risky",
+          "shared"
+        ],
+        "globals": [],
+        "overridden": []
+      }
+    },
+    {
+      "id": "hoisting",
+      "source": [
+        "const later = 2;",
+        "export function f() {",
+        "  if (later) { var hoisted = 1; }",
+        "  function inner() { return hoisted + later; }",
+        "  return hoisted + inner();",
+        "}"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "later"
+        ],
+        "imports": [],
+        "declarations": [
+          "later"
+        ],
+        "globals": [],
+        "overridden": []
+      }
+    },
+    {
+      "id": "property-names-and-labels",
+      "source": [
+        "const helper = 1, computedKey = \"k\", holder = {value: 1};",
+        "export function f(source) {",
+        "  outer: for (const row of source.rows) { if (row.skip) continue outer; }",
+        "  return {helper, plain: 1, [computedKey]: 2, method() { return holder.value; }, get value() { return 1; }}.plain + source.holder.helper;",
+        "}"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "computedKey",
+          "helper",
+          "holder"
+        ],
+        "imports": [],
+        "declarations": [
+          "computedKey",
+          "helper",
+          "holder"
+        ],
+        "globals": [],
+        "overridden": []
+      }
+    },
+    {
+      "id": "classes",
+      "source": [
+        "class Base {}",
+        "const Extra = {value: 1, touch() {}};",
+        "const Peer = \"p\";",
+        "export function f() {",
+        "  class Local extends Base {",
+        "    static #n = 0;",
+        "    field = Extra.value;",
+        "    method() { return Local.name + Peer; }",
+        "    static { Extra.touch(); }",
+        "  }",
+        "  return new Local();",
+        "}"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "Base",
+          "Extra",
+          "Peer"
+        ],
+        "imports": [],
+        "declarations": [
+          "Base",
+          "Extra",
+          "Peer"
+        ],
+        "globals": [],
+        "overridden": []
+      }
+    },
+    {
+      "id": "import-forms",
+      "source": [
+        "import fs, {readFileSync as read, type Stats} from \"node:fs\";",
+        "import * as path from \"node:path\";",
+        "import type {Foo} from \"./types.ts\";",
+        "import {unused} from \"./unused.ts\";",
+        "export function f(file: string): Foo {",
+        "  return path.join(read(file, \"utf8\"), String(fs.existsSync(file))) as Foo;",
+        "}"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "String",
+          "fs",
+          "path",
+          "read"
+        ],
+        "imports": [
+          {
+            "local": "fs",
+            "specifier": "node:fs",
+            "imported": "default"
+          },
+          {
+            "local": "path",
+            "specifier": "node:path",
+            "imported": "*"
+          },
+          {
+            "local": "read",
+            "specifier": "node:fs",
+            "imported": "readFileSync"
+          }
+        ],
+        "declarations": [],
+        "globals": [
+          "String"
+        ],
+        "overridden": []
+      }
+    },
+    {
+      "id": "types-are-not-references",
+      "source": [
+        "const limit = 3;",
+        "export function f<T extends Record<string, number>>(input: T): number {",
+        "  const row = input as unknown as {count: number};",
+        "  return (row satisfies {count: number}).count + Number(input!.count) + limit;",
+        "}"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "Number",
+          "limit"
+        ],
+        "imports": [],
+        "declarations": [
+          "limit"
+        ],
+        "globals": [
+          "Number"
+        ],
+        "overridden": []
+      }
+    },
+    {
+      "id": "arrow-constant-with-transitive-helper",
+      "source": [
+        "import {join} from \"node:path\";",
+        "function build(parts: string[]) { return join(...parts); }",
+        "const suffix = \"!\";",
+        "export const f = (parts: string[]) => build(parts) + suffix;"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "build",
+          "suffix"
+        ],
+        "imports": [
+          {
+            "local": "join",
+            "specifier": "node:path",
+            "imported": "join"
+          }
+        ],
+        "declarations": [
+          "build",
+          "suffix"
+        ],
+        "globals": [],
+        "overridden": []
+      }
+    },
+    {
+      "id": "override-cuts-the-transitive-closure",
+      "source": [
+        "import {join} from \"node:path\";",
+        "function build(parts: string[]) { return join(...parts); }",
+        "const suffix = \"!\";",
+        "export const f = (parts: string[]) => build(parts) + suffix;"
+      ],
+      "name": "f",
+      "ports": [
+        "build"
+      ],
+      "plan": {
+        "free": [
+          "build",
+          "suffix"
+        ],
+        "imports": [],
+        "declarations": [
+          "suffix"
+        ],
+        "globals": [],
+        "overridden": [
+          "build"
+        ]
+      }
+    },
+    {
+      "id": "override-of-an-import",
+      "source": [
+        "import {join} from \"node:path\";",
+        "export function f(parts) { return join(...parts); }"
+      ],
+      "name": "f",
+      "ports": [
+        "join"
+      ],
+      "plan": {
+        "free": [
+          "join"
+        ],
+        "imports": [],
+        "declarations": [],
+        "globals": [],
+        "overridden": [
+          "join"
+        ]
+      }
+    },
+    {
+      "id": "override-of-a-global",
+      "source": [
+        "export function f() { return Math.max(1, 2) + Date.now(); }"
+      ],
+      "name": "f",
+      "ports": [
+        "Date"
+      ],
+      "plan": {
+        "free": [
+          "Date",
+          "Math"
+        ],
+        "imports": [],
+        "declarations": [],
+        "globals": [
+          "Math"
+        ],
+        "overridden": [
+          "Date"
+        ]
+      }
+    },
+    {
+      "id": "recursion-and-named-expression",
+      "source": [
+        "export function f(n: number): number {",
+        "  const g = function fact(k: number): number { return k <= 1 ? 1 : k * fact(k - 1); };",
+        "  return n <= 1 ? 1 : n * f(n - 1) + g(n);",
+        "}"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "f"
+        ],
+        "imports": [],
+        "declarations": [],
+        "globals": [],
+        "overridden": []
+      }
+    },
+    {
+      "id": "shadowed-global",
+      "source": [
+        "export function f() { const Error = 1; return Error; }"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [],
+        "imports": [],
+        "declarations": [],
+        "globals": [],
+        "overridden": []
+      }
+    },
+    {
+      "id": "arguments-and-this",
+      "source": [
+        "export function f() { return arguments.length + (this?.x ?? 0); }"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [],
+        "imports": [],
+        "declarations": [],
+        "globals": [],
+        "overridden": []
+      }
+    },
+    {
+      "id": "rest-template-catch-binding",
+      "source": [
+        "function helper(...x) { return x; }",
+        "const fallback = 0;",
+        "export function f(...rest) {",
+        "  try { return `${helper(...rest)}`; } catch ({message}) { return message?.length ?? fallback; }",
+        "}"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "fallback",
+          "helper"
+        ],
+        "imports": [],
+        "declarations": [
+          "fallback",
+          "helper"
+        ],
+        "globals": [],
+        "overridden": []
+      }
+    },
+    {
+      "id": "enum-copied-along",
+      "source": [
+        "enum Level { Low, High }",
+        "export function f() { return Level.High; }"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "Level"
+        ],
+        "imports": [],
+        "declarations": [
+          "Level"
+        ],
+        "globals": [],
+        "overridden": []
+      }
+    },
+    {
+      "id": "ambient-global-process",
+      "source": [
+        "declare const process: any;",
+        "export function f() { return process.platform; }"
+      ],
+      "name": "f",
+      "ports": [],
+      "plan": {
+        "free": [
+          "process"
+        ],
+        "imports": [],
+        "declarations": [],
+        "globals": [
+          "process"
+        ],
+        "overridden": []
+      }
+    },
+    {
+      "id": "refuse-unresolved-identifier",
+      "source": [
+        "export function f() { return missingThing(); }"
+      ],
+      "name": "f",
+      "ports": [],
+      "refusal": {
+        "key": "port-extraction.identifier.unresolved",
+        "code": "missing",
+        "identifier": "missingThing"
+      }
+    },
+    {
+      "id": "refuse-unused-port",
+      "source": [
+        "export function f(a) { return a; }"
+      ],
+      "name": "f",
+      "ports": [
+        "ghost"
+      ],
+      "refusal": {
+        "key": "port-extraction.port.unused",
+        "code": "invalid",
+        "identifier": "ghost"
+      }
+    },
+    {
+      "id": "refuse-port-cut-away-by-another-port",
+      "source": [
+        "function a() { return b(); }",
+        "function b() { return 1; }",
+        "export function f() { return a(); }"
+      ],
+      "name": "f",
+      "ports": [
+        "a",
+        "b"
+      ],
+      "refusal": {
+        "key": "port-extraction.port.unused",
+        "code": "invalid",
+        "identifier": "b"
+      }
+    },
+    {
+      "id": "refuse-port-for-the-function-itself",
+      "source": [
+        "export function f() { return 1; }"
+      ],
+      "name": "f",
+      "ports": [
+        "f"
+      ],
+      "refusal": {
+        "key": "port-extraction.port.target",
+        "code": "invalid",
+        "identifier": "f"
+      }
+    },
+    {
+      "id": "refuse-missing-function",
+      "source": [
+        "export function f() { return 1; }"
+      ],
+      "name": "nope",
+      "ports": [],
+      "refusal": {
+        "key": "port-extraction.target.missing",
+        "code": "missing",
+        "identifier": "nope"
+      }
+    }
+  ]
+}

@@ -11,7 +11,8 @@
    "ancestors": 1,
    "ancestorMegabytes": 4500,
    "deadlocked": false,
-   "possibleMegabytes": 7788
+   "possibleMegabytes": 7788,
+   "override": false
   },
   {
    "name": "an enclosing grant that leaves less than the need can never be waited out",
@@ -21,7 +22,8 @@
    "ancestors": 1,
    "ancestorMegabytes": 8000,
    "deadlocked": true,
-   "possibleMegabytes": 4288
+   "possibleMegabytes": 4288,
+   "override": false
   },
   {
    "name": "only an ancestor exists and the need fits the ceiling: transient contention keeps it waiting, however long",
@@ -31,7 +33,8 @@
    "ancestors": 1,
    "ancestorMegabytes": 512,
    "deadlocked": false,
-   "possibleMegabytes": 11776
+   "possibleMegabytes": 11776,
+   "override": false
   },
   {
    "name": "a long wait never refuses a request that fits the reachable ceiling",
@@ -41,7 +44,8 @@
    "ancestors": 1,
    "ancestorMegabytes": 0,
    "deadlocked": false,
-   "possibleMegabytes": 12288
+   "possibleMegabytes": 12288,
+   "override": false
   },
   {
    "name": "only an ancestor exists and the need exceeds the ceiling",
@@ -51,7 +55,8 @@
    "ancestors": 1,
    "ancestorMegabytes": 0,
    "deadlocked": true,
-   "possibleMegabytes": 12288
+   "possibleMegabytes": 12288,
+   "override": false
   },
   {
    "name": "a request without ancestors never waits for itself",
@@ -61,6 +66,59 @@
    "ancestors": 0,
    "ancestorMegabytes": 0,
    "deadlocked": false,
+   "possibleMegabytes": 12288,
+   "override": false
+  },
+  {
+   "name": "only ancestors run and the need fits the reachable ceiling: after the override time it overrides, foreign memory never refuses it",
+   "totalMegabytes": 16384,
+   "floorMegabytes": 4096,
+   "minimumMegabytes": 2048,
+   "ancestors": 1,
+   "ancestorMegabytes": 512,
+   "possibleMegabytes": 11776,
+   "deadlocked": false,
+   "otherRunning": 0,
+   "waitedMilliseconds": 600000,
+   "override": true
+  },
+  {
+   "name": "only ancestors run but the override time has not passed: it keeps waiting",
+   "totalMegabytes": 16384,
+   "floorMegabytes": 4096,
+   "minimumMegabytes": 2048,
+   "ancestors": 1,
+   "ancestorMegabytes": 512,
+   "possibleMegabytes": 11776,
+   "deadlocked": false,
+   "otherRunning": 0,
+   "waitedMilliseconds": 0,
+   "override": false
+  },
+  {
+   "name": "a foreign grant runs: it keeps waiting for it",
+   "totalMegabytes": 16384,
+   "floorMegabytes": 4096,
+   "minimumMegabytes": 2048,
+   "ancestors": 1,
+   "ancestorMegabytes": 512,
+   "possibleMegabytes": 11776,
+   "deadlocked": false,
+   "otherRunning": 1,
+   "waitedMilliseconds": 600000,
+   "override": false
+  },
+  {
+   "name": "the true deadlock is refused however long it waited",
+   "totalMegabytes": 16384,
+   "floorMegabytes": 4096,
+   "minimumMegabytes": 12289,
+   "ancestors": 1,
+   "ancestorMegabytes": 0,
+   "otherRunning": 0,
+   "waitedMilliseconds": 600000,
+   "deadlocked": true,
+   "override": false,
    "possibleMegabytes": 12288
   }
  ]

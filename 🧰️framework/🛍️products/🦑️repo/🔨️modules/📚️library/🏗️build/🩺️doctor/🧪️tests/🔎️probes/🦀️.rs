@@ -303,3 +303,11 @@ fn a_plain_runtime_on_the_path_that_is_not_the_pin_is_reported_and_the_pinned_on
     match saved { Some(value) => std::env::set_var("PATH", value), None => std::env::remove_var("PATH") }
     let _ = same;
 }
+
+#[test]
+fn the_volume_of_a_path_follows_the_shared_vectors() {
+    let vectors = Json::parse(include_str!("../🧫️fixtures/volumes.json")).expect("authored vectors");
+    for row in vectors.as_array() {
+        assert_eq!(ports::volume_of_mounts(row.g("platform").s(), row.g("text").s(), row.g("path").s()).as_deref(), row.g("volume").as_str(), "{}", row.g("name").s());
+    }
+}

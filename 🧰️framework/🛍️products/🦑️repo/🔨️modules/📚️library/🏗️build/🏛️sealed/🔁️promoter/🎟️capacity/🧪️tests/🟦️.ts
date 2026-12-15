@@ -13,7 +13,7 @@ test("live tooling work runs only while its managed reservation is held",async()
    expect(input.environment?.SEMIO_HOST_CAPACITY_GRANT).toBeUndefined();
    events.push("reserve");
    if(row.mode==="cancelled")controller.abort();
-   return {granted:Promise.resolve(admitted),release:()=>{events.push("release");},ended:async()=>{events.push("ended");}};
+   return {granted:Promise.resolve(admitted),release:()=>{events.push("release");},ended:async()=>{events.push("ended");},serve:async()=>false,rebuild:async()=>false};
   }});
   if(["refused","small","work-failed","cancelled"].includes(row.mode))await expect(outcome).rejects.toThrow();
   else await outcome;

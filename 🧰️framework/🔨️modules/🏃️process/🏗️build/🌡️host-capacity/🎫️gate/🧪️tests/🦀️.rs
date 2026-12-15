@@ -563,3 +563,30 @@ fn a_live_top_mark_gives_the_roster_waiter_the_class_top_like_the_status_and_the
     fs::write(root.join("top-marks.json"), "{not json").unwrap();
     assert_eq!(priority(&tx), before, "an unreadable marks file marks nobody");
 }
+
+/// 🍽️ The serve marker of a resident service equals the shared vectors and the independent Python oracle.
+/// @see ../../🧪️tests/🍽️serve-marker/🔣️.json
+#[test]
+fn the_serve_marker_equals_the_vectors_and_the_python_oracle() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🍽️serve-marker/🔣️.json")).unwrap();
+    let script = format!("{}/../../../🧪️tests/🍽️serve-marker/🐍️.py", env!("CARGO_MANIFEST_DIR"));
+    let mut run = std::process::Command::new("python3").args(["-I", &script]).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
+    std::io::Write::write_all(&mut run.stdin.take().unwrap(), fixture.to_string().as_bytes()).unwrap();
+    let oracle: Value = serde_json::from_slice(&run.wait_with_output().unwrap().stdout).unwrap();
+    for (at, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
+        assert_eq!(Value::Bool(may_serve(&case["grant"])), case["serves"], "{}", case["name"]);
+        assert_eq!(oracle[at], case["serves"], "{}", case["name"]);
+    }
+}
+
+/// 🧗️ The ladder a request declares equals the shared vectors (the twin of `splitHostGrantLadderV1`).
+/// @see ../../🧪️tests/🧗️declare-ladder/🔣️.json
+#[test]
+fn the_declared_ladder_equals_the_vectors() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧗️declare-ladder/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let (row, ladder) = AdmissionReceipt::declared_ladder(&case["request"]);
+        assert_eq!(row, case["rowPriority"], "{}", case["name"]);
+        assert_eq!(ladder, case["ladder"], "{}", case["name"]);
+    }
+}

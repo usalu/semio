@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-plugin-decl-viewer-actions"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The viewer-rejected action ids, the transaction prepare outcome and the ephemeral snapshot of an app instance"
+
+[package.metadata.semio]
+role = "framework"
+id = "plugin-decl-viewer-actions"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../📦️packages/🦀️rust" }

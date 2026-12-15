@@ -49,7 +49,10 @@ class MountWorker {
   addEventListener(type: string, listener: EventListenerOrEventListenerObject): void { this.events.addEventListener(type, listener); }
   removeEventListener(type: string, listener: EventListenerOrEventListenerObject): void { this.events.removeEventListener(type, listener); }
 
-  constructor(readonly url: string | URL, readonly options: WorkerOptions) {
+  readonly url: string | URL;readonly options: WorkerOptions;
+  constructor(url: string | URL, options: WorkerOptions) {
+    this.url = url;
+    this.options = options;
     (typeof url === "string" ? MountWorker.owners : MountWorker.stores).push(this);
   }
 
@@ -197,7 +200,7 @@ function installBrowserRuntime() {
   vi.stubGlobal("Worker", MountWorker);
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("Image", class { onload?: () => void; set src(_value: string) { queueMicrotask(() => this.onload?.()); } });
-  vi.stubGlobal("ImageData", class { data: Uint8ClampedArray; constructor(readonly width: number, readonly height: number) { this.data = new Uint8ClampedArray(width * height * 4); } });
+  vi.stubGlobal("ImageData", class { data: Uint8ClampedArray; readonly width: number;readonly height: number;constructor(width: number, height: number) {this.width=width;this.height=height; this.data = new Uint8ClampedArray(width * height * 4); } });
   Object.defineProperty(HTMLCanvasElement.prototype, "transferControlToOffscreen", { configurable: true, value: () => ({}) });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ clearRect() {}, drawImage() {}, getImageData: () => ({ width: 24, height: 24, data: new Uint8ClampedArray(24 * 24 * 4) }) } as any);
 }

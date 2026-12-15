@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {"name": "empty", "octets": [], "text": "", "equivalent": true},
+    {"name": "one octet", "octets": [1], "text": "AQ==", "equivalent": true},
+    {"name": "two octets", "octets": [1, 2], "text": "AQI=", "equivalent": true},
+    {"name": "three octets", "octets": [0, 255, 92], "text": "AP9c", "equivalent": true},
+    {"name": "all high bits", "octets": [251, 255, 254, 250], "text": "+//++g==", "equivalent": true},
+    {"name": "different text", "octets": [1, 2], "text": "AQM=", "equivalent": false},
+    {"name": "empty vs non-empty", "octets": [], "text": "AQ==", "equivalent": false},
+    {"name": "non-empty vs empty", "octets": [1], "text": "", "equivalent": false},
+    {"name": "unpadded", "octets": [1], "text": "AQ", "equivalent": false},
+    {"name": "invalid alphabet", "octets": [1], "text": "AQ=!", "equivalent": false},
+    {"name": "url-safe alphabet", "octets": [251, 255], "text": "-_8=", "equivalent": false},
+    {"name": "whitespace", "octets": [1, 2], "text": "AQI= ", "equivalent": false}
+  ],
+  "roundTrip": {"schema": "s.fixture.octets", "empty": "", "filled": "AP9cCg==", "octets": [0, 255, 92, 10]}
+}

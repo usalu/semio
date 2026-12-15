@@ -1,0 +1,19 @@
+--- /Volumes/semio-store/v1/blobs/00/00ef93451cc2fc75635a9f94ff4bd48adb9bb0f84e62ba633f7fad80f3d27d04	2026-12-14 12:34:04
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py	2026-12-14 12:39:33
+@@ -264,6 +264,16 @@
+     until=None if retirement is None else retirement["probationUntilMs"]
+     if retirement is None or retirement["retired"] or until is None or now>=until or hlc<=retirement["hlc"] or head is None or head==sha or head==base or base_held: return (True,"ok")
+     return (False,"probation")
++def incoming_fate(differs,same,base,older):
++    if same: return "keep"
++    if not differs or base: return "apply"
++    return "lost-apply" if older else "merge-or-hold"
++for case in FIXTURE["incomingFates"]:
++    check(incoming_fate(case["differs"],case["same"],case["base"],case["older"])==case["fate"],"incoming fate: "+case["name"])
++def unproven_revert_is_stale(head,sha,known,row,file_mtime):
++    return head is not None and head!=sha and known and not (row is not None and row["mtimeMs"]>0 and row["seenMs"] is not None and file_mtime>row["mtimeMs"])
++for case in FIXTURE["unprovenReverts"]:
++    check(unproven_revert_is_stale(case["head"],case["sha256"],case["known"],case["row"],case["fileMtimeMs"])==case["stale"],"unproven revert: "+case["name"])
+ for case in FIXTURE["probationPuts"]:
+     check(probation_put(case["retirement"],case["nowMs"],case["hlc"],case["head"],case["sha256"],case["base"],case["baseHeld"])==(case["admit"],case["reason"]),"probation put: "+case["name"])
+ 

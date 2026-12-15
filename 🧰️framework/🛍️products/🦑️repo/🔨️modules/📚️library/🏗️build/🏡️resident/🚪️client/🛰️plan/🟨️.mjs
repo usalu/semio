@@ -189,6 +189,9 @@ export function liveServicesV1({runtime,skip=[],lives=pid=>{try{process.kill(pid
  return rows.sort((a,b)=>b.startedAt-a.startedAt);
 }
 
+/** 🤝️ Tells that the service this start spawned ended because another service already holds the endpoint (it exited `adopted`, code 0): that start is not lost, the service that holds the endpoint is the one to wait for.
+ * @see ../../🏗️composition/🌐️host/🟨️.mjs where a second start records `adopted` */
+function adoptedExitV1(directory,since){const last=readServiceExitRowsV1(directory).at(-1);return last?.event==="exit"&&last.reason==="adopted"&&last.code===0&&last.at>=since;}
 /** 🚀 Connects to the host service of `implementation`, starting it through `spawnService` when none answers. Resolves `{socket,runtime,started}`. `spawnService` may resolve a handle `{alive():boolean}` for the process it started: while that process lives the client keeps waiting (a cold start behind a loaded host is silent for minutes, up to `startCeilingMilliseconds`), when it died without a socket the start fails at once as `lost` with the reason from the exit log; without a handle, `startTimeoutMilliseconds` of log silence ends the wait. */
 export async function connectHostV1({implementation,identify,environment=process.env,platform=process.platform,spawnService,signal,onProgress=()=>{},languages=["en"],policy:given=HOST_POLICY_V1,ignorePids=[],fallback=true,equivalent,probe=probeServiceV1,live=liveServicesV1,root}){
  const policy={...HOST_POLICY_V1,...given},runtime=hostEndpointsV1(implementation,environment,platform,undefined,root),say=(key,fields)=>{const rendered=renderTextV1(key,fields,languages);return rendered??{en:key};};
@@ -245,7 +248,8 @@ export async function connectHostV1({implementation,identify,environment=process
    if(written!==seen){seen=written;lastProgress=performance.now();if(substantive())progressAt=lastProgress;}
    const elapsed=Math.round(performance.now()-began);
    const alive=lives();
-   if(alive===false){const log=startOutputV1(runtime.log,initialLogOffset,logSince,true);throw new HostUnavailableErrorV1("lost","Host graph service unavailable (lost): "+explainServiceLossV1(runtime.exits)+(log?" [log: "+log+"]":""));}
+   if(alive===false&&adoptedExitV1(runtime.exits,startedAt)){handle={alive:()=>true};living=true;movedAt=performance.now();progressAt=movedAt;}
+   else if(alive===false){const log=startOutputV1(runtime.log,initialLogOffset,logSince,true);throw new HostUnavailableErrorV1("lost","Host graph service unavailable (lost): "+explainServiceLossV1(runtime.exits)+(log?" [log: "+log+"]":""));}
    const stalled=alive===true&&performance.now()-Math.max(movedAt,progressAt)>policy.startStallMilliseconds;
    if(stalled||(alive===true?performance.now()-movedAt>policy.startCeilingMilliseconds:performance.now()-lastProgress>policy.startTimeoutMilliseconds)){
     const keepFrom=Math.max(1,candidates.length-startupDiagnosticV1.maximumCandidates+1),observations=[candidates[0],...candidates.slice(keepFrom)].map(candidate=>Object.freeze({tag:candidate.runtime.tag,log:startOutputV1(candidate.runtime.log,candidate.logOffset,logSince)}));
@@ -370,6 +374,9 @@ export const PLAN_KEY_WAIT_V1=Object.freeze({maximum:30,milliseconds:1000});
 
 /** 🔁️ How often a request starts the graph service again when it ended while it started (it never wrote an exit record: its sources moved under a landing, the machine was out of memory for the start, a peer ended it) and the growing pause before each start (`milliseconds` times the number of the restart): the request then waits for the new service instead of failing its stage; only a service that is lost `maximum` times in a row ends the request as `lost`. */
 export const HOST_LOST_START_RESTARTS_V1=Object.freeze({maximum:3,milliseconds:5000});
+/** 🧯️ How often a request stops a graph service that lives but makes no progress while it starts (its phase did not change for `startStallMilliseconds`: a wedged read, a start that parked) and starts the next one instead of waiting for a service that never answers: a fresh start of the same tree answers within seconds, so only a start that stalls `maximum` times in a row ends the request as the timeout `phase-stall`.
+ * @see ../../🧪️tests/🔁️lost-start/🟦️.ts */
+export const HOST_STALL_START_RESTARTS_V1=Object.freeze({maximum:2,milliseconds:2000});
 
 /** 🔁️ How often a graph read on a source snapshot that lacks a module the working tree has since received (a peer's multi-file edit landed after the capture) updates the snapshot and reads again, and the pause before each update (`settleMilliseconds` times the number of the update): a read is refused for good only when the module is still missing on the working tree after the pause, or after `maximum` updates. */
 export const SNAPSHOT_REFRESH_V1=Object.freeze({maximum:3,settleMilliseconds:2000});
@@ -403,11 +410,11 @@ export function planKeyActionV1(error,waited,restarted){
 export const hostPlanAllowsFallbackV1=(graphPolicy,environment)=>graphPolicy!=="fresh"&&!/^[0-9a-f]{64}$/u.test(environment.SEMIO_SEALED_DOOR_DIGEST??"");
 
 export async function requestPlanV1(options){
- const{root,implementation:initialImplementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,batch,language,equivalent,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,replacedQuietMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1,settled,wardenCause=wardenCauseOfServiceV1,refreshSnapshot=signal=>snapshotRefreshV1(environment,signal),snapshotRefresh=SNAPSHOT_REFRESH_V1}=options;
+ const{root,implementation:initialImplementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,batch,language,equivalent,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,replacedQuietMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1,stallStarts=HOST_STALL_START_RESTARTS_V1,hostPolicy,settled,wardenCause=wardenCauseOfServiceV1,refreshSnapshot=signal=>snapshotRefreshV1(environment,signal),snapshotRefresh=SNAPSHOT_REFRESH_V1}=options;
  let implementation=initialImplementation;
  const {root:canonical,snapshot}=await snapshotPlanRootsV1(environment,canonicalRootV1(root)),workspace=workspaceIdV1(canonical),languages=[language,...["en","de"].filter(other=>other!==language)],sliceReport=ownedSliceReportSinkV1(canonical,environment);
  let frame={t:"plan",id:1,workspace,root:canonical,targets:[...new Set(targets)],agent,priority,language,...(revision?{revision}:{}),...(parent?{parent}:{}),...(dirty?{dirty:{...dirty,paths:[...dirty.paths]}}:{}),...(invocation?{arguments:[...invocation]}:{}),...(tool?{tool}:{}),...(graphPolicy?{graphPolicy}:{}),...(batch?{batch}:{}),...(deadlineMs?{deadlineMs}:{}),...(/^[A-Za-z0-9_-]{8,32}$/u.test(environment.SEMIO_HOST_CAPACITY_GRANT??"")?{grant:environment.SEMIO_HOST_CAPACITY_GRANT}:{}),...(/^[A-Za-z0-9:._-]{1,128}$/u.test(environment[LEASE_OWNER_ENVIRONMENT_V1]??"")?{owner:environment[LEASE_OWNER_ENVIRONMENT_V1]}:{}),...sliceReport===undefined?{}:{sliceReport:true},...snapshot===undefined?{}:{snapshot}};
- let last,reattached=0,followed=0,capabilityRetries=0,keyWaits=0,keyRestarted=false,previous,lostRestarts=0,refreshes=0;
+ let last,reattached=0,followed=0,capabilityRetries=0,keyWaits=0,keyRestarted=false,previous,lostRestarts=0,stallRestarts=0,refreshes=0;
  const releasePrevious=()=>previous?.release();
  const retainForRetry=(socket,endpoint,milliseconds)=>{
   releasePrevious();
@@ -424,8 +431,15 @@ export async function requestPlanV1(options){
   for(let attempt=0;attempt<attempts;attempt++){
    signal?.throwIfAborted();
    let started;
-   try{started=await profilePhaseV1("graph.host.connect",()=>connectHostV1({implementation,...identify===undefined||!hostPlanAllowsFallbackV1(undefined,environment)?{}:{identify},environment,platform,spawnService,signal,onProgress,languages,fallback:hostPlanAllowsFallbackV1(graphPolicy,environment),...equivalent===undefined?{}:{equivalent},...ignorePids?{ignorePids}:{}}));}
+   try{started=await profilePhaseV1("graph.host.connect",()=>connectHostV1({implementation,...hostPolicy===undefined?{}:{policy:hostPolicy},...identify===undefined||!hostPlanAllowsFallbackV1(undefined,environment)?{}:{identify},environment,platform,spawnService,signal,onProgress,languages,fallback:hostPlanAllowsFallbackV1(graphPolicy,environment),...equivalent===undefined?{}:{equivalent},...ignorePids?{ignorePids}:{}}));}
    catch(error){
+    if(error instanceof HostUnavailableErrorV1&&error.reason==="timeout"&&error.startup?.mode==="phase-stall"&&spawnService!==undefined&&stallRestarts<stallStarts.maximum){
+     last=error;stallRestarts++;attempt--;
+     const fields={phase:String(error.startup.phase??"?"),seconds:Math.round(error.startup.limitMilliseconds/1000),count:stallRestarts,limit:stallStarts.maximum};
+     onProgress({phase:"start",done:0,total:0,message:{en:"The graph service made no progress in phase "+fields.phase+" for "+fields.seconds+" s and was stopped; starting it again, "+fields.count+" of "+fields.limit,de:"Der Graphdienst machte in Phase "+fields.phase+" "+fields.seconds+" s lang keine Fortschritte und wurde beendet; er wird erneut gestartet, "+fields.count+" von "+fields.limit}});
+     await sleep(stallStarts.milliseconds*stallRestarts,signal);
+     continue;
+    }
     if(!(error instanceof HostUnavailableErrorV1&&error.reason==="lost"&&spawnService!==undefined&&lostRestarts<lostStarts.maximum)){if(last?.planSilence!==undefined&&error instanceof HostUnavailableErrorV1&&error.afterSilence===undefined){error.message+="\nBefore that / Davor: "+last.message;error.afterSilence=last.planSilence;}throw error;}
     last=error;lostRestarts++;attempt--;
     const cause=lostCauseV1(error.message);

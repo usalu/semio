@@ -1,4 +1,4 @@
-CREATE TABLE wfc3d_document (id INTEGER PRIMARY KEY, schema_id TEXT NOT NULL, seed TEXT NOT NULL);
+CREATE TABLE wfc3d_document (id INTEGER PRIMARY KEY, schema_id TEXT NOT NULL, seed TEXT NOT NULL, solver TEXT NOT NULL);
 CREATE TABLE wfc3d_tile (id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES wfc3d_document(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), authored_id TEXT NOT NULL, label TEXT, weight REAL, media_kind TEXT NOT NULL CHECK(media_kind IN('mesh','mesh_child')), weight_bits INTEGER NOT NULL, weight_class TEXT NOT NULL);
 CREATE TABLE wfc3d_mesh (id INTEGER PRIMARY KEY REFERENCES wfc3d_tile(id));
 CREATE TABLE wfc3d_position (id INTEGER PRIMARY KEY, mesh_id INTEGER NOT NULL REFERENCES wfc3d_mesh(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), coordinate REAL, coordinate_bits INTEGER NOT NULL, coordinate_class TEXT NOT NULL);

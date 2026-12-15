@@ -1,0 +1,15 @@
+{
+  "policy": {"config": "tsconfig.json", "option": "erasableSyntaxOnly", "value": true},
+  "cases": [
+    {"name": "constructor parameter property readonly", "source": "export class A{constructor(readonly x:number){}}", "diagnostics": 1},
+    {"name": "constructor parameter property private", "source": "export class A{constructor(private x:number,public y=1){}}", "diagnostics": 2},
+    {"name": "constructor parameter property protected after super", "source": "class B{}\nexport class A extends B{constructor(protected x:number){super();}}", "diagnostics": 1},
+    {"name": "enum", "source": "export enum E{A,B}", "diagnostics": 1},
+    {"name": "const enum", "source": "export const enum E{A,B}", "diagnostics": 1},
+    {"name": "runtime namespace", "source": "export namespace N{export const x=1;}", "diagnostics": 1},
+    {"name": "import equals require", "source": "import fs = require(\"node:fs\");\nexport const x=fs;", "diagnostics": 1},
+    {"name": "declared field with constructor assignment", "source": "export class A{readonly x:number;constructor(x:number){this.x=x;}}", "diagnostics": 0},
+    {"name": "const object with union type", "source": "export const E={A:0,B:1} as const;\nexport type E=(typeof E)[keyof typeof E];", "diagnostics": 0},
+    {"name": "type only namespace", "source": "export namespace N{export type T=string;}", "diagnostics": 0}
+  ]
+}

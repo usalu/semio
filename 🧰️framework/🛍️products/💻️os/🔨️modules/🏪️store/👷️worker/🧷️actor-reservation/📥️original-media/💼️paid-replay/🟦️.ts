@@ -16,7 +16,8 @@ export class PaidTerminalReplay {
   private held: { id: string; child: object; admission: OriginalOperationAdmission; source: OriginalOperationSource; bytes: Uint8Array | null; state: "reserved" | "writing" | "ready" | "reading" | "settling" } | null = null;
   private settled: { id: string; child: object } | null = null;
   private reserving = false;
-  constructor(private readonly stock: OriginalBootstrapOwner, private readonly current: () => boolean) {}
+  private readonly stock: OriginalBootstrapOwner;private readonly current: () => boolean;
+  constructor(stock: OriginalBootstrapOwner, current: () => boolean) {this.stock=stock;this.current=current;}
   async reserve(id: string, child: object): Promise<void> {
     if (!id || !this.current() || this.held || this.reserving || id === this.settled?.id) throw Error("original-replay.owner-unavailable");
     this.reserving = true;

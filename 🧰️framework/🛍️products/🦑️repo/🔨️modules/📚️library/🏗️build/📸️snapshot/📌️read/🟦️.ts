@@ -5,7 +5,7 @@ import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/
 import policy from "../🔣️.json" with {type:"json"};
 
 /** 📌️ The source snapshot a graph read is bound to: the content digest of the cut (`sha256:` and 64 hex digits) and the folder that holds it, which the command keeps leased until it ends. */
-export type SnapshotReadV1=Readonly<{digest:string;root:string}>;
+export type SnapshotReadV1=Readonly<{digest:string;root:string;graph?:string}>;
 
 type EnvironmentV1=Readonly<Record<string,string|undefined>>;
 
@@ -18,16 +18,18 @@ const names=policy.environment,DIGEST=/^sha256:[0-9a-f]{64}$/u,physical=(path:st
 export async function snapshotPlanRootsV1(environment:EnvironmentV1,root:string):Promise<Readonly<{root:string;snapshot?:SnapshotReadV1}>>{
  if(environment[names.receipt]===undefined)return {root};
  const receipt=(await import("../🟦️.ts")).snapshotReceiptOfV1(environment as NodeJS.ProcessEnv);
- if(!receipt||receipt.mode=="digest"&&!receipt.consistent||receipt.digest!==environment[names.marker]||!DIGEST.test(receipt.digest))return {root};
+ if(!receipt||receipt.mode=="digest"&&!receipt.consistent&&!receipt.graphConsistent||receipt.digest!==environment[names.marker]||!DIGEST.test(receipt.digest))return {root};
  const live=physical(receipt.liveRoot),source=physical(receipt.snapshotRoot),requested=physical(root);
  if(requested!==source&&(receipt.mode!=="digest"||requested!==live))return {root};
- return {root:live,snapshot:Object.freeze({digest:receipt.digest,root:receipt.snapshotRoot})};
+ const graph=receipt.graphDigest!==undefined&&DIGEST.test(receipt.graphDigest)?receipt.graphDigest:undefined;
+ return {root:live,snapshot:Object.freeze({digest:receipt.digest,root:receipt.snapshotRoot,...graph===undefined?{}:{graph}})};
 }
 
 /** ✅️ Whether a request names a usable snapshot: a digest, an absolute real run lane outside the live root, excluding the mutable persistent base. `stat` is the seam of the check. */
 export function snapshotReadHeldV1(read:unknown,liveRoot:string,stat:(path:string)=>Readonly<{directory:boolean;link:boolean}>|undefined=path=>{try{const row=lstatSync(path);return {directory:row.isDirectory(),link:row.isSymbolicLink()};}catch{return undefined;}}):read is SnapshotReadV1{
  if(read===null||typeof read!=="object")return false;
- const {digest,root}=read as Record<string,unknown>;
+ const {digest,root,graph}=read as Record<string,unknown>;
+ if(graph!==undefined&&(typeof graph!=="string"||!DIGEST.test(graph)))return false;
  if(typeof digest!=="string"||!DIGEST.test(digest)||typeof root!=="string"||!isAbsolute(root)||resolve(root)!==root||basename(root).toLowerCase()===policy.incremental.lane.toLowerCase())return false;
  const inside=relative(liveRoot,root),outside=inside!==""&&(inside.split(sep)[0]===".."||isAbsolute(inside)),row=stat(root);
  return outside&&row?.directory===true&&!row.link;
@@ -60,8 +62,8 @@ export async function snapshotBindDependenciesV1(liveRoot:string,sourceRoot:stri
  for(const folder of folders)if(lstatSync(join(liveRoot,folder,"node_modules"),{throwIfNoEntry:false})!==undefined&&!holds(folder))landBindDependenciesV1(liveRoot,sourceRoot,undefined,folder);
 }
 
-/** 🔑️ The part of a job key that names the snapshot: the digest, or null for a read of the live tree. Two reads share work only when their snapshots are the same. */
-export const snapshotKeyV1=(snapshot:Readonly<{digest:string}>|undefined):string|null=>snapshot?.digest??null;
+/** 🔑️ The part of a job key that names the snapshot: its graph identity (the digest of the graph files alone) when it has one, else the digest, or null for a read of the live tree. Two reads share work only when their snapshots are the same. */
+export const snapshotKeyV1=(snapshot:Readonly<{digest:string;graph?:string}>|undefined):string|null=>snapshot?.graph??snapshot?.digest??null;
 
 const refreshers=new Map<string,(signal?:AbortSignal)=>Promise<SnapshotReadV1|undefined>>();
 

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
-import { cargoProvenanceRowsDigestV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
+import { cargoProvenanceRowsDigestV1, orderedCargoProvenanceRowsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
 import { noticeLanguagesV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 
 const CONTRACT = schema.$defs.HostGuestContractV1.const;
@@ -52,10 +52,13 @@ export function hostGuestRebuildNoticeV1(pluginId: string, firstPath: string, en
   return noticeLanguagesV1(CONTRACT.languages as ("en" | "de")[], environment).map(language => hostGuestRebuildTextV1(pluginId, firstPath, language)).join(" | ");
 }
 
-/** 🪪️ Computes the contract identity of the sources below `repoRoot`: the one function every host and guest build records its identity with.
- * @see ./🧬️schema/🔣️.json — `HostGuestContractIdentityV1` */
-export async function hostGuestContractIdentityV1(repoRoot: string, signal?: AbortSignal): Promise<HostGuestContractIdentityV1> {
-  const rows: [string, string][] = [];
+/** 📜️ One contract source: its repository-relative path and the SHA-256 of its bytes. */
+export type HostGuestContractRowV1 = readonly [string, string];
+
+/** 📜️ The contract sources below `repoRoot` with their content digests, ordered by their NUL-joined UTF-8 bytes on every filesystem, read cancellably.
+ * @see ./🧬️schema/🔣️.json — `HostGuestContractV1` */
+export async function hostGuestContractRowsV1(repoRoot: string, signal?: AbortSignal): Promise<readonly HostGuestContractRowV1[]> {
+  const rows: HostGuestContractRowV1[] = [];
   const walk = async (path: string): Promise<void> => {
     signal?.throwIfAborted();
     for (const entry of await readdir(join(repoRoot, path), { withFileTypes: true })) {
@@ -66,7 +69,19 @@ export async function hostGuestContractIdentityV1(repoRoot: string, signal?: Abo
   };
   for (const root of CONTRACT.contractRoots) await walk(root);
   if (!rows.length) throw new Error("host-guest contract sources are absent");
+  return Object.freeze(orderedCargoProvenanceRowsV1(rows).rows.map(row => Object.freeze(row) as HostGuestContractRowV1));
+}
+
+/** 🪪️ The contract identity of already-read contract rows.
+ * @see ./🧬️schema/🔣️.json — `HostGuestContractIdentityV1` */
+export function hostGuestContractRowsIdentityV1(rows: readonly HostGuestContractRowV1[]): HostGuestContractIdentityV1 {
   return Object.freeze({ schema: IDENTITY.schema, digest: cargoProvenanceRowsDigestV1(rows) });
+}
+
+/** 🪪️ Computes the contract identity of the sources below `repoRoot`: the one function every host and guest build records its identity with.
+ * @see ./🧬️schema/🔣️.json — `HostGuestContractIdentityV1` */
+export async function hostGuestContractIdentityV1(repoRoot: string, signal?: AbortSignal): Promise<HostGuestContractIdentityV1> {
+  return hostGuestContractRowsIdentityV1(await hostGuestContractRowsV1(repoRoot, signal));
 }
 
 /** 🖋️ The one canonical record encoding: schema key order, one line, one trailing newline. */

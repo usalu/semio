@@ -136,6 +136,7 @@ type Grid2dMaskedDelta {
 type Grid2dDiff {
   schema: String @state(class: ARTIFACT)
   seed: Float @state(class: ARTIFACT)
+  solver: WfcSolver2d @state(class: ARTIFACT)
   width: Int @state(class: ARTIFACT)
   height: Int @state(class: ARTIFACT)
   cellWidth: Float @state(class: ARTIFACT)

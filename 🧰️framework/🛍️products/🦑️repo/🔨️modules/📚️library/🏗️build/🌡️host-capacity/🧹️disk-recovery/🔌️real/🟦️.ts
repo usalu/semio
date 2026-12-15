@@ -3,16 +3,16 @@ import {spawn} from "node:child_process";
 import {INODE_PRESSURE_V1,inodePressureFactsV1,type InodePressureV1} from "../../../🧹️cache-gc/🔢️inode-pressure/🟦️.ts";
 import {processRecordAliveV1,readProcessStartV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {hostBootAtV1,hostCapacityDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
-import {lstatSync,statSync} from "node:fs";
+import {lstatSync,readFileSync,readdirSync,statSync} from "node:fs";
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {readdir,rm,rmdir} from "node:fs/promises";
-import {join} from "node:path";
-import {readRunRecordV1,selectRunRecordsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
+import {dirname,join} from "node:path";
+import {readRunRecordV1,runReferencedIdsV1,selectRunRecordsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {IMAGE_RECOVERY_VOLUME_ENV_V1,type ImageRecoveryVolumeV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts";
 import resetSchema from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json" with {type:"json"};
-import {casVolumeSizingRunV1,sizeCasVolumeV1} from "../../../🗄️cas/🧊️volume/📐️sizing/🟦️.ts";
+import {requestCasVolumeCompactionV1} from "../../../🗄️cas/🧊️volume/🗜️compact/🟦️.ts";
 import {planNativeShardReliefV1,readNativeShardsV1,relieveNativeShardsV1} from "../🧱️native-shards/🟦️.ts";
 import {nativeShardHoldV1} from "../🧱️native-shards/🔒️hold/🟦️.ts";
 import {freeSpaceSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
@@ -153,7 +153,13 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     const at=now();let bootAtMs=0;
     if(context.alive===undefined)try{bootAtMs=hostBootAtV1(hostCapacityDirectoryV1(context.environment),at,undefined,false);}catch{}
     const birth=context.alive===undefined?readProcessStartV1:(pid:number)=>alive(pid)?"unknown" as const:"gone" as const;
-    return(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectRunRecordsV1(entries.map(entry=>({...entry,record:readRunRecordV1(join(root,entry.name))})),at,bounds.runRecords,birth,bootAtMs)})).freedBytes;
+    const {ticketGeneratedFoldersV1}=await import("../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧹️ticket-generated/🟦️.ts"),{localOutputTicketStatusV1}=await import("../../../../🧼️workspace-cleanup/🏠️local-outputs/🟦️.ts"),referenced=new Set<string>();
+    for(const folder of await ticketGeneratedFoldersV1(context.workspace)){
+     let status:string;try{status=localOutputTicketStatusV1(readFileSync(join(dirname(folder),"🎫️ticket.json"),"utf8"));}catch{status="unknown";}
+     if(status==="closed")continue;
+     try{for(const id of runReferencedIdsV1(readFileSync(join(folder,"run-references.jsonl"),"utf8")))referenced.add(id);}catch{}
+    }
+    return(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectRunRecordsV1(entries.map(entry=>({...entry,record:readRunRecordV1(join(root,entry.name))})),at,bounds.runRecords,birth,bootAtMs,referenced)})).freedBytes;
    }};
    case "ticket-output":return{...base,measure:async()=>0,collect:async({signal})=>{
     const{sweepTicketGeneratedV1}=await import("../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧹️ticket-generated/🟦️.ts");
@@ -191,6 +197,10 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     const place=async():Promise<string>=>{const{taskViewsDirectoryV1}=await import("../../../🏞️task-view/🟦️.ts");return taskViewsDirectoryV1(context.workspace);};
     return{...base,describe:async()=>({root:await place()}),measure:async signal=>(await boundedBytesV1(await place(),limit,signal)).bytes,collect:async({signal})=>{const{collectTaskViewsV1}=await import("../../../🏞️task-view/🟦️.ts");return (await collectTaskViewsV1({directory:await place(),dryRun,signal,now,alive})).freedBytes;}};
    }
+   case "test-scratch":{
+    const unmounted=(entry:{name:string})=>{try{const own=statSync(join(root,entry.name)).dev;return readdirSync(join(root,entry.name),{withFileTypes:true}).every(child=>!child.isDirectory()||statSync(join(root,entry.name,child.name)).dev===own);}catch{return false;}};
+    return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,candidate:unmounted,select:entries=>selectExpiredV1(entries.filter(unmounted),now(),bounds.testScratch)})).freedBytes};
+   }
    case "replica-lost":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectExpiredV1(entries,now(),bounds.replicaLost)})).freedBytes};
    case "footprint-logs":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectRotatedV1(entries,now(),bounds.footprintLogs)})).freedBytes};
    case "read-verdicts":return{...base,collect:async({signal})=>{
@@ -222,10 +232,10 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     const partition=measureCasPartitionV1(root);
     return (await collectCasV1({root,policy:casPartitionPolicyForV1(CAS_POLICY_V1,partition),role:"recovery",areas:await casHostAreasV1(context.home),partition,signal,dryRun})).freedBytes;
    }};
-   case "cas-volume":return{...base,measure:async()=>0,collect:async({needBytes,signal})=>{
+   case "cas-volume":return{...base,measure:async()=>0,collect:async({signal})=>{
     if(process.platform!=="darwin"||dryRun)return 0;
-    const outcome=await sizeCasVolumeV1(root,{run:casVolumeSizingRunV1,say:context.report??(()=>undefined),signal:signal??new AbortController().signal},{needFreeBytes:needBytes});
-    return outcome.changed?outcome.availableBytes:0;
+    requestCasVolumeCompactionV1(root);
+    return 0;
    }};
    case "image-slack":return{...base,measure:async()=>process.platform==="darwin"?describeImageSlackV1(measureImagesV1(context.workspace)).bytes:0,describe:async()=>{const detail=describeImageSlackV1(measureImagesV1(context.workspace));return{root:detail.root,command:detail.command};},collect:async({needBytes,signal})=>{
     if(process.platform!=="darwin"||dryRun)return 0;
@@ -252,7 +262,7 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     return 0;
    }};
    case "source-snapshots":{
-    const directory=async()=>{const {snapshotBaseV1}=await import("../../../📸️snapshot/🟦️.ts");return snapshotBaseV1(context.environment.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT??context.workspace,context.environment);};
+    const directory=async()=>{const {snapshotBaseV1}=await import("../../../📸️snapshot/🪨️lane-store/🟦️.ts");return snapshotBaseV1(context.environment.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT??context.workspace,context.environment,undefined,context.home);};
     return{...base,measure:async signal=>tree(await directory())(signal),describe:async()=>({root:await directory()}),collect:async({needBytes,signal})=>{
     const pressure=context.pressure??context.reclaimPressure;
     if(dryRun||pressure===undefined||needBytes<=0)return 0;
@@ -262,7 +272,7 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     if(before===null||before>=targetAvailableBytes)return 0;
     const quietMs=cacheLedgerV1().areas.find(area=>area.id==="source-snapshots")?.collect?.quietMs;
     if(quietMs===undefined)return 0;
-    const {snapshotBackingKindV1,snapshotPruneBackingV1}=await import("../../../📸️snapshot/🟦️.ts");
+    const {snapshotBackingKindV1,snapshotPruneBackingV1}=await import("../../../📸️snapshot/🪨️lane-store/🟦️.ts");
     const {default:watermark}=await import("../../🧹️disk-watermark/🔣️.json",{with:{type:"json"}}),hosted=watermark.floor.sparseImages.map(image=>({mount:image.mount.replace("{home}",context.home),backing:image.backing.replace("{home}",context.home)}));
     const base=await directory(),constrained=snapshotBackingKindV1(base,pressure.path,{hosted});
     await snapshotPruneBackingV1(base,pressure.path,now(),{targetAvailableBytes,quietMs,availableBytes},{signal,hosted});

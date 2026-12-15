@@ -29,6 +29,14 @@ fn vector(kind: &str) -> Result<Vector, String> {
             outcome: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🎥️change-camera/✅️change/🎯️outcome/🔣️.json"),
             observable: true,
         },
+        "change-orbit" => Vector {
+            before: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/📸️snapshot/⬅️before/🔣️.json"),
+            mutation: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/🦠️mutation/🔣️.json"),
+            after: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/📸️snapshot/➡️after/🔣️.json"),
+            diff: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/🔺️diff/🔣️.json"),
+            outcome: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/🎯️outcome/🔣️.json"),
+            observable: true,
+        },
         "replace-config" => Vector {
             before: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔄️replace-config/✅️replace/📸️snapshot/⬅️before/🔣️.json"),
             mutation: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔄️replace-config/✅️replace/🦠️mutation/🔣️.json"),

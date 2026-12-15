@@ -6568,23 +6568,6 @@
         "ticket-month"
       ]
     },
-    "ticket-important": {
-      "emoji": "📌️",
-      "slugPattern": "^important$",
-      "allowEmojiOnly": false,
-      "inferWithoutEmoji": false,
-      "projectionOnly": true
-    },
-    "ticket-important-history": {
-      "emoji": "📓️",
-      "slugPattern": "^important$",
-      "allowEmojiOnly": false,
-      "parentKindIds": [
-        "ticket-slug"
-      ],
-      "inferWithoutEmoji": false,
-      "projectionOnly": true
-    },
     "owner-license": {
       "emoji": "⚖️",
       "slugPattern": "^license$",
@@ -13268,7 +13251,6 @@
         "🆕️create",
         "🌲️stream-tree",
         "🐙️issue-sync",
-        "💾️important",
         "📐️file-scope",
         "🔀️diff",
         "🔍️query",
@@ -19168,48 +19150,6 @@
       "sourceFilename": "ticket.md",
       "destinationFilename": "📝️.md",
       "rationaleRule": "ticket-document-primary-markdown-v1"
-    },
-    "ticket-important-history-markdown-v1": {
-      "contractKind": "owner-optional-sibling-manifest-file",
-      "ownerFixedDirectoryContractId": "ticket-slug",
-      "optionalSiblingFixedFilenameContractId": "ticket-manifest",
-      "manifestAdapter": "json",
-      "manifestStatusLocation": "status",
-      "sourceFileKindId": "markdown",
-      "sourceFilename": "📌️important.md",
-      "destinationDirectoryKindId": "ticket-important-history",
-      "destinationDirectoryName": "📓️important",
-      "destinationFilename": "📝️.md",
-      "admittedDispositions": [
-        "closed-nonzero",
-        "invalid-manifest",
-        "missing-manifest"
-      ],
-      "rationaleRule": "ticket-important-history-markdown-v1"
-    },
-    "ticket-important-markdown-v1": {
-      "contractKind": "owner-sibling-manifest-file",
-      "ownerFixedDirectoryContractId": "ticket-slug",
-      "requiredSiblingFixedFilenameContractId": "ticket-manifest",
-      "manifestAdapter": "json",
-      "manifestStatusLocation": "status",
-      "allowedStatuses": [
-        "closed",
-        "open"
-      ],
-      "sourceFileKindId": "markdown",
-      "sourceFilename": "📌️important.md",
-      "destinationDirectoryKindId": "ticket-important",
-      "destinationDirectoryName": "📌️important",
-      "destinationFilename": "📝️.md",
-      "emptyContentRule": "zero-byte",
-      "statusDispositions": {
-        "open": "project",
-        "closed-empty": "remove",
-        "closed-nonempty": "problem",
-        "invalid": "problem"
-      },
-      "rationaleRule": "ticket-important-markdown-projection-v1"
     }
   },
   "semanticPathProjectionReferenceConsumerContracts": {
@@ -31779,6 +31719,9 @@
             "🧰️framework/🔨️modules/🌱️value/⚠️refusal/🔁️codec/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/⚠️refusal/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/💾️resident/🟦️.ts",
+            "🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/⏱️turn/🟦️.ts",
+            "🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📦️bytes/🟦️.ts",
+            "🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/📝️text/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/⚠️refusal/🔁️codec/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/⚠️refusal/🟦️.ts",
@@ -32057,6 +32000,8 @@
             "🧰️framework/🔨️modules/🚪️io/⏱️failure-owner/🔁️codec/🟦️.ts",
             "🧰️framework/🔨️modules/🚪️io/⏱️failure-owner/🟦️.ts",
             "🧰️framework/🔨️modules/🚪️io/🌐️fetch-timeout/🟦️.ts",
+            "🧰️framework/🔨️modules/🚪️io/🔤️base64/🎮️encode/🎟️funded/🟦️.ts",
+            "🧰️framework/🔨️modules/🚪️io/🔤️base64/🎮️encode/🟦️.ts",
             "🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🟦️typescript/🟦️.ts",
             "🧰️framework/🔨️modules/🚪️io/🔤️base64/🟦️.ts",
             "🧰️framework/🔨️modules/🚪️io/🧬️schema/⚠️refusal/🟦️.ts",
@@ -32077,7 +32022,6 @@
             "🧰️framework/🔨️modules/🛂️manifest/🔣️input-labels.json",
             "🧰️framework/🔨️modules/🛂️manifest/🗣️contributions-and-examples/🟦️.ts",
             "🧰️framework/🔨️modules/🛂️manifest/🟦️.ts",
-            "🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🎚️ui-axes/🟦️.ts",
             "🧰️framework/🔨️modules/🛂️manifest/🧬️schema/🔣️.json",
             "🧰️framework/🔨️modules/🛂️manifest/🧬️schema/🟦️.ts",
             "🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/body-limits.json",
@@ -32275,6 +32219,9 @@
         "🧰️framework/🔨️modules/🌱️value/⚠️refusal/🔁️codec/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/⚠️refusal/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/💾️resident/🟦️.ts",
+        "🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/⏱️turn/🟦️.ts",
+        "🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📦️bytes/🟦️.ts",
+        "🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/📝️text/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/⚠️refusal/🔁️codec/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/⚠️refusal/🟦️.ts",
@@ -32558,6 +32505,8 @@
         "🧰️framework/🔨️modules/🚪️io/⏱️failure-owner/🔁️codec/🟦️.ts",
         "🧰️framework/🔨️modules/🚪️io/⏱️failure-owner/🟦️.ts",
         "🧰️framework/🔨️modules/🚪️io/🌐️fetch-timeout/🟦️.ts",
+        "🧰️framework/🔨️modules/🚪️io/🔤️base64/🎮️encode/🎟️funded/🟦️.ts",
+        "🧰️framework/🔨️modules/🚪️io/🔤️base64/🎮️encode/🟦️.ts",
         "🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🟦️typescript/🟦️.ts",
         "🧰️framework/🔨️modules/🚪️io/🔤️base64/🟦️.ts",
         "🧰️framework/🔨️modules/🚪️io/🧬️schema/⚠️refusal/🟦️.ts",
@@ -32579,7 +32528,6 @@
         "🧰️framework/🔨️modules/🛂️manifest/🔣️input-labels.json",
         "🧰️framework/🔨️modules/🛂️manifest/🗣️contributions-and-examples/🟦️.ts",
         "🧰️framework/🔨️modules/🛂️manifest/🟦️.ts",
-        "🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🎚️ui-axes/🟦️.ts",
         "🧰️framework/🔨️modules/🛂️manifest/🧬️schema/🔣️.json",
         "🧰️framework/🔨️modules/🛂️manifest/🧬️schema/🟦️.ts",
         "🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/body-limits.json",

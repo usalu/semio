@@ -164,7 +164,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -178,7 +179,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -193,7 +195,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -208,7 +211,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -239,7 +243,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -253,7 +258,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -268,7 +274,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -283,7 +290,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -315,7 +323,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -329,7 +338,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -344,7 +354,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -359,7 +370,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -388,7 +400,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -402,7 +415,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -417,7 +431,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -432,7 +447,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -461,7 +477,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -475,7 +492,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -490,7 +508,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -505,7 +524,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -537,7 +557,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -551,7 +572,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -566,7 +588,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -581,7 +604,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -613,7 +637,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -627,7 +652,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -642,7 +668,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -657,7 +684,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -690,7 +718,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -704,7 +733,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -719,7 +749,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -734,7 +765,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -763,7 +795,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -777,7 +810,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -792,7 +826,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -807,7 +842,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -838,7 +874,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -852,7 +889,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -867,7 +905,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -882,7 +921,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -914,7 +954,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -928,7 +969,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -943,7 +985,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -958,7 +1001,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -988,7 +1032,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1002,7 +1047,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1017,7 +1063,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1032,7 +1079,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1063,7 +1111,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1077,7 +1126,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1092,7 +1142,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1107,7 +1158,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1136,7 +1188,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1150,7 +1203,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1165,7 +1219,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1180,7 +1235,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1209,7 +1265,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1223,7 +1280,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1238,7 +1296,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1253,7 +1312,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1284,7 +1344,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1298,7 +1359,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1313,7 +1375,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1328,7 +1391,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1359,7 +1423,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1373,7 +1438,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1388,7 +1454,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1403,7 +1470,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1435,7 +1503,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1449,7 +1518,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1464,7 +1534,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1479,7 +1550,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1508,7 +1580,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1522,7 +1595,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1537,7 +1611,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1552,7 +1627,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1583,7 +1659,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1597,7 +1674,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1612,7 +1690,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1627,7 +1706,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1658,7 +1738,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1672,7 +1753,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1687,7 +1769,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1702,7 +1785,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1730,7 +1814,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1744,7 +1829,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1759,7 +1845,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1774,7 +1861,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1803,7 +1891,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1817,7 +1906,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1832,7 +1922,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1847,7 +1938,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1876,7 +1968,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1890,7 +1983,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1905,7 +1999,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1920,7 +2015,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -1949,7 +2045,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -1963,7 +2060,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -1978,7 +2076,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -1993,7 +2092,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2022,7 +2122,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2036,7 +2137,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2051,7 +2153,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2066,7 +2169,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2094,7 +2198,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2108,7 +2213,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2123,7 +2229,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2138,7 +2245,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2167,7 +2275,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2181,7 +2290,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2196,7 +2306,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2211,7 +2322,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2240,7 +2352,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2254,7 +2367,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2269,7 +2383,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2284,7 +2399,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2313,7 +2429,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2327,7 +2444,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2342,7 +2460,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2357,7 +2476,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2386,7 +2506,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2400,7 +2521,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2415,7 +2537,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2430,7 +2553,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2458,7 +2582,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2472,7 +2597,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2487,7 +2613,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2502,7 +2629,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2531,7 +2659,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2545,7 +2674,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2560,7 +2690,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2575,7 +2706,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2604,7 +2736,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2618,7 +2751,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2633,7 +2767,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2648,7 +2783,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2677,7 +2813,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2691,7 +2828,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2706,7 +2844,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2721,7 +2860,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2750,7 +2890,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2764,7 +2905,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2779,7 +2921,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2794,7 +2937,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2822,7 +2966,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2836,7 +2981,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2851,7 +2997,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2866,7 +3013,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2895,7 +3043,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2909,7 +3058,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2924,7 +3074,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -2939,7 +3090,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -2968,7 +3120,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -2982,7 +3135,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -2997,7 +3151,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -3012,7 +3167,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -3041,7 +3197,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "scheduler",
@@ -3055,7 +3212,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "off",
@@ -3070,7 +3228,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       },
       {
        "name": "both",
@@ -3085,7 +3244,8 @@
        "arguments": [
         "stay"
        ],
-       "onRetired": "stop"
+       "onRetired": "stop",
+       "outlives": false
       }
      ]
     },
@@ -3608,6 +3768,78 @@
     }
    },
    "expected": null
+  },
+  {
+   "input": {
+    "kind": "starts",
+    "mode": "stop",
+    "retirement": "none"
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "kind": "starts",
+    "mode": "stop",
+    "retirement": "record"
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "kind": "starts",
+    "mode": "stop",
+    "retirement": "held"
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "kind": "starts",
+    "mode": "run",
+    "retirement": "none"
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "kind": "starts",
+    "mode": "run",
+    "retirement": "record"
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "kind": "starts",
+    "mode": "run",
+    "retirement": "held"
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "kind": "starts",
+    "mode": "execute-only",
+    "retirement": "none"
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "kind": "starts",
+    "mode": "execute-only",
+    "retirement": "record"
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "kind": "starts",
+    "mode": "execute-only",
+    "retirement": "held"
+   },
+   "expected": false
   }
  ]
 }

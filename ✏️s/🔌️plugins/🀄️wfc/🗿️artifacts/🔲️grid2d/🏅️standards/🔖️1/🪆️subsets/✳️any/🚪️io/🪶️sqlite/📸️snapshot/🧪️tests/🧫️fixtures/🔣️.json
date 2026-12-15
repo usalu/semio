@@ -1,6 +1,14 @@
 {
  "schema": "s.wfc.grid2d",
  "seed": "18446744073709551615",
+ "solver": {
+  "heuristic": "scanline",
+  "maxBacktracks": "18446744073709551615",
+  "restartKind": "geometric",
+  "restartBase": "18446744073709551615",
+  "restartFactorBits": "3ff8000000000000",
+  "maxAttempts": 4294967295
+ },
  "width": 4294967295,
  "height": 2,
  "cellWidthBits": "8000000000000000",

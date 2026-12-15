@@ -1,0 +1,19 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-process-js-runtime"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The JavaScript runtime of the machine (the cached bun) that runs the TypeScript scripts native tools start."
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "process-js-runtime"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false

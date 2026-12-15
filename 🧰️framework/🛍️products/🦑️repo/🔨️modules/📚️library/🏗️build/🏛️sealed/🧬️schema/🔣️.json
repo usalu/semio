@@ -22,7 +22,7 @@
     "maximumCommandLineCharacters",
     "settleMilliseconds",
     "captureAttempts",
-    "moduleQuietMilliseconds",
+    "captureRounds",
     "moduleCompanions",
     "blockedRetryMilliseconds",
     "startReportMilliseconds",
@@ -142,15 +142,16 @@
       "maximum": 60000
     },
     "captureAttempts": {
+      "description": "verifiedCapture: how many rounds in a row may move as many files as the best round before the capture gives up (progress bound).",
       "type": "integer",
       "minimum": 1,
       "maximum": 8
     },
-    "moduleQuietMilliseconds": {
-      "description": "How long every file of every module of the closure (its member directory and the companion directories) must have been unchanged before a candidate may be sealed.",
+    "captureRounds": {
+      "description": "verifiedCapture: the most capture rounds of one promotion. A round re-reads only the files that moved (stat, read, stat, hash) and seals as soon as a round finds none moving: the tree needs no quiet window and no module needs one.",
       "type": "integer",
-      "minimum": 0,
-      "maximum": 600000
+      "minimum": 1,
+      "maximum": 64
     },
     "moduleCompanions": {
       "description": "The sub-directories of a member directory (schema, texts) that belong to its module.",
@@ -322,7 +323,8 @@
       "required": [
         "pollMilliseconds",
         "busyTimeoutMilliseconds",
-        "waitMaximumMilliseconds",
+        "followerMaximumMilliseconds",
+        "currentMaximumMilliseconds",
         "leaderMaximumMilliseconds"
       ],
       "properties": {
@@ -335,9 +337,15 @@
           "minimum": 0,
           "maximum": 1000
         },
-        "waitMaximumMilliseconds": {
+        "followerMaximumMilliseconds": {
           "type": "integer",
-          "minimum": 1000
+          "minimum": 1000,
+          "maximum": 60000
+        },
+        "currentMaximumMilliseconds": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 120000
         },
         "leaderMaximumMilliseconds": {
           "type": "integer",
@@ -465,12 +473,15 @@
         "none",
         "promoting",
         "waiting",
+        "driftedServed",
+        "exportMissing",
         "joined",
         "current",
         "currentRefused",
         "currentCancelled",
         "background",
         "promoted",
+        "recapturing",
         "unstable",
         "moduleInFlux",
         "importUnresolved",
@@ -614,6 +625,12 @@
         "waiting": {
           "$ref": "#/definitions/Text"
         },
+        "driftedServed": {
+          "$ref": "#/definitions/Text"
+        },
+        "exportMissing": {
+          "$ref": "#/definitions/Text"
+        },
         "joined": {
           "$ref": "#/definitions/Text"
         },
@@ -630,6 +647,9 @@
           "$ref": "#/definitions/Text"
         },
         "promoted": {
+          "$ref": "#/definitions/Text"
+        },
+        "recapturing": {
           "$ref": "#/definitions/Text"
         },
         "unstable": {
@@ -924,6 +944,11 @@
           "$ref": "#/definitions/Digest"
         },
         "createdAtMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capturedAtMs": {
+          "description": "sharedPromotion: when the last capture round of this snapshot began to read the live tree. A command that started before this instant takes the snapshot as current although the tree moved since: a promotion serves every waiter that began before its capture.",
           "type": "integer",
           "minimum": 0
         },

@@ -83,3 +83,31 @@ export function doctorPortsV1(root:string,overrides:Partial<DoctorPortsV1>&Pick<
   ...overrides,
  });
 }
+
+type MountRowV1=Readonly<{mount:string;kind:string}>;
+const mountOfDarwinV1=(line:string):MountRowV1|undefined=>{
+ const start=line.indexOf(" on "),open=line.lastIndexOf(" (");
+ if(start<0||open<start+4)return undefined;
+ const kind=/^[^,)]+/u.exec(line.slice(open+2))?.[0].trim().toLowerCase();
+ return kind===undefined?undefined:{mount:line.slice(start+4,open),kind};
+};
+const mountOfLinuxV1=(line:string):MountRowV1|undefined=>{
+ const split=line.indexOf(" - ");
+ if(split<0)return undefined;
+ const mount=line.slice(0,split).split(" ")[4],kind=line.slice(split+3).split(" ")[0];
+ return mount===undefined||kind===undefined||kind===""?undefined:{mount:mount.replaceAll("\\040"," "),kind:kind.toLowerCase()};
+};
+
+/** 💽️ The lower-case file system type of the volume that holds a path, read from the text of `mount` (darwin), `/proc/self/mountinfo` (linux) or the file system name PowerShell prints for the drive (win32): the longest mount point that contains the path wins; `undefined` when the text names none. Twin of `volume_of_mounts`.
+ * @see ../🧪️tests/🧫️fixtures/volumes.json */
+export function volumeOfMountsV1(platform:string,text:string,path:string):string|undefined{
+ const lines=text.split(/\r?\n/u);
+ if(platform==="win32")return lines.map(line=>line.trim()).find(line=>line!=="")?.toLowerCase();
+ let best:MountRowV1|undefined;
+ for(const line of lines){
+  const row=platform==="darwin"?mountOfDarwinV1(line):mountOfLinuxV1(line);
+  if(row===undefined||!(path===row.mount||row.mount==="/"||path.startsWith(row.mount+"/")))continue;
+  if(best===undefined||row.mount.length>best.mount.length)best=row;
+ }
+ return best?.kind;
+}

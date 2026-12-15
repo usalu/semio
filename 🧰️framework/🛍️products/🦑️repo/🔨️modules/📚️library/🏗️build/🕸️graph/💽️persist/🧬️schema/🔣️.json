@@ -1,0 +1,220 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio/build/graph-persist.json",
+  "definitions": {
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Row": {
+      "type": "object",
+      "required": [
+        "kind",
+        "path",
+        "fact"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "fact": {}
+      },
+      "additionalProperties": false
+    },
+    "HalfRecord": {
+      "type": "object",
+      "required": [
+        "format",
+        "registryDigest",
+        "owner",
+        "half",
+        "question",
+        "facts",
+        "rows",
+        "rowDigest"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "registryDigest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "half": {
+          "enum": [
+            "inputs",
+            "commands",
+            "targets"
+          ]
+        },
+        "question": {
+          "type": "string"
+        },
+        "facts": {},
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Row"
+          }
+        },
+        "rowDigest": {
+          "$ref": "#/definitions/Sha256"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RecordFile": {
+      "type": "object",
+      "required": [
+        "sha256",
+        "body"
+      ],
+      "properties": {
+        "sha256": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PlanSeal": {
+      "type": "object",
+      "required": [
+        "format",
+        "sourceDigest",
+        "registryDigest",
+        "membershipDigest",
+        "owners",
+        "planDigest"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceDigest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "registryDigest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "membershipDigest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "owner",
+              "question",
+              "recordSha"
+            ],
+            "properties": {
+              "owner": {
+                "type": "string"
+              },
+              "recordSha": {
+                "$ref": "#/definitions/Sha256"
+              },
+              "question": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "planDigest": {
+          "$ref": "#/definitions/Sha256"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Verdict": {
+      "const": {
+        "hit": {
+          "en": "Reused the persisted facts of {owner} ({half})",
+          "de": "Gespeicherte Fakten von {owner} ({half}) wiederverwendet"
+        },
+        "absent": {
+          "en": "No persisted facts of {owner} ({half})",
+          "de": "Keine gespeicherten Fakten von {owner} ({half})"
+        },
+        "corrupt": {
+          "en": "The persisted facts of {owner} ({half}) are damaged and are derived anew",
+          "de": "Die gespeicherten Fakten von {owner} ({half}) sind beschaedigt und werden neu abgeleitet"
+        },
+        "format": {
+          "en": "The persisted facts of {owner} ({half}) belong to another format",
+          "de": "Die gespeicherten Fakten von {owner} ({half}) gehoeren zu einem anderen Format"
+        },
+        "registry": {
+          "en": "The persisted facts of {owner} ({half}) belong to another owner registry",
+          "de": "Die gespeicherten Fakten von {owner} ({half}) gehoeren zu einer anderen Eigentuemerliste"
+        },
+        "identity": {
+          "en": "The persisted facts of {owner} ({half}) answer another question",
+          "de": "Die gespeicherten Fakten von {owner} ({half}) beantworten eine andere Frage"
+        },
+        "digest": {
+          "en": "The rows of the persisted facts of {owner} ({half}) do not match their digest",
+          "de": "Die Zeilen der gespeicherten Fakten von {owner} ({half}) passen nicht zu ihrem Digest"
+        },
+        "stale": {
+          "en": "The inputs of the persisted facts of {owner} ({half}) changed",
+          "de": "Die Eingaben der gespeicherten Fakten von {owner} ({half}) haben sich geaendert"
+        },
+        "seal-absent": {
+          "en": "No sealed plan for source {source}",
+          "de": "Kein versiegelter Plan fuer Quelle {source}"
+        },
+        "seal-tampered": {
+          "en": "The sealed plan for source {source} does not match its digest",
+          "de": "Der versiegelte Plan fuer Quelle {source} passt nicht zu seinem Digest"
+        },
+        "seal-other": {
+          "en": "The sealed plan belongs to another source, registry or format",
+          "de": "Der versiegelte Plan gehoert zu einer anderen Quelle, Eigentuemerliste oder einem anderen Format"
+        },
+        "seal-adopted": {
+          "en": "Adopted the sealed plan of {source} ({owners} owners)",
+          "de": "Versiegelten Plan von {source} uebernommen ({owners} Eigentuemer)"
+        },
+        "seal-published": {
+          "en": "Published the sealed plan of {source} ({owners} records, builder {builder})",
+          "de": "Versiegelten Plan von {source} veroeffentlicht ({owners} Eintraege, Ersteller {builder})"
+        },
+        "not-builder": {
+          "en": "This worker ({origin}) does not publish plans: the builder is {builder}",
+          "de": "Dieser Worker ({origin}) veroeffentlicht keine Plaene: Ersteller ist {builder}"
+        },
+        "no-store": {
+          "en": "No fleet store is open, the plan stays local",
+          "de": "Kein Flottenspeicher offen, der Plan bleibt lokal"
+        },
+        "record-missing": {
+          "en": "The fleet does not hold the record {owner} ({half}) of the sealed plan",
+          "de": "Die Flotte hat den Eintrag {owner} ({half}) des versiegelten Plans nicht"
+        },
+        "record-fetched": {
+          "en": "Fetched the record {owner} ({half}) of the sealed plan from the fleet",
+          "de": "Eintrag {owner} ({half}) des versiegelten Plans aus der Flotte geholt"
+        }
+      }
+    }
+  }
+}

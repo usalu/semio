@@ -18,6 +18,7 @@ import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/
 import {READY_DRAIN_V1,readyDrainAcknowledgableV1} from "./🤝️ready-drain/🟦️.ts";
 import {SIDECAR_LISTENER_POLICY_V1,startSidecarListenerWatchV1} from "./🩺️listener-watch/🟦️.ts";
 import { sayBuildV1 } from "../../📖️texts/🟦️.ts";
+import {SIDECAR_CRASH_POLICY_V1,clearSidecarCrashV1,publishSidecarCrashesV1,readSidecarCrashV1,sidecarCrashLoopV1,sidecarCrashNextV1,sidecarCrashWaitV1,takeSidecarRefusalV1,writeSidecarCrashV1,writeSidecarRefusalV1} from "./🪜️crashes/🟦️.ts";
 
 export {remoteExecutionPortsV1,remoteExecutionWorkerApiV1,sidecarHandsOverV1,settleSidecarSuccessorV1} from "./🧰️shared/🟦️.ts";
 export type {RemoteExecutionSidecarContextV1,RemoteExecutionSidecarRoleV1,SidecarWorkV1} from "./🧰️shared/🟦️.ts";
@@ -133,8 +134,8 @@ export function remoteExecutionSidecarWatchV1(role:RemoteExecutionSidecarRoleV1,
  return createSidecarClosureWatchV1(entries,staticOnly,join(import.meta.dir,"..","..",".."),memory,{own:path=>sidecarOwnPathV1(own,path)});
 }
 
-/** ⏱️ How long the launcher waits before it starts a crashed child again: it doubles from `initialMilliseconds` to `maximumMilliseconds` and starts again from the beginning once a child ran for `stableMilliseconds`. */
-export const REMOTE_EXECUTION_SIDECAR_RESTART_V1=Object.freeze({initialMilliseconds:1000,maximumMilliseconds:15_000,stableMilliseconds:60_000,handoverMilliseconds:120_000,handoverRetryAfterMilliseconds:600_000,handoverAttempts:3,handoverRetryMilliseconds:2000,shutdownMilliseconds:sidecarRestartPolicyV1.shutdownMilliseconds,killMarginMilliseconds:5000});
+/** ⏱️ How long the launcher waits before it starts a crashed child again: it climbs the ladder `ladderMilliseconds` (15 s, 30 s, 1 min, 5 min) one rung per crash in a row and starts again at the first rung once a child ran for `stableMilliseconds`. */
+export const REMOTE_EXECUTION_SIDECAR_RESTART_V1=Object.freeze({ladderMilliseconds:SIDECAR_CRASH_POLICY_V1.ladderMilliseconds,stableMilliseconds:SIDECAR_CRASH_POLICY_V1.stableMilliseconds,handoverMilliseconds:120_000,handoverRetryAfterMilliseconds:600_000,handoverAttempts:3,handoverRetryMilliseconds:2000,shutdownMilliseconds:sidecarRestartPolicyV1.shutdownMilliseconds,killMarginMilliseconds:5000});
 
 /** 🔁️ The process the replica daemon supervises: a small launcher that runs the role in a child process and starts the child again by itself, a moment later and with the new code, when the child ends because the code it runs changed (exit status 75). A code landing therefore never depends on the daemon's loop to bring the service back (a daemon that is busy for minutes used to leave the cache and the scheduler down after they exited for new code). A child that crashes (a module that is missing for a moment while another landing replaces a folder is the usual cause) is started again by the launcher after a back-off of 1 s doubling to 15 s, with a log line that names the status: the role is back, with its worker, within seconds of the cause going away, instead of after the daemon's own back-off of up to a minute. The launcher ends only when it is told to (SIGTERM) or when the lease of its daemon (`SEMIO_FLEET_SIDECAR_LEASE`, renewed by the daemon every 5 s) was not renewed for `SEMIO_FLEET_SIDECAR_LEASE_MS` (2 h: a Windows daemon needs 10 to 50 minutes to open its tree and restarts for a blocked loop, so a shorter lease ended the readiness supervisor of the worker during every such restart); a daemon that restarts meanwhile adopts the launcher, which proves that it lives and runs the same entry script by its record (`SEMIO_FLEET_SIDECAR_RECORD`, rewritten every 2 s). It forwards SIGTERM and ends a process that is still alive `shutdownMilliseconds` and a margin after it (SIGKILL: a child whose event loop is busy cannot answer SIGTERM, and a stop must end in declared seconds, never in minutes; the state of every role is on disk and resumes at the next start). It keeps no other state. */
 export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSidecarRoleV1,entry:string,environment:Readonly<Record<string,string|undefined>>,restart:typeof REMOTE_EXECUTION_SIDECAR_RESTART_V1=REMOTE_EXECUTION_SIDECAR_RESTART_V1):Promise<never>{
@@ -225,16 +226,16 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
    }catch{}
   },pick("SEMIO_SIDECAR_SILENCE_POLL_MILLISECONDS",5000)).unref();
  }
- let delay:number=restart.initialMilliseconds;
+ const fleetRoot=environment.SEMIO_FLEET_ROOT??process.cwd(),crashDirectory=machinePathV1(fleetRoot,".cache","f",SIDECAR_CRASH_POLICY_V1.directory),ladder={...SIDECAR_CRASH_POLICY_V1,ladderMilliseconds:restart.ladderMilliseconds,stableMilliseconds:restart.stableMilliseconds};
  for(;;){
   const started=Date.now();
-  let code=1,asked=false;
+  let code=1,asked=false,healed:ReturnType<typeof setTimeout>|undefined;
   handoverSince=undefined;
-  try{child=launch();alive=true;for(;;){const waiting:Child|undefined=child;if(waiting===undefined)break;code=await waiting.exited;asked=waiting.signalCode==="SIGTERM";if(waiting===child)break;}}catch{}
+  try{child=launch();alive=true;healed=setTimeout(()=>{clearSidecarCrashV1(crashDirectory,role);publishSidecarCrashesV1(fleetRoot,crashDirectory,Date.now(),ladder);},restart.stableMilliseconds);healed.unref?.();for(;;){const waiting:Child|undefined=child;if(waiting===undefined)break;code=await waiting.exited;asked=waiting.signalCode==="SIGTERM";if(waiting===child)break;}}catch{}
+  clearTimeout(healed);
   alive=false;
   if(stopping)process.exit(code===75||asked?0:code);
   if(code===75){
-   delay=restart.initialMilliseconds;
    if(!stopping&&entryHash!==undefined&&protocol.sidecarEntryHashV1(entry)!==entryHash){
     say(sidecarRestartTextV1("launcherHandover",{role}));
     const successor=await handOverLauncher();
@@ -243,10 +244,11 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
    }
    await Bun.sleep(500);continue;
   }
-  if(Date.now()-started>=restart.stableMilliseconds)delay=restart.initialMilliseconds;
+  const crash=sidecarCrashNextV1(readSidecarCrashV1(crashDirectory,role),{role,code,refusal:takeSidecarRefusalV1(crashDirectory,role),ranMilliseconds:Date.now()-started,nowMs:Date.now()},ladder),delay=sidecarCrashWaitV1(crash.crashes,ladder);
+  writeSidecarCrashV1(crashDirectory,crash);publishSidecarCrashesV1(fleetRoot,crashDirectory,Date.now(),ladder);
   sayBuildV1("remote-execution.ended-with-status-starting-again-in-s",{time:new Date().toISOString(),role:String(role),code:String(code),value:(delay/1000).toFixed(delay<1000?2:0)});
+  if(sidecarCrashLoopV1(crash,ladder))process.stderr.write(`${new Date().toISOString()} ${sidecarRestartTextV1("crashLoop",{role,crashes:crash.crashes,code,seconds:Math.round(delay/1000),refusal:crash.refusal===""?"-":crash.refusal})}\n`);
   await Bun.sleep(delay);
-  delay=Math.min(restart.maximumMilliseconds,delay*2);
  }
 }
 
@@ -281,6 +283,7 @@ if(import.meta.main){
   process.exit(changed?75:0);
  }catch(error){
   process.stderr.write(`${new Date().toISOString()} ${role} stopped: ${(error as Error).message}\n`);
+  writeSidecarRefusalV1(machinePathV1(root,".cache","f",SIDECAR_CRASH_POLICY_V1.directory),role,(error as Error).message);
   process.exit(1);
  }
 }

@@ -33,7 +33,7 @@ extern crate semio_os_kernel as pack;
 use db_durability::{DurabilityClass, EpochFence, Frontier};
 use db_engine::{ArtifactSpec, Database, DatabaseShutdownControl};
 use db_ids::{ActorId, ArtifactId, DbError};
-use db_io_core::CatalogStorage;
+use db_io_core::{CatalogStorage, WalStorage};
 use db_io_registry::db_io_copy_pages;
 use db_policy::Profile;
 use db_storage::{DbBackend, FaultScript, FaultStorage};

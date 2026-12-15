@@ -19,6 +19,7 @@ maxActiveLines = 4000
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-image-detach = { path = "../../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/📦️packages/🦀️rust" }
 semio-framework-hash.workspace = true
 semio-framework-io-ordered-json = { path = "../../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
 semio-framework-native-image-shard-growth = { path = "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/📦️packages/🦀️rust" }

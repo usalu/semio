@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://semio.plugin/WasmFunctionNamesV1",
+  "title": "The function name map of one plugin core module, the sidecar `<core>.names.json` the guest profiler reads when the core carries no name section",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "sidecarSuffix": ".names.json",
+        "nameSection": "name",
+        "functionSubsection": 1,
+        "maximumNameChars": 4096,
+        "profiles": {
+          "prototype": { "nameSection": "keep", "sidecar": true },
+          "release": { "nameSection": "strip", "sidecar": true }
+        }
+      }
+    },
+    "Sidecar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "core", "imported", "functions", "names"],
+      "properties": {
+        "version": { "const": 1 },
+        "core": { "type": "string", "pattern": "\\.core[0-9]*\\.wasm$" },
+        "imported": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "functions": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "names": {
+          "type": "object",
+          "propertyNames": { "pattern": "^(0|[1-9][0-9]*)$" },
+          "additionalProperties": { "type": "string", "maxLength": 4096 }
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "wasmHex", "sidecar"],
+      "properties": {
+        "name": { "type": "string" },
+        "wasmHex": { "type": "string", "pattern": "^([0-9a-f]{2})*$" },
+        "sidecar": { "$ref": "#/definitions/Sidecar" }
+      }
+    }
+  }
+}

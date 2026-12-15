@@ -64,7 +64,7 @@ test("the committed topology is accepted by Ajv and by the repository validator,
  }
  expect(read.worktree).toEqual({linux:"~/semio",macos:"~/Documents/semio",windows:"C:\\semio"});
  expect(read.storeMount).toEqual({linux:"/mnt/semio-store",macos:"/Volumes/semio-store",windows:"S:\\"});
- expect(read.replica).toEqual({pollMilliseconds:250,scanSeconds:90,debounceMilliseconds:150,retentionDays:14,bootstrapMinutes:60,reload:{quietSeconds:60,minimumIntervalSeconds:1800,maximumDeferSeconds:600,jitterSeconds:60,fullWalkAfterGapSeconds:900},compaction:{automatic:true,snapshotEvents:100000,safetyHours:3,staleHours:12,catchUpEvents:20000}});
+ expect(read.replica).toEqual({pollMilliseconds:250,scanSeconds:90,debounceMilliseconds:150,retentionDays:14,bootstrapMinutes:60,reload:{quietSeconds:60,minimumIntervalSeconds:1800,maximumDeferSeconds:600,jitterSeconds:60,fullWalkAfterGapSeconds:900},compaction:{automatic:true,snapshotEvents:100000,safetyHours:3,staleHours:168,catchUpEvents:20000}});
 });
 
 test("a group whose cache instance differs from the policy namespace is refused, in both languages, and the committed topology names the policy instance",()=>{
@@ -152,8 +152,8 @@ test("a refused launchctl setenv stays a warning and the LaunchDaemon plist carr
  expect(refused.exitCode,refused.stderr.toString()+refused.stdout.toString()).toBe(0);
  const lines=refused.stdout.toString().trim().split("\n");
  expect(lines).toEqual(["SET SEMIO_FLEET_GROUP=g1","SAY WARNING: launchctl setenv SEMIO_FLEET_GROUP was refused: System Integrity Protection does not allow it. The variable is in /etc/zshenv, /etc/profile and the LaunchDaemon environment","SET SEMIO_FLEET_NFS_HOST=203.0.113.10","SAY WARNING: launchctl setenv SEMIO_FLEET_NFS_HOST was refused: System Integrity Protection does not allow it. The variable is in /etc/zshenv, /etc/profile and the LaunchDaemon environment","BLOCK /etc/zshenv","BLOCK /etc/profile"]);
- for(const line of ["install_agent \"$SERVICE_TARGET\"","install_agent \"$COMPACT_TARGET\"","install_agent \"$CACHE_TARGET\"","install_agent \"$RELAY_TARGET\""])expect(provisionShell).toContain(`${line} "$(`);
- expect(provisionShell.split("| plist_with_environment)").length-1).toBe(4);
+ for(const line of ["install_agent \"$SERVICE_TARGET\"","install_agent \"$COMPACT_TARGET\"","install_agent \"$RELAY_TARGET\""])expect(provisionShell).toContain(`${line} "$(`);
+ expect(provisionShell.split("| plist_with_environment)").length-1).toBe(3);
  rmSync(root,{recursive:true,force:true});
 });
 
@@ -310,7 +310,7 @@ const taskDocuments=():[string,string][]=>[...PLATFORMS.flatMap(()=>[] as [strin
 
 test("every scheduled task of the fleet follows the element order of the published Task Scheduler schema, with its own copy of the rules and with libxml2 against the schema itself",()=>{
  const documents=taskDocuments();
- expect(documents.length).toBeGreaterThanOrEqual(12);
+ expect(documents.length).toBeGreaterThanOrEqual(10);
  expect(schemaViolations('<Task><Triggers><TimeTrigger><Repetition><Interval>PT1M</Interval></Repetition><StartBoundary>x</StartBoundary></TimeTrigger></Triggers></Task>')).toEqual(["TimeTrigger: StartBoundary comes after Repetition, the schema sequence is Enabled, StartBoundary, EndBoundary, Repetition, ExecutionTimeLimit, RandomDelay"]);
  const xmllint=Bun.which("xmllint"),xsd=join(import.meta.dirname,"🧫️fixtures","🪟️task-schema.xsd");
  const scratch=mkdtempSync(join(tmpdir(),"semio-task-"));
@@ -370,9 +370,9 @@ test("every group names its server and the protocol by which each worker platfor
  for(const platform of["linux","macos"] as const)expect(()=>clientProtocolV1(smbFleet.groups[2]!,platform)).toThrow("Windows workers required");
  expect(()=>factsV1(smbFleet,"c3","linux")).toThrow("Windows workers required");
  expect(()=>mountPlanV1(smbFleet,"c3","macos")).toThrow("Windows workers required");
- expect(factsV1(smbFleet,"c3","windows")).toMatchObject({PROTOCOL:"smb",MOUNT_OPTIONS:"",NFS_SOURCE:unc("nfs.c3.example.test","/store-c"),SERVER_PLATFORM:"windows",SERVER_PROTOCOL:"smb",SERVER_DIRECTORY:"C:\\store-c",SERVER_CACHE_DIRECTORY:"C:\\semio-remote-cache"});
+ expect(factsV1(smbFleet,"c3","windows")).toMatchObject({PROTOCOL:"smb",MOUNT_OPTIONS:"",NFS_SOURCE:unc("nfs.c3.example.test","/store-c"),SERVER_PLATFORM:"windows",SERVER_PROTOCOL:"smb",SERVER_DIRECTORY:"C:\\store-c"});
  expect(Object.keys(factsV1(topology,"a1","linux"))).not.toContain("CACHE_INSTANCE");
- expect(factsV1(topology,"a1","linux")).toMatchObject({PROTOCOL:"nfs4",SERVER_PLATFORM:"linux",SERVER_NETWORK:"10.1.0.0/24",SERVER_DIRECTORY:"/srv/store-a",SERVER_CACHE_DIRECTORY:"/var/lib/semio-remote-cache"});
+ expect(factsV1(topology,"a1","linux")).toMatchObject({PROTOCOL:"nfs4",SERVER_PLATFORM:"linux",SERVER_NETWORK:"10.1.0.0/24",SERVER_DIRECTORY:"/srv/store-a"});
  expect(factsV1(topology,"c3","windows")).toMatchObject({PROTOCOL:"nfs3",SERVER_DIRECTORY:"C:\\store-c"});
 });
 
@@ -416,21 +416,17 @@ test("a Linux worker plan sets the inotify limits that the tree of about 122k di
  expect(readTopologyV1().worktree.windows.length).toBeLessThanOrEqual(15);
 });
 
-test("the Linux group server exports the store, mounts the peers read-only by their own protocol and runs the cache and the relay forever",()=>{
+test("the Linux group server exports the store, mounts the peers read-only by their own protocol and runs the relay forever (the cache is a role of the replica)",()=>{
  const group=fixture.topology.groups[0]!,plan=serverPlanV1(topology,"a1"),parts=serverPartsV1(topology,"a1"),others=fixture.topology.groups.slice(1);
  expect(parts["exports-target"]).toBe("/etc/exports.d/semio-fleet.exports");
- for(const unit of ["cache-unit","relay-unit","replica-unit"])expect(parts[unit]).toContain("StartLimitIntervalSec=0");
+ for(const unit of ["relay-unit","replica-unit"])expect(parts[unit]).toContain("StartLimitIntervalSec=0");
+ for(const gone of ["cache-unit","cache-launch","cache-target","cache-environment"])expect(Object.keys(parts),gone).not.toContain(gone);
  expect(parts["exports"]).toStartWith(`${group.nfs.export} 10.1.0.0/24(rw,sync,no_subtree_check,all_squash,anonuid=1500,anongid=1500)`);
  expect(parts["fstab"]).toContain(`${group.nfs.export} /mnt/semio-store none bind 0 0`);
  for(const other of others){
   expect(parts["exports"]).toContain(` ${HOSTS[other.roles.store]}(ro,sync,no_subtree_check)`);
   expect(parts["fstab"]).toContain(`${HOSTS[other.roles.store]}:${other.nfs.export} ${(group.peers as unknown as Record<string,string>)[other.id]} nfs vers=3,ro,hard,`);
  }
- expect(parts["cache-launch"]).toContain("export SEMIO_FLEET_NETWORK=10.1.0.0/24");expect(parts["cache-launch"]).toContain("exec /usr/local/bin/repo remote-cache serve --host fleet --port 6090 --directory /var/lib/semio-remote-cache --max-bytes 214748364800");
- expect(parts["cache-launch"]).toContain(". /etc/semio/remote-cache.env");
- expect(parts["cache-unit"]).toContain('ExecStart=/bin/sh "__WORKER_HOME__/.local/share/semio/fleet/entry/service/cache.sh"');
- expect(parts["cache-unit"]).toContain("Restart=always");
- expect(parts["cache-environment"]).toBe("SEMIO_REMOTE_CACHE_SERVER_READ_TOKEN=<read-token>\nSEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN=<write-token>");
  expect(parts["relay-launch"]).toContain(`cd "__WORKER_HOME__/semio/${REPLICA}" && exec /usr/local/bin/repo ./${SCRIPT} relay`);
  expect(parts["relay-unit"]).toContain('ExecStart=/bin/sh "__WORKER_HOME__/.local/share/semio/fleet/entry/service/relay.sh"');
  expect(parts["relay-unit"]).toContain("Restart=always");
@@ -440,27 +436,25 @@ test("the Linux group server exports the store, mounts the peers read-only by th
  expect(serverPartsV1(variant(copy=>{copy.groups[1].server={platform:"linux",protocol:"nfs",network:"10.2.0.0/16"};copy.groups[1].nfs.export="/srv/store-b";}),"a1")["fstab"]).toContain("nfs.b2.example.test:/srv/store-b /mnt/peers/b2 nfs4 vers=4.2,ro,hard,");
 });
 
-test("the macOS group server exports with nfsd, mounts the peers by LaunchDaemon and runs the cache and the relay as LaunchDaemons",()=>{
+test("the macOS group server exports with nfsd, mounts the peers by LaunchDaemon and runs the relay as a LaunchAgent (the cache is a role of the replica)",()=>{
  const parts=serverPartsV1(topology,"b2");
- expect(Object.keys(parts)).toEqual(["prepare","provision","start","exports-target","exports","nfs-conf-target","nfs-conf","peer-mount-target","peer-mount-unit","relay-peers","cache-environment-target","cache-environment","cache-target","cache-unit","replica-unit","relay-target","relay-unit"]);
+ expect(Object.keys(parts)).toEqual(["prepare","provision","start","exports-target","exports","nfs-conf-target","nfs-conf","peer-mount-target","peer-mount-unit","relay-peers","replica-unit","relay-target","relay-unit"]);
  expect(parts["exports-target"]).toBe("/etc/exports");
  expect(parts["exports"]).toBe("/Users/Shared/store-b -mapall=__WORKER_USER__ -network 10.2.0.0 -mask 255.255.0.0\n/Users/Shared/store-b -ro -mapall=__WORKER_USER__ nfs.a1.example.test nfs.c3.example.test");
  expect(parts["nfs-conf"]).toBe("nfs.server.mount.port = 892");
  expect(parts["peer-mount-unit"]).toContain("/sbin/mount_nfs -o vers=4,ro,hard,nobrowse,acregmin=1,acregmax=1,acdirmin=0,acdirmax=0,nonegnamecache nfs.a1.example.test:/srv/store-a /Volumes/semio-peers/a1");
  expect(parts["peer-mount-unit"]).toContain("/sbin/mount_nfs -o vers=3,ro,hard,nobrowse,acregmin=1,acregmax=1,acdirmin=0,acdirmax=0,nonegnamecache,nolocks nfs.c3.example.test:/store-c /Volumes/semio-peers/c3");
- expect(parts["cache-unit"]).toContain("set -a; . /etc/semio/remote-cache.env; set +a; export SEMIO_FLEET_NETWORK=10.2.0.0/16; exec /usr/local/bin/repo remote-cache serve --host fleet --port 7000 --directory /var/lib/semio-remote-cache --max-bytes 214748364800");
- expect(parts["cache-unit"]).toContain("<key>KeepAlive</key><true/>");
  expect(parts["relay-unit"]).toContain(`<string>./${SCRIPT}</string><string>relay</string><string>--peers</string><string>a1=/Volumes/semio-peers/a1,c3=/Volumes/semio-peers/c3</string>`);
  expect(parts["relay-peers"]).toBe("a1=/Volumes/semio-peers/a1,c3=/Volumes/semio-peers/c3");
  expect(parts["provision"]).toEndWith("b2 b2-server --user <account> --archive /Volumes/semio-peers/a1/v1/bootstrap --server");
  expect(parts["start"]).toContain("sudo nfsd enable");
- for(const key of["cache-unit","relay-unit","replica-unit"]){expect(parts[key]).toContain("<key>HOME</key><string>__WORKER_HOME__</string>");expect(parts[key]).toContain("<key>LimitLoadToSessionType</key><string>Aqua</string>");expect(parts[key]).not.toContain("UserName");}
+ for(const key of["relay-unit","replica-unit"]){expect(parts[key]).toContain("<key>HOME</key><string>__WORKER_HOME__</string>");expect(parts[key]).toContain("<key>LimitLoadToSessionType</key><string>Aqua</string>");expect(parts[key]).not.toContain("UserName");}
  expect(parts["replica-unit"]).toBe(workerServiceV1(topology,"b2","macos"));
 });
 
-test("the Windows group server shares the store with Server for NFS or, for an smb group, as an SMB share, and runs cache and relay as scheduled tasks",()=>{
+test("the Windows group server shares the store with Server for NFS or, for an smb group, as an SMB share, and runs the relay as a scheduled task (the cache is a role of the replica)",()=>{
  const nfs=serverPartsV1(topology,"c3"),smb=serverPartsV1(smbFleet,"c3"),relay=`./${SCRIPT} relay --peers a1=${unc("nfs.a1.example.test","/srv/store-a")},b2=${unc("nfs.b2.example.test","/Users/Shared/store-b")}`;
- expect(Object.keys(nfs)).toEqual(["prepare","provision","start","feature","share","firewall","relay-peers","cache-environment-target","cache-environment","cache-target","cache-unit","replica-unit","relay-target","relay-unit"]);
+ expect(Object.keys(nfs)).toEqual(["prepare","provision","start","feature","share","firewall","relay-peers","replica-unit","relay-target","relay-unit"]);
  expect(nfs["feature"]).toStartWith("Install-WindowsFeature FS-NFS-Service -IncludeManagementTools\n");
  expect(nfs["feature"]).toContain("Install-WindowsFeature NFS-Client");
  expect(smb["feature"]).toStartWith("Set-SmbServerConfiguration -EnableSMB2Protocol $true -Force\n");
@@ -472,15 +466,9 @@ test("the Windows group server shares the store with Server for NFS or, for an s
  expect(nfs["firewall"]).toContain("-LocalPort 443 -RemoteAddress 10.3.0.0/24");
  expect(hostedScript(nfs["relay-unit"]!)).toBe(windowsSuperviseScriptV1("repo",relay));
  expect(nfs["relay-unit"]).toContain("<WorkingDirectory>C:\\semio\\"+REPLICA.replaceAll("/","\\")+"</WorkingDirectory>");
- expect(nfs["cache-unit"]).toContain("<Command>conhost.exe</Command>");
- expect(hostedScript(nfs["cache-unit"]!)).toContain("$env:SEMIO_FLEET_NETWORK='");expect(hostedScript(nfs["cache-unit"]!)).toContain("remote-cache serve --host fleet --port 443 --directory C:\\semio-remote-cache --max-bytes 214748364800");
- expect(hostedScript(nfs["cache-unit"]!)).toContain("Get-Content C:\\ProgramData\\semio\\remote-cache.env");
- expect(hostedScript(nfs["cache-unit"]!)).toContain('"Get-Content');
- expect(nfs["cache-unit"]).toContain("<RestartOnFailure>");
- expect(nfs["cache-target"]).toBe("semio-fleet-cache");
  expect(nfs["relay-target"]).toBe("semio-fleet-relay");
  expect(nfs["provision"]).toEndWith(`c3 c3-server -Server -ArchivePath ${unc("nfs.a1.example.test","/srv/store-a")}\\v1\\bootstrap`);
- expect(nfs["start"]).toBe("Start-ScheduledTask -TaskName semio-fleet-replica\nStart-ScheduledTask -TaskName semio-fleet-cache\nStart-ScheduledTask -TaskName semio-fleet-relay");
+ expect(nfs["start"]).toBe("Start-ScheduledTask -TaskName semio-fleet-replica\nStart-ScheduledTask -TaskName semio-fleet-relay");
  expect(smb["share"]).toContain("New-SmbShare -Name store-c -Path C:\\store-c -ChangeAccess semio-fleet -ReadAccess semio-fleet-peer");
  expect(smb["share"]).not.toContain("NfsShare");
  expect(smb["firewall"]).toContain("-LocalPort 445 -RemoteAddress 10.3.0.0/24");
@@ -503,12 +491,12 @@ test("the facts quote their values for both shells",()=>{
 
 test("the Linux server plan runs the replica and the relay as the semio account and rebuilds the bootstrap archive through the relay",()=>{
  const parts=serverPartsV1(topology,"a1");
- expect(Object.keys(parts)).toEqual(["prepare","provision","start","exports-target","exports","sysctl-target","sysctl","fstab","relay-peers","cache-environment-target","cache-environment","cache-target","cache-unit","cache-launch-target","cache-launch","replica-unit","relay-launch-target","relay-launch","relay-target","relay-unit"]);
+ expect(Object.keys(parts)).toEqual(["prepare","provision","start","exports-target","exports","sysctl-target","sysctl","fstab","relay-peers","replica-unit","relay-launch-target","relay-launch","relay-target","relay-unit"]);
  expect(parts["sysctl-target"]).toBe("/etc/sysctl.d/91-semio-fleet-server.conf");
  expect(parts["sysctl"]).toBe("fs.leases-enable=0");
  expect(parts["prepare"]).toContain("--create-home --home-dir /var/lib/semio");
  expect(parts["provision"]).toEndWith("a1 a1-server --user semio --archive /mnt/peers/b2/v1/bootstrap --server");
- expect(parts["start"]).toContain("semio-fleet-replica@semio.service semio-fleet-cache.service semio-fleet-relay.service");
+ expect(parts["start"]).toContain("semio-fleet-replica@semio.service semio-fleet-relay.service");
  expect(parts["replica-unit"]).toBe(workerServiceV1(topology,"a1","linux"));
  expect(parts["relay-unit"]).toContain("After=network-online.target remote-fs.target semio-fleet-replica@semio.service");
  expect(parts["relay-unit"]).toContain("ConditionPathExists=__WORKER_HOME__/semio/.cache/f/machine.json");
@@ -614,8 +602,9 @@ test("an installed replica service names the old worktree, a different path mean
  }finally{rmSync(folder,{recursive:true,force:true});}
  expect(provisionShell.indexOf('if [ "$PLAN" = 1 ]; then')).toBeGreaterThan(provisionShell.indexOf('say "step 4b: clock"'));
  expect(provisionShell.indexOf('if [ "$PLAN" = 1 ]; then')).toBeLessThan(provisionShell.indexOf('say "step 5: machine environment (the cache endpoint comes from the fleet facts, never from a profile)"'));
- expect(provisionShell).toContain("replica join --adopt --dry-run");
- expect(provisionShell).toContain("replica relocate --dry-run");
+ expect(provisionShell).toContain("a plain provisioning would join the repository in $WORKTREE receive-only");
+ expect(provisionShell).toContain("a plain provisioning would stop the services and relocate");
+ for(const gone of["--adopt","--dry-run","--force","FORCE_FLAG"])expect(provisionShell).not.toContain(gone);
  expect(provisionShell).toContain("--phase finish --wait 120");
  expect(provisionShell).toContain("exit code 4");
 });
@@ -652,7 +641,7 @@ test("the provisioning scripts name existing files and only commands that the re
  const shellParts=[...shell.matchAll(/server_part ([a-z-]+)/gu)].map(match=>match[1]!),windowsParts=[...powershell.matchAll(/Get-ServerPart '([a-z-]+)'/gu)].map(match=>match[1]!);
  expect(shellParts.length).toBeGreaterThan(8);
  for(const name of new Set(shellParts))expect(Object.keys(serverPartsV1(topology,"a1")).concat(Object.keys(serverPartsV1(topology,"b2"))),name).toContain(name);
- for(const name of new Set([...windowsParts,"cache-target","cache-unit","relay-target","relay-unit","feature","share","firewall"]))expect(Object.keys(serverPartsV1(topology,"c3")),name).toContain(name);
+ for(const name of new Set([...windowsParts,"relay-target","relay-unit","feature","share","firewall"]))expect(Object.keys(serverPartsV1(topology,"c3")),name).toContain(name);
  expect(powershell).toContain("LongPathsEnabled");
  expect(powershell).toContain("-Server");
  expect(powershell).toContain("net.exe use");
@@ -750,8 +739,7 @@ test("every Linux mount option string revalidates names, because a head replaced
  }
 });
 
-test("the Linux cache unit starts without a locale, because the launcher refuses a start that chooses no language",()=>{
- expect(serverPartsV1(topology,"a1")["cache-launch"]).toContain("export SEMIO_LANGUAGE=en");
+test("the provisioning script starts the launchers with a language, because the launcher refuses a start that chooses no language",()=>{
  const shell=readFileSync(join(import.meta.dirname,"..","🥾️provision",readdirSync(join(import.meta.dirname,"..","🥾️provision")).find(name=>name.endsWith(".sh"))!),"utf8");
  expect(shell).toContain("LANGUAGE_CHOICE=${SEMIO_LANGUAGE:-en}");
  expect(shell).toContain('"SEMIO_LANGUAGE=$LANGUAGE_CHOICE"');
@@ -847,44 +835,44 @@ const TOOLS=["cc","c++","make","pkg-config","curl","git","unzip"];
 const prelude='PLATFORM=linux; WORKER_USER=builder; WORKER_HOME=$ROOT/home; WORKTREE=$ROOT/tree; run_as(){ return 1; };';
 const toolchain=(tools:readonly string[],body:string="check_toolchain")=>shellBlock("BOOTSTRAP_MARKER=","check_time_sync() {",`${prelude} ${body}`,tools);
 
-test("a plan on an empty worktree extracts nothing, and a tree that the script extracted itself is settled and never adopted, also after an interrupted run",()=>{
+test("a plan on an empty worktree extracts nothing, and a tree that the script extracted itself is settled before it joins, also after an interrupted run",()=>{
  const root=mkdtempSync(join(tmpdir(),"semio-extract-")),tree=join(root,"tree"),source=join(root,"source"),archive=join(root,"archive.tar"),launcher="launcher/install.sh",marker=join(tree,".cache/f/bootstrap-extract");
  try{
   mkdirSync(join(source,"launcher"),{recursive:true});writeFileSync(join(source,launcher),"");writeFileSync(join(source,"a.txt"),"alpha\n");
   expect(Bun.spawnSync(["tar","-cf",archive,"-C",source,launcher,"a.txt"]).exitCode).toBe(0);
   const block=provisionShell.slice(provisionShell.indexOf('say "step 1: canonical worktree'),provisionShell.indexOf("\nrelease_foreign_namespace() {"));
   const step=(variables:string=""):Readonly<{out:string;code:number}>=>{
-   const run=Bun.spawnSync([bash!,"-c",`set -euo pipefail\nsay(){ printf 'SAY %s\\n' "$*"; }\nfail(){ printf 'FAIL %s\\n' "$*"; exit 3; }\nrun_as(){ "$@"; }\ninstall_nfs_client(){ :; }\nfetch_archive(){ printf 'FETCH\\n'; cp "$ARCHIVE_FILE" "$2"; EXPECTED_FILES=2; }\nWORKTREE=$TREE; NATIVE_BOOTSTRAP=${launcher}; PLATFORM=linux; UTF8_LOCALE=C; ARCHIVE=/given; SERVER=0; FIRST_MACHINE=0; RELOCATE=0; JOINED=0; PLAN=0; NEEDS_NATIVE=0; ${variables}\n${block}\n[ -z "\${CLEANUP_DIRECTORY:-}" ] || rm -rf "$CLEANUP_DIRECTORY"\nprintf 'ADOPT=%s SETTLE=%s NATIVE=%s\\n' "$ADOPT" "$SETTLE" "$NEEDS_NATIVE"`],{env:{...process.env,TREE:tree,ARCHIVE_FILE:archive},stdout:"pipe",stderr:"pipe"});
+   const run=Bun.spawnSync([bash!,"-c",`set -euo pipefail\nsay(){ printf 'SAY %s\\n' "$*"; }\nfail(){ printf 'FAIL %s\\n' "$*"; exit 3; }\nrun_as(){ "$@"; }\ninstall_nfs_client(){ :; }\nfetch_archive(){ printf 'FETCH\\n'; cp "$ARCHIVE_FILE" "$2"; EXPECTED_FILES=2; }\nWORKTREE=$TREE; NATIVE_BOOTSTRAP=${launcher}; PLATFORM=linux; UTF8_LOCALE=C; ARCHIVE=/given; SERVER=0; FIRST_MACHINE=0; RELOCATE=0; JOINED=0; PLAN=0; NEEDS_NATIVE=0; ${variables}\n${block}\n[ -z "\${CLEANUP_DIRECTORY:-}" ] || rm -rf "$CLEANUP_DIRECTORY"\nprintf 'EXISTING=%s SETTLE=%s NATIVE=%s\\n' "$EXISTING" "$SETTLE" "$NEEDS_NATIVE"`],{env:{...process.env,TREE:tree,ARCHIVE_FILE:archive},stdout:"pipe",stderr:"pipe"});
    return {out:run.stdout.toString()+run.stderr.toString(),code:run.exitCode};
   };
   const plan=step("PLAN=1");
-  expect(plan.code).toBe(0);expect(plan.out).toContain("plan: the worktree is empty: nothing was extracted");expect(plan.out).not.toContain("FETCH");expect(plan.out).not.toContain("ADOPT=");
+  expect(plan.code).toBe(0);expect(plan.out).toContain("plan: the worktree is empty: nothing was extracted");expect(plan.out).not.toContain("FETCH");expect(plan.out).not.toContain("EXISTING=");
   expect(readdirSync(tree)).toEqual([]);
   const first=step();
-  expect(first.out).toContain("FETCH");expect(first.out).toContain("ADOPT=0 SETTLE=1 NATIVE=1");
+  expect(first.out).toContain("FETCH");expect(first.out).toContain("EXISTING=0 SETTLE=1 NATIVE=1");
   expect(readFileSync(join(tree,"a.txt"),"utf8")).toBe("alpha\n");expect(readFileSync(marker,"utf8").trim()).toBe("complete");
   const again=step();
-  expect(again.out).not.toContain("FETCH");expect(again.out).toContain("it is settled, not adopted");expect(again.out).toContain("ADOPT=0 SETTLE=1 NATIVE=0");
+  expect(again.out).not.toContain("FETCH");expect(again.out).toContain("it is settled, the archive is skipped");expect(again.out).toContain("EXISTING=0 SETTLE=1 NATIVE=0");
   const planned=step("PLAN=1");
-  expect(planned.out).not.toContain("FETCH");expect(planned.out).toContain("ADOPT=0 SETTLE=1");
+  expect(planned.out).not.toContain("FETCH");expect(planned.out).toContain("EXISTING=0 SETTLE=1");
   writeFileSync(marker,"started\n");rmSync(join(tree,"a.txt"));
   const resumed=step();
-  expect(resumed.out).toContain("an earlier run stopped while it extracted");expect(resumed.out).toContain("FETCH");expect(resumed.out).toContain("ADOPT=0 SETTLE=1 NATIVE=1");
+  expect(resumed.out).toContain("an earlier run stopped while it extracted");expect(resumed.out).toContain("FETCH");expect(resumed.out).toContain("EXISTING=0 SETTLE=1 NATIVE=1");
   expect(readFileSync(join(tree,"a.txt"),"utf8")).toBe("alpha\n");expect(readFileSync(marker,"utf8").trim()).toBe("complete");
   const interruptedPlan=(writeFileSync(marker,"started\n"),step("PLAN=1"));
   expect(interruptedPlan.code).toBe(0);expect(interruptedPlan.out).not.toContain("FETCH");expect(interruptedPlan.out).toContain("plan: an earlier run stopped while it extracted");
   const joined=step("JOINED=1");
-  expect(joined.out).not.toContain("FETCH");expect(joined.out).toContain("ADOPT=0 SETTLE=0");
+  expect(joined.out).not.toContain("FETCH");expect(joined.out).toContain("EXISTING=0 SETTLE=0");
   rmSync(marker);
   const own=step();
-  expect(own.out).not.toContain("FETCH");expect(own.out).toContain("it is adopted into the fleet");expect(own.out).toContain("ADOPT=1 SETTLE=0");
+  expect(own.out).not.toContain("FETCH");expect(own.out).toContain("it joins receive-only");expect(own.out).toContain("EXISTING=1 SETTLE=0");
  }finally{rmSync(root,{recursive:true,force:true});}
  const settle=provisionShell.indexOf('replica bootstrap-settle --store "$STORE_ROOT"'),joinAt=provisionShell.indexOf('replica join --group "$GROUP_ID" --origin "$ORIGIN_ID" --store "$STORE_ROOT"\n'),cleared=provisionShell.indexOf('run_as rm -f "$EXTRACT_MARKER"');
  expect(settle).toBeGreaterThan(0);expect(joinAt).toBeGreaterThan(settle);expect(cleared).toBeGreaterThan(joinAt);
  expect(provisionShell).toContain("would settle the tree that this script extracted and join");
  const windows=["$extractMarker = Join-Path $Worktree '.cache\\f\\bootstrap-extract'","if ($extract -and $Plan) {","Set-Content -LiteralPath $extractMarker -Value 'started'","& $tar -xf $local -C $Worktree","Set-Content -LiteralPath $extractMarker -Value 'complete'","Say 'step 5: native repo seed","Invoke-Replica @('bootstrap-settle', '--store', $StoreRoot)","Remove-Item -LiteralPath $extractMarker -Force -ErrorAction SilentlyContinue"].map(part=>provisionPowerShell.indexOf(part));
  expect(windows.every(index=>index>=0)).toBe(true);expect(windows).toEqual([...windows].sort((left,right)=>left-right));
- expect(provisionPowerShell).toContain("plan: the worktree is empty: nothing was extracted");expect(provisionPowerShell).toContain("it is settled, not adopted");
+ expect(provisionPowerShell).toContain("plan: the worktree is empty: nothing was extracted");expect(provisionPowerShell).toContain("it is settled, the archive is skipped");
 });
 
 test("the shell script repeats a native bootstrap that has no completion marker or no launcher, and skips one that has both",()=>{
@@ -1318,17 +1306,17 @@ test("inotify limits, free disk, services, compaction, time synchronisation and 
  expect((await run({},{},{status:async()=>{throw Error("replica status exited with 1");}}))["replica"]).toBe("fail:check.error");
 });
 
-test("a group server holds its store on a local disk, is the clock reference, and also has its cache and relay and its store volume checked",async()=>{
+test("a group server holds its store on a local disk, is the clock reference, and also has its relay and its store volume checked",async()=>{
  const local=mountinfo("rw","ext4","/dev/nvme0n1p2");
  const report=await preflight("a1","linux",fake(linuxFiles({"/proc/self/mountinfo":local},"a1-server"),linuxCommands(),{free:async path=>path==="/mnt/semio-store"?400*GIB:100*GIB}));
  expect(report.ok).toBe(true);
- expect(statusOf(report)).toEqual({...LINUX_OK,mount:"ok:mount.local",options:"skip:options.skip",clock:"skip:clock.reference","disk.store":"ok:disk.ok","service.cache":"ok:service.ok","service.relay":"ok:service.ok"});
+ expect(statusOf(report)).toEqual({...LINUX_OK,mount:"ok:mount.local",options:"skip:options.skip",clock:"skip:clock.reference","disk.store":"ok:disk.ok","service.relay":"ok:service.ok"});
  const remote=await preflight("a1","linux",fake(linuxFiles({},"a1-server"),linuxCommands()));
  expect(statusOf(remote)["mount"]).toBe("fail:mount.remote");
  const small=await preflight("a1","linux",fake(linuxFiles({"/proc/self/mountinfo":local},"a1-server"),linuxCommands(),{free:async path=>path==="/mnt/semio-store"?200*GIB:100*GIB}));
  expect(statusOf(small)["disk.store"]).toBe("warn:disk.warn");
  const down=await preflight("a1","linux",fake(linuxFiles({"/proc/self/mountinfo":local},"a1-server"),linuxCommands({"systemctl list-units":{code:0,stdout:""}})));
- expect(down.checks.filter(check=>check.status==="fail").map(check=>check.id)).toEqual(["service.replica","service.cache","service.relay"]);
+ expect(down.checks.filter(check=>check.status==="fail").map(check=>check.id)).toEqual(["service.replica","service.relay"]);
 });
 
 test("a macOS worker is judged through mount and nfsstat, launchd and systemsetup; options that nfsstat does not show are a warning, not a failure",async()=>{
@@ -1462,7 +1450,7 @@ test("the preflight catalogue has the same variables in English and German for e
  }
  expect(()=>preflightTextV1("en","preflight.nope")).toThrow("Declared preflight message required");
  expect(()=>preflightTextV1("en","preflight.mount.ok",{})).toThrow("variable missing");
- for(const id of Object.keys(LINUX_OK).concat(["disk.store","service.cache","service.relay","clientcache","longpaths","logon"]))expect(catalogue.messages[`preflight.name.${id}`],id).toBeDefined();
+ for(const id of Object.keys(LINUX_OK).concat(["disk.store","service.relay","clientcache","longpaths","logon"]))expect(catalogue.messages[`preflight.name.${id}`],id).toBeDefined();
 });
 
 test("the group server exports the store to exactly the named machines, never to the whole network, when SEMIO_FLEET_MACHINES is set",()=>{
@@ -1518,9 +1506,6 @@ test("every service definition declares its scheduling class: ProcessType on mac
  for(const id of ids)for(const platform of PLATFORMS){
   let parts:Readonly<Record<string,string>>;
   try{parts=serverPartsV1(topology,id);}catch{continue;}
-  if(platform==="linux"&&parts["cache-unit"]?.includes("[Service]")){expect(parts["cache-launch"]).toContain("renice -n -5");expect(parts["relay-launch"]).toContain("renice -n 0");expect(parts["cache-unit"]).not.toContain("Nice=");}
-  if(parts["cache-unit"]?.includes("<plist")){expect(parts["cache-unit"]).toContain("<key>ProcessType</key><string>Interactive</string>");expect(parts["relay-unit"]).toContain("<key>ProcessType</key><string>Standard</string>");}
-  if(parts["cache-unit"]?.startsWith("<?xml version=\"1.0\" encoding=\"UTF-16\"")){expect(parts["cache-unit"]).toContain("<Priority>3</Priority>");expect(parts["relay-unit"]).toContain("<Priority>5</Priority>");}
  }
  if(process.platform==="darwin"){
   for(const [name,body] of [["definition",mac["definition"]!],["compact-definition",mac["compact-definition"]!]] as const){
@@ -1534,7 +1519,7 @@ test("every service definition declares its scheduling class: ProcessType on mac
 
 test("a crashed Windows service restarts although the headless console host hides its exit status: the hosted script reruns every non-zero exit, and the mount and compaction tasks stay plain",()=>{
  const windows=workerPartsV1(topology,"c3","windows"),server=serverPartsV1(topology,"c3");
- for(const xml of [windows["definition"]!,server["cache-unit"]!,server["relay-unit"]!]){
+ for(const xml of [windows["definition"]!,server["relay-unit"]!]){
   const script=hostedScript(xml);
   expect(script).toStartWith("do{\n& ");expect(script).toContain(" --% ");expect(script).toContain("\n$c=$LASTEXITCODE\nif($c -eq 0){exit 0}\nStart-Sleep -Seconds 5\n}while($true)");
   expect(xml).toContain("<RestartOnFailure>");
@@ -1550,7 +1535,7 @@ test("a crashed Windows service restarts although the headless console host hide
 
 test("every hosted Windows service script puts each statement on its own line, so the verbatim argument tail of the stop-parsing symbol ends at the line and the exit status check always runs, and its command line stays below the limit of a process start",()=>{
  const windows=workerPartsV1(topology,"c3","windows"),server=serverPartsV1(topology,"c3");
- for(const xml of [windows["definition"]!,server["cache-unit"]!,server["relay-unit"]!]){
+ for(const xml of [windows["definition"]!,server["relay-unit"]!]){
   const lines=hostedScript(xml).split("\n");
   expect(lines[0]).toBe("do{");expect(lines.at(-1)).toBe("}while($true)");
   const call=lines.findIndex(line=>line.startsWith("& "));expect(call).toBe(1);expect(lines[call]).toContain(" --% ");

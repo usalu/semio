@@ -10,7 +10,8 @@ export type CaptureResult=Readonly<{kind:null;value:CapturedTransport}>|Readonly
 /** 🪪️ Shared clones preserve one original concrete cause and one owned storage cell. */
 export class CapturedTransport{
  #active=true;
- constructor(readonly category:PackTransportCategory,readonly retry:"never"|"transient",private readonly cell:CaptureCell,private readonly storage:CaptureStorage){}
+ readonly category:PackTransportCategory;readonly retry:"never"|"transient";private readonly cell:CaptureCell;private readonly storage:CaptureStorage;
+ constructor(category:PackTransportCategory,retry:"never"|"transient",cell:CaptureCell,storage:CaptureStorage){this.category=category;this.retry=retry;this.cell=cell;this.storage=storage;}
  get cause():Error{if(!this.#active||this.cell.source===null)throw new Error("released transport source");return this.cell.source;}
  get causeKind():Readonly<{kind:"transport";category:PackTransportCategory}>{return{kind:"transport",category:this.category};}
  get allocatedBytes():bigint{return this.cell.allocatedBytes;}

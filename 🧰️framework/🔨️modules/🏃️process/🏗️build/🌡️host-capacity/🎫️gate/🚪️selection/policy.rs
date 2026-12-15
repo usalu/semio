@@ -76,7 +76,7 @@ fn selection<'a>(evaluated: &'a Value, id: &str) -> Result<&'a Value, Error> {
         .ok_or(Error::InvalidObservation("own capacity decision"))
 }
 
-pub(super) enum Choice { Wait(Wait), Unreachable { capacity: notice::Capacity, facts: notice::Unreachable }, Admit { jobs: u64, memory: u64, reason: &'static str } }
+pub(super) enum Choice { Wait(Wait), Unreachable { capacity: notice::Capacity, facts: notice::Unreachable }, Admit { jobs: u64, memory: u64, reason: &'static str, admission: Option<Value> } }
 
 /// 🪦 Removes the rows whose owner process is gone and returns the vanished grants so the caller reclaims them in the same pass.
 pub(super) fn without_vanished(roster: &mut Roster, absent: &dyn Fn(u64) -> bool) -> Vec<Value> {
@@ -131,7 +131,7 @@ pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, ros
     let request=&pending.prepared.request;
     let wanted=request.booking(jobs).map_err(Error::Request)?;
     let small=reason=="light-lane";
-    let normal=matches!(reason,"fits" | "reduced" | "override" | "light-lane") && memory==wanted;
+    let normal=matches!(reason,"fits" | "reduced" | "override" | "lane-loan" | "light-lane") && memory==wanted;
     let shrunk=(!pending.retained || graph_plan) && matches!(reason,"shrunk" | "light-lane") && memory<wanted;
     if !(request.minimum_jobs..=request.preferred_jobs).contains(&jobs) || memory<pending.minimum_memory || !(normal||shrunk) {
         return Ok(Choice::Wait(Wait::ExactReservation));
@@ -152,5 +152,6 @@ pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, ros
         let budget = ((total-floor).max(0.0)*share/10_000.0).floor() as u64;
         if let Some(wait) = lane(policy,pending,roster,now,budget,memory) { return Ok(Choice::Wait(wait)); }
     }
-    Ok(Choice::Admit { jobs, memory, reason: match reason { "reduced" => "reduced", "override" => "override", "shrunk" => "shrunk", "light-lane" if memory<wanted => "shrunk", _ => "fits" } })
+    let admission = (reason == "lane-loan").then(|| serde_json::json!({"reason":reason,"rule":own["trace"]["rule"],"availableMegabytes":host["availableMegabytes"],"spareMegabytes":own["trace"]["spareMegabytes"],"ahead":own["trace"]["ahead"]}));
+    Ok(Choice::Admit { jobs, memory, reason: match reason { "reduced" => "reduced", "override" => "override", "shrunk" => "shrunk", "light-lane" if memory<wanted => "shrunk", "light-lane" => "light-lane", "lane-loan" => "lane-loan", _ => "fits" }, admission })
 }

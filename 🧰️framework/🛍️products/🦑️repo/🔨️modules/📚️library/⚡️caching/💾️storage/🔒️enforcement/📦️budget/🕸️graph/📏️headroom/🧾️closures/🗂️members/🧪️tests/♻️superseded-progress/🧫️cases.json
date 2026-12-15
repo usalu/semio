@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "the incident: a dead generation hours old beside the current living one",
+      "scopes": [
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000001",
+          "bytes": 1700,
+          "newestMs": 1799982000000,
+          "holder": "dead"
+        },
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000002",
+          "bytes": 880,
+          "newestMs": 1799996400000,
+          "holder": "live"
+        }
+      ],
+      "retired": [
+        "0000000000000000000000000000000000000000000000000000000000000001"
+      ],
+      "nowMs": 1800000000000,
+      "protectedMs": 600000
+    },
+    {
+      "id": "only a living generation stays alone",
+      "scopes": [
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000001",
+          "bytes": 1000,
+          "newestMs": 1799996400000,
+          "holder": "live"
+        }
+      ],
+      "retired": [],
+      "nowMs": 1800000000000,
+      "protectedMs": 600000
+    },
+    {
+      "id": "no holder lives: only the newest written is current",
+      "scopes": [
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000001",
+          "bytes": 1000,
+          "newestMs": 1799967600000,
+          "holder": "dead"
+        },
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000002",
+          "bytes": 1000,
+          "newestMs": 1799982000000,
+          "holder": "unknown"
+        },
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000003",
+          "bytes": 1000,
+          "newestMs": 1799992800000,
+          "holder": "dead"
+        }
+      ],
+      "retired": [
+        "0000000000000000000000000000000000000000000000000000000000000001",
+        "0000000000000000000000000000000000000000000000000000000000000002"
+      ],
+      "nowMs": 1800000000000,
+      "protectedMs": 600000
+    },
+    {
+      "id": "several living holders are all current",
+      "scopes": [
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000001",
+          "bytes": 1000,
+          "newestMs": 1799967600000,
+          "holder": "live"
+        },
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000002",
+          "bytes": 1000,
+          "newestMs": 1799982000000,
+          "holder": "live"
+        },
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000003",
+          "bytes": 1000,
+          "newestMs": 1799992800000,
+          "holder": "dead"
+        }
+      ],
+      "retired": [
+        "0000000000000000000000000000000000000000000000000000000000000003"
+      ],
+      "nowMs": 1800000000000,
+      "protectedMs": 600000
+    },
+    {
+      "id": "an idle generation (written within the protected time) stays",
+      "scopes": [
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000001",
+          "bytes": 1000,
+          "newestMs": 1799999940000,
+          "holder": "dead"
+        },
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000002",
+          "bytes": 1000,
+          "newestMs": 1799996400000,
+          "holder": "live"
+        }
+      ],
+      "retired": [],
+      "nowMs": 1800000000000,
+      "protectedMs": 600000
+    },
+    {
+      "id": "an unreadable record of a superseded generation proves nothing but supersession retires it",
+      "scopes": [
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000001",
+          "bytes": 1000,
+          "newestMs": 1799989200000,
+          "holder": "unknown"
+        },
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000002",
+          "bytes": 1000,
+          "newestMs": 1799996400000,
+          "holder": "live"
+        }
+      ],
+      "retired": [
+        "0000000000000000000000000000000000000000000000000000000000000001"
+      ],
+      "nowMs": 1800000000000,
+      "protectedMs": 600000
+    },
+    {
+      "id": "ties in time keep the greater identity as current",
+      "scopes": [
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000001",
+          "bytes": 1000,
+          "newestMs": 1799992800000,
+          "holder": "dead"
+        },
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000002",
+          "bytes": 1000,
+          "newestMs": 1799992800000,
+          "holder": "dead"
+        }
+      ],
+      "retired": [
+        "0000000000000000000000000000000000000000000000000000000000000001"
+      ],
+      "nowMs": 1800000000000,
+      "protectedMs": 600000
+    },
+    {
+      "id": "an empty scope is no candidate",
+      "scopes": [
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000001",
+          "bytes": 0,
+          "newestMs": 1799982000000,
+          "holder": "dead"
+        },
+        {
+          "identity": "0000000000000000000000000000000000000000000000000000000000000002",
+          "bytes": 1000,
+          "newestMs": 1799996400000,
+          "holder": "live"
+        }
+      ],
+      "retired": [],
+      "nowMs": 1800000000000,
+      "protectedMs": 600000
+    },
+    {
+      "id": "no scope retires nothing",
+      "scopes": [],
+      "retired": [],
+      "nowMs": 1800000000000,
+      "protectedMs": 600000
+    }
+  ]
+}

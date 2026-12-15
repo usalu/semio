@@ -12,7 +12,12 @@
         "holderArguments": ["-F", "pc", "+f", "--", "<mountPoint>"],
         "holderMaximumBytes": 65536,
         "holderMaximumLines": 4096,
-        "maximumReportedHolders": 8
+        "maximumReportedHolders": 8,
+        "backingPollMilliseconds": 250,
+        "backingDeadlineMilliseconds": 120000,
+        "backingHolderArguments": ["-F", "pc", "--", "<image>"],
+        "exitedTemplate": "<command> exited with status <status> signal <signal>",
+        "maximumDiagnosticCharacters": 2048
       }
     },
     "Texts": {
@@ -28,6 +33,14 @@
         "none": {
           "en": "none visible",
           "de": "keine sichtbar"
+        },
+        "nested": {
+          "en": "nested mount <mountPoint>",
+          "de": "verschachtelter Mount <mountPoint>"
+        },
+        "backingHeld": {
+          "en": "Image <image> is still attached or held by another process after <seconds> s; it was not resized / Image file is busy",
+          "de": "Abbild <image> ist nach <seconds> s noch angehängt oder von einem anderen Prozess gehalten; es wurde nicht vergrößert"
         },
         "cancelled": {
           "en": "Cancelled",

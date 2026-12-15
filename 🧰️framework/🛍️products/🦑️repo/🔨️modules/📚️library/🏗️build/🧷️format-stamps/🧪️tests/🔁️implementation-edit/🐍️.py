@@ -45,12 +45,12 @@ def classify(protocol, churn, error, bundled=False, depth=0):
 
 
 def decide(protocol, row):
-    attempt = 0 if row["ranMilliseconds"] >= protocol["progressMilliseconds"] else row["attempt"]
+    attempt = 0 if row["ranMilliseconds"] >= protocol["progressMilliseconds"] and row.get("progressed", False) else row["attempt"]
     if not row["outermost"]:
         return {"status": "yielded", "code": protocol["exitCode"]}
     if attempt >= protocol["maximumReexecutions"]:
         return {"status": "exhausted", "code": protocol["exitCode"]}
-    table = {"load": protocol["loadFailure"]["backoffMs"], "edit": protocol["editFailure"]["backoffMs"]}.get(row["origin"])
+    table = {"load": protocol["loadFailure"]["backoffMs"], "edit": protocol["editFailure"]["backoffMs"]}.get(row["origin"], protocol["restartFailure"]["backoffMs"])
     delay = table[min(attempt, len(table) - 1)] if table else 0
     announced = {"load": "loadfailure", "edit": "editfailure"}.get(row["origin"], "restart")
     return {"status": "reexecuted", "code": 0, "delayMs": delay, "nextAttempt": attempt + 1, "announced": announced}

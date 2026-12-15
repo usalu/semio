@@ -1,0 +1,11 @@
+# Ticket closure file inventory
+
+`🗑️generated/wfc-ticket-files.json` is a preliminary JSON array of repository-relative paths for eventual MCP ticket closure, not a close operation. It comes from a read-only status snapshot and the WFC ticket's recorded ownership, including WFC/Hub adapters, Bitmap retained and paged-scene changes, React addressed-resource test, event-log codec fixture, WGPU action ownership and raster lane changes, tool/store/receiving fixes, and capacity/broker changes. Generated outputs, AGENTS files, and unrelated fleet/replica work are excluded. It includes changed authored ticket scripts and Markdown; unchanged prior ticket files are excluded.
+
+Shared source files and workspace manifests/lockfiles contain overlapping edits by other agents; a listed path does not claim ownership of every hunk. The scope of generic shared plugin, store, renderer, and host-capacity files should be checked against the active agents' final file reports. Do not remove other contributors' changes or assume all status changes are ours. The WGPU smoke may generate further authored ticket notes; refresh this inventory after it finishes. Modified tracked WFC component descriptor and JSON require final component receipt freshness verification. Deleted WGPU shell-actions panel-records source is intentionally listed as a deletion.
+
+## Latest refresh
+
+The latest scoped status refresh retained 366 unique paths and added none: `wfc-wgpu-runtime-verify.ts`, `wfc-wgpu-r7-receipt-diagnostic.md`, `wfc-acceptance.md`, and both stock Canvas 2D painter and wire sources were already present. No additional path was proven unrelated solely because it is shared; workspace manifests/lockfiles and the framework families identified above require hunk-level review, not wholesale exclusion. Unrelated shared-worktree replica and fleet paths remain excluded. The browser agent may create or modify ticket files after this snapshot.
+
+To append specific final relative paths idempotently, use the repo-wrapped Node runtime to read the JSON array, union it with the explicitly reviewed paths, sort it, and write it back. Re-read the current array at invocation; do not overwrite it with an earlier snapshot. Ensure no path includes `🗑️generated` or `AGENTS.md`.

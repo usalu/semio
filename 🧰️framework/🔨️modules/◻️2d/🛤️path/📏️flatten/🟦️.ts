@@ -50,7 +50,8 @@ function arc(from:Vec2,segment:Extract<PathSegment,{kind:"arc"}>,m:RetainedWorkI
 const retainedAdmission=Symbol("retained flatten admission");
 class OwnedContours implements FlatContours{
  #closed=false;
- constructor(private rows:RetainedWorkBuffer<OwnedContour>){}
+ private rows:RetainedWorkBuffer<OwnedContour>;
+ constructor(rows:RetainedWorkBuffer<OwnedContour>){this.rows=rows;}
  get length():number{if(this.#closed)throw Error("Flatten output ownership transferred");return this.rows.length;}
  at(index:number):FlatContour|undefined{if(this.#closed)throw Error("Flatten output ownership transferred");return this.rows.at(index);}
  intoRetirement():RetainedWorkRetirementCursor{if(this.#closed)throw Error("Flatten output ownership transferred");this.#closed=true;const rows=this.rows;let active:OwnedContour|null=null,pop=false;return new RetainedWorkRetirement((work,turn)=>{if(active!==null){if(!pop){if(!active.points.retireOne(work,turn)||turn.actualWork()>0)return false;pop=true;if(!work.canStep())return false;turn.commitActualWork();return false;}if(!work.pop(rows,turn))return false;active=null;pop=false;return false;}if(rows.length>0){if(!work.canStep())return false;active=rows.at(rows.length-1)!;turn.commitActualWork();return false;}return rows.retireOne(work,turn);});}
@@ -61,7 +62,8 @@ export class PathFlattenJob{
  #runtime=new RetainedWorkProducerRuntime();#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};#contours:RetainedWorkBuffer<OwnedContour>|null=new RetainedWorkBuffer<OwnedContour>(16);#stack=new RetainedWorkBuffer<Curve>(128);#output:OwnedContours|null=null;
  private current:OwnedContour|null=null;private segment:PathSegment|null=null;private curve:Curve|null=null;private phase:"source"|"begin"|"initial"|"segment"|"line"|"curve-pop"|"curve"|"right"|"left"|"curve-point"|"curve-clear"|"publish"="source";private afterBegin:"source"|"segment"="source";
  private penX=0;private penY=0;private startX=0;private startY=0;private index=0;private count=0;private work=0;private cancelled=false;private transferred=false;private failed:unknown=null;private algorithmDone=false;
- constructor(private input:PathFlattenInput|null,admission?:typeof retainedAdmission){try{this.validateInput();}catch(error){this.failed=error;if(admission!==retainedAdmission)throw error;}}
+ private input:PathFlattenInput|null;
+ constructor(input:PathFlattenInput|null,admission?:typeof retainedAdmission){this.input=input;try{this.validateInput();}catch(error){this.failed=error;if(admission!==retainedAdmission)throw error;}}
  static admit(input:PathFlattenInput):PathFlattenJob{return new PathFlattenJob(input,retainedAdmission);}
  private validateInput():void{const input=this.input;if(input===null||input.transform.length!==6||!Number.isFinite(input.tolerance)||input.tolerance<1e-6||input.tolerance>16||input.segments.length>MAX_POINTS)invalid("Invalid path preparation contract");for(let at=0;at<6;at++){const value=input.transform.at(at);if(value===undefined||!valid(value))invalid("Invalid path preparation contract");}}
  lastTurnWork():number{return this.#runtime.lastTurnWork();}

@@ -7,7 +7,7 @@ import {join,resolve,relative,dirname,isAbsolute,sep} from "node:path";
 import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {classifyModuleReferencesV1} from "./🏗️build/🧮️task-model/🔎️module-references/🟦️.ts";
-import {nxBuildDependencySourceIdentityV1,nxBuildDependencySourceChangesV1,nxBuildDependencySourceRevisionsV1,nxBuildDependencySourceChangesFromV1,nxBuildDependencySourceProbeV1,nxEngineNamedInputV1 as engineNamedInput,nxEngineNativeNamedInputV1 as engineNativeNamedInput} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🔏️implementation/🟨️.mjs";
+import {nxBuildDependencySourceIdentityV1,nxBuildDependencySourceChangesV1,nxBuildDependencySourceRevisionsV1,nxBuildDependencySourceChangesFromV1,nxBuildDependencySourceLiveChangesFromV1,nxBuildDependencySourcesSealedV1,nxBuildDependencySourceProbeV1,nxEngineNamedInputV1 as engineNamedInput,nxEngineNativeNamedInputV1 as engineNativeNamedInput} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🔏️implementation/🟨️.mjs";
 import {nxEngineIdentityV1,nxEngineSurfaceV1,nxEngineFamilyV1,nxEnginePolicyV1,nxEngineSpawnOnlyV1,nxEngineGeneratedOutputV1} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧮️engine-digest/🟦️.ts";
 import {openNxEngineReferencesMemoV1} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧊️engine-references/🟨️.mjs";
 import {formatStampProtocolV1} from "./🏗️build/🧷️format-stamps/🟨️.mjs";
@@ -23,13 +23,17 @@ export function nxBuildDependencyImplementationChangesV1(){return nxBuildDepende
 export function nxBuildDependencyImplementationRevisionsV1(){return nxBuildDependencySourceRevisionsV1();}
 /** 👁️ Identifies which of the given revisions no longer equal the physical dependency Source. */
 export function nxBuildDependencyImplementationChangesFromV1(revisions){return nxBuildDependencySourceChangesFromV1(revisions);}
+/** 🌍️ Whether the evaluated projection was loaded from a seal. */
+export function nxBuildDependencySealedV1(){return nxBuildDependencySourcesSealedV1();}
+/** 👁️ Identifies which of the given revisions no longer equal the physical disk the Nx plugin reads. */
+export function nxBuildDependencyImplementationLiveChangesFromV1(revisions){return nxBuildDependencySourceLiveChangesFromV1(revisions);}
 /** 🌱️ Lets a fresh process evaluate the current projection and report its identity and revisions. */
 export function nxBuildDependencyImplementationProbeV1(options){return nxBuildDependencySourceProbeV1(options);}
 
 
 /** 🔎️ Classifies exact literal module and URL references as portable source facts through the own string scanner; the compiler package is only the test oracle.
  * @see ./🏗️build/🧮️task-model/🔎️module-references/🧬️schema/🔣️.json */
-export function nxBuildEngineReferencesV1(source){return classifyModuleReferencesV1(source).map(({kind,specifier})=>({kind,specifier}));}
+export function nxBuildEngineReferencesV1(source){return classifyModuleReferencesV1(source);}
 
 const engineImportSuffixes=Object.freeze([...formatStampProtocolV1().loadFailure.importMissing.suffixes]);
 /** 📄️ Resolves actual engine modules, retaining directory-index imports and missing-file refusals. A refusal names the importer, the specifier and the resolved path (`importer`, `specifier`, `target`), so a peer's half-landed edit is told from a standing fault by the waiter that reads the text. Inside a captured immutable implementation a file of its image exists whatever the live tree holds (the code reads the image, so the walk must resolve against it too, never against a mix of image text and live existence).
@@ -78,15 +82,15 @@ function computeNxBuildEngineClosureV1(policy,stamp){return nxBuildEngineClosure
  * @see ./⚡️caching/🚧️import-gate/🟦️.ts */
 export function nxBuildEngineClosureOfV1({root,entries,policy=nxEnginePolicyV1(),stamp=()=>undefined,memoDirectory}){
   const pending=[...entries],files=new Set(),packages=new Set(["nx","typescript"]),memo=openNxEngineReferencesMemoV1(root,memoDirectory);
-  const admit=(owner,specifier)=>{
+  const admit=(owner,specifier,optional=false)=>{
    if(specifier.startsWith(".")){
-    let candidate;try{candidate=nxBuildEngineSourceFileV1(owner,specifier);}catch(error){if(error.name==="PrivateEngineImportMissingError"&&nxEngineGeneratedOutputV1(relative(root,error.target).replaceAll("\\","/"),policy))return;throw error;}if(relative(root,candidate).startsWith(".."))throw Error("Private Nx engine source outside workspace");pending.push(candidate);
+    let candidate;try{candidate=nxBuildEngineSourceFileV1(owner,specifier);}catch(error){if(error.name==="PrivateEngineImportMissingError"&&(optional||nxEngineGeneratedOutputV1(relative(root,error.target).replaceAll("\\","/"),policy)))return;throw error;}if(relative(root,candidate).startsWith(".."))throw Error("Private Nx engine source outside workspace");pending.push(candidate);
    }else if(!specifier.includes(":")&&!isRuntimeBuiltinSpecifierV1(specifier)){const workspaceFile=nxBuildEngineWorkspacePackageFileV1(root,specifier);if(workspaceFile)pending.push(workspaceFile);else{const name=specifier.startsWith("@")?specifier.split("/").slice(0,2).join("/"):specifier.split("/")[0];if(!name)throw Error(`Private Nx engine import names no package: ${JSON.stringify(specifier)} from ${owner}`);packages.add(name);}}
   };
   while(pending.length){
    const reference=pending.pop(),path=reference.startsWith("file:")?fileURLToPath(reference):reference;if(files.has(path))continue;files.add(path);stamp(path);if(path.endsWith(".json")){readFileSync(path,"utf8");continue;}
    const references=memo.references(path,nxBuildEngineReferencesV1);
-   for(const reference of references)if(reference.kind==="module")admit(path,reference.specifier);else if(reference.kind==="file-url"){const target=resolve(dirname(path),reference.specifier);if((!existsSync(target)||!lstatSync(target).isDirectory())&&!nxEngineSpawnOnlyV1(relative(root,path).replaceAll("\\","/"),reference.specifier,policy))admit(path,reference.specifier);}
+   for(const reference of references)if(reference.kind==="module")admit(path,reference.specifier,reference.optional===true);else if(reference.kind==="file-url"){const target=resolve(dirname(path),reference.specifier);if((!existsSync(target)||!lstatSync(target).isDirectory())&&!nxEngineSpawnOnlyV1(relative(root,path).replaceAll("\\","/"),reference.specifier,policy))admit(path,reference.specifier);}
   }
  memo.save();return {files:[...files].map(path=>relative(root,path).replaceAll("\\","/")).sort(),packages:[...packages].sort()};
 }

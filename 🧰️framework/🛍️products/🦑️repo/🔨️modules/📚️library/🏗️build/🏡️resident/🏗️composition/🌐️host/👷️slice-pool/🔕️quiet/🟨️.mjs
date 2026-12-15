@@ -128,3 +128,9 @@ export function lastChangeOfV1(path,{stat=lstatSync,git=file=>execFileSync("git"
  let author;try{author=String(git(path)).trim()||undefined;}catch{}
  return Object.freeze({at,author});
 }
+
+/** 🤐️ Whether a live slice worker has reported nothing for the whole silence bound: the bound must be finite and positive, and the time since the last report (`observedMs`) at `nowMs` reaches it. A worker that keeps reporting, and a pool without a bound, never are silent.
+ * @see ../../../../../🧬️schema/🔣️.json `sliceSilence` */
+export function sliceSilentV1({observedMs,nowMs,limitMilliseconds}){
+ return Number.isFinite(limitMilliseconds)&&limitMilliseconds>0&&nowMs-observedMs>=limitMilliseconds;
+}

@@ -47,10 +47,59 @@ export type Wfc2dSlotEdge = { readonly id: string; readonly fromSlotId: string; 
 /** ⛓️ One adjacency permission between two tile ids; `relation` absent means every class. */
 export type Wfc2dRule = { readonly id: string; readonly tileAId: string; readonly tileBId: string; readonly relation?: string; readonly allowed: boolean };
 
+/** 🎯️ Which unresolved slot the solver collapses next. */
+export type Wfc2dHeuristic = "weighted-entropy" | "mrv" | "scanline";
+
+/** 🔁️ The restart schedule: `base` is the budget unit of `fixed`/`geometric`/`luby`, `factor` the growth of `geometric`. */
+export type Wfc2dRestart = { readonly kind: "never" | "fixed" | "geometric" | "luby"; readonly base?: bigint; readonly factor?: number };
+
+/** ⚙️ The persisted solver settings, authored only via `change-solver`; absent `maxBacktracks` is unlimited, `maxAttempts >= 1`. */
+export type Wfc2dSolver = { readonly heuristic: Wfc2dHeuristic; readonly maxBacktracks?: bigint; readonly restart: Wfc2dRestart; readonly maxAttempts: number };
+
+/** ⚙️ The default solver: unbounded single-attempt weighted entropy. */
+export function defaultWfc2dSolver(): Wfc2dSolver {
+  return { heuristic: "weighted-entropy", restart: { kind: "never" }, maxAttempts: 1 };
+}
+
+/** ✅ The canonical-shape check — the Rust `Wfc2dSolver::validate` twin; returns the refusal or `null`. */
+export function wfc2dSolverRefusal(solver: Wfc2dSolver): string | null {
+  const { kind, base, factor } = solver.restart;
+  if (!Number.isInteger(solver.maxAttempts) || solver.maxAttempts < 1 || solver.maxAttempts > 4294967295) return "wfc2d solver maxAttempts must be at least 1";
+  if (solver.maxBacktracks !== undefined && (solver.maxBacktracks < 0n || solver.maxBacktracks > 18446744073709551615n)) return "wfc2d solver maxBacktracks differs";
+  if (kind === "never") return base === undefined && factor === undefined ? null : "wfc2d solver restart never carries no base or factor";
+  if (kind === "geometric") return base !== undefined && base >= 1n && factor !== undefined && Number.isFinite(factor) && factor > 1 ? null : "wfc2d solver restart geometric carries a base of at least 1 and a finite factor above 1";
+  return base !== undefined && base >= 1n && factor === undefined ? null : "wfc2d solver restart fixed and luby carry a base of at least 1 and no factor";
+}
+
+/** 🧾 The single-line canonical text `heuristic;maxBacktracks;kind;base;factor;maxAttempts` (absent parts empty) — the Rust `to_canonical_text` twin. */
+export function wfc2dSolverToText(solver: Wfc2dSolver): string {
+  const { kind, base, factor } = solver.restart;
+  return [solver.heuristic, solver.maxBacktracks?.toString() ?? "", kind, base?.toString() ?? "", factor === undefined ? "" : String(factor), String(solver.maxAttempts)].join(";");
+}
+
+/** 📜️ Parses [`wfc2dSolverToText`]; throws on anything that is not exactly its canonical, valid form — the Rust `from_canonical_text` twin. */
+export function wfc2dSolverFromText(text: string): Wfc2dSolver {
+  const parts = text.split(";");
+  if (parts.length !== 6) throw Error("wfc2d solver text needs six fields");
+  const [heuristic, maxBacktracks, kind, base, factor, maxAttempts] = parts as [string, string, string, string, string, string];
+  if (!["weighted-entropy", "mrv", "scanline"].includes(heuristic) || !["never", "fixed", "geometric", "luby"].includes(kind)) throw Error("wfc2d solver name differs");
+  const solver: Wfc2dSolver = {
+    heuristic: heuristic as Wfc2dHeuristic,
+    ...(maxBacktracks === "" ? {} : { maxBacktracks: BigInt(maxBacktracks) }),
+    restart: { kind: kind as Wfc2dRestart["kind"], ...(base === "" ? {} : { base: BigInt(base) }), ...(factor === "" ? {} : { factor: Number(factor) }) },
+    maxAttempts: Number(maxAttempts),
+  };
+  const refusal = wfc2dSolverRefusal(solver);
+  if (refusal !== null) throw Error(refusal);
+  if (wfc2dSolverToText(solver) !== text) throw Error("wfc2d solver text is not canonical");
+  return solver;
+}
+
 /** 🌊️ The persisted WFC problem. Collections are kept in canonical ascending `id` order. */
 export type Wfc2dSnapshot = {
   readonly schema: string;
   readonly seed: bigint;
+  readonly solver: Wfc2dSolver;
   readonly slots: readonly Wfc2dSlot[];
   readonly edges: readonly Wfc2dSlotEdge[];
   readonly tiles: readonly Wfc2dTile[];
@@ -62,7 +111,7 @@ export const WFC_2D_DEFAULT_RELATION = "adjacent";
 
 /** 🌱️ The empty document this subset boots with. */
 export function defaultWfc2dSnapshot(): Wfc2dSnapshot {
-  return { schema: WFC_2D_DOCUMENT_SCHEMA, seed: 0n, slots: [], edges: [], tiles: [], rules: [] };
+  return { schema: WFC_2D_DOCUMENT_SCHEMA, seed: 0n, solver: defaultWfc2dSolver(), slots: [], edges: [], tiles: [], rules: [] };
 }
 
 /** 🔢 The position `id` occupies in an ascending-`id` collection — the Rust `ordered_index` twin. */

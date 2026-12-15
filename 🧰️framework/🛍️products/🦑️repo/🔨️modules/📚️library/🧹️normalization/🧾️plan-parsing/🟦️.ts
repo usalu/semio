@@ -117,25 +117,6 @@ export function parseRemovalAuthority(value: unknown, name: string): TaxonomyRem
     if (evidenceSetDigest !== sha256(canonicalJson(digestible))) throw new Error(`${name}.evidenceSetDigest does not match its members`);
     return { kind: "byte-and-mode-identical", evidenceSetDigest, retainedFinalPath, members };
   }
-  if (candidate.kind === "owner-manifest-status") {
-    const row = planRecord(value, name, ["kind", "contractId", "ownerPath", "manifestPath", "manifestPreimage", "status", "contentState", "authorityDigest"]);
-    const manifestPreimage = parseLeafPreimage(row.manifestPreimage, `${name}.manifestPreimage`);
-    if (manifestPreimage.nodeKind !== "file") throw new Error(`${name} does not use the exact closed-empty ticket authority`);
-    const result = { kind: "owner-manifest-status" as const, contractId: requireLiteral(row.contractId, `${name}.contractId`, ["ticket-important-markdown-v1"] as const), ownerPath: planPath(row.ownerPath, `${name}.ownerPath`), manifestPath: planPath(row.manifestPath, `${name}.manifestPath`), manifestPreimage, status: requireLiteral(row.status, `${name}.status`, ["closed"] as const), contentState: requireLiteral(row.contentState, `${name}.contentState`, ["zero-byte"] as const), authorityDigest: planString(row.authorityDigest, `${name}.authorityDigest`, PLAN_HASH) };
-    const { authorityDigest: _digest, ...digestible } = result;
-    if (result.authorityDigest !== sha256(canonicalJson(digestible))) throw new Error(`${name}.authorityDigest does not match its authority`);
-    return result;
-  }
-  if (candidate.kind === "exact-path-mutation") {
-    const row = planRecord(value, name, ["kind", "catalogPath", "catalogContentHash", "caseId", "sourcePath", "sourcePreimage", "disposition", "authorityDigest"]);
-    const sourcePreimage = parseLeafPreimage(row.sourcePreimage, `${name}.sourcePreimage`);
-    if (sourcePreimage.nodeKind !== "file" || sourcePreimage.size !== 0) throw new Error(`${name} does not use exact empty-file removal evidence`);
-    const result = { kind: "exact-path-mutation" as const, catalogPath: planPath(row.catalogPath, `${name}.catalogPath`), catalogContentHash: planString(row.catalogContentHash, `${name}.catalogContentHash`, PLAN_HASH), caseId: planString(row.caseId, `${name}.caseId`), sourcePath: planPath(row.sourcePath, `${name}.sourcePath`), sourcePreimage, disposition: requireLiteral(row.disposition, `${name}.disposition`, ["remove"] as const), authorityDigest: planString(row.authorityDigest, `${name}.authorityDigest`, PLAN_HASH) };
-    const { authorityDigest: _digest, ...digestible } = result;
-    if (result.authorityDigest !== sha256(canonicalJson(digestible))) throw new Error(`${name}.authorityDigest does not match its authority`);
-    return result;
-  }
-  
   throw new Error(`${name}.kind is invalid`);
 }
 

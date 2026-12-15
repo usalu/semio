@@ -838,6 +838,10 @@
       "en": "Cargo runs only through the native repo binary",
       "de": "Cargo läuft nur über die native repo-Binärdatei"
     },
+    "command.prelaunch-native-only": {
+      "en": "The pre-launch check runs only through the native repo binary",
+      "de": "Die Prüfung vor dem Start läuft nur über die native repo-Binärdatei"
+    },
     "command.utility-command-kernel-required": {
       "en": "Utility command kernel required",
       "de": "Utility-Befehlskernel erforderlich"
@@ -1298,6 +1302,14 @@
       "en": "Interactive service requires --memory",
       "de": "Interaktiver Dienst erfordert --memory"
     },
+    "host-capacity.unknown-capacity-class": {
+      "en": "Unknown capacity class {class}: use interactive, batch or speculative (critical is set by a top mark only)",
+      "de": "Unbekannte Capacity-Klasse {class}: interactive, batch oder speculative verwenden (critical setzt nur eine Top-Markierung)"
+    },
+    "host-capacity.capacity-control-requires-a-grant": {
+      "en": "repo capacity serve and rebuild need the grant of the process: run them inside a command started by repo capacity run",
+      "de": "repo capacity serve und rebuild brauchen die Zusage des Prozesses: innerhalb eines mit repo capacity run gestarteten Befehls ausführen"
+    },
     "host-capacity.invalid-broker-identity": {
       "en": "Invalid broker identity",
       "de": "Ungültige Broker-Identität"
@@ -1509,6 +1521,10 @@
     "resident.slice-load-stalled-by-memory-pressure": {
       "en": "Slice load stalled by memory pressure",
       "de": "Slice-Ladevorgang durch Speicherdruck ausgebremst"
+    },
+    "resident.slice-worker-silent": {
+      "en": "Slice worker {pid} reported nothing within the silence bound",
+      "de": "Slice-Worker {pid} meldete innerhalb der Stillegrenze nichts"
     },
     "resident.slice-worker-vanished-without-an-exit-event": {
       "en": "Slice worker {pid} vanished without an exit event",
@@ -2401,6 +2417,10 @@
     "test-file.complete-successful-cargo-result-and-observations-requir": {
       "en": "Complete successful Cargo result and observations required",
       "de": "Vollständiges erfolgreiches Cargo-Ergebnis und Beobachtungen erforderlich"
+    },
+    "typecheck.producer-stalled": {
+      "en": "repo run {target} was stopped: no progress for {seconds} s, last line: {last} (run folder {folder})",
+      "de": "repo run {target} wurde gestoppt: kein Fortschritt seit {seconds} s, letzte Zeile: {last} (Laufordner {folder})"
     },
     "typecheck.repo-run-ended-with-status": {
       "en": "repo run {target} ended with status {String}: {first} (run folder {folder})",

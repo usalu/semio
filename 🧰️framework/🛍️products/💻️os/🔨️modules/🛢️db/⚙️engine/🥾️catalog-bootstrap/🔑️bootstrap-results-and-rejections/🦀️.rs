@@ -106,7 +106,7 @@ impl Drop for DatabaseCatalogBootstrapResult {
     }
 }
 
-struct DatabaseCatalogBootstrapRejectedCloseOwner {
+pub(crate) struct DatabaseCatalogBootstrapRejectedCloseOwner {
     pub storage: Option<Arc<db_storage::DbBackend>>,
     pub pages: Option<db_io_core::DbIoPages>,
     pub key: Option<DatabaseCatalogBootstrapKey>,
@@ -233,7 +233,7 @@ impl Drop for DatabaseCatalogBootstrapRejected {
     }
 }
 
-struct DatabaseCatalogBootstrapRejectedClose {
+pub(crate) struct DatabaseCatalogBootstrapRejectedClose {
     pub pool: Arc<WorkerPool>,
     pub owner: Mutex<Option<DatabaseCatalogBootstrapRejectedCloseOwner>>,
     pub retry_job: Mutex<Option<semio_framework_async::Job>>,

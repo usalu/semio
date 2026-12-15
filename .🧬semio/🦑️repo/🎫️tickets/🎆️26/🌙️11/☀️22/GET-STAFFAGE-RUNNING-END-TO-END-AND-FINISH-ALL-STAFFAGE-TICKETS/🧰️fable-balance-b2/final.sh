@@ -1,7 +1,7 @@
 #!/bin/zsh
-# 🏁️ The closing evidence on the catalog files as they are, inside one capacity grant of 1200 MB: final.sh writes to `🗑️generated/fable-balance-b2/` whether the silhouette ops of lane REFIT-D for dancer and traveller are on disk (`refit.ts` once more: no trial copy means nothing left to change), the balance of the eight clips of lane fable-balance-b on the grids 9, fine, near and 481, the wheel and hand audits of the three walks, the largest inertia ratio and the arm range of the traveller, and the pose rows of the three people whose clip alone was edited on the copies of before that edit (`🧰️fable-balance-b/before`), to compare with the rows of the catalog files.
+# 🏁️ The closing evidence on the catalog files as they are, inside one capacity grant (1200 MB, or MEMORY=<MB>): final.sh writes to `🗑️generated/fable-balance-b2/` whether the silhouette ops of lane REFIT-D for dancer and traveller are on disk (`refit.ts` once more: no trial copy means nothing left to change), the balance of the eight clips of lane fable-balance-b on the grids 9, fine, near and 481, the wheel and hand audits of the three walks, the largest inertia ratio and the arm range of the traveller, and the pose rows of the three people whose clip alone was edited on the copies of before that edit (`🧰️fable-balance-b/before`), to compare with the rows of the catalog files.
 K="${0:A:h}"; G="${K:h}/🗑️generated/fable-balance-b2"; mkdir -p "$G"
-cd /Users/ueli/Documents/semio && repo capacity run --memory=1200 --language=en -- zsh -c '
+cd /Users/ueli/Documents/semio && repo capacity run --memory=${MEMORY:-1200} --language=en -- zsh -c '
 source "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/REFIT-STAFFAGE-PEOPLE-OFF-THE-SILHOUETTE-GUARD-LIMIT/🧰️refit-D/env.sh"
 p="$S/📦️packages/🟦️typescript"; b="$U/🧰️fable-balance-b"
 for a in dancer traveller-with-rolling-suitcase; do

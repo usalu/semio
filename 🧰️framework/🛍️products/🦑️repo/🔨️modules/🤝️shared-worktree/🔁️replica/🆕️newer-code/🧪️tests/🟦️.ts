@@ -7,7 +7,7 @@ import {NEWER_CODE_STEP_DEADLINES_MILLISECONDS_V1,exitForRestartV1,needsNewerCod
 
 function steps(log:string[],failures:Record<string,number>={}):NewerCodeStepsV1{
  const step=(name:string)=>async()=>{log.push(name);if((failures[name]??0)>0){failures[name]!-=1;throw new Error(`${name} failed`);}};
- return {fetch:step("fetch"),validate:step("validate"),apply:step("apply"),settle:step("settle"),dryRun:step("dryRun"),adopt:step("adopt"),restart:step("restart")};
+ return {fetch:step("fetch"),validate:step("validate"),apply:step("apply"),settle:step("settle"),check:step("check"),arm:step("arm"),restart:step("restart")};
 }
 
 test("only an event the reader cannot validate asks for newer code",()=>{
@@ -16,23 +16,23 @@ test("only an event the reader cannot validate asks for newer code",()=>{
  expect(needsNewerCodeV1("ENOENT: no such file")).toBe(false);
 });
 
-test("the recovery runs fetch, validate, apply, settle, dry run, adopt and restart in this order and records each step",async()=>{
+test("the recovery runs fetch, validate, apply, settle, check, arm and restart in this order and records each step",async()=>{
  const log:string[]=[],records:NewerCodeRecordV1[]=[];
  const state=await recoverNewerCodeV1({originId:"m06",reason:"Closed fleet event required",steps:steps(log),record:async record=>{records.push(record);},sleep:async()=>{}});
  expect(state).toBe("recovered");
- expect(log).toEqual(["fetch","validate","apply","settle","dryRun","adopt","restart"]);
+ expect(log).toEqual(["fetch","validate","apply","settle","check","arm","restart"]);
  expect(records.at(-1)).toMatchObject({state:"recovered",attempt:1,originId:"m06"});
  expect(records.map(record=>record.step).slice(0,3)).toEqual(["fetch","validate","apply"]);
 });
 
-test("a failing step is retried after the backoff and a dry run that fails never reaches adopt or restart",async()=>{
+test("a failing step is retried after the backoff and a check that fails never reaches arm or restart",async()=>{
  const log:string[]=[],records:NewerCodeRecordV1[]=[],pauses:number[]=[];
- const state=await recoverNewerCodeV1({originId:"m06",reason:"r",steps:steps(log,{dryRun:1}),record:async record=>{records.push(record);},backoff:[10,20],sleep:async milliseconds=>{pauses.push(milliseconds);}});
+ const state=await recoverNewerCodeV1({originId:"m06",reason:"r",steps:steps(log,{check:1}),record:async record=>{records.push(record);},backoff:[10,20],sleep:async milliseconds=>{pauses.push(milliseconds);}});
  expect(state).toBe("recovered");
  expect(pauses).toEqual([10]);
- expect(log.filter(name=>name==="adopt")).toHaveLength(1);
- expect(log.indexOf("adopt")).toBeGreaterThan(log.lastIndexOf("dryRun")-1);
- expect(records.find(record=>record.state==="waiting")).toMatchObject({step:"dryRun",error:"dryRun failed"});
+ expect(log.filter(name=>name==="arm")).toHaveLength(1);
+ expect(log.indexOf("arm")).toBeGreaterThan(log.lastIndexOf("check"));
+ expect(records.find(record=>record.state==="waiting")).toMatchObject({step:"check",error:"check failed"});
 });
 
 test("the attempts are bounded: after the last pause the record says exhausted and restart never ran",async()=>{

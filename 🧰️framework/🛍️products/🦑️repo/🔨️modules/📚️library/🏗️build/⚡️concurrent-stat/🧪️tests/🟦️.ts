@@ -25,7 +25,7 @@ test("every declared width answers the paths in order and agrees with the system
    if(entry.kind==="absent"){expect(answer).toBeInstanceOf(Error);expect((answer as NodeJS.ErrnoException).code).toBe("ENOENT");continue;}
    const oracle=lstatSync(paths[index]!);
    expect(answer instanceof Error).toBe(false);
-   const facts=answer as ReturnType<typeof lstatSync>;
+   const facts=answer as NonNullable<ReturnType<typeof lstatSync>>;
    expect([facts.isFile(),facts.isDirectory(),facts.isSymbolicLink(),facts.size,facts.ino]).toEqual([oracle.isFile(),oracle.isDirectory(),oracle.isSymbolicLink(),oracle.size,oracle.ino]);
   }
  }

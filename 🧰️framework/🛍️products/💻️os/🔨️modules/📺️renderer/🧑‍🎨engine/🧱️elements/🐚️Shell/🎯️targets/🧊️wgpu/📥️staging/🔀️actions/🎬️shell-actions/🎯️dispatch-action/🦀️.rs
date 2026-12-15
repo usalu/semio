@@ -67,10 +67,16 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// 🎯️ Routes shell and app actions through the chrome ledger and shared effect funnel.
     /// Tutorial recording, window ownership, local chrome state and deferred effects are handled
     /// before the completed action advances the tour.
-    pub fn dispatch_action<'a>(&'a mut self, mut action: ActionDescriptor) -> ShellTurn<'a, Result<(), String>> {
+    pub fn dispatch_action<'a>(&'a mut self, action: ActionDescriptor) -> ShellTurn<'a, Result<(), String>> {
+        self.dispatch_action_for_owner(action, None)
+    }
+
+    /// 🪪️ Dispatches a callback to its retained app owner, refusing a retired instance.
+    pub fn dispatch_action_for_owner<'a>(&'a mut self, mut action: ActionDescriptor, action_owner: Option<(String, u32)>) -> ShellTurn<'a, Result<(), String>> {
 
         shell_turn(async move {
             self.chrome.chrome_build.refused_guest_fault = None;
+            if action_owner.is_some() && self.docs.action_session_for_owner(&action, &self.plugins, action_owner.as_ref().map(|(plugin, instance)| (plugin.as_str(), *instance))).is_none() { return Err("action owner is no longer mounted".into()); }
             let owner = self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id));
             self.settle.document_load_operations.bind(owner);
             if let Some(owner) = action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str).and_then(window_pane_owner).map(str::to_string) {
@@ -119,7 +125,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             }
             #[cfg(not(target_arch = "wasm32"))]
             if matches!(action.action.as_str(), semio_framework::manifest::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::manifest::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID) {
-                let session = self.docs.action_session(&action, &self.plugins).ok_or("media-export.document-owner")?;
+                let session = self.docs.action_session_for_owner(&action, &self.plugins, action_owner.as_ref().map(|(plugin, instance)| (plugin.as_str(), *instance))).ok_or("media-export.document-owner")?;
                 let natural_save = action.action == semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID;
                 let primary = self.docs.session.as_ref().is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.instance_id == session.instance_id);
                 if natural_save && primary && self.history.history_time_travel().is_some() {
@@ -144,7 +150,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                 }
             }
             if !record_tutorial_after_acceptance && action.controller_id != "framework" {
-                if let Some(session) = self.docs.action_session(&action, &self.plugins).cloned() {
+                if let Some(session) = self.docs.action_session_for_owner(&action, &self.plugins, action_owner.as_ref().map(|(plugin, instance)| (plugin.as_str(), *instance))).cloned() {
                     if let Some(address) = semio_framework::resolve_declared_command_address(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref().or(Some(session.app.default_mode_id.as_str())), &action.action).filter(|_| !matches!(action.action.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID)) {
                         if action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str) == Some("spawned") {
                             if let Some(id) = session.view_state.window_id.as_deref() { scope_action_to_window(&mut action, id); }
@@ -262,7 +268,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             if action.controller_id == "framework.checkin" {
                 return self.handle_checkin_action(action).await;
             }
-            let Some(mut session) = self.docs.action_session(&action, &self.plugins).cloned() else {
+            let Some(mut session) = self.docs.action_session_for_owner(&action, &self.plugins, action_owner.as_ref().map(|(plugin, instance)| (plugin.as_str(), *instance))).cloned() else {
                 return Err("action has no mounted app owner".into());
             };
             let mut activation_scope = UiDirtyScope::None;
@@ -317,6 +323,12 @@ impl<'ctx> ActionsCtx<'ctx> {
             let action_json = semio_framework_pack_json::to_json_string(&invocation);
             let answer = program.handle_action(session.instance_id, &action_json, &live_view_state).await;
             let mut result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
+            if action_owner.is_some() && self.docs.session.as_ref().is_none_or(|focused| focused.plugin_id != session.plugin_id || focused.instance_id != session.instance_id) && result.requested_effects.iter().any(|effect| matches!(effect, semio_framework::kernel::Effect::LoadDocument { .. } | semio_framework::kernel::Effect::LoadOperationDocument { .. })) {
+                let code = "document.load-owner-not-focused";
+                let mut refusal = semio_renderer_wgpu_program_bridge::ProgramFault::from(code);
+                refusal.fault = Some(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new(code), "the document load owner is not the focused instance"));
+                return Err(self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome));
+            }
             if let Some(key) = &cancelled_handoff { self.settle.document_load_operations.discard_cancelled_handoff(key, &mut result.requested_effects); }
             self.observe_invocation_history(result.history_patch.as_ref()).await;
             self.input.observe_interaction_output(&result.output);
@@ -341,7 +353,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             }
             let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&queued)).merged_with(activation_scope);
             debug_log(&format!("[TRACE] wgpu-shell dispatch action={} scope={}", action.action, refresh_scope_label(&scope)));
-            self.as_window_actions().queue_host_effects(&action.controller_id.clone(), queued);
+            self.as_window_actions().queue_owned_host_effects(&action.controller_id.clone(), queued, action_owner.clone());
             let operations: Vec<String> = result.mutations.iter().filter_map(|operation| serde_json::to_string(&operation.diff.payload).ok()).collect();
             self.apply_ops_inner(&operations, true, scope, Some(session)).await
 

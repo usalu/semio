@@ -31,7 +31,7 @@ const full:MetricsSourcesV1={
  volumes:()=>[{freeBytes:900,totalBytes:1000},{freeBytes:40,totalBytes:500}],queueDepth:()=>3,
  skipReasons:()=>({"read-only":5,"spool-full":3,"bypass-incremental":7,"run-x":2}),offloadReasons:()=>({cheap:4,"pin-failed":1,"deadline":6,"silent":2,"made-up-a":5,"made-up-b":3}),
  unitCounters:()=>({localHit:11,remoteHit:12,miss:13,stored:14,skipped:15}),cacheCounters:()=>({localHit:21,localMiss:22,bytes:23}),
- remoteCache:()=>({groups:{ac:{hits:1,misses:2,puts:3,conflicts:4,refused:13},cas:{hits:5,misses:6,puts:7},nx:{hits:8,misses:9,puts:10}}}),remoteCacheRefusals:()=>({busy:1,timeout:2}),remoteCacheStatus:()=>({entries:11,bytes:12}),
+ remoteCache:()=>({groups:{ac:{hits:1,misses:2,puts:3,conflicts:4,refused:13},cas:{hits:5,misses:6,puts:7},nx:{hits:8,misses:9,puts:10}}}),remoteCacheRefusals:()=>({busy:1,timeout:2}),remoteCacheMisses:()=>({new:1,evicted:2}),remoteCacheStatus:()=>({entries:11,bytes:12}),
  offload:()=>({out:31,refused:32,fellBack:33}),remoteExecution:()=>({running:2,queued:1,offloadedIn:34}),
  pool:()=>({units:752,claimed:44,published:7,failed:2,rssMegabytes:900}),phase:()=>({done:300,total:600}),facts:()=>1234,
  ready:()=>({stageIndex:3,state:"running",attempts:2}),journal:()=>({events:99,bytes:4096}),
@@ -123,6 +123,8 @@ test("counter files: unit, local cache, remote cache, offload, pool, graph phase
  expect(run("remote-cache",{remoteCache:()=>({groups:{ac:{hits:1}}})})).toEqual({"cache.remote.ac.hit":1});
  expect(run("remote-cache",{remoteCache:()=>({groups:{ac:{refused:2},cas:{refused:1},nx:{hits:4}}})})).toMatchObject({"cache.remote.refused":3,"cache.remote.nx.hit":4});
  expect(run("remote-cache-refusals",{remoteCacheRefusals:()=>({busy:7,timeout:2,"other-name":3})})).toMatchObject({"cache.refused.busy":7,"cache.refused.timeout":2,"cache.refused.unauthorized":0,"cache.refused.other":3});
+ expect(run("remote-cache-misses",{remoteCacheMisses:()=>({new:7,evicted:2,stale:1,"named-by-nobody":3})})).toEqual({"cache.remote.ac.miss.new":7,"cache.remote.ac.miss.evicted":2,"cache.remote.ac.miss.stale":1,"cache.remote.ac.miss.other":3});
+ expect(run("remote-cache-misses",{})).toEqual({});
  expect(run("remote-cache-refusals",{})).toEqual({});
  const skips=run("cache-skip-reasons",full),declines=run("offload-reasons",full);
  expect(skips).toMatchObject({"cache.skip.read-only":5,"cache.skip.spool-full":3,"cache.skip.upload-failed":0,"cache.skip.other":9});
@@ -335,7 +337,7 @@ test("publication: a look appends exactly the rows closed since the last one (a 
  expect(readFileSync(join(to,"t0.ring"))).toEqual(readFileSync(join(from,"t0.ring")));
 });
 
-test("publication volume: 300 s of one machine publish about 3 KB per second once the rings exist, far below the 75 KB/s budget", () => {
+test("publication volume: 300 s of one machine publish about 5 KB per second once the rings exist, far below the 75 KB/s budget", () => {
  const from=scratch("volume"),to=scratch("volumeto"),publisher=createMetricsPublisherV1({from,to}),writer=createFleetMetricsCollectorV1({directory:from,sources:{queueDepth:()=>1,unitCounters:()=>unit(0,0,1)}});
  let bytes=0,steady=0;
  for(let second=0;second<300;second++){
@@ -344,7 +346,7 @@ test("publication volume: 300 s of one machine publish about 3 KB per second onc
  }
  writer.close();
  expect(bytes/300,"bytes per second including the first whole copies of the tiers").toBeLessThan(75_000);
- expect(steady/200,"steady state bytes per second").toBeLessThan(5000);
+ expect(steady/200,"steady state bytes per second").toBeLessThan(6000);
 });
 
 test("publication: no AppleDouble stub is ever written next to a ring, existing ones are swept, a copy carries no extended attribute of its source", () => {

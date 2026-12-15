@@ -18,7 +18,8 @@ const fields=['owner','slot','childId','artifactId','artifactKind','standard','s
 const capabilities=['artifactKind','standard','subset']as const;
 class Stamp{
  readonly #issued=true;
- constructor(readonly original:ChildAdmissionSource,readonly ordinal:number,readonly referenceIdentity:unknown,readonly parentIdentity:unknown,readonly childIdentity:unknown,readonly capabilityIdentity:ChildVectorReadCapability,readonly parentRevision:Readonly<Uint8Array>,readonly childRevision:Readonly<Uint8Array>){}
+ readonly original:ChildAdmissionSource;readonly ordinal:number;readonly referenceIdentity:unknown;readonly parentIdentity:unknown;readonly childIdentity:unknown;readonly capabilityIdentity:ChildVectorReadCapability;readonly parentRevision:Readonly<Uint8Array>;readonly childRevision:Readonly<Uint8Array>;
+ constructor(original:ChildAdmissionSource,ordinal:number,referenceIdentity:unknown,parentIdentity:unknown,childIdentity:unknown,capabilityIdentity:ChildVectorReadCapability,parentRevision:Readonly<Uint8Array>,childRevision:Readonly<Uint8Array>){this.original=original;this.ordinal=ordinal;this.referenceIdentity=referenceIdentity;this.parentIdentity=parentIdentity;this.childIdentity=childIdentity;this.capabilityIdentity=capabilityIdentity;this.parentRevision=parentRevision;this.childRevision=childRevision;}
  qualified(){return this.#issued}
  childAdmissionStamp():ChildAdmissionStamp{return{parentIdentity:this.parentIdentity,expectedReferenceIdentity:this.referenceIdentity,childIdentity:this.childIdentity,capabilityIdentity:this.capabilityIdentity,requestIdentity:this.original.identity,parentRevision:this.parentRevision,childRevision:this.childRevision}}
 }

@@ -13,6 +13,7 @@ import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { ArchiveCard, Bar, CardGrid, CardGridCell, Button, CheckField, Column, Group, Icon, Notice, NumberField, PageFrame, ProgressNotice, SelectField, SharedBorderRow, SharedBorderRowCell, StarIcon, Tag, TextField, cn } from "../🪟️chrome/🟦️.tsx";
 import { Level, rowMajorCells, tracks, useBreakpoint, type LevelPage, type PaneView } from "../🥞️levels/🟦️.tsx";
 import { CatalogProblem, RowPreview } from "../🖼️previews/🟦️.tsx";
+import { previewProgress, usePreviewProgress } from "../🖼️previews/📊️progress/🟦️.ts";
 import { PreviewViewpointSelector, usePreviewViewpoint } from "../🔭️viewpoints/🪝️preference/🟦️.tsx";
 import { formatAddress, navigate, recallParams, rememberParams, useAddress, type Route } from "../🗺️routing/🟦️.ts";
 import { ANALYTICS, NO_FILTERS, SORT_KEYS, activeFilterCount, filterAndSort, filtersFromParams, filtersToParams, needsAssets, rowCompletion, formatPowerW, rowHeightM, rowMassKg, rowPowerW, type Analytic, type Filters, type Row, type SortKey } from "../🔎️search/🟦️.ts";
@@ -191,6 +192,14 @@ function LoadingNotice(props: { readonly loading: ReturnType<typeof useAssetLoad
   return null;
 }
 
+function DrawingNotice(): ReactNode {
+  const { t } = useArchive();
+  const progress = usePreviewProgress();
+  if (progress.waiting === 0) return null;
+  if (progress.held) return <Notice kind="info" compact title={t("state.drawingStopped.title")} actions={<Button onClick={() => previewProgress.retry()} icon="rotate-cw">{t("action.retry")}</Button>}>{t("state.drawingStopped.body")}</Notice>;
+  return <ProgressNotice label={t("state.drawingPreviews")} done={progress.done} total={progress.total} cancelLabel={t("action.cancel")} onCancel={() => previewProgress.cancel()} />;
+}
+
 /** 🗂️ The page of every asset: toolbar and a grid of cards. */
 export function BrowsePage(props: { readonly view: PaneView }): ReactElement {
   const { view } = props;
@@ -221,6 +230,7 @@ export function BrowsePage(props: { readonly view: PaneView }): ReactElement {
   return (
     <PageFrame page="all" wide title={t("all.title")} resultsLabel={t("all.title")} tools={view.opened ? <FilterToolbar filters={filters} onChange={set} shown={shown.length} total={rows.length} /> : null}>
       <LoadingNotice loading={loading} />
+      <DrawingNotice />
       {manifestIssues !== null && manifestIssues.length > 0 ? (
         <Notice kind="info" compact title={t("state.manifestIssues.title", { count: manifestIssues.length })}>
           {manifestIssues.slice(0, 3).map((issue, index) => <p key={index} className="m-0">{issue.message[language]}</p>)}
@@ -334,6 +344,7 @@ export function CategoryPage(props: { readonly category: CategoryId; readonly vi
         </SharedBorderRowCell>
         {inside && opened === null ? <FilterToolbar filters={filters} onChange={set} fixedCategory={category} shown={filtered.length} total={own.length} /> : null}
         <LoadingNotice loading={loading} />
+        <DrawingNotice />
       </Column>
       <div className="relative min-h-0 flex-1">
         {pages.length === 0 ? (

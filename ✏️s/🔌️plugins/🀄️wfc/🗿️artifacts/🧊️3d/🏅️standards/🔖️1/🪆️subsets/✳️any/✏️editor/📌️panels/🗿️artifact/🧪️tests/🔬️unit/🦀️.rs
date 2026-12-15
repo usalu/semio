@@ -42,6 +42,9 @@ fn extent(node: &BuiltNode) -> (u32, u32) {
 }
 
 fn assert_rows_carry_no_bindings(node: &BuiltNode) {
+    if node.key.as_str() == WFC_3D_TREE_SOLVER {
+        return;
+    }
     if let Component::TreeItem(_) = &node.component {
         assert!(node.bindings.is_empty(), "{} carries a binding of its own", node.key.as_str());
     }
@@ -125,4 +128,32 @@ fn the_topology_addresses_exactly_the_rendered_rows() {
     expected.extend(snapshot.tiles.iter().map(tile_target_id));
     expected.extend(snapshot.rules.iter().map(rule_target_id));
     assert_eq!(ids, expected.iter().map(String::as_str).collect::<Vec<_>>());
+}
+
+fn texts(node: &BuiltNode) -> Vec<String> {
+    node.children.iter().filter_map(|row| match &row.component { Component::TreeItem(props) => Some(format!("{:?} {}", props.label, props.description.as_ref().map(UiText::as_str).unwrap_or_default())), _ => None }).collect()
+}
+
+#[test]
+fn the_solver_section_shows_the_current_settings_read_only_in_both_languages_and_one_button_opens_the_command() {
+    let mut snapshot = sample();
+    snapshot.solver = Wfc3dSolver { heuristic: Wfc3dHeuristic::Mrv, max_backtracks: Some(40), restart: crate::schema::snapshot::Wfc3dRestart { kind: Wfc3dRestartKind::Fixed, base: Some(100), factor: None }, max_attempts: 3 };
+    let english = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
+    let rows = texts(find(&english, WFC_3D_TREE_SOLVER)).join("|");
+    assert!(rows.contains("Fewest options first") && rows.contains("40") && rows.contains("Fixed (100)") && rows.contains("Max attempts") && rows.contains(" 3"), "{rows}");
+    let german = render(&snapshot, &ViewModel::new(Locale::De, Terminology::Native)).expect("the artifact tree builds");
+    let rows = texts(find(&german, WFC_3D_TREE_SOLVER)).join("|");
+    assert!(rows.contains("Wenigste Optionen zuerst") && rows.contains("Max. Versuche") && rows.contains(" 3") && rows.contains("Fest (100)"), "{rows}");
+    let button = find(&english, "wfc-wfc3d-artifact.solver.change");
+    assert!(matches!(button.component, Component::TreeItem(_)));
+    assert!(texts(find(&german, WFC_3D_TREE_SOLVER)).last().expect("the button row").contains("Solver ändern"));
+    assert!(texts(find(&english, WFC_3D_TREE_SOLVER)).last().expect("the button row").contains("Change solver"));
+    assert_eq!(english.bindings.len(), 1);
+}
+
+#[test]
+fn the_default_solver_reads_as_unlimited_single_attempt() {
+    let tree = render(&sample(), &view(Vec::new())).expect("the artifact tree builds");
+    let rows = texts(find(&tree, WFC_3D_TREE_SOLVER)).join("|");
+    assert!(rows.contains("Weighted entropy") && rows.contains("unlimited") && rows.contains("Never") && rows.contains("Max attempts") && rows.contains(" 1"), "{rows}");
 }

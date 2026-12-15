@@ -19,3 +19,16 @@ test("the portable budget reader corpus preserves the operational bounds of ever
   expect(actual,row.id).toEqual({...corpus.base,...row.expectedChanges});
  }
 });
+
+test("an authored publication ceiling stays distinct even when equal to the filesystem", async()=>{
+ const fixture=(await import("./🧫️fixtures/ceiling-provenance.json")).default;
+ for(const row of fixture.cases){
+  const value=structuredClone(policy);
+  const partition=value.partitions.products as typeof value.partitions.products & { maximumArtifactBytes?: number };
+  if(row.value===null) delete partition.maximumArtifactBytes;
+  else partition.maximumArtifactBytes=row.value;
+  const result=readRepositoryCacheBudgetV1(value).partitions.products;
+  expect(result.maximumArtifactBytes,row.id).toBe(row.expectedBytes);
+  expect(result.maximumArtifactBytesAuthored,row.id).toBe(row.authored);
+ }
+});

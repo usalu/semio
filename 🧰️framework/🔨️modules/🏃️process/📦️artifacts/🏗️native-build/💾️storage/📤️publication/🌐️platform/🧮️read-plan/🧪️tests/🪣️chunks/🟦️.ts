@@ -15,7 +15,8 @@ const sample=(bytes:number)=>{const buffer=randomBytes(bytes);return{buffer,data
 
 class CountingFile{
  writes=0;stats=0;checks=0;steps=0;bytes=0;simulatedMs=0;position=0;
- constructor(readonly path:string,readonly cost:{write:number;stat:number;check:number},readonly limit=Number.POSITIVE_INFINITY){}
+ readonly path:string;readonly cost:{write:number;stat:number;check:number};readonly limit: number;
+ constructor(path:string,cost:{write:number;stat:number;check:number},limit=Number.POSITIVE_INFINITY){this.path=path;this.cost=cost;this.limit=limit;}
  write(buffer:Uint8Array,offset:number,length:number,position:number):number{
   if(position!==this.position)throw Error("contiguous");
   const count=Math.min(length,this.limit);

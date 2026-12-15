@@ -126,6 +126,8 @@ impl MountedGroupMemberReceipts {
     }
     fn final_receipt(&self)->Option<&MountedGroupReceipt>{self.final_receipt.as_ref()}
     pub(crate) fn final_receipt_mut(&mut self)->Option<&mut MountedGroupReceipt>{self.final_receipt.as_mut()}
+    pub fn final_mutation_count(&self)->usize{self.final_receipt.as_ref().map_or(0,|receipt|receipt.mutations.len())}
+    pub fn final_mutation_id(&self,index:usize)->Option<&str>{self.final_receipt.as_ref()?.mutations.get(index).map(|mutation|mutation.id.0.as_str())}
     pub fn final_ready(&self)->bool{!self.closing&&self.final_receipt.as_ref().is_some_and(MountedGroupReceipt::is_complete)}
     pub fn take_final(&mut self,grant:RetainedCloneGrant)->Option<MountedGroupReceiptOutput>{let output=self.final_receipt.as_mut()?.take(grant)?;self.transferred=true;Some(output)}
     pub fn next_close_byte_demand(&self)->Result<usize,ValueError>{

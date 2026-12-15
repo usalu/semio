@@ -73,6 +73,7 @@ impl ArtifactPack for HomePresence {
         }
         Ok(Self::default())
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, _options: &store::PackDecodeOptions) -> Result<Self, store::PackError> { Self::decode_pack_from_source_owned(source, _options) }
 }
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for HomePresence {
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}

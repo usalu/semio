@@ -3,7 +3,8 @@ import {RetainedWorkBuffer,RetainedWorkBytes,RetainedWorkRetirement,assertRetain
 const PAGE=3072;
 class PageBody{
  readonly #auth=true;readonly pages=new RetainedWorkBuffer<RetainedWorkBytes>(8);at=PAGE;length=0;closing=false;closed=false;
- constructor(readonly maximumBytes:number){if(!Number.isSafeInteger(maximumBytes)||maximumBytes<1||maximumBytes>67108864)throw RangeError("Invalid export byte page limit");}
+ readonly maximumBytes:number;
+ constructor(maximumBytes:number){this.maximumBytes=maximumBytes;if(!Number.isSafeInteger(maximumBytes)||maximumBytes<1||maximumBytes>67108864)throw RangeError("Invalid export byte page limit");}
  static authentic(value:unknown):value is PageBody{return value!==null&&typeof value==="object"&&#auth in value;}
  check(){if(this.closing||this.closed)throw Error("Export byte borrow expired");}
  page(index:number):Uint8Array|undefined{this.check();if(!Number.isSafeInteger(index)||index<0)return undefined;const value=this.pages.at(index);return value===undefined?undefined:value.bytes.subarray(0,Math.min(PAGE,this.length-index*PAGE));}

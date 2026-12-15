@@ -180,6 +180,61 @@
         }
       }
     },
+    "SupersededChildRetirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "known",
+        "committed",
+        "parentRetained",
+        "childForeign",
+        "claimQuarantined",
+        "readersClosed",
+        "requestBound",
+        "metadataSynced",
+        "kernelClosed",
+        "phase"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "known": {
+          "type": "boolean"
+        },
+        "committed": {
+          "type": "boolean"
+        },
+        "parentRetained": {
+          "type": "boolean"
+        },
+        "childForeign": {
+          "type": "boolean"
+        },
+        "claimQuarantined": {
+          "type": "boolean"
+        },
+        "readersClosed": {
+          "type": "boolean"
+        },
+        "requestBound": {
+          "type": "boolean"
+        },
+        "metadataSynced": {
+          "type": "boolean"
+        },
+        "kernelClosed": {
+          "type": "boolean"
+        },
+        "phase": {
+          "enum": [
+            "body",
+            "cleanup"
+          ]
+        }
+      }
+    },
     "TerminalCloseCase": {
       "type": "object",
       "additionalProperties": false,

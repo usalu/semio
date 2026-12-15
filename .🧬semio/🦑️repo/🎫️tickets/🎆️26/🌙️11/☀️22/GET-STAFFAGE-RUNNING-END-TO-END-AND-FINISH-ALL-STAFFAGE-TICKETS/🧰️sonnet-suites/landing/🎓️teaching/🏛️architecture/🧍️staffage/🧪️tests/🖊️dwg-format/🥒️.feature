@@ -1,4 +1,4 @@
-@capability-staffage-dwg-format
+@capability-staffage-dwg-export
 @oracle-ezdwg-staffage-dwg
 @oracle-input-subject-raw
 @comparison-ordered-json-v1

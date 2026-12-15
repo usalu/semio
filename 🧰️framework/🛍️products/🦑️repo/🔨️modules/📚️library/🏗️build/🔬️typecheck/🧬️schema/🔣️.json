@@ -27,7 +27,7 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "projects", "ambient", "fallback", "scanRoots", "producerRoots", "skipDirectories", "checkExtensions", "declarationExtensions", "scriptExtensions", "compiler", "cache", "report", "budgetMs", "workflowBudgetMs", "limits"],
+      "required": ["version", "projects", "ambient", "fallback", "scanRoots", "producerRoots", "skipDirectories", "checkExtensions", "declarationExtensions", "scriptExtensions", "compiler", "cache", "report", "budgetMs", "workflowBudgetMs", "producerStallMs", "staleRefreshMs", "limits"],
       "properties": {
         "version": {"const": 1},
         "projects": {"type": "array", "items": {"$ref": "#/definitions/Project"}}, "ambient": {"type": "array", "items": {"$ref": "#/definitions/Ambient"}},
@@ -46,7 +46,7 @@
         "compiler": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["script", "typeRoots", "heap"],
+          "required": ["script", "typeRoots", "heap", "small"],
           "properties": {
             "script": {"type": "string", "minLength": 1},
             "typeRoots": {"type": "string", "minLength": 1},
@@ -55,6 +55,12 @@
               "additionalProperties": false,
               "required": ["maximumMegabytes", "minimumMegabytes", "hostShare"],
               "properties": {"maximumMegabytes": {"type": "integer", "minimum": 512}, "minimumMegabytes": {"type": "integer", "minimum": 512}, "hostShare": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}}
+            },
+            "small": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["maximumFiles", "megabytes"],
+              "properties": {"maximumFiles": {"type": "integer", "minimum": 1}, "megabytes": {"type": "integer", "minimum": 256}}
             }
           }
         },
@@ -79,6 +85,8 @@
         },
         "budgetMs": {"type": "integer", "minimum": 1000},
         "workflowBudgetMs": {"type": "integer", "minimum": 1000},
+        "staleRefreshMs": {"description": "EN: How long the refresh of generated outputs that are older than their inputs may run before it is cancelled and the compile counts against the outputs that exist. DE: Wie lange die Aktualisierung generierter Ausgaben, die älter sind als ihre Eingaben, laufen darf, bevor sie abgebrochen wird und der Compiler gegen die vorhandenen Ausgaben zählt.", "type": "integer", "minimum": 1000},
+        "producerStallMs": {"description": "EN: How long a generator child may print no progress line before it is stopped and named. DE: Wie lange ein Generator-Kindprozess keine Fortschrittszeile ausgeben darf, bevor er gestoppt und benannt wird.", "type": "integer", "minimum": 1000},
         "limits": {
           "type": "object",
           "additionalProperties": false,
@@ -163,6 +171,7 @@
         "elsewhere": {"type": "integer", "minimum": 0},
         "drift": {"type": "array", "items": {"$ref": "#/definitions/Drift"}},
         "diagnostics": {"type": "array", "items": {"$ref": "#/definitions/Diagnostic"}},
+        "unrefreshed": {"description": "EN: The generator targets whose stale outputs were not refreshed (failed, cancelled by the bound, or unsettled); the count was made against the outputs as they are; they never fail a check by themselves, only the errors counted against them do. DE: Die Generator-Ziele, deren veraltete Ausgaben nicht aktualisiert wurden; gezählt wurde gegen die vorhandenen Ausgaben; sie lassen eine Prüfung nie von selbst scheitern, nur die dagegen gezählten Fehler.", "type": "array", "items": {"type": "string", "minLength": 1}},
         "ran": {"$ref": "#/definitions/Ran"}
       }
     },

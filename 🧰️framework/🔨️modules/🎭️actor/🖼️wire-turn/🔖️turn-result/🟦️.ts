@@ -237,8 +237,8 @@ export const TYPED_OPERATION_TOKEN_BYTES = 25;
 /** 🧱️ `TYPED_OPERATION_RESULT_PAGE_BYTES` (`🔌️plugin/🦀️.rs`) — one page's fixed payload authority. */
 export const TYPED_OPERATION_RESULT_PAGE_BYTES = 4_096;
 /** 🛤️ Highest `TypedOperationResultLane` discriminant the guest emits (`🔌️plugin/🦀️.rs`: Artifact 0 …
- * Fault 11, Interaction 12, WindowTransient 13, WindowConfig 14). */
-export const TYPED_OPERATION_RESULT_LANE_MAX = 15;
+ * Fault 11, Interaction 12, WindowTransient 13, WindowConfig 14, Diagnostic 15, CommitWitness 16). */
+export const TYPED_OPERATION_RESULT_LANE_MAX = 16;
 /** ✏️ The lane a typed operation's document edit page rides (`{generationBefore, generationAfter}`). */
 export const TYPED_OPERATION_LANE_ARTIFACT = 0;
 /** 💻️ The lane a terminal result page rides. */
@@ -247,6 +247,8 @@ export const TYPED_OPERATION_LANE_TERMINAL = 10;
 export const TYPED_OPERATION_LANE_FAULT = 11;
 /** ⚠️ Original operation diagnostic JSON fragments remain nonterminal and require exact ACK. */
 export const TYPED_OPERATION_LANE_DIAGNOSTIC = 15;
+/** 🧾️ Committed witness fragments and their terminal page ride one nonterminal lane and require exact ACK. */
+export const TYPED_OPERATION_LANE_COMMIT_WITNESS = 16;
 
 /** 🪪️ One result page's exact identity — the tuple `renderer_ack_token` reads back out of an ACK. */
 export type TypedOperationToken = {

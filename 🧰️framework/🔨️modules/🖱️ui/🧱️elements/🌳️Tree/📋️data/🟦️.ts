@@ -3,11 +3,12 @@ import type { ContextMenuItem } from "../../🖱️ContextMenu/🎨️item-rende
 import type { TreeHeaderAction } from "../⚡️actions/🟦️.tsx";
 import type { TreeDataWindow } from "../🔭️virtual-window/🟦️.tsx";
 
-export enum TreeItemCollapsibleState {
-  None = 0,
-  Collapsed = 1,
-  Expanded = 2,
-}
+export const TreeItemCollapsibleState = {
+  None: 0,
+  Collapsed: 1,
+  Expanded: 2,
+} as const;
+export type TreeItemCollapsibleState = (typeof TreeItemCollapsibleState)[keyof typeof TreeItemCollapsibleState];
 
 export type TreeSelectionMode = "single" | "multiple";
 

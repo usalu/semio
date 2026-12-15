@@ -28,7 +28,8 @@ function vectors(ctx: AdapterContext): Vectors {
 class Recorder {
   readonly calls: string[] = [];
 
-  constructor(private readonly script: Script) {}
+  private readonly script: Script;
+  constructor(script: Script) {this.script=script;}
 
   private fails(method: string): boolean {
     return (this.script.failures ?? []).includes(method);

@@ -94,7 +94,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return Err(fault.into());
         }
         if INTERACTION_ACTION_IDS.contains(&action) {
-            return self.dispatch_inline_interaction_action(action, args.as_ref(), meta, cx).await.map(Some);
+            return self.dispatch_inline_interaction_action(action, args.as_ref(), meta, cx).await;
         }
         let contract = self.tools.qualified_tool_proof(&*self.stores, action)?.contract();
         if CLIPBOARD_ACTION_IDS.contains(&action) {
@@ -126,23 +126,26 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     }
 
     /// 🕹️ Answers an interaction verb in the dispatch turn: it moves only the session interaction snapshot, so it admits no lease or job and queues no commit. It authors through its own admitted receipt under the loan of this turn, never through the identity the host handed over, which holds no Work lender in the shard host.
-    async fn dispatch_inline_interaction_action(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, cx:&mut semio_framework_job::StepContext<'_>) -> Result<InvocationResult, semio_framework_job::OriginalTurnFailure> {
-        bounded_json_items(args, INLINE_INTERACTION_MAX_DECODED_ITEMS)?;
+    async fn dispatch_inline_interaction_action(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure> {
+        let decoded_items = bounded_json_items(args, INLINE_INTERACTION_MAX_DECODED_ITEMS)?;
+        let raw = semio_framework_pack_json::to_json_string(&(action, args.cloned())).into_bytes();
+        let Some(permit)=self.as_dispatch().admit_framework_reserved_spawn(action,&raw,decoded_items,meta,cx).await?else{return Ok(None)};
         let mut admit = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
         let receipt = semio_framework_value::NativeEncodeControl::new(INLINE_INTERACTION_MAX_OUTPUT_BYTES, &mut admit).pause().map_err(|(error, _)| plugin_sdk_fault(error.to_string()))?;
         drop(admit);
         let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
         let mut work = cx.native_encoder_work();
         let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::resume(receipt, &mut observer as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).with_work_lender(Box::new(semio_plugin_retained_command_operation::typed_operation::MountedIdentityWork(&mut work)));
-        let applied = match self.as_render().dispatch_interaction_action(action, args, meta, &mut identity).await {
+        let applied = match self.as_render().dispatch_interaction_action(action, args, meta, &permit, &mut identity).await {
             Ok(result) => self.child_composition.follow_derivable_children(&mut *self.stores, &mut identity).await.map(|_| result).map_err(Fault::from),
             Err(fault) => Err(fault),
         };
         let paused = identity.pause().map_err(|error| plugin_sdk_fault(error.to_string()));
         cx.consume_fuel(work.performed());
         drop(observer);
+        self.pending.retire_reserved_permit(permit);
         paused?;
-        Ok(applied?)
+        Ok(Some(applied?))
     }
 
     /// 🪜️ Runs the bounded units of the commit at the head of the queue that one turn's grant, fuel and progress fund (at most [`FRAMEWORK_RESERVED_COMMIT_UNITS_PER_TURN`]): a turn pays every unit it can fund, not one. Each unit is ONE bounded step. Commits are strictly FIFO,

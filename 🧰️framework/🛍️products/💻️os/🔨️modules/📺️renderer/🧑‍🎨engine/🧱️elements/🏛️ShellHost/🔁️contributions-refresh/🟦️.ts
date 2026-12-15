@@ -57,7 +57,7 @@ import { hopTrace } from "@semio-tech/framework-trace";
 import { seededActiveWindowId } from "../🎚️shell-model/🟦️.tsx";
 import { appCommandTakesPageRun, appOwnsCommand, encodeAppCommandInvocation } from "../📨️window-invocation/🟦️.ts";
 import { traceCommitToNextFrame } from "../🔌️extension-runtime/🟦️.ts";
-import { logUnlessRetiredV1, publishPanelBodiesV1, publishWindowBodiesV1, windowUiHeadsV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
+import { logUnlessRetiredV1, publishPanelBodiesV1, windowUiBodiesV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
 import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
 import type { WindowEngagement } from "@semio-tech/framework";
@@ -258,8 +258,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       const { fetched: fetchWindowInstances, skipped: unmountedWindowInstances } = partitionSessionWindows(windowInstances, mountedIds);
       const addressedWindow = fetchWindowInstances.find((instance) => instance.id === nextSession.viewState.windowId);
       const pendingBodies = windowInstances.map((instance) => [instance.id, undefined] as const);
-      publishWindowBodiesV1(builtNodeStoreCacheRef.current, pendingBodies);
-      dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => windowUiHeadsV1(builtNodeStoreCacheRef.current, current, pendingBodies) });
+      dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => windowUiBodiesV1(current, pendingBodies) });
       const appRegistrationsJson = JSON.stringify(localProgramsV1(loadedPlugins).flatMap((entry) => (entry.manifest.apps ?? []).map((app) => ({ pluginId: entry.handle.pluginId, app }))));
       const treeStamp = treeWindowSchedulerRef.current!.stamp();
       const viewState: ViewModel = injectActiveTool({
@@ -289,7 +288,6 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       }
       const built = buildUiRefreshRequest(scope, fetchWindowInstances, panelTabLeaves, viewState, cache);
       const request = browserActorForSessionV1(nextSession) === null ? built : withoutUiRefreshSectionsV1(built);
-      treeWindowSchedulerRef.current!.markCovered([...(request.windows ?? []), ...(request.panels ?? [])].flatMap((target) => target.bodyKey ? [target.bodyKey] : []), treeStamp);
       const sectionRequest = uiRefreshSectionsOnlyV1(request);
       const bodyRequest = sectionRequest === null ? request : withoutUiRefreshSectionsV1(request);
       let sectionFailure: { readonly error: unknown } | null = null;
@@ -297,6 +295,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         const response = await hopTrace.timeAsync("refresh.guest", { instanceId: nextSession.instanceId, scope: scope.kind, windows: (bodyRequest.windows ?? []).length, panels: (bodyRequest.panels ?? []).length }, () =>
           program.refreshUi(nextSession.instanceId, bodyRequest),
         );
+        treeWindowSchedulerRef.current!.markCovered([...(bodyRequest.windows ?? []), ...(bodyRequest.panels ?? [])].flatMap((target) => target.bodyKey ? [target.bodyKey] : []), treeStamp);
         if (response.requestedEffects?.length) captureOwedEffects({ effects: response.requestedEffects, session: nextSession, owner: refreshOwner, scope: scopeArg });
         if (generation !== refreshGenerationRef.current && !(replaceBodies && generation === replaceBodiesGenerationRef.current)) return;
         const slotContext = {
@@ -330,8 +329,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       }
       const publishBodies = (): void => {
         const appliedBodies = windowInstances.map((instance) => [instance.id, cache.get(`window:${instance.id}`)?.value as BuiltNode | undefined] as const);
-        publishWindowBodiesV1(builtNodeStoreCacheRef.current, appliedBodies);
-        dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => windowUiHeadsV1(builtNodeStoreCacheRef.current, current, appliedBodies) });
+        dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => windowUiBodiesV1(current, appliedBodies) });
         const panelStores = publishPanelBodiesV1(
           builtNodeStoreCacheRef.current,
           panelTabLeaves.filter((tab) => tab.bodyKey).map((tab) => [panelTabKindId(tab.kind), cache.get(`panel:${panelTabKindId(tab.kind)}`)?.value as BuiltNode | undefined] as const),

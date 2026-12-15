@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+const S = "🎓️teaching/🏛️architecture/🧍️staffage/";
+const schema = JSON.parse(readFileSync(S + "🧬️schema/🔣️.json", "utf8"));
+const doc = JSON.parse(readFileSync(S + "🧫️fixtures/👤️sample-figure/🔣️.json", "utf8"));
+const ajv = new Ajv({ strict: false });
+const v = ajv.compile(schema);
+console.log(Object.keys(doc), v(doc), JSON.stringify(v.errors)?.slice(0, 300));
+const bad = { ...doc, asset: { ...doc.asset, dimensions: { ...doc.asset.dimensions, heightM: 0 } } };
+console.log(v(bad), JSON.stringify(v.errors)?.slice(0, 300));

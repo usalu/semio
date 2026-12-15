@@ -74,7 +74,8 @@ export class BrowserMediaRegistry {
   private readonly runs = new Map<string, WorkerRun>();
   private readonly retired = new Set<Promise<void>>();
   private closed = false;
-  constructor(private readonly resolvePort: (pluginId: string) => MediaTransportPort | undefined, private readonly dispatchAction?: (slot: PresentedMediaSlot, action: string, args: Readonly<Record<string, unknown>>) => void) {}
+  private readonly resolvePort: (pluginId: string) => MediaTransportPort | undefined;private readonly dispatchAction?: (slot: PresentedMediaSlot, action: string, args: Readonly<Record<string, unknown>>) => void;
+  constructor(resolvePort: (pluginId: string) => MediaTransportPort | undefined, dispatchAction?: (slot: PresentedMediaSlot, action: string, args: Readonly<Record<string, unknown>>) => void) {this.resolvePort=resolvePort;this.dispatchAction=dispatchAction;}
 
   accept(value: unknown): readonly PresentedMediaSlot[] {
     if (this.closed) return [];

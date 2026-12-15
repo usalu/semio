@@ -95,6 +95,13 @@ fn child_emission_private_input_request_retains_whole_page_backing_undergrant() 
     assert!(request.terminal_is_empty());
 }
 
+/// 🪶️ A default emission carries no ephemeral write, so only an explicit typed-operation lane can publish one.
+#[test]
+fn default_emit_carries_no_ephemeral_writes() {
+    let emit = semio_plugin_decl_emission::Emit::<TestMutation>::default();
+    assert!(emit.ephemeral_writes.is_empty() && emit.interaction_writes.is_empty());
+}
+
 #[test]
 fn child_emission_owned_preview_preserves_exact_wire_prefix() {
     use semio_plugin_decl_emission::child_emit_preparation::{ChildEmitPreparation, ChildEmitPreparationStep};

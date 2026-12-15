@@ -1,4 +1,5 @@
 /** 🧱️ Contract: the shared build-dir lease admits same-profile compilers concurrently BY DESIGN, so exclusion of one unit's writers is Cargo's own fine-grain unit lock; this law runs the repository's pinned Cargo concurrently on one shared build directory and proves, with an independent Python interval oracle, that two build-script executions of the same unit never overlap. Everything a non-Cargo reader takes from that directory afterwards (observation, retention) is therefore NOT protected and is re-validated as a concurrent edit by the churn policy. */
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {spawn} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,writeFileSync} from "node:fs";
@@ -35,7 +36,7 @@ fn main() {
 `};
 
 test.skipIf(!cargo||!existsSync(cargo)||!python)("concurrent pinned Cargo runs on one shared build directory never overlap in one unit, as judged by an independent interval oracle",async()=>{
- const work=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??realpathSync(process.env.TMPDIR??"/tmp"),"ue-")));
+ const work=realpathSync(mkdtempSync(join(hermeticScratchRootV1("native-build")??realpathSync(process.env.TMPDIR??"/tmp"),"ue-")));
  for(const [name,text] of Object.entries(files)){mkdirSync(dirname(join(work,name)),{recursive:true});writeFileSync(join(work,name),text);}
  const log=join(work,"log.txt");writeFileSync(log,"");
  const variants=["a","b","a","b"],runs=variants.map((variant,index)=>new Promise<number>(accept=>{setTimeout(()=>{const child=spawn(cargo!,["-Zunstable-options","-C",work,"build"],{env:{...process.env,PATH:join(dirname(cargo!))+":"+(process.env.PATH??""),RUSTUP_TOOLCHAIN:"",RUSTC:join(dirname(cargo!),"rustc"),RUSTC_WRAPPER:"",CHURN_LOG:log,CHURN_VARIANT:variant},stdio:"ignore"});child.once("close",code=>accept(code??1));},index*700);}));

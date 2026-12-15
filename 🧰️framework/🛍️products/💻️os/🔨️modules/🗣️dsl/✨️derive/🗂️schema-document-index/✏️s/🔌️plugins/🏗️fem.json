@@ -10,6 +10,7 @@
     "https://json.schemas.assets.semio-tech.com/app/fem/3d/model-window-config/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🎚️config/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/app/fem/3d/presence/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/👁️viewer/👥️presence/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/app/fem/3d/results-window-config/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/fem/contour-scalar/schema.json": "✏️s/🔌️plugins/🏗️fem/⚙️engine/🖥️app-surface/🧬️schema/🎨️contour-scalar/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/fem/result-mode/schema.json": "✏️s/🔌️plugins/🏗️fem/⚙️engine/🖥️app-surface/🧬️schema/👁️result-mode/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/fem/results-animation/schema.json": "✏️s/🔌️plugins/🏗️fem/⚙️engine/🖥️app-surface/🧬️schema/🔣️results-animation/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s.fem.2d.presence/schema.json": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/👥️presence/🧬️schema/🔣️.json",

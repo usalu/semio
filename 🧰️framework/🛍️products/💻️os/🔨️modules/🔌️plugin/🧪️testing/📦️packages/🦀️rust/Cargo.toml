@@ -58,7 +58,6 @@ semio-plugin-ownership = { path = "../../../🏛️ownership/🧱️owner/📦�
 semio-plugin-store-lifecycle = { path = "../../../♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
 semio-plugin-reactor-app = { path = "../../../⚛️reactor/🔌️app/📦️packages/🦀️rust" }
 semio-os-store-engine-bundle = { path = "../../../../🏪️store/⚙️engine/🧳️bundle/📦️packages/🦀️rust" }
-semio-os-store-snapshot-clone = { path = "../../../../🏪️store/🧬️snapshot-clone/📦️packages/🦀️rust" }
 semio-plugin-reactor-lifecycle = { path = "../../../⚛️reactor/📨️pending/📦️packages/🦀️rust" }
 semio-plugin-reactor-tasks = { path = "../../../⚛️reactor/⏲️tasks/📦️packages/🦀️rust" }
 semio-plugin-runtime-exchange = { path = "../../../⚛️reactor/🏃️runtime/🔄️exchange/📦️packages/🦀️rust" }

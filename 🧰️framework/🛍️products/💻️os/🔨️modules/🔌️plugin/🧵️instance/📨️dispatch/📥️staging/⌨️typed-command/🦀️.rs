@@ -317,6 +317,8 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
                 owned_child_group: None,
                 owned_child_committed: false,
                 owned_child_result_pending: false,
+                admission_generation: operation.generation.0,
+                committed_witness: None,
                 captured_child_content: Some(captured_children),
                 captured_child_content_generation: self.child_composition.child_content_generation,
                 page_publication:semio_plugin_retained_command_operation::typed_operation::MountedPagePublication::new(),result_page:None,

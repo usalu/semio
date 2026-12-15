@@ -29,6 +29,7 @@ impl pack::snapshot::ArtifactPack for PdfSnapshot {
         if report.schema_drift||!report.unknown_field_ids.is_empty(){return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "PDF snapshot record schema mismatch")));}
         snapshot_text::from_record(record).map_err(store::os_store::serialization::text_error_to_pack_error)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> { Self::decode_pack_from_source_owned(source, options) }
     fn record_spec()->Option<semio_framework_dsl_record::RecordSpec>{Some(snapshot_text::spec())}
 }
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for PdfSnapshot {

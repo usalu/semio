@@ -54,10 +54,6 @@ export namespace kernelGeometry {
   export type GeometryEntityKind = "anchor" | "vertex" | "edge" | "wire" | "face" | "shell" | "solid";
   export type EditableEntityKind = GeometryEntityKind;
 
-  export function solidRef(id: string): SolidRef {
-    return id as SolidRef;
-  }
-
   /** 🧱️ Kernel-private vertex payload (brepjs persistence; prefer `Object` at framework level). */
   export interface VertexRecord {
     readonly id: VertexRef;
@@ -143,6 +139,7 @@ export namespace kernelGeometry {
     readonly solids: readonly SolidRecord[];
   }
 }
+export const kernelGeometry = { solidRef: (id: string): kernelGeometry.SolidRef => id as kernelGeometry.SolidRef };
 // #endregion 🧱️kernelGeometry
 
 export const solidRef = kernelGeometry.solidRef;

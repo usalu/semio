@@ -6,7 +6,10 @@ export class WitnessPageDelivery {
  private timer: ReturnType<typeof setTimeout> | null = null;
  private busy = false;
 
- constructor(private readonly session: ReservationSession, private readonly transport: ReservationWitnessControlTransport) {
+ private readonly session: ReservationSession;private readonly transport: ReservationWitnessControlTransport;
+ constructor(session: ReservationSession, transport: ReservationWitnessControlTransport) {
+  this.session = session;
+  this.transport = transport;
   session.abort.signal.addEventListener("abort", () => {
    if (this.timer !== null) clearTimeout(this.timer);
    this.timer = null;

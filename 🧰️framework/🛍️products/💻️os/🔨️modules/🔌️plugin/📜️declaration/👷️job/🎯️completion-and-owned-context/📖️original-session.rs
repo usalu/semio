@@ -97,7 +97,7 @@ impl OriginalRound {
                 return spend(cx, demand, 0, 0);
             }
             semio_framework_job::close_original_effect_step(cx, demand, |effect| {
-                let result = receiver.close_step(effect).map_err(Into::into);
+                let result = receiver.close_step(effect);
                 RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
             })?;
         } else if let Some(retiring) = self.retiring_reply.as_mut() {
@@ -239,7 +239,7 @@ fn accepted(step: OriginalStep, expected_owner: Option<u64>, expected_hash: [u8;
         (_, DocumentOriginalReceipt::Pending { owner, .. }) if owner != 0 && expected_owner.is_none_or(|expected| expected == owner) => OriginalAnswer::Pending { owner },
         (OriginalStep::Open, DocumentOriginalReceipt::Opened { owner, length, hash }) if owner != 0 && expected_owner.is_none_or(|expected| expected == owner) && hash == expected_hash => {
             let length = usize::try_from(length).ok().filter(|length| *length <= u32::MAX as usize).ok_or_else(|| invalid("original host source exceeds extent"))?;
-            OriginalAnswer::Opened(OriginalDescriptor { owner, length })
+            OriginalAnswer::Opened(OriginalDescriptor { owner, length, hash })
         }
         (OriginalStep::Close, DocumentOriginalReceipt::Closed { owner }) if expected_owner == Some(owner) => OriginalAnswer::Closed,
         (OriginalStep::Abandon, DocumentOriginalReceipt::Reconciled { open_req }) if open_identity.is_some_and(|identity|identity.matches_receipt(open_req)) => OriginalAnswer::Reconciled,
@@ -330,7 +330,7 @@ impl DocumentOriginalReadSession {
         Ok(Some(session))
     }
 
-    fn validate(&self, cx: &StepContext<'_>) -> Result<(), ValueError> {
+    pub(super) fn validate(&self, cx: &StepContext<'_>) -> Result<(), ValueError> {
         if !self.binding.matches(cx) {
             return Err(invalid("original read operation changed"));
         }
@@ -346,7 +346,7 @@ impl DocumentOriginalReadSession {
         }
     }
 
-    fn check_scope(&self, authority: &DocumentOriginalReadAuthority, link: &str) -> Result<(), ValueError> {
+    pub(super) fn check_scope(&self, authority: &DocumentOriginalReadAuthority, link: &str) -> Result<(), ValueError> {
         let document = authority.document();
         if (link.as_ptr() as usize, link.len()) != (self.link_address, self.link_length)
             || (document.as_ptr() as usize, document.len()) != (self.document_address, self.document_length)
@@ -437,13 +437,24 @@ impl DocumentOriginalReadSession {
         Some((offset, page.frame.get(page.frame.len().checked_sub(page.header.length)?..)?))
     }
 
+    pub(super) fn page_request_demand() -> RetirementDemand {
+        fixed(size_of::<Option<OriginalRound>>())
+    }
+
+    pub(super) fn page_retirement_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        if let Some(page) = self.retiring_page.as_ref() {
+            return if page.terminal_is_empty() { Ok(fixed(size_of::<Option<ControlledRetirement<Vec<u8>>>>())) } else { page.next_demand(body) };
+        }
+        Ok(if self.page.is_some() { fixed(size_of::<Option<OriginalPage>>() + size_of::<Option<ControlledRetirement<Vec<u8>>>>()) } else { Default::default() })
+    }
+
     /// 📬️ Schedules one bounded page only after the previous page has retired.
     pub fn request_page(&mut self, offset: usize, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         self.validate(cx)?;
         if self.closing || self.closed || self.owner.is_none() || self.length.is_none() || self.round.is_some() || self.page.is_some() || self.retiring_page.is_some() {
             return Err(invalid("original page request is not ready").into());
         }
-        let demand = fixed(size_of::<Option<OriginalRound>>());
+        let demand = Self::page_request_demand();
         if cx.is_cancelled() || cx.should_yield() || cx.retained_grant().maximum_items == 0 || !cx.retained_work_can_enter(demand) {
             return Ok(false);
         }
@@ -490,11 +501,8 @@ impl DocumentOriginalReadSession {
     }
     /// 📏️ Quotes the next cancellation or retirement turn.
     pub fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
-        if self.page.is_some() && self.retiring_page.is_none() {
-            return Ok(fixed(size_of::<Option<OriginalPage>>() + size_of::<Option<ControlledRetirement<Vec<u8>>>>()));
-        }
-        if let Some(page) = self.retiring_page.as_ref() {
-            return if page.terminal_is_empty() { Ok(fixed(size_of::<Option<ControlledRetirement<Vec<u8>>>>())) } else { page.next_demand(body) };
+        if self.page.is_some() || self.retiring_page.is_some() {
+            return self.page_retirement_demand(body);
         }
         if let Some(round) = self.round.as_ref() {
             if round.step() == OriginalStep::Abandon && round.started && (round.reply.as_ref().is_some_and(Result::is_err) || (round.reply.is_none() && round.receiver.as_ref().is_none_or(SharedRequestReceiver::is_disconnected))) {
@@ -505,6 +513,9 @@ impl DocumentOriginalReadSession {
             }
             if matches!(round.step(), OriginalStep::Close | OriginalStep::Abandon) {
                 return add_transition(round.demand("", "", self.owner, body)?);
+            }
+            if round.receiver.as_ref().is_some_and(SharedRequestReceiver::is_pending) && round.reply.is_none() {
+                return Ok(RetainedOriginalHost::cancel_original_receiver_demand());
             }
             if round.receiver.is_some() && round.reply.is_none() {
                 return Ok(fixed(size_of::<Option<Result<Vec<u8>, Fault>>>()));
@@ -554,6 +565,11 @@ impl DocumentOriginalReadSession {
                 let host = self.host.original().ok_or_else(|| invalid("original host retired before close"))?;
                 let wake = self.wake.original().ok_or_else(|| invalid("original wake retired before close"))?;
                 let Some(answer) = round.advance(host, "", "", self.hash, self.owner, self.reconcile, self.poll, wake, cx)? else {
+                    if !cx.original_retirement_active() {
+                        if let Some(receiver) = round.receiver.as_ref().filter(|receiver| receiver.is_pending()) {
+                            wake.park_while_pending(receiver);
+                        }
+                    }
                     return Ok(false);
                 };
                 let abandoning = round.step() == OriginalStep::Abandon;
@@ -584,6 +600,17 @@ impl DocumentOriginalReadSession {
                     self.owner = Some(owner);
                 }
                 if round.reply.is_none() && round.waiting() {
+                    if cx.original_retirement_active() {
+                        let host=self.host.original().ok_or_else(||invalid("original host retired before receiver cancellation"))?;
+                        let wake=self.wake.original().ok_or_else(||invalid("original wake retired before receiver cancellation"))?.waker();
+                        let demand=RetainedOriginalHost::cancel_original_receiver_demand();
+                        if cx.retirement_should_yield() || !cx.retained_work_can_enter(demand) { return Ok(false); }
+                        let receiver=round.receiver.as_mut().unwrap();
+                        semio_framework_job::close_original_effect_step(cx,demand,|effect| {
+                            let result=host.cancel_original_receiver(receiver,&wake,effect);
+                            RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work:effect.performed_work() })
+                        })?;
+                    }
                     return Ok(false);
                 }
                 if round.reply.is_none() && self.owner.is_none() && self.reconcile.is_none() {
@@ -692,7 +719,7 @@ mod tests {
         registry.release_completed(semio_framework::kernel::RequestId(cleanup_req.0));
         for _ in 0..64 {
             if cleanup.terminal_is_empty() { break; }
-            caller.retirement_turn(grant, |cx| { let demand=cleanup.close_demands(cx.retained_grant().maximum_copy_bytes)?; semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=cleanup.close_step(effect).map_err(Into::into); RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work:effect.performed_work() }) })?; Ok(()) }).unwrap();
+            caller.retirement_turn(grant, |cx| { let demand=cleanup.close_demands(cx.retained_grant().maximum_copy_bytes)?; semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=cleanup.close_step(effect); RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work:effect.performed_work() }) })?; Ok(()) }).unwrap();
         }
         assert!(cleanup.terminal_is_empty());
         while registry.cancel_instance_step(&mut close) != RequestCloseStep::Complete {}
@@ -700,9 +727,53 @@ mod tests {
         assert!(host.original_abandon_retained(&identity,Waker::noop().clone()).is_err());
         for _ in 0..64 {
             if receiver.terminal_is_empty() { break; }
-            caller.retirement_turn(grant, |cx| { let demand=receiver.close_demands(cx.retained_grant().maximum_copy_bytes)?; semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=receiver.close_step(effect).map_err(Into::into); RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work:effect.performed_work() }) })?; Ok(()) }).unwrap();
+            caller.retirement_turn(grant, |cx| { let demand=receiver.close_demands(cx.retained_grant().maximum_copy_bytes)?; semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=receiver.close_step(effect); RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work:effect.performed_work() }) })?; Ok(()) }).unwrap();
         }
         assert!(receiver.terminal_is_empty());
+        caller.retire(grant);
+    }
+
+    #[test]
+    fn cancellation_keeps_open_fifo_and_retires_partial_only_for_exact_wake() {
+        use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
+        use semio_plugin_actor_host::{Host, requests::{RequestRegistry, RequestCloseStep}};
+        use std::{sync::Arc,task::{Wake,Waker}};
+        struct Signal; impl Wake for Signal { fn wake(self:Arc<Self>) {} }
+        let grant=semio_framework_value::RetainedCloneGrant { maximum_items:64,maximum_copy_bytes:4096,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64 };
+        let mut caller=OriginalJobFixtureCaller::admit(OperationId(92),Generation(1),grant,||Some(1),u64::MAX,1<<20);
+        caller.retain_dispatch().unwrap();
+        let registry=RequestRegistry::new();
+        let host=Host::new(registry.for_instance(9)).retained_original_host();
+        let wake=Waker::from(Arc::new(Signal)); let foreign=Waker::from(Arc::new(Signal));
+        let mut receiver=host.original_open_retained("doc".into(),"picker".into(),[1;32],wake.clone()).unwrap();
+        let open=receiver.original_open_identity().unwrap();
+        let effects=registry.drain();
+        let semio_framework::kernel::Effect::DocumentOriginalOpen{req,..}=&effects[0] else { panic!("open effect") };
+        registry.append_chunk(*req,&[1,2,3],false,1024);
+        for candidate in [&foreign,&wake] {
+            caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut receiver,candidate,effect).map_err(Into::into); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
+            if candidate.will_wake(&foreign) { assert!(receiver.is_pending()); }
+        }
+        assert!(receiver.is_disconnected());
+        let mut late=Some(Ok(vec![7]));
+        assert!(registry.accept_document_original(*req,&mut late).is_err());
+        assert!(late.is_some());
+        let mut cleanup=host.original_abandon_retained(&open,wake.clone()).unwrap();
+        caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut cleanup,&wake,effect).map_err(Into::into); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
+        assert!(cleanup.is_pending());
+        assert!(matches!(registry.drain().as_slice(),[semio_framework::kernel::Effect::DocumentOriginalAbandon{..}]));
+        let mut queued=host.original_open_retained("doc".into(),"queued".into(),[1;32],wake.clone()).unwrap();
+        let queued_open=queued.original_open_identity().unwrap();
+        caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut queued,&wake,effect).map_err(Into::into); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
+        assert!(queued.is_disconnected());
+        let mut queued_cleanup=host.original_abandon_retained(&queued_open,wake.clone()).unwrap();
+        assert!(matches!(registry.drain().as_slice(),[semio_framework::kernel::Effect::DocumentOriginalOpen{..},semio_framework::kernel::Effect::DocumentOriginalAbandon{..}]));
+        let mut cursor=registry.begin_cancel_instance(9);
+        while registry.cancel_instance_step(&mut cursor)!=RequestCloseStep::Complete {}
+        for target in [&mut receiver,&mut cleanup,&mut queued,&mut queued_cleanup] {
+            for _ in 0..64 { if target.terminal_is_empty(){break} caller.retirement_turn(grant,|cx| { let demand=target.close_demands(cx.retained_grant().maximum_copy_bytes)?; semio_framework_job::close_original_source_effect_step(cx,demand,|effect| {let result=target.close_step(effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})})?;Ok(()) }).unwrap(); }
+            assert!(target.terminal_is_empty());
+        }
         caller.retire(grant);
     }
 

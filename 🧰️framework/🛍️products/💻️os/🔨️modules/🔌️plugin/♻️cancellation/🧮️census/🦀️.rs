@@ -7,7 +7,7 @@
 /// 🧾️ Before wave B54 every unit was its own host round trip, and one `deleteSelection` on a
 /// one-object document spent 104–235 of them (wave B44 §2.3) with no way to say which ladder owned
 /// them. This census is that instrument: `store` is the artifact/config/draft apply-batch phase
-/// machine, `page` a unit that produced a result page the host must acknowledge (the only unit that
+/// machine, `ephemeral` a local window-write unit, `page` a unit that produced a result page the host must acknowledge (the only unit that
 /// is INHERENTLY one round trip), `retirement` the slot-release ladder, `worker` a mounted job step,
 /// `latest_wins` the coalesced-command lane, and `idle` a unit that found nothing advanceable.
 /// Ticket 26/09/02/PUZZLE-3D-END-TO-END wave B54.
@@ -15,6 +15,7 @@
 pub struct TypedOperationUnitCensus {
     pub units: u64,
     pub store: u64,
+    pub ephemeral: u64,
     pub page: u64,
     pub retirement: u64,
     pub worker: u64,
@@ -24,7 +25,7 @@ pub struct TypedOperationUnitCensus {
 
 impl std::fmt::Display for TypedOperationUnitCensus {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "units={} store={} page={} retirement={} worker={} latestWins={} idle={}", self.units, self.store, self.page, self.retirement, self.worker, self.latest_wins, self.idle)
+        write!(formatter, "units={} store={} ephemeral={} page={} retirement={} worker={} latestWins={} idle={}", self.units, self.store, self.ephemeral, self.page, self.retirement, self.worker, self.latest_wins, self.idle)
     }
 }
 
@@ -35,6 +36,7 @@ impl std::ops::Sub for TypedOperationUnitCensus {
         Self {
             units: self.units.saturating_sub(base.units),
             store: self.store.saturating_sub(base.store),
+            ephemeral: self.ephemeral.saturating_sub(base.ephemeral),
             page: self.page.saturating_sub(base.page),
             retirement: self.retirement.saturating_sub(base.retirement),
             worker: self.worker.saturating_sub(base.worker),
@@ -48,6 +50,7 @@ impl std::ops::Sub for TypedOperationUnitCensus {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TypedOperationUnitKind {
     Store,
+    Ephemeral,
     Page,
     Retirement,
     Worker,
@@ -60,13 +63,14 @@ thread_local! {
     /// the host turn's own thread and a reading must attribute exactly that host's dispatches: a process-wide
     /// counter folds every concurrently driven instance (another document, another law of the same test
     /// binary) into the reading and turns a document-independent ladder into a load-dependent number.
-    static PUBLICATION_UNITS: [std::cell::Cell<u64>; 7] = const { [const { std::cell::Cell::new(0) }; 7] };
+    static PUBLICATION_UNITS: [std::cell::Cell<u64>; 8] = const { [const { std::cell::Cell::new(0) }; 8] };
 }
 
 /// 📊️ Counts one publication unit against its ladder on the calling thread.
 pub fn record_typed_operation_unit(kind: TypedOperationUnitKind) {
     let index = match kind {
         TypedOperationUnitKind::Store => 1,
+        TypedOperationUnitKind::Ephemeral => 7,
         TypedOperationUnitKind::Page => 2,
         TypedOperationUnitKind::Retirement => 3,
         TypedOperationUnitKind::Worker => 4,
@@ -83,7 +87,7 @@ pub fn record_typed_operation_unit(kind: TypedOperationUnitKind) {
 pub fn typed_operation_unit_census() -> TypedOperationUnitCensus {
     PUBLICATION_UNITS.with(|units| {
         let read = |index: usize| units[index].get();
-        TypedOperationUnitCensus { units: read(0), store: read(1), page: read(2), retirement: read(3), worker: read(4), latest_wins: read(5), idle: read(6) }
+        TypedOperationUnitCensus { units: read(0), store: read(1), ephemeral: read(7), page: read(2), retirement: read(3), worker: read(4), latest_wins: read(5), idle: read(6) }
     })
 }
 

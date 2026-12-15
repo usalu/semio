@@ -14,10 +14,6 @@ pub const EMOJI_DAY: &str = "☀️";
 pub const TICKETS_DIR_NAME: &str = "🎫️tickets";
 /// 📄️ The persisted ticket document.
 pub const TICKET_DOCUMENT_NAME: &str = "🎫️ticket.json";
-/// 📌️ The directory holding the important document of a ticket.
-pub const IMPORTANT_DIR_NAME: &str = "📌️important";
-/// 📝️ The important document itself. It must be empty for the whole life of an open ticket.
-pub const IMPORTANT_DOCUMENT_NAME: &str = "📝️.md";
 /// 🚷️ Directory names a ticket walk never descends into.
 pub const SKIPPED_WALK_DIRS: [&str; 5] = ["node_modules", "dist", "build", "target", "__pycache__"];
 
@@ -162,11 +158,6 @@ impl TicketLayout {
         format!("{folder}/{TICKET_DOCUMENT_NAME}")
     }
 
-    /// ⭐️ The important document of the ticket whose folder is already resolved.
-    pub fn important_path_in(folder: &str) -> String {
-        format!("{folder}/{IMPORTANT_DIR_NAME}/{IMPORTANT_DOCUMENT_NAME}")
-    }
-
     /// 📂️ The directory of one day.
     pub fn day_dir(&self, year: i64, month: i64, day: i64) -> String {
         join_path(&self.month_dir(year, month), &format_day_dir(day))
@@ -180,16 +171,6 @@ impl TicketLayout {
     /// 🛤️ The persisted document of one ticket.
     pub fn document_path(&self, id: &TicketId) -> String {
         join_path(&self.ticket_dir(id), TICKET_DOCUMENT_NAME)
-    }
-
-    /// ❗️ The important directory of one ticket.
-    pub fn important_dir(&self, id: &TicketId) -> String {
-        join_path(&self.ticket_dir(id), IMPORTANT_DIR_NAME)
-    }
-
-    /// ⭐️ The important document of one ticket.
-    pub fn important_path(&self, id: &TicketId) -> String {
-        join_path(&self.important_dir(id), IMPORTANT_DOCUMENT_NAME)
     }
 }
 

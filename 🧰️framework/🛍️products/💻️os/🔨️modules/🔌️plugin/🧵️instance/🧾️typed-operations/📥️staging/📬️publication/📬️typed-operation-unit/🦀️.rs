@@ -396,8 +396,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     || (!ephemeral.window_transient.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::WindowTransient))
                     || ((!emit.child_emits.is_empty() || !emit.owned_child_emits.is_empty()) && !publication_lanes.contains(&ArtifactToolPublicationLane::Child))
                     || (!emit.interaction_writes.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::Interaction))
+                    || (!emit.ephemeral_writes.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::EphemeralWrite))
                 {
                     return Err(plugin_sdk_fault("typed-operation emitted a store lane absent from its exact factory publication contract").into());
+                }
+                if !emit.ephemeral_writes.is_empty() {
+                    return Err(plugin_sdk_fault("typed-operation ephemeral write publication unit is not landed: the EphemeralWrite lane has no publisher yet").into());
                 }
                 if emit.artifact_mutation_pages.is_some() && (!emit.child_emits.is_empty() || !emit.owned_child_emits.is_empty()) {
                     return Err(plugin_sdk_fault("paged document mutations require their local mounted edit owner").into());

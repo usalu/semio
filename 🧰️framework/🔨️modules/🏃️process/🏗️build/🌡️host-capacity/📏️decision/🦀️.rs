@@ -6,6 +6,8 @@ use std::sync::LazyLock;
 
 #[path = "💳️charge/🦀️.rs"]
 mod charge;
+#[path = "🧗️ladder/🦀️.rs"]
+mod ladder;
 #[path = "👁️observation/🦀️.rs"]
 mod observation;
 #[path = "🎫️queue/🦀️.rs"]
@@ -27,11 +29,19 @@ mod job_tokens;
 
 pub use blockers::{blockers,Blocker};
 pub use eta::wait_reports;
+
+/// 🚦️ The format a writer writes a grant in: the installed reader's `grantFormat` from the sealed manifest, never above `source` and never below `oldest`; an unusable manifest means `oldest`.
+/// @see ../🧪️tests/🚦️format-rollout/🦀️.rs
+pub fn grant_write_format(source: u64, oldest: u64, manifest: &Value) -> u64 {
+    let installed = manifest.get("grantFormat").and_then(Value::as_u64).filter(|format| *format >= oldest).unwrap_or(oldest);
+    source.min(installed)
+}
 pub use job_tokens::job_tokens;
 
+pub use ladder::{heavy_waiter, ladder_class, plan_class_preemption, resume_class_pause, serving_megabytes, victim_rank};
 pub use grow::{decide_growth, Growth, GrowthStep, GrowthWindow};
 
-static CONTRACT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("host capacity contract"));
+static CONTRACT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🧬️schema/🗜️runtime/🔣️.json")).expect("host capacity contract"));
 fn protocol() -> &'static Value { &CONTRACT["definitions"]["Protocol"]["const"] }
 
 type Number = f64;
@@ -218,6 +228,26 @@ pub fn evaluate_unloaned(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Val
     let mut observation=queue::decide(policy,host,&physical(ledger),waiters,now,cancelled)?;
     integral_numbers(&mut observation);
     Some(observation)
+}
+
+/// 🔨️ Whether the host carries the whole reservation of a serving grant again: the grant is quoted as an upgrade to its whole reservation (`fixedMegabytes` = `reservedMegabytes`, the twin of `hostRebuildQuoteV1`) among the waiters and the decision must admit it; a holder that rebuilds asks it at each heartbeat.
+/// @see ../🧪️tests/🔨️rebuild-wait/🔣️.json
+pub fn rebuild_carries(policy:&Value,host:&Value,grant:&Value,ledger:&[Value],waiters:&[Value],now:u64)->bool{
+    let reserved=grant["reservedMegabytes"].as_u64().unwrap_or(0);
+    let request=json!({"id":grant["id"],"operation":grant["operation"],"priority":grant["priority"],"minimumJobs":grant["jobs"],"preferredJobs":grant["jobs"],
+        "fixedMegabytes":reserved,"perJobMegabytes":0,"minimumMegabytes":reserved,"cpuPerJob":grant["cpu"].as_u64().unwrap_or(1).max(1)});
+    let quote=json!({"request":request,"arrivedAtMs":now,"pid":grant["pid"],"startMs":grant["startMs"],"upgrade":true});
+    let asked:Vec<Value>=waiters.iter().filter(|row|row["request"]["id"]!=grant["id"]).cloned().chain(std::iter::once(quote)).collect();
+    evaluate(policy,host,ledger,&asked,now as Number,&||false)
+        .and_then(|evaluation|evaluation["decisions"].as_array()?.iter().find(|row|row["id"]==grant["id"]).map(|row|row["verdict"]=="admit")).unwrap_or(false)
+}
+
+/// 🧯️ The decision a graph reservation may act on when it asks for more than it holds: an admission is never larger than the plain paid decision, a paid decision that waits wins, and anything that is not an admission, or has no paid counterpart, is kept. Mirrors `settleGraphPlanDecisionV1`.
+/// @see ../🧪️tests/🧯️growth-overgrant/🦀️.rs
+pub fn settle_graph_plan_decision<'a>(found:&'a Value,paid:Option<&'a Value>)->&'a Value{
+    let Some(paid)=paid else{return found};
+    if found["verdict"]!="admit"{return found}
+    if paid["verdict"]!="admit"||paid["reservedMegabytes"].as_f64()<found["reservedMegabytes"].as_f64(){paid}else{found}
 }
 
 /// 🧮 Evaluates a separately paid graph owner without lending another reservation's spare balance.

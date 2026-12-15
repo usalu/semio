@@ -23,14 +23,20 @@ export class Wasm32Shell {
   readonly lines: string[] = [];
   readonly hubLines: string[] = [];
   readonly documentFrames: { at: number; direction: string; bytes: number; namesDocument: boolean }[] = [];
+  readonly human: HubCollaborationHuman;
+  readonly context: BrowserContext;
+  readonly page: Page;
+  readonly hubOrigin: string;
+  private readonly clock: () => number;
+  private readonly documentId: () => string;
   private constructor(
-    readonly human: HubCollaborationHuman,
-    readonly context: BrowserContext,
-    readonly page: Page,
-    readonly hubOrigin: string,
-    private readonly clock: () => number,
-    private readonly documentId: () => string,
-  ) {}
+    human: HubCollaborationHuman,
+    context: BrowserContext,
+    page: Page,
+    hubOrigin: string,
+    clock: () => number,
+    documentId: () => string,
+  ) {this.human = human;this.context = context;this.page = page;this.hubOrigin = hubOrigin;this.clock = clock;this.documentId = documentId;}
 
   static async boot(browser: Browser, human: HubCollaborationHuman, serve: string, hubOrigin: string, locale: "en" | "de", clock: () => number, documentId: () => string): Promise<Wasm32Shell> {
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, locale: locale === "de" ? "de-DE" : "en-US" });
@@ -276,13 +282,18 @@ type ReactReading = Readonly<{
 export class ReactShell {
   readonly lines: string[] = [];
   readonly sockets: { url: string; openedAt: number; closedAt: number | null }[] = [];
+  readonly human: HubCollaborationHuman;
+  readonly context: BrowserContext;
+  readonly page: Page;
+  readonly serve: string;
+  private readonly clock: () => number;
   private constructor(
-    readonly human: HubCollaborationHuman,
-    readonly context: BrowserContext,
-    readonly page: Page,
-    readonly serve: string,
-    private readonly clock: () => number,
-  ) {}
+    human: HubCollaborationHuman,
+    context: BrowserContext,
+    page: Page,
+    serve: string,
+    clock: () => number,
+  ) {this.human = human;this.context = context;this.page = page;this.serve = serve;this.clock = clock;}
 
   static async boot(browser: Browser, human: HubCollaborationHuman, serve: string, locale: "en" | "de", clock: () => number): Promise<ReactShell> {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: locale === "de" ? "de-DE" : "en-US" });

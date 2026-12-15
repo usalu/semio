@@ -7,7 +7,14 @@ function invalid(reason:string):never{throw new ValueError("invalidValue","Artif
 function words(operation:SqliteOperation,count:number):Uint32Array{if(!Number.isSafeInteger(count)||count<0||count>0xffffffff)throw new ValueError("workLimit","Artifact SQLite row backing size");const bytes=operation.allocateBytes(count*4);if(bytes.byteOffset%4!==0)throw new ValueError("invariantViolated","Artifact SQLite row backing alignment");return new Uint32Array(bytes.buffer,bytes.byteOffset,count)}
 
 class ParentIndex {
- private constructor(private readonly rows:readonly SqliteRow[],private readonly cells:readonly (readonly SqliteValue[])[],private readonly slots:Uint32Array,private readonly offsets:Uint32Array,private readonly positions:Uint32Array,private readonly parentColumn:number,private readonly operation:SqliteOperation){}
+ private readonly rows: readonly SqliteRow[];
+ private readonly cells: readonly (readonly SqliteValue[])[];
+ private readonly slots: Uint32Array;
+ private readonly offsets: Uint32Array;
+ private readonly positions: Uint32Array;
+ private readonly parentColumn: number;
+ private readonly operation: SqliteOperation;
+ private constructor(rows:readonly SqliteRow[],cells:readonly (readonly SqliteValue[])[],slots:Uint32Array,offsets:Uint32Array,positions:Uint32Array,parentColumn:number,operation:SqliteOperation){ this.rows=rows;this.cells=cells;this.slots=slots;this.offsets=offsets;this.positions=positions;this.parentColumn=parentColumn;this.operation=operation;}
  private parent(at:number):bigint|null{const parent=this.cells[at]![this.parentColumn];return parent===null||typeof parent==="bigint"?parent:invalid("parent must be nullable INTEGER")}
  private async find(parent:bigint,insert?:number):Promise<number>{
   if(this.slots.length===0)return -1;let slot=Number((parent^(parent>>32n))&BigInt(this.slots.length-1));
@@ -34,7 +41,13 @@ export class ArtifactSqliteRowIndex {
  private readonly identities=new Map<SqliteRow,number>();
  private readonly groups=new Map<number,Map<number,Map<number,ParentIndex>>>();
  private consumed=0;
- private constructor(private readonly tables:readonly SqliteTable[],private readonly cells:readonly (readonly (readonly SqliteValue[])[])[],private readonly starts:Uint32Array,private readonly used:Uint32Array,private readonly names:ArtifactSqliteTableIndex,private readonly operation:SqliteOperation){}
+ private readonly tables: readonly SqliteTable[];
+ private readonly cells: readonly (readonly (readonly SqliteValue[])[])[];
+ private readonly starts: Uint32Array;
+ private readonly used: Uint32Array;
+ private readonly names: ArtifactSqliteTableIndex;
+ private readonly operation: SqliteOperation;
+ private constructor(tables:readonly SqliteTable[],cells:readonly (readonly (readonly SqliteValue[])[])[],starts:Uint32Array,used:Uint32Array,names:ArtifactSqliteTableIndex,operation:SqliteOperation){ this.tables=tables;this.cells=cells;this.starts=starts;this.used=used;this.names=names;this.operation=operation;}
  /** 🧱️ Admits checked table offsets and consumed bits before indexing any row owner. */
  static async create(tables:readonly SqliteTable[],options:SqliteDatabaseOptions={}):Promise<ArtifactSqliteRowIndex>{
   const operation=sqliteOperation(options);if(!Number.isSafeInteger(tables.length)||tables.length<0||tables.length>(operation.maxTables??4096)||tables.length>0x40000000)throw new ValueError("workLimit","Artifact SQLite row table limit");if(operation.signal?.aborted)throw new ValueError("canceled","Artifact SQLite row indexing canceled");

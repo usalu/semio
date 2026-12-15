@@ -1,0 +1,7 @@
+import { expect, test } from "bun:test";
+import Ajv from "ajv";
+import { readFileSync } from "node:fs";
+const fixture=JSON.parse(readFileSync(new URL("../🧫️fixtures/cold-replay-owner.json",import.meta.url),"utf8"));
+const schema={type:"object",required:["cases","methods"],additionalProperties:false,properties:{cases:{type:"array",minItems:2,items:{type:"object",required:["id","file","owner"],additionalProperties:false,properties:{id:{type:"string"},file:{type:"string"},owner:{type:"string"},other:{type:"string"}}}},methods:{type:"array",minItems:2,items:{type:"string"}}}};
+function body(source:string,owner:string):string{const start=source.indexOf(owner);if(start<0)throw Error("missing "+owner);let i=source.indexOf("{",start),depth=0;for(let j=i;j<source.length;j++){if(source[j]==="{")depth++;else if(source[j]==="}"&&--depth===0)return source.slice(i,j+1);}throw Error("unclosed "+owner);}
+test("cold replay owner methods belong to each artifact surface",()=>{expect(new Ajv().validate(schema,fixture)).toBe(true);for(const row of fixture.cases){const source=readFileSync(row.file,"utf8"),owned=body(source,row.owner);for(const method of fixture.methods){expect(owned).toContain("fn "+method+"(");if(row.other)expect(body(source,row.other)).not.toContain("fn "+method+"(");}expect(owned).toContain("semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()");expect(owned).toContain("semio_plugin::cold_replay_document_store_owners::<Self::Snapshot, Self::Mutation>(grant)");}});

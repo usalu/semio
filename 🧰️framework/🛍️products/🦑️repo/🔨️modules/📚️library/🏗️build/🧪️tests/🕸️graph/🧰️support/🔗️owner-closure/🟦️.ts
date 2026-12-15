@@ -77,7 +77,7 @@ export async function prepareOwnerClosureV1({moduleUrl,owner,provided,source,wit
   const keyword=statement.declarationList.flags&ts.NodeFlags.Const?"const":statement.declarationList.flags&ts.NodeFlags.Let?"let":"var";
   return keyword+" "+kept.map(declaration=>declaration.getText(tree)).join(",")+";";
  };
- const body=[...tree.statements,...hostStatements].filter(statement=>statements.has(statement)).map(render).filter((text):text is string=>text!==undefined).join("\n").replace(/\bimport\.meta\b/gu,IMPORT_META_BINDING_V1),code=ts.transpileModule(body,{fileName,compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText.replace(/^export \{\};\s*$/mu,""),imports:Record<string,unknown>={};
+ const body=[...tree.statements,...hostStatements].filter(statement=>statements.has(statement)).map(render).filter((text):text is string=>text!==undefined).join("\n").replace(/\bimport\.meta\b/gu,IMPORT_META_BINDING_V1).replace(/\bimport\(\s*(["'])(\.[^"']*)\1\s*\)/gu,(_text,_quote,specifier)=>"(typeof importModuleV1===\"function\"?importModuleV1:specifier=>import(new URL(specifier,"+IMPORT_META_BINDING_V1+".url).href))("+JSON.stringify(specifier)+")"),code=ts.transpileModule(body,{fileName,compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText.replace(/^export \{\};\s*$/mu,""),imports:Record<string,unknown>={};
  if(body.includes(IMPORT_META_BINDING_V1))imports[IMPORT_META_BINDING_V1]=Object.freeze({url:moduleUrl.href,filename:fileURLToPath(moduleUrl),dirname:dirname(fileURLToPath(moduleUrl))});
  for(const name of needed){
   const {specifier,exported}=bindings.get(name)!,namespace=await import(new URL(specifier,moduleUrl).href);

@@ -1,6 +1,7 @@
 //! 🧪️ Exercises warden, lane and physical exact grant selection.
 use super::*;
 use semio_framework_capacity_ledger::{Minimum, Roster};
+use semio_framework_capacity_decision as decision;
 use std::{ffi::{OsStr, OsString}, fs, path::PathBuf, sync::atomic::{AtomicBool, Ordering}, time::{SystemTime, UNIX_EPOCH}};
 
 fn setup() -> (GatePolicy, Policy) {
@@ -72,6 +73,50 @@ fn retained_scheduler_reserve_and_unapplied_idle_loans_stay_effective() {
         };
         assert_eq!(actual, row["result"], "{}", row["name"]);
     }
+}
+
+#[test]
+fn exact_lane_loan_is_stamped_and_excludes_a_light_waiter() {
+    let source=include_str!("../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json");
+    let mut build:Value=serde_json::from_str(source).unwrap();
+    build["hostCapacity"]["memory"]["floorBasisPoints"]=1250.into();
+    build["hostCapacity"]["lightLane"]=json!({"megabytes":2048,"maximumRequestMegabytes":1024});
+    let policy=Policy::from_build_policy(build.to_string().as_bytes()).unwrap();
+    let gate=GatePolicy::from_host_policy(build["hostCapacity"].to_string().as_bytes()).unwrap();
+    let root=std::env::temp_dir();
+    let now=1_000_000;
+    let owner=HolderSample{pid:u64::from(std::process::id()),start_ms:now-50,boot_at_ms:now-900_000,now_ms:now,observed_megabytes:None};
+    let prepared=prepare(&policy,&root,5000,"batch",&["tool".into()]);
+    let pending=Pending::new(&root,&prepared,owner,None).unwrap();
+    let host=json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":16384,"availableMegabytes":9000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":1000,"openFilesMaximum":245760,"attachedImages":0});
+    let roster=Roster{grants:vec![],waiters:vec![pending.waiter.clone()]};
+    let policy::Choice::Admit{jobs,memory,reason,admission}=policy::pick(&gate,&pending,&host,&roster,now,&||false).unwrap() else { panic!("the full lane loan must be admitted"); };
+    assert_eq!((jobs,memory,reason),(1,5000,"lane-loan"));
+    let admission=admission.expect("loan must have an admission trace");
+    assert_eq!(admission["reason"],"lane-loan");
+    assert_ne!(admission["rule"],"lane-loan");
+    let schema:Value=serde_json::from_str(include_str!("../../../🧬️schema/🔣️.json")).unwrap();
+    assert!(schema["definitions"]["Rule"]["enum"].as_array().unwrap().contains(&admission["rule"]));
+    let light=prepare(&policy,&root,256,"batch",&["tool".into()]);
+    let light_pending=Pending::new(&root,&light,owner,None).unwrap();
+    let light_roster=Roster{grants:vec![],waiters:vec![light_pending.waiter.clone()]};
+    let policy::Choice::Admit{memory:light_memory,reason:light_reason,..}=policy::pick(&gate,&light_pending,&host,&light_roster,now,&||false).unwrap() else { panic!("the full light-lane grant must be admitted"); };
+    assert_eq!((light_memory,light_reason),(256,"light-lane"));
+    let mut waiter=light_pending.waiter;
+    waiter["request"]["id"]="light-1234".into();
+    let borrower=json!({"id":"borrower-1234","operation":"command","jobs":1,"cpu":1,"reservedMegabytes":5000,"observedMegabytes":0,"admittedAtMs":now,"pid":321,"startMs":1000,"bootAtMs":100000,"priority":"batch","admission":admission});
+    let evaluated=decision::evaluate(gate.plan.document(),&decision::with_unmanaged(&host,&[borrower.clone()]),&[borrower],&[waiter],now as f64,&||false).unwrap();
+    assert_eq!(evaluated["decisions"][0]["verdict"],"wait");
+    assert_eq!(evaluated["decisions"][0]["reason"],"queue-order");
+    let scratch=Scratch::new("lane-loan");
+    let held=prepare(&policy,&scratch.0,5000,"batch",&["tool".into()]);
+    let mut sample=||{let mut current=host.clone();current["atMs"]=clock().into();Some(Sample{host:current,swapped_out_megabytes:None})};
+    let booked=wait_owned(&scratch.0,&held,&gate,Ports{session:None,sample:&mut sample,holder:&observe_holder,now:&clock,warden:&||Ok(None),cancelled:&||false,progress:&mut |_|{},deadline:Some(Instant::now()+Duration::from_secs(4))}).unwrap();
+    assert_eq!(booked.reserved_megabytes,5000);
+    let live=LedgerTransaction::try_acquire(&scratch.0).unwrap().unwrap().roster(&||false).unwrap();
+    assert_eq!(live.grants.len(),1);
+    assert_eq!(live.grants[0]["admission"]["reason"],"lane-loan");
+    drop(booked);
 }
 
 #[test]

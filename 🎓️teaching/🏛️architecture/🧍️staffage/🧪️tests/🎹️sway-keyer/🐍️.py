@@ -1,4 +1,4 @@
-"""🎹️ Oracle of the sway keyer: numpy rebuilds the contact intervals from a fine on/off grid of the declared spans (with the wrap of a looping clip), the weights with a polynomial smoother step, the stance target, the cart-table centre of mass (real FFT) and the hip abduction with arcsin, independently of the keyer.
+"""🎹️ Oracle of the sway keyer: numpy rebuilds the contact intervals from a fine on/off grid of the declared spans (with the wrap of a looping clip), the weights with a polynomial smoother step, the stance target, the fore-aft target of the loaded anchors, the cart-table centre of mass (real FFT) and the hip abduction with arcsin, independently of the keyer.
 
 @see https://numpy.org/doc/stable/reference/generated/numpy.polyval.html
 @see ./🥒️.feature
@@ -80,6 +80,28 @@ def stance_target(ctx):
     return Outcome([{"t": t, "targetM": rounded(DOC["reach"] * np.array([weights(t)[foot] for foot in FEET]) @ placed)} for t in DOC["times"]])
 
 
+def anchor_weight(anchor, t):
+    ramp = DOC["along"]["rampS"]
+    best = 0.0
+    for span in DOC["spans"]:
+        if span["anchor"] != anchor:
+            continue
+        for shift in (-D, 0.0, D):
+            best = max(best, min(smoother((t + shift - span["fromS"]) / ramp + 0.5), smoother((span["toS"] - t - shift) / ramp + 0.5)))
+    return best
+
+
+def along_target(ctx):
+    out = []
+    for t in DOC["times"]:
+        foot_w = weights(t)
+        anchors = list(DOC["along"]["anchorXM"])
+        w = np.array([foot_w[DOC["footOf"][a]] * anchor_weight(a, t) for a in anchors])
+        x = np.array([DOC["along"]["anchorXM"][a] for a in anchors])
+        out.append({"t": t, "targetM": rounded(w @ x / w.sum())})
+    return Outcome(out)
+
+
 def hip_abduction(ctx):
     return Outcome([rounded(np.degrees(np.arcsin(shift / DOC["hip"]["legM"]))) for shift in DOC["hip"]["shiftM"]])
 
@@ -95,4 +117,4 @@ def pendulum_centre(ctx):
 
 
 def adapter() -> Adapter:
-    return Adapter("python").oracle("stance-weights", stance_weights).oracle("stance-target", stance_target).oracle("hip-abduction", hip_abduction).oracle("pendulum-centre", pendulum_centre)
+    return Adapter("python").oracle("stance-weights", stance_weights).oracle("stance-target", stance_target).oracle("along-target", along_target).oracle("hip-abduction", hip_abduction).oracle("pendulum-centre", pendulum_centre)

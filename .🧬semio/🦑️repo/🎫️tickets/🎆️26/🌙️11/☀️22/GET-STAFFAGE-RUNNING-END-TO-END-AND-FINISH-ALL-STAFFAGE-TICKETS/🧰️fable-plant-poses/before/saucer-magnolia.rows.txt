@@ -1,0 +1,16 @@
+BEFORE saucer-magnolia 1:500 late-bloom | elevation iou 0.994 h 0.0375 | front iou 0.995 h 0.0265 | plan iou 0.995 h 0.0375 PASS
+BEFORE saucer-magnolia 1:500 bloom-breeze | elevation iou 0.994 h 0.0375 | front iou 0.995 h 0.0265 | plan iou 0.995 h 0.0375 PASS
+BEFORE saucer-magnolia 1:500 spring-gale | elevation iou 0.994 h 0.0375 | front iou 0.995 h 0.0265 | plan iou 0.995 h 0.0375 PASS
+BEFORE saucer-magnolia 1:500 wet-snow | elevation iou 0.995 h 0.0375 | front iou 0.995 h 0.0265 | plan iou 0.995 h 0.0375 PASS
+BEFORE saucer-magnolia 1:200 late-bloom | elevation iou 0.996 h 0.0456 | front iou 0.996 h 0.0456 | plan iou 0.995 h 0.0225 PASS
+BEFORE saucer-magnolia 1:200 bloom-breeze | elevation iou 0.996 h 0.0456 | front iou 0.993 h 0.0618 MISS | plan iou 0.993 h 0.0335 FAIL
+BEFORE saucer-magnolia 1:200 spring-gale | elevation iou 0.996 h 0.0530 | front iou 0.972 h 0.3164 MISS | plan iou 0.978 h 0.1074 MISS FAIL
+BEFORE saucer-magnolia 1:200 wet-snow | elevation iou 0.996 h 0.0456 | front iou 0.986 h 0.1433 MISS | plan iou 0.988 h 0.0530 FAIL
+BEFORE saucer-magnolia 1:100 late-bloom | elevation iou 0.997 h 0.0168 | front iou 0.996 h 0.0191 | plan iou 0.996 h 0.0155 PASS
+BEFORE saucer-magnolia 1:100 bloom-breeze | elevation iou 0.997 h 0.0191 | front iou 0.993 h 0.1875 MISS | plan iou 0.995 h 0.0300 FAIL
+BEFORE saucer-magnolia 1:100 spring-gale | elevation iou 0.996 h 0.0371 MISS | front iou 0.969 h 0.2791 MISS | plan iou 0.981 h 0.1037 MISS FAIL
+BEFORE saucer-magnolia 1:100 wet-snow | elevation iou 0.997 h 0.0155 | front iou 0.985 h 0.0931 MISS | plan iou 0.990 h 0.0488 MISS FAIL
+BEFORE saucer-magnolia 1:50 late-bloom | elevation iou 0.998 h 0.0114 | front iou 0.998 h 0.0126 | plan iou 0.998 h 0.0119 PASS
+BEFORE saucer-magnolia 1:50 bloom-breeze | elevation iou 0.998 h 0.0206 MISS | front iou 0.995 h 0.0319 MISS | plan iou 0.997 h 0.0255 MISS FAIL
+BEFORE saucer-magnolia 1:50 spring-gale | elevation iou 0.998 h 0.0423 MISS | front iou 0.968 h 0.2044 MISS | plan iou 0.982 h 0.0872 MISS FAIL
+BEFORE saucer-magnolia 1:50 wet-snow | elevation iou 0.998 h 0.0214 MISS | front iou 0.986 h 0.1125 MISS | plan iou 0.991 h 0.0358 MISS FAIL

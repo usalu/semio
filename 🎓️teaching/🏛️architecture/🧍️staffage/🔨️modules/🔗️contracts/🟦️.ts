@@ -41,7 +41,7 @@ export type Suitability = { readonly profile: PrintProfile; readonly suitable: b
 export type Affine = readonly [number, number, number, number, number, number];
 
 /** 🦴️ One evaluated bone in world space. */
-export type EvaluatedBone = { readonly id: Slug; readonly world: Affine; readonly origin: Point; readonly tip: Vec3; readonly frame: BoneFrame; readonly angleRad: number; readonly offset: { readonly angleDeg: number; readonly abductionDeg: number; readonly twistDeg: number; readonly dx: number; readonly dy: number } };
+export type EvaluatedBone = { readonly id: Slug; readonly world: Affine; readonly origin: Point; readonly tip: Vec3; readonly frame: BoneFrame; readonly angleRad: number; readonly offset: { readonly angleDeg: number; readonly abductionDeg: number; readonly twistDeg: number; readonly dx: number; readonly dy: number; readonly dz: number } };
 
 /** 📍️ A world point. */
 export type Point = { readonly x: number; readonly y: number };

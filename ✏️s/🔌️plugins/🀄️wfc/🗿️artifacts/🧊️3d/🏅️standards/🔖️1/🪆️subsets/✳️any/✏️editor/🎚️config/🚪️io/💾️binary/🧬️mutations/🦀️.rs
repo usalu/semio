@@ -8,6 +8,7 @@ use crate::editor::wfc3d::config::Wfc3dConfig;
 use crate::editor::wfc3d::config::mutations::ReplaceConfig;
 use crate::editor::wfc3d::config::mutations::ChangeCamera;
 use crate::editor::wfc3d::config::mutations::ChangeActiveTile;
+use crate::editor::wfc3d::config::mutations::ChangeOrbit;
 
 impl protocol::OpBinary for Wfc3dConfigMutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {

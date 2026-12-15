@@ -3,7 +3,7 @@
  * here rather than declared, because it is the one step where two languages can genuinely disagree: op order, the pad rule of a resize, and the canonical pin
  * position are all decisions, and the cross-language oracle is what pins them. */
 
-import { pinKey, type BitmapColor, type BitmapOutputSpec, type BitmapOverlappingModel, type BitmapPinnedPixel, type BitmapSnapshot } from "../📸️snapshot/🟦️.ts";
+import { pinKey, type BitmapColor, type BitmapOutputSpec, type BitmapOverlappingModel, type BitmapPinnedPixel, type BitmapSnapshot, type BitmapSolver } from "../📸️snapshot/🟦️.ts";
 
 export interface BitmapPixelRegion {
   x: number;
@@ -100,6 +100,7 @@ export interface BitmapPinnedPatch {
 export interface BitmapDiff {
   schema?: string | null;
   seed?: bigint | null;
+  solver?: BitmapSolver | null;
   input: BitmapInputPatch;
   palette: BitmapPaletteDelta;
   output?: BitmapOutputSpec | null;
@@ -121,6 +122,7 @@ export function applyBitmapDiff(base: BitmapSnapshot, diff: BitmapDiff): BitmapS
   const next: BitmapSnapshot = structuredClone(base);
   if (diff.schema != null) next.schema = diff.schema;
   if (diff.seed != null) next.seed = diff.seed;
+  if (diff.solver != null) next.solver = structuredClone(diff.solver);
 
   const baseBuffer: Uint8Array = next.input.pixels.slice();
   if (baseBuffer.length !== next.input.width * next.input.height) throw new Error("the base input pixel buffer is not width * height bytes");

@@ -11,6 +11,7 @@ import {measureVolumeV1} from "../../🧹️gc/🟦️.ts";
 import {laneMessageV1,unitCacheCapacityBytesV1,unitCacheRootV1} from "../../🚪️launch/🟦️.ts";
 import {bindHostCapacityWaitMarkerV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {mkdirSync} from "node:fs";
+import {componentOriginIdentityV1} from "./🧭️origin/🟦️.ts";
 import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {requireNativeStorageReservationV1,readNativeStorageReservationPolicyV1,type NativeStorageReservationV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
@@ -20,7 +21,7 @@ import {CATALOG_LANGUAGES_V1} from "../../../../../../../../../🔨️modules/�
 
 /** 🛤️ One private lane of the pool inside the issued compiler store: a target and build directory held by one process at a time, so no two Cargo processes ever share a build directory and Cargo's unit locks can never form a cycle between processes. The lane of the same crate set is preferred (its incremental state is still warm), a new lane starts empty and fills from the shared content-addressed unit cache, and the idle lanes are trimmed to the pool bounds. */
 export type RepositoryCargoAgentLaneV1=Readonly<{target:string;build:string;lane:Readonly<{id:string;root:string}>;cold?:boolean;recoverStorage(minimumFreeBytes:number):Promise<boolean>}>;
-type AgentLaneOptionsV1=Readonly<{storage:NativeStorageReservationV1;sharedBuild:string;cacheRoot:string;workspace:string;capacityBytes:number;crates:readonly string[];classes?:readonly string[];fresh?:boolean;minimumFreeBytes?:number;environment:Readonly<Record<string,string|undefined>>;control:ResourceLeaseControl}>;
+type AgentLaneOptionsV1=Readonly<{storage:NativeStorageReservationV1;sharedBuild:string;cacheRoot:string;workspace:string;capacityBytes:number;crates:readonly string[];classes?:readonly string[];fresh?:boolean;minimumFreeBytes?:number;origin?:string;environment:Readonly<Record<string,string|undefined>>;control:ResourceLeaseControl}>;
 
 /** 💽️ Observes occupied bytes on the admitted image volume. */
 function imageUsedBytesV1(root:string):number|null{
@@ -44,11 +45,11 @@ async function withAgentLaneV1<T>(options:AgentLaneOptionsV1,body:(lane:Reposito
  const root=options.storage.backing.root;requireNativeStoragePathV1(root,options.cacheRoot);mkdirSync(options.cacheRoot,{recursive:true});
  const session=currentAgentSessionV1({environment:options.environment}),language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],options.environment).language,quotaBytes=await compilerLaneQuotaBytesV1(options.workspace,options.environment,options.capacityBytes),classes=options.classes??["lane"],flavour=laneFlavourV1(options.sharedBuild);
  const commitmentBytes=await compilerLaneStoreBytesV1(options.workspace,options.environment),commitment=commitmentBytes===null?{}:{commitmentBytes},owner={session:agentSessionAddressV1(session),agent:session.agent.id};
- const warm=options.fresh!==true&&planPoolAcquireV1(readPoolV1(options.cacheRoot,Date.now()),{workspace:workspaceKeyV1(options.workspace),crateKey:crateKeyV1(options.crates),owner:poolOwnerKeyV1(owner),...flavour===undefined?{}:{flavour}},poolBoundsV1(quotaBytes)).kind==="warm";
+ const warm=options.fresh!==true&&planPoolAcquireV1(readPoolV1(options.cacheRoot,Date.now()),{workspace:workspaceKeyV1(options.workspace),crateKey:crateKeyV1(options.crates),owner:poolOwnerKeyV1(owner),...flavour===undefined?{}:{flavour},...options.origin===undefined?{}:{origin:options.origin}},poolBoundsV1(quotaBytes)).kind==="warm";
  const image=rustImageOfV1(options.cacheRoot),headroom=await admitNativeLeaseV1({root:options.cacheRoot,capacityBytes:options.capacityBytes,classes,temperature:warm?"warm":"cold",label:classes[classes.length-1]!,language,report:line=>{process.stderr.write(line+"\n");},signal:options.control.signal,...(options.minimumFreeBytes===undefined?{}:{minimumBytes:options.minimumFreeBytes}),softRule:rustImageReclaimRuleV1(options.capacityBytes),...image===undefined?{}:{image}});
  let freshId:string|undefined;
  try{
-  const lane=await acquirePooledLaneV1(options.cacheRoot,{workspace:options.workspace,crates:options.crates,quotaBytes,...commitment,owner,...flavour===undefined?{}:{flavour},...options.fresh===true?{fresh:true}:{},...options.minimumFreeBytes===undefined?{}:{minimumFreeBytes:options.minimumFreeBytes}},{signal:options.control.signal,volume:()=>measureVolumeV1(options.cacheRoot,options.capacityBytes),report:(kind,parameters)=>{process.stderr.write(laneMessageV1(kind,parameters,language)+"\n");}});
+  const lane=await acquirePooledLaneV1(options.cacheRoot,{workspace:options.workspace,crates:options.crates,quotaBytes,...commitment,owner,...flavour===undefined?{}:{flavour},...options.origin===undefined?{}:{origin:options.origin},...options.fresh===true?{fresh:true}:{},...options.minimumFreeBytes===undefined?{}:{minimumFreeBytes:options.minimumFreeBytes}},{signal:options.control.signal,volume:()=>measureVolumeV1(options.cacheRoot,options.capacityBytes),report:(kind,parameters)=>{process.stderr.write(laneMessageV1(kind,parameters,language)+"\n");}});
   if(options.fresh===true)freshId=lane.paths.id;
   return await withLaneRetentionV1({lane,shared:options.sharedBuild,language,report:line=>{process.stderr.write(line+"\n");}},async()=>{let grown:(()=>Promise<number>)|undefined,completed=false;
   try{
@@ -66,8 +67,8 @@ async function withAgentLaneV1<T>(options:AgentLaneOptionsV1,body:(lane:Reposito
 
 /** 🧱️ Runs one component build driver in a private lane of the pool inside the issued compiler store, the same lane discipline as `repo cargo`: two drivers never wait for each other's build directory, and a fresh lane fills from the unit cache.
  * @see ../🏊️pool/🟦️.ts */
-export function withRepositoryComponentLaneV1<T>(options:Readonly<{storage:NativeStorageReservationV1;root:string;sharedBuild:string;workspace:string;crates?:readonly string[];classes?:readonly string[];fresh?:boolean;minimumFreeBytes?:number;environment:Readonly<Record<string,string|undefined>>;control:ResourceLeaseControl;policyControl?:ResourceLeaseControl}>,body:(lane:RepositoryCargoAgentLaneV1)=>Promise<T>):Promise<T>{
- return withAgentLaneV1({storage:options.storage,sharedBuild:options.sharedBuild,cacheRoot:unitCacheRootV1(options.root),workspace:options.workspace,capacityBytes:unitCacheCapacityBytesV1(readNativeStorageReservationPolicyV1(options.storage,options.policyControl??options.control)),crates:options.crates??[],classes:options.classes??componentHeadroomClassesV1(options.crates??[]),environment:options.environment,control:options.control,...(options.fresh===true?{fresh:true}:{}),...(options.minimumFreeBytes===undefined?{}:{minimumFreeBytes:options.minimumFreeBytes})},body);
+export function withRepositoryComponentLaneV1<T>(options:Readonly<{storage:NativeStorageReservationV1;root:string;sharedBuild:string;workspace:string;sourceRoot:string;crates?:readonly string[];classes?:readonly string[];fresh?:boolean;minimumFreeBytes?:number;environment:Readonly<Record<string,string|undefined>>;control:ResourceLeaseControl;policyControl?:ResourceLeaseControl}>,body:(lane:RepositoryCargoAgentLaneV1)=>Promise<T>):Promise<T>{
+ return withAgentLaneV1({storage:options.storage,sharedBuild:options.sharedBuild,cacheRoot:unitCacheRootV1(options.root),workspace:options.workspace,capacityBytes:unitCacheCapacityBytesV1(readNativeStorageReservationPolicyV1(options.storage,options.policyControl??options.control)),origin:componentOriginIdentityV1(options.sourceRoot).digest,crates:options.crates??[],classes:options.classes??componentHeadroomClassesV1(options.crates??[]),environment:options.environment,control:options.control,...(options.fresh===true?{fresh:true}:{}),...(options.minimumFreeBytes===undefined?{}:{minimumFreeBytes:options.minimumFreeBytes})},body);
 }
 
 /** 🖼️ The classes the image bytes of a component build are learned under: all component builds, then its crate set (the `component` prefix selects the component prior of the headroom policy). */

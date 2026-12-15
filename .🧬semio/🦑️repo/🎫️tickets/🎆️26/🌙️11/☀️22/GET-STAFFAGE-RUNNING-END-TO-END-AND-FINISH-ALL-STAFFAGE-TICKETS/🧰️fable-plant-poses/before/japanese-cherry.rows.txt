@@ -1,0 +1,16 @@
+BEFORE japanese-cherry 1:500 full-bloom | elevation iou 0.995 h 0.0265 | front iou 0.994 h 0.0375 | plan iou 0.995 h 0.0375 PASS
+BEFORE japanese-cherry 1:500 bloom-breeze | elevation iou 0.995 h 0.0265 | front iou 0.994 h 0.0375 | plan iou 0.995 h 0.0375 PASS
+BEFORE japanese-cherry 1:500 spring-gale | elevation iou 0.995 h 0.0187 | front iou 0.988 h 0.0562 | plan iou 0.995 h 0.0419 PASS
+BEFORE japanese-cherry 1:500 april-snow | elevation iou 0.995 h 0.0187 | front iou 0.993 h 0.0375 | plan iou 0.995 h 0.0375 PASS
+BEFORE japanese-cherry 1:200 full-bloom | elevation iou 0.996 h 0.0450 | front iou 0.995 h 0.0437 | plan iou 0.995 h 0.0225 PASS
+BEFORE japanese-cherry 1:200 bloom-breeze | elevation iou 0.996 h 0.0450 | front iou 0.992 h 0.0480 | plan iou 0.995 h 0.0382 PASS
+BEFORE japanese-cherry 1:200 spring-gale | elevation iou 0.996 h 0.0309 | front iou 0.969 h 0.1561 MISS | plan iou 0.988 h 0.1277 MISS FAIL
+BEFORE japanese-cherry 1:200 april-snow | elevation iou 0.996 h 0.0309 | front iou 0.981 h 0.0975 MISS | plan iou 0.991 h 0.1009 MISS FAIL
+BEFORE japanese-cherry 1:100 full-bloom | elevation iou 0.998 h 0.0135 | front iou 0.997 h 0.0202 | plan iou 0.998 h 0.0225 PASS
+BEFORE japanese-cherry 1:100 bloom-breeze | elevation iou 0.998 h 0.0155 | front iou 0.993 h 0.0419 MISS | plan iou 0.997 h 0.0424 MISS FAIL
+BEFORE japanese-cherry 1:100 spring-gale | elevation iou 0.998 h 0.0293 | front iou 0.965 h 0.2634 MISS | plan iou 0.988 h 0.2254 MISS FAIL
+BEFORE japanese-cherry 1:100 april-snow | elevation iou 0.998 h 0.0135 | front iou 0.980 h 0.0960 MISS | plan iou 0.993 h 0.1661 MISS FAIL
+BEFORE japanese-cherry 1:50 full-bloom | elevation iou 0.998 h 0.0109 | front iou 0.998 h 0.0109 | plan iou 0.999 h 0.0109 PASS
+BEFORE japanese-cherry 1:50 bloom-breeze | elevation iou 0.998 h 0.0109 | front iou 0.994 h 0.0301 MISS | plan iou 0.998 h 0.0270 MISS FAIL
+BEFORE japanese-cherry 1:50 spring-gale | elevation iou 0.997 h 0.0261 MISS | front iou 0.965 h 0.1837 MISS | plan iou 0.988 h 0.1725 MISS FAIL
+BEFORE japanese-cherry 1:50 april-snow | elevation iou 0.997 h 0.0250 MISS | front iou 0.981 h 0.1057 MISS | plan iou 0.993 h 0.1152 MISS FAIL

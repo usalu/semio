@@ -34,6 +34,16 @@ impl pack::snapshot::ArtifactPack for LowpolySnapshot {
         snapshot.validate_paint_pixels().map_err(|error|store::PackError::from(semio_framework_value::ValueError::from(error)))?;
         Ok(snapshot)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        let (envelope, inner) = store::semio_format::unwrap_binary_source(source).map_err(|e| store::PackError::from(e.into_value_error()))?;
+        if !envelope.matches_identity(<Self as pack::snapshot::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1) {
+            return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as pack::snapshot::ArtifactDsl>::envelope_id(), envelope.binary_token()))));
+        }
+        let (record, _report) = store::pack_rt::decode_document_from_source(&inner, &Self::__dsl_spec(), options)?;
+        let snapshot=Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)?;
+        snapshot.validate_paint_pixels().map_err(|error|store::PackError::from(semio_framework_value::ValueError::from(error)))?;
+        Ok(snapshot)
+    }
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
         Some(Self::__dsl_spec())
     }

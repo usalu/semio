@@ -40249,71 +40249,15 @@
               "tone": 0.65,
               "region": "palette",
               "kind": "poly",
-              "points": [
-                [
-                  -0.04,
-                  0
-                ],
-                [
-                  -0.02,
-                  0.085
-                ],
-                [
-                  0.03,
-                  0.125
-                ],
-                [
-                  0.12,
-                  0.14
-                ],
-                [
-                  0.23,
-                  0.125
-                ],
-                [
-                  0.32,
-                  0.08
-                ],
-                [
-                  0.36,
-                  0
-                ],
-                [
-                  0.34,
-                  -0.085
-                ],
-                [
-                  0.26,
-                  -0.135
-                ],
-                [
-                  0.14,
-                  -0.145
-                ],
-                [
-                  0.04,
-                  -0.12
-                ],
-                [
-                  -0.01,
-                  -0.07
-                ],
-                [
-                  0.015,
-                  -0.03
-                ],
-                [
-                  0.01,
-                  0.02
-                ]
-              ],
+              "points": [[-0.04, 0], [-0.02, 0.085], [0.03, 0.125], [0.12, 0.14], [0.23, 0.125], [0.32, 0.08], [0.36, 0], [0.34, -0.085], [0.26, -0.135], [0.14, -0.145], [0.04, -0.12], [-0.01, -0.07], [0.015, -0.03], [0.01, 0.02]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "v",
                 "z0": -0.003,
                 "z1": 0.003
-              }
+              },
+              "penMm": 0.19
             },
             {
               "id": "sleeve-l",
@@ -41876,71 +41820,15 @@
               "tone": 0.65,
               "region": "palette",
               "kind": "poly",
-              "points": [
-                [
-                  -0.04,
-                  0
-                ],
-                [
-                  -0.02,
-                  0.085
-                ],
-                [
-                  0.03,
-                  0.125
-                ],
-                [
-                  0.12,
-                  0.14
-                ],
-                [
-                  0.23,
-                  0.125
-                ],
-                [
-                  0.32,
-                  0.08
-                ],
-                [
-                  0.36,
-                  0
-                ],
-                [
-                  0.34,
-                  -0.085
-                ],
-                [
-                  0.26,
-                  -0.135
-                ],
-                [
-                  0.14,
-                  -0.145
-                ],
-                [
-                  0.04,
-                  -0.12
-                ],
-                [
-                  -0.01,
-                  -0.07
-                ],
-                [
-                  0.015,
-                  -0.03
-                ],
-                [
-                  0.01,
-                  0.02
-                ]
-              ],
+              "points": [[-0.04, 0], [-0.02, 0.085], [0.03, 0.125], [0.12, 0.14], [0.23, 0.125], [0.32, 0.08], [0.36, 0], [0.34, -0.085], [0.26, -0.135], [0.14, -0.145], [0.04, -0.12], [-0.01, -0.07], [0.015, -0.03], [0.01, 0.02]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "v",
                 "z0": -0.003,
                 "z1": 0.003
-              }
+              },
+              "penMm": 0.19
             },
             {
               "id": "sleeve-l",
@@ -43747,71 +43635,15 @@
               "tone": 0.65,
               "region": "palette",
               "kind": "poly",
-              "points": [
-                [
-                  -0.04,
-                  0
-                ],
-                [
-                  -0.02,
-                  0.085
-                ],
-                [
-                  0.03,
-                  0.125
-                ],
-                [
-                  0.12,
-                  0.14
-                ],
-                [
-                  0.23,
-                  0.125
-                ],
-                [
-                  0.32,
-                  0.08
-                ],
-                [
-                  0.36,
-                  0
-                ],
-                [
-                  0.34,
-                  -0.085
-                ],
-                [
-                  0.26,
-                  -0.135
-                ],
-                [
-                  0.14,
-                  -0.145
-                ],
-                [
-                  0.04,
-                  -0.12
-                ],
-                [
-                  -0.01,
-                  -0.07
-                ],
-                [
-                  0.015,
-                  -0.03
-                ],
-                [
-                  0.01,
-                  0.02
-                ]
-              ],
+              "points": [[-0.04, 0], [-0.02, 0.085], [0.03, 0.125], [0.12, 0.14], [0.23, 0.125], [0.32, 0.08], [0.36, 0], [0.34, -0.085], [0.26, -0.135], [0.14, -0.145], [0.04, -0.12], [-0.01, -0.07], [0.015, -0.03], [0.01, 0.02]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "v",
                 "z0": -0.003,
                 "z1": 0.003
-              }
+              },
+              "penMm": 0.19
             },
             {
               "id": "sleeve-l",
@@ -44061,9 +43893,9 @@
             "de": "Ohren, einzelne Finger, Kragen, Hemdbrust, Manschetten und alle Detaillinien."
           },
           "thinElements": {
-            "en": "Nothing of the figure is thickened.",
-            "de": "Nichts an der Figur wird verdickt."
-          },
+          "en": "Nothing of the figure is thickened. Firmer outlines so that thin parts print to both ends of the band: palette 0.19 mm.",
+          "de": "Nichts an der Figur wird verdickt. Kräftigere Umrisse, damit dünne Teile bis zu beiden Enden des Bands drucken: palette 0,19 mm."
+         },
           "hatching": {
             "en": "None; solid tone only.",
             "de": "Keine; nur Vollton."
@@ -44887,31 +44719,15 @@
               "tone": 0.55,
               "region": "easel",
               "kind": "poly",
-              "points": [
-                [
-                  0,
-                  -0.015
-                ],
-                [
-                  1.85626,
-                  -0.015
-                ],
-                [
-                  1.85626,
-                  0.015
-                ],
-                [
-                  0,
-                  0.015
-                ]
-              ],
+              "points": [[0, -0.015], [1.85626, -0.015], [1.85626, 0.015], [0, 0.015]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "w",
                 "z0": -0.0175,
                 "z1": 0.0175
-              }
+              },
+              "penMm": 0.17
             },
             {
               "id": "canvas",
@@ -46056,31 +45872,15 @@
               "tone": 0.55,
               "region": "easel",
               "kind": "poly",
-              "points": [
-                [
-                  0,
-                  -0.015
-                ],
-                [
-                  1.85626,
-                  -0.015
-                ],
-                [
-                  1.85626,
-                  0.015
-                ],
-                [
-                  0,
-                  0.015
-                ]
-              ],
+              "points": [[0, -0.015], [1.85626, -0.015], [1.85626, 0.015], [0, 0.015]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "w",
                 "z0": -0.0175,
                 "z1": 0.0175
-              }
+              },
+              "penMm": 0.17
             },
             {
               "id": "canvas",
@@ -47393,31 +47193,15 @@
               "tone": 0.55,
               "region": "easel",
               "kind": "poly",
-              "points": [
-                [
-                  0,
-                  -0.015
-                ],
-                [
-                  1.85626,
-                  -0.015
-                ],
-                [
-                  1.85626,
-                  0.015
-                ],
-                [
-                  0,
-                  0.015
-                ]
-              ],
+              "points": [[0, -0.015], [1.85626, -0.015], [1.85626, 0.015], [0, 0.015]],
               "closed": true,
               "solid": {
                 "kind": "extruded",
                 "sweep": "w",
                 "z0": -0.0175,
                 "z1": 0.0175
-              }
+              },
+              "penMm": 0.17
             },
             {
               "id": "canvas",
@@ -47758,9 +47542,9 @@
             "de": "Gesicht, Ohren, Finger und alle Detaillinien. Bildablage und untere Strebe der Staffelei (30 mm, unter dem 75-mm-Merkmal, die Leinwand sitzt auf den Beinen)."
           },
           "thinElements": {
-            "en": "The palette seen on edge and the brush are thinner than the printable 0.2 mm (5 mm and 8 mm of real size, 0.01 and 0.02 mm on paper); both keep their true size and are drawn with a 0.20 mm pen so they print as a line, the left fist behind the palette with a 0.16 mm pen.",
-            "de": "Die Palette in Kantenansicht und der Pinsel sind dünner als die druckbaren 0,2 mm (5 mm und 8 mm in Wirklichkeit, 0,01 und 0,02 mm auf dem Papier); beide behalten ihre wahre Größe und sind mit einem 0,20-mm-Stift gezeichnet, sodass sie als Linie drucken, die linke Faust hinter der Palette mit einem 0,16-mm-Stift."
-          },
+          "en": "The palette seen on edge and the brush are thinner than the printable 0.2 mm (5 mm and 8 mm of real size, 0.01 and 0.02 mm on paper); both keep their true size and are drawn with a 0.20 mm pen so they print as a line, the left fist behind the palette with a 0.16 mm pen. Firmer outlines so that thin parts print to both ends of the band: easel-leg-back 0.17 mm.",
+          "de": "Die Palette in Kantenansicht und der Pinsel sind dünner als die druckbaren 0,2 mm (5 mm und 8 mm in Wirklichkeit, 0,01 und 0,02 mm auf dem Papier); beide behalten ihre wahre Größe und sind mit einem 0,20-mm-Stift gezeichnet, sodass sie als Linie drucken, die linke Faust hinter der Palette mit einem 0,16-mm-Stift. Kräftigere Umrisse, damit dünne Teile bis zu beiden Enden des Bands drucken: easel-leg-back 0,17 mm."
+         },
           "hatching": {
             "en": "None; solid tone only.",
             "de": "Keine; nur Vollton."

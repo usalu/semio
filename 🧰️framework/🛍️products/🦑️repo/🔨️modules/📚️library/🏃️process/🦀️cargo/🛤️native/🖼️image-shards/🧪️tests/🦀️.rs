@@ -445,10 +445,10 @@ fn a_lifecycle_command_fills_the_placeholders_of_the_schema() {
     let (program, arguments) = lifecycle_command("darwin", "create", &[("megabytes", "4096".into()), ("volumeName", "semio".into()), ("seed", "/s".into()), ("image", "/i/fixed.dmg".into())]).unwrap();
     assert_eq!(program, "/usr/bin/hdiutil");
     assert_eq!(arguments, ["create", "-size", "4096m", "-format", "UDRW", "-nospotlight", "-fs", "Case-sensitive APFS", "-volname", "semio", "-srcfolder", "/s", "/i/fixed.dmg"]);
-    assert_eq!(lifecycle_command("darwin", "forceDetach", &[("mountPoint", "/m".into())]).unwrap(), ("/usr/bin/hdiutil".to_owned(), vec!["detach".to_owned(), "-force".to_owned(), "/m".to_owned()]));
+    assert!(lifecycle_command("darwin", "detach", &[]).is_none() && lifecycle_command("darwin", "forceDetach", &[]).is_none());
     assert_eq!(lifecycle_command("darwin", "attach", &[("mountPoint", "/m".into()), ("image", "/i".into())]).unwrap().0, "/usr/sbin/diskutil");
     assert!(lifecycle_command("linux", "create", &[]).is_none() && lifecycle_command("win32", "detach", &[]).is_none() && lifecycle_command("plan9", "detach", &[]).is_none());
-    assert!(supported("darwin") && !supported("linux") && !supported("win32") && cap_bytes("plan9", None) == 0 && cap_bytes("win32", None) == 68719476736 && cap_bytes("darwin", Some(8 << 30)) == 8 << 30);
+    assert!(supported("darwin") && !supported("linux") && !supported("win32") && cap_bytes("plan9", None) == 0 && cap_bytes("win32", None) == 0 && cap_bytes("darwin", Some(8 << 30)) == 8 << 30);
 }
 
 #[test]
@@ -466,6 +466,7 @@ fn swap_reserve_and_image_budget_equal_the_fixture_of_the_independent_oracle() {
 struct FakeWorld { commands: Vec<String>, holders: Vec<Vec<String>>, mounted: bool, volumes: BTreeMap<String, (i64, i64)>, slept: u64 }
 
 impl lane_growth::World for FakeWorld {
+    fn detach(&mut self, _: &Layout) -> Result<(), String> { self.commands.push("hdiutil detach".to_owned()); Ok(()) }
     fn run(&mut self, program: &str, arguments: &[String]) -> Result<(), String> { self.commands.push(format!("{} {}", program.rsplit('/').next().unwrap(), arguments.first().cloned().unwrap_or_default())); Ok(()) }
     fn holders(&mut self, _mount: &Path) -> Vec<String> { if self.holders.len() > 1 { self.holders.remove(0) } else { self.holders[0].clone() } }
     fn mounted(&mut self, _path: &Path) -> bool { self.mounted }

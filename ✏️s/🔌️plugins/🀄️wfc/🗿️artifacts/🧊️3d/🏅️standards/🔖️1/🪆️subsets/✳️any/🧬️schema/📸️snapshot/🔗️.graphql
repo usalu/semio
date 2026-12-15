@@ -73,9 +73,39 @@ type GraphRule {
   allowed: Boolean!
 }
 
+enum Wfc3dHeuristic {
+  WEIGHTED_ENTROPY
+  MRV
+  SCANLINE
+}
+
+enum Wfc3dRestartKind {
+  NEVER
+  FIXED
+  GEOMETRIC
+  LUBY
+}
+
+type Wfc3dRestart {
+  kind: Wfc3dRestartKind!
+  base: Float
+  factor: Float
+}
+
+"""
+⚙️ The persisted solver settings; the default is omitted from the document. maxAttempts is at least 1.
+"""
+type Wfc3dSolver {
+  heuristic: Wfc3dHeuristic!
+  maxBacktracks: Float
+  restart: Wfc3dRestart!
+  maxAttempts: Int!
+}
+
 type Wfc3dSnapshot {
   schema: String! @state(class: ARTIFACT)
   seed: Float! @state(class: ARTIFACT)
+  solver: Wfc3dSolver @state(class: ARTIFACT)
   slots: [Slot3d!]! @state(class: ARTIFACT)
   edges: [SlotEdge!]! @state(class: ARTIFACT)
   tiles: [Tile!]! @state(class: ARTIFACT)

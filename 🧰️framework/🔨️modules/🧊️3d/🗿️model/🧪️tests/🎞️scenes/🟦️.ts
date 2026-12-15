@@ -56,9 +56,9 @@ describe("🎞️ the scene cut", () => {
     expect(validateSchema(cut)).toBe(true);
   });
 
-  it("keeps the shared skeleton, animation channels of its nodes and filters poses", () => {
+  it("keeps the shared skeleton, animation tracks of its nodes and filters poses", () => {
     const cut = selectScene(document, "thermal");
-    expect(cut.animations[0]!.channels.length).toBe(2);
+    expect(cut.animations[0]!.tracks.length).toBe(2);
     expect(cut.poses[0]!.nodes).toHaveProperty("arm");
   });
 
@@ -121,7 +121,7 @@ describe("🎞️ pose, material sampling, bounds and edges per scene", () => {
     expect(poseModel(document, "bent", { scene: id }).issues).toEqual([]);
   });
 
-  it("samples only the colour channels of the materials a scene draws", () => {
+  it("samples only the colour tracks of the materials a scene draws", () => {
     expect(Object.keys(sampleMaterials(document, "wave", 0.5))).toEqual(["hull"]);
     expect(Object.keys(sampleMaterials(document, "wave", 0.5, { scene: "body" }))).toEqual(["hull"]);
     expect(sampleMaterials(document, "wave", 0.5, { scene: "structure" })).toEqual({});

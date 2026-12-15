@@ -23060,10 +23060,10 @@
       "fyN": 0,
       "distributed": {
        "bone": "neck",
-       "fromM": 0.05,
-       "toM": 0.85,
+       "fromM": 0.197028,
+       "toM": 0.905998,
        "wxNPerM": 0,
-       "wyNPerM": -10000
+       "wyNPerM": -11283.975345
       },
       "source": "authored-estimate",
       "reference": "rossing-2010"
@@ -23182,10 +23182,10 @@
       "fyN": 0,
       "distributed": {
        "bone": "neck",
-       "fromM": 0.05,
-       "toM": 0.85,
+       "fromM": 0.197028,
+       "toM": 0.905998,
        "wxNPerM": 0,
-       "wyNPerM": -10000
+       "wyNPerM": -11283.975345
       },
       "source": "authored-estimate",
       "reference": "rossing-2010"
@@ -23330,10 +23330,10 @@
       "fyN": 0,
       "distributed": {
        "bone": "neck",
-       "fromM": 0.05,
-       "toM": 0.85,
+       "fromM": 0.197028,
+       "toM": 0.905998,
        "wxNPerM": 0,
-       "wyNPerM": -10000
+       "wyNPerM": -11283.975345
       },
       "source": "authored-estimate",
       "reference": "rossing-2010"
@@ -23496,10 +23496,10 @@
       "fyN": 0,
       "distributed": {
        "bone": "neck",
-       "fromM": 0.05,
-       "toM": 0.85,
-       "wxNPerM": 3090.169944,
-       "wyNPerM": -9510.565163
+       "fromM": 0.197028,
+       "toM": 0.905998,
+       "wxNPerM": 3486.940145,
+       "wyNPerM": -10731.698281
       },
       "source": "authored-estimate",
       "reference": "rossing-2010"
@@ -23715,10 +23715,10 @@
       "fyN": 0,
       "distributed": {
        "bone": "neck",
-       "fromM": 0.05,
-       "toM": 0.85,
-       "wxNPerM": 3090.169944,
-       "wyNPerM": -9510.565163
+       "fromM": 0.197028,
+       "toM": 0.905998,
+       "wxNPerM": 3486.940145,
+       "wyNPerM": -10731.698281
       },
       "source": "authored-estimate",
       "reference": "rossing-2010"

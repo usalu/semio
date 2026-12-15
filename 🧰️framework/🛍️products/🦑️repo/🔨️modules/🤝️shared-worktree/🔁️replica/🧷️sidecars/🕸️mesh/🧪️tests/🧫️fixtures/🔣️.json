@@ -130,6 +130,22 @@
    }
   },
   {
+   "command": "log",
+   "expected": {
+    "ok": true,
+    "verb": "log",
+    "args": []
+   }
+  },
+  {
+   "command": "log 1",
+   "expected": {
+    "ok": false,
+    "verb": "log",
+    "reason": "argument-invalid"
+   }
+  },
+  {
    "command": "shell",
    "expected": {
     "ok": false,
@@ -214,6 +230,88 @@
    "expected": {
     "ok": false,
     "verb": "ping",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "rebaseline",
+   "expected": {
+    "ok": true,
+    "verb": "rebaseline",
+    "args": []
+   }
+  },
+  {
+   "command": "rebaseline cancel",
+   "expected": {
+    "ok": true,
+    "verb": "rebaseline",
+    "args": [
+     "cancel"
+    ]
+   }
+  },
+  {
+   "command": "rebaseline now",
+   "expected": {
+    "ok": false,
+    "verb": "rebaseline",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "rebaseline cancel cancel",
+   "expected": {
+    "ok": false,
+    "verb": "rebaseline",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "sync-on",
+   "expected": {
+    "ok": true,
+    "verb": "sync-on",
+    "args": []
+   }
+  },
+  {
+   "command": "sync-on now",
+   "expected": {
+    "ok": false,
+    "verb": "sync-on",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "sync-off",
+   "expected": {
+    "ok": true,
+    "verb": "sync-off",
+    "args": []
+   }
+  },
+  {
+   "command": "end-orphans",
+   "expected": {
+    "ok": true,
+    "verb": "end-orphans",
+    "args": []
+   }
+  },
+  {
+   "command": "end-orphans 4242",
+   "expected": {
+    "ok": false,
+    "verb": "end-orphans",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "sync-off now",
+   "expected": {
+    "ok": false,
+    "verb": "sync-off",
     "reason": "argument-invalid"
    }
   }
@@ -534,6 +632,16 @@
    "device": null,
    "hardwareText": "",
    "expected": null
+  }
+ ],
+ "rebaseline": [
+  {
+   "atMs": 1796900000000,
+   "marker": "{\"version\":1,\"sequence\":0,\"atMs\":1796900000000,\"by\":\"mesh-gate\",\"reason\":\"remote-rebaseline\"}"
+  },
+  {
+   "atMs": 0,
+   "marker": "{\"version\":1,\"sequence\":0,\"atMs\":0,\"by\":\"mesh-gate\",\"reason\":\"remote-rebaseline\"}"
   }
  ]
 }

@@ -92,6 +92,20 @@ fn preparation_and_successful_retirement_are_closed_pure_obligations() {
 }
 
 #[test]
+fn a_superseded_child_is_released_without_physical_removal_only_when_every_obligation_holds() {
+    let mut done = json!({"version": 1, "known": true, "committed": true, "parentRetained": true, "childForeign": true, "claimQuarantined": true, "readersClosed": true, "requestBound": true, "metadataSynced": true, "kernelClosed": true, "phase": "cleanup"});
+    assert!(superseded_child_retirement(&done).unwrap());
+    done["claimQuarantined"] = json!(false);
+    assert!(!superseded_child_retirement(&done).unwrap());
+    done["claimQuarantined"] = json!(true);
+    done["childForeign"] = json!(false);
+    assert!(!superseded_child_retirement(&done).unwrap());
+    done["childForeign"] = json!(true);
+    done["physicalRemoved"] = json!(true);
+    assert!(superseded_child_retirement(&done).is_err());
+}
+
+#[test]
 fn the_terminal_close_runs_after_the_body_and_keeps_the_first_failure() {
     let order = std::cell::RefCell::new(Vec::new());
     assert_eq!(with_terminal_close(|| { order.borrow_mut().push("body"); Ok(1) }, || { order.borrow_mut().push("close"); Ok(()) }).unwrap(), 1);

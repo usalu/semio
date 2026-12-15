@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-pixels-image"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Encoded raster image decoding across PNG, JPEG, GIF and WebP"
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-image"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pixels-raster = { path = "../../../../🖼️image/🧱️raster/📦️packages/🦀️rust" }
+semio-framework-pixels-png = { path = "../../../../📷️png/📦️packages/🦀️rust" }
+semio-framework-pixels-jpeg = { path = "../../../../📸️jpeg/📥️decode/📦️packages/🦀️rust" }
+semio-framework-pixels-gif = { path = "../../../../🎞️gif/📥️decode/📦️packages/🦀️rust" }
+semio-framework-pixels-vp8l-job = { path = "../../🧬️vp8l/🎞️job/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
+semio-framework-io-binary-source = { path = "../../../../../🚪️io/🔢️binary/📥️source/📦️packages/🦀️rust" }
+semio-framework-2d-retire = { path = "../../../../../◻️2d/🧹️retire/📦️packages/🦀️rust" }
+
+[features]
+testkit = []

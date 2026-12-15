@@ -3,7 +3,8 @@ type Pending={offer:WitnessOfferV1;resolve:(accepted:boolean)=>void;timer:Return
 /** 📬️ One bounded request/reply exchange on the held worker actor lifetime. */
 export class WorkerWitnessExchangeV1 {
  private next=0;private closed=false;private readonly pending=new Map<number,Pending>();
- constructor(private readonly capacity=8,private readonly timeoutMs=30000){if(!Number.isSafeInteger(capacity)||capacity<1||capacity>32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>300000)throw Error("witness exchange: invalid bounds");}
+ private readonly capacity: number;private readonly timeoutMs: number;
+ constructor(capacity=8,timeoutMs=30000){this.capacity=capacity;this.timeoutMs=timeoutMs;if(!Number.isSafeInteger(capacity)||capacity<1||capacity>32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>300000)throw Error("witness exchange: invalid bounds");}
  offer(clientInstanceId:string,owner:BrowserActorActionOwnerV1,bytes:Uint8Array,send:(offer:WitnessOfferV1)=>void):Promise<boolean>{
   if(this.closed||this.pending.size>=this.capacity||this.next===Number.MAX_SAFE_INTEGER)return Promise.resolve(false);
   const parsed=parseWitnessExchangeV1({kind:"browser-actor-witness-offer",clientInstanceId,owner,offerId:++this.next,bytes:Array.from(bytes)}) as WitnessOfferV1;

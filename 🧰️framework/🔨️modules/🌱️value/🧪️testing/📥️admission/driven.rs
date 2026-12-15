@@ -10,7 +10,7 @@ pub fn bank_run_with_source<T,E>(bank:&mut EffectBank,grant:RetainedCloneGrant,m
     turn
 }
 /// 🪙️ Seats one finite fixture stock large enough for any single close loop, so a law funds its turns from explicit grants only.
-pub fn stocked_bank()->EffectBank{EffectBank::new(Wallet::new(RetainedCloneGrant{maximum_items:1<<40,maximum_copy_bytes:1<<40,maximum_capacity_bytes:1<<40,maximum_release_bytes:1<<40,maximum_depth:1<<20},1<<40))}
+pub fn stocked_bank()->EffectBank{let stock=usize::try_from(1u64<<40).unwrap_or(usize::MAX/4);EffectBank::new(Wallet::new(RetainedCloneGrant{maximum_items:stock,maximum_copy_bytes:stock,maximum_capacity_bytes:stock,maximum_release_bytes:stock,maximum_depth:1<<20},1<<40))}
 /// ♻️ Runs one funded close turn of a controlled owner through the original effect and returns its settled outcome; the body hint is the grant's copy ceiling.
 pub fn controlled_step<T:RetireOwned>(bank:&mut EffectBank,owner:&mut retirement::controlled::ControlledRetirement<T>,grant:RetainedCloneGrant)->RetainedWorkOutcome<RetainedCloneStep,semio_framework_value_retirement::OriginalRetirementFailure>{
     let body=grant.maximum_copy_bytes;

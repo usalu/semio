@@ -192,7 +192,7 @@ func TestTicketScopeProjectedRetitleRefusesBeforeRename(t *testing.T) {
  id,err:=ParseTicketID(opened.ID);if err!=nil {t.Fatal(err)};component:=ticketScopeLongComponent(t)
  source:=JoinPath(JoinPath(layout.TicketDir(id),"tree"),component);store.SeedFile(source,"keep")
  next:=NewTicketID(26,10,21,"A-LONGER-RENAMED-TICKET");destination:=JoinPath(JoinPath(layout.TicketDir(next),"tree"),component)
- if len(utf16.Encode([]rune(source)))>256||len(utf16.Encode([]rune(destination)))<=256||len(utf16.Encode([]rune(layout.ImportantPath(next))))>256 {t.Fatal("retitle extent fixture is not discriminating")}
+ if len(utf16.Encode([]rune(source)))>256||len(utf16.Encode([]rune(destination)))<=256{t.Fatal("retitle extent fixture is not discriminating")}
  before,paths:=store.Snapshot(),store.Paths();title:="A Longer Renamed Ticket"
  if _,err=service.Change(TicketChangeRequest{ID:opened.ID,Title:&title,NoManagement:true});err==nil {t.Fatal("projected retitle overflow accepted")}
  if !reflect.DeepEqual(before,store.Snapshot())||!reflect.DeepEqual(paths,store.Paths()) {t.Fatal("retitle refusal changed the store")}
@@ -260,7 +260,7 @@ func TestOpenedChildTicketsAreVisible(t *testing.T) {
  for _,row:=range list{slugs=append(slugs,row.Slug)}
  if !reflect.DeepEqual(slugs,fixture.Listed){t.Fatalf("list %v, want %v",slugs,fixture.Listed)}
  for _,dir:=range probe.directories {
-  for _,blocked:=range []string{"ARTIFACT","CRAFTED","WRONG","LINK-DIRECTORY","LINK-DOCUMENT",TicketGeneratedDirectory,ImportantDirName}{
+  for _,blocked:=range []string{"ARTIFACT","CRAFTED","WRONG","LINK-DIRECTORY","LINK-DOCUMENT",TicketGeneratedDirectory}{
    if strings.Contains(dir,"/"+blocked){t.Fatalf("walk traversed opaque directory %s",dir)}
   }
  }

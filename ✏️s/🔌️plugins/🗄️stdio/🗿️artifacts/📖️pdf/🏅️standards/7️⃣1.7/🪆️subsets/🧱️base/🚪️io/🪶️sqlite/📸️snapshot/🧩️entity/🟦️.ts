@@ -11,7 +11,8 @@ const noNumbers: PdfNumberColumns = () => [];
 /** 🏗️ Insert only explicitly supplied fields into the PDF owner's handwritten tables. */
 export class PdfProjection {
   private count = 0;
-  private constructor(private readonly inner: ArtifactSqliteProjection, readonly options: ArtifactSqliteOptions, private readonly numbers: PdfNumberColumns) {}
+  private readonly inner: ArtifactSqliteProjection;readonly options: ArtifactSqliteOptions;private readonly numbers: PdfNumberColumns;
+  private constructor(inner: ArtifactSqliteProjection, options: ArtifactSqliteOptions, numbers: PdfNumberColumns) {this.inner=inner;this.options=options;this.numbers=numbers;}
   static async create(sql: string, options: ArtifactSqliteOptions = {}, numbers: PdfNumberColumns = noNumbers): Promise<PdfProjection> {
     if ((options.maxRows ?? 1_000_000) < 1) throw new Error("PDF SQLite domain row limit");
     return new PdfProjection(await ArtifactSqliteProjection.create(sql, options), options, numbers);
@@ -40,7 +41,11 @@ export class PdfReader {
   private readonly relations = new Map<string, Map<bigint, SqliteRow[]>>();
   private copiedBytes = 0;
   private copyUnits = 0;
-  private constructor(database: SqliteDatabase, readonly options: ArtifactSqliteOptions, private readonly numbers: PdfNumberColumns, private readonly total: number) {
+  readonly options: ArtifactSqliteOptions;private readonly numbers: PdfNumberColumns;private readonly total: number;
+  private constructor(database: SqliteDatabase, options: ArtifactSqliteOptions, numbers: PdfNumberColumns, total: number) {
+    this.options = options;
+    this.numbers = numbers;
+    this.total = total;
     for (const table of database.tables) {
       const rows = new Map<bigint, SqliteRow>();
       for (const row of table.rows) { if (row.rowid <= 0n || artifactSqliteInteger(row, 0) !== row.rowid || rows.has(row.rowid)) throw new Error("PDF entity identities must be positive and unique"); rows.set(row.rowid, row); }

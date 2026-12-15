@@ -12,7 +12,10 @@ function distance(p:Point,a:Point,b:Point):number {
 /** ⏱️ Owns a private candidate until every line-run scan and distance test has completed. */
 export class PathSimplifyJob {
   private keep:boolean[];private output:PathGeometrySegment[]=[];private stack:Span[]=[];private span:Span|null=null;private at=0;private run:number|null=null;private build=0;private work=0;private done=false;private cancelled=false;private contour=false;private failed:unknown=null;
-  constructor(private source:readonly PathGeometrySegment[],private tolerance:number) {
+  private source:readonly PathGeometrySegment[];private tolerance:number;
+  constructor(source:readonly PathGeometrySegment[],tolerance:number) {
+    this.source=source;
+    this.tolerance=tolerance;
     if(!Number.isFinite(tolerance)||tolerance<1e-6||tolerance>1e6||source.length>65536)throw new Error("Invalid path simplification contract");
     this.keep=Array(source.length).fill(true);
   }

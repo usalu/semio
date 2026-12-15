@@ -15,6 +15,26 @@ pub enum ObserveHeuristic {
     Mrv,
     /// 🎯️ Smallest incremental weighted Shannon entropy first.
     WeightedEntropy,
+    /// 🎯️ Lowest [`NodeId`] first, regardless of domain shape.
+    Scanline,
+}
+
+/// 🎯️ Weighted Shannon entropy in nats from the incrementally kept sums `Σw` and `Σ(w·ln w)`; `0.0` when `Σw <= 0` (so zero-weight domains carry no uncertainty).
+pub fn shannon_entropy(sum_w: f64, sum_w_ln_w: f64) -> f64 {
+    if sum_w <= 0.0 {
+        0.0
+    } else {
+        sum_w.ln() - sum_w_ln_w / sum_w
+    }
+}
+
+/// 🎯️ The primary heuristic key of one unresolved variable: smaller is observed first, ties break by ascending [`NodeId`].
+pub fn key(heuristic: ObserveHeuristic, cardinality: u32, entropy: f64) -> f64 {
+    match heuristic {
+        ObserveHeuristic::Mrv => f64::from(cardinality),
+        ObserveHeuristic::WeightedEntropy => entropy,
+        ObserveHeuristic::Scanline => 0.0,
+    }
 }
 // #endregion 🔖️Heuristic
 
@@ -41,10 +61,7 @@ pub fn select_unresolved(heuristic: ObserveHeuristic, domains: &DomainStore) -> 
         if d.cardinality() <= 1 {
             continue;
         }
-        let primary = match heuristic {
-            ObserveHeuristic::Mrv => d.cardinality() as f64,
-            ObserveHeuristic::WeightedEntropy => d.entropy(),
-        };
+        let primary = key(heuristic, d.cardinality(), d.entropy());
         let key = Key(primary, n.get());
         match best {
             None => best = Some((n, key)),

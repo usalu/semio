@@ -9,8 +9,10 @@ import{ensureNativeImageVolumeMarkersV1}from"../🤫️silence/🟦️.ts";
 import{nativeImageIsAsifV1,probeStorageKitV1,refuseStorageKitWedgedV1}from"../🩺️storagekit/🟦️.ts";
 import{nativeImageAttachCommandV1,nativeImageAttachProgramV1}from"../👤️owners/🟦️.ts";
 import{nativeImageProgramV1}from"../🛠️hdiutil/🟦️.ts";
+import{detachDiskImageAsyncV1,imageRunOfThrowingV1,requireImageDetachedV1}from"../../../../../💿️image-detach/🟦️.ts";
 type CommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
 type RecordV1=Record<string,unknown>;
+const detachOwn=async(run:CommandRunnerV1,image:string,device:string,force:"never"|"always")=>{const request={image,device,deviceAttachedByCaller:true,force} as const;requireImageDetachedV1(await detachDiskImageAsyncV1(request,{run:imageRunOfThrowingV1((program,args)=>run(program,args))}),request);};
 const mechanism=schema.definitions.Protocol.const.mechanisms.darwin,hdiutil=nativeImageProgramV1(mechanism.ownerProgram),list=(value:unknown):RecordV1[]=>Array.isArray(value)?value.filter((row):row is RecordV1=>row!==null&&typeof row==="object"):[];
 const fill=(template:readonly string[],values:Readonly<Record<string,string>>):string[]=>template.map(part=>part.replace(/<([A-Za-z]+)>/gu,(_,key)=>values[key]??_));
 const imageProtocol=storageSchema.definitions.ImageProtocol.const,rowOf=(run:CommandRunnerV1,image:string):Promise<RecordV1|undefined>=>observeNativeImageInventoryV1(()=>run(hdiutil,[...mechanism.ownerArguments]),information=>list(information.images).find(row=>row[mechanism.imagePathKey]===image),{attempts:imageProtocol.informationAttempts,backoffMilliseconds:imageProtocol.informationBackoffMilliseconds});
@@ -28,7 +30,7 @@ export async function removeNativeImageSiblingVolumesV1(run:CommandRunnerV1,imag
    let containers:RecordV1[]=[];try{containers=list(nativeImageInformationV1(await run(mechanism.program,fill(mechanism.listArguments,{container:device.slice(5)})))[mechanism.containersKey]);}catch{continue;}
    for(const volume of containers.flatMap(container=>list(container[mechanism.volumesKey])))if(volume[mechanism.nameKey]===mechanism.volumeName&&typeof volume[mechanism.deviceKey]==="string"){await run(mechanism.program,fill(mechanism.deleteArguments,{device:volume[mechanism.deviceKey] as string}));deleted=true;}
   }
- }finally{if((own||!mounted)&&devices[0]!==undefined)await run(hdiutil,["detach",devices[0]]);}
+ }finally{if((own||!mounted)&&devices[0]!==undefined)await detachOwn(run,image,devices[0],"never");}
  return deleted;
 }
 /** 🏚️ Detaches the half-attached image that an attach left behind when it hit its hold bound: the kernel inventory names its devices, a plain detach releases them, and a refusal stays unreported because the deadline is the error that matters; no second attach is started, so the wedge that hung the first one is not asked again.
@@ -37,7 +39,7 @@ export async function detachStrandedNativeImageV1(run:CommandRunnerV1,image:stri
  try{
   const row=await rowOf(run,image),device=list(row?.[mechanism.entitiesKey]).map(entity=>entity[mechanism.entryKey]).find((value):value is string=>typeof value==="string"&&/^\/dev\/disk[0-9]+$/u.test(value));
   if(device===undefined)return false;
-  await run(hdiutil,["detach",device]);return true;
+  await detachOwn(run,image,device,"never");return true;
  }catch{return false;}
 }
 /** 🏷️ The typed cause of one failed attach, the same three codes as the fixed images of a worktree (`attach-timeout`, `attach-busy`, `attach-refused`): the hold bound of the slot, a busy text of the system program or anything else. */
@@ -55,7 +57,7 @@ export async function detachDeadOwnerNativeImageV1(run:CommandRunnerV1,image:str
  let detached=0;
  try{
   const row=await rowOf(run,image),pid=row?.["hdid-pid"],device=list(row?.[mechanism.entitiesKey]).map(entity=>entity[mechanism.entryKey]).find((value):value is string=>typeof value==="string"&&/^\/dev\/disk[0-9]+$/u.test(value));
-  if(device!==undefined&&typeof pid==="number"&&Number.isInteger(pid)&&!alive(pid)){await run(hdiutil,["detach",device,"-force"]);detached++;}
+  if(device!==undefined&&typeof pid==="number"&&Number.isInteger(pid)&&!alive(pid)){await detachOwn(run,image,device,"always");detached++;}
  }catch{}
  return detached;
 }

@@ -13,7 +13,7 @@ maximum_age = schema["definitions"]["Publication"]["const"]["maximumAgeMilliseco
 
 def upgrade(case):
     rows = [row for row in case["records"] if row["target"] == case["target"]]
-    held = [row for row in rows if case["nowMs"] - row["publishedAtMs"] <= maximum_age]
+    held = [row for row in rows if row["promoted"] and case["nowMs"] - row["publishedAtMs"] <= maximum_age]
     if not held:
         return "none", None
     top = sorted(held, key=lambda row: (-row["publishedAtMs"], row["sha256"]))[0]
@@ -29,6 +29,28 @@ def upgrade(case):
     return ("current", None) if top["publishedAtMs"] <= baseline else ("stage", top["sha256"])
 
 
+POLICY = schema["definitions"]["Publication"]["const"]
+def hold(case):
+    if case["rebaselining"]: return "rebaseline"
+    if case["uptimeMs"]<POLICY["takeoverDwellMilliseconds"]: return "dwell"
+    if max(0,case["nowMs"]-case["topPublishedAtMs"])<POLICY["takeoverQuietMilliseconds"]: return "quiet"
+    return None
+for case in fixture["hold"]:
+    assert hold(case)==case["expect"], case["name"]
+def proof(case):
+    text = "\0".join(["promotion/v1", case["target"], case["sha256"], case["sourceDigest"] or "", case["flight"], str(case["promotedAtMs"])])
+    return hashlib.sha256(text.encode()).hexdigest()
+for case in fixture["proof"]:
+    assert proof(case) == case["proof"], case["name"]
+MEMBERS = {"version", "target", "sha256", "sourceDigest", "flight", "promotedAtMs", "proof"}
+def holds(record, marker):
+    if not isinstance(marker, dict) or set(marker) != MEMBERS or marker["version"] != 1:
+        return False
+    if (marker["target"], marker["sha256"], marker["sourceDigest"]) != (record["target"], record["sha256"], record["sourceDigest"]):
+        return False
+    return marker["proof"] == proof(marker)
+for case in fixture["promotion"]:
+    assert holds(case["record"], case["marker"]) == case["holds"], case["name"]
 for case in fixture["upgrade"]:
     assert upgrade(case) == (case["expect"]["action"], case["expect"]["sha256"]), case["name"]
 bootstrap = schema["definitions"]["Publication"]["const"]["bootstrap"]

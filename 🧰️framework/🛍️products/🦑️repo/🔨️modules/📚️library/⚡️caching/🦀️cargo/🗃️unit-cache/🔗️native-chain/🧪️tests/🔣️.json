@@ -1,0 +1,154 @@
+{
+ "cases": [
+  {
+   "id": "a leaf pass has no focus and every unit may be served",
+   "wrapper": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
+   "request": {
+    "cacheRoot": "/w/.cache/b/r/m/u",
+    "lane": "l1",
+    "laneRoot": "/w/.cache/b/r/m/u/l/l1",
+    "scheduler": "/w/target/repo",
+    "compiler": "/t/bin/rustc",
+    "toolchain": "nightly-x",
+    "focus": [],
+    "slots": 8,
+    "workspaceRoot": "/w"
+   },
+   "environment": {
+    "SEMIO_UNIT_CACHE_REMOTE": "off"
+   },
+   "expect": {
+    "RUSTC_WRAPPER": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
+    "SEMIO_UNIT_CACHE_ROOT": "/w/.cache/b/r/m/u",
+    "SEMIO_UNIT_CACHE_LANE": "l1",
+    "SEMIO_UNIT_CACHE_LANE_ROOT": "/w/.cache/b/r/m/u/l/l1",
+    "SEMIO_UNIT_CACHE_INNER": "[\"/w/target/repo\",\"/t/bin/rustc\"]",
+    "SEMIO_UNIT_CACHE_TOOLCHAIN": "nightly-x",
+    "SEMIO_UNIT_CACHE_SLOTS": "8",
+    "SEMIO_UNIT_CACHE_FOCUS": "",
+    "SEMIO_UNIT_CACHE_BUILD_SCRIPTS": "on",
+    "SEMIO_UNIT_CACHE_BROKER_REPLAY": "on",
+    "SEMIO_UNIT_CACHE_WORKSPACE_ROOT": "/w"
+   }
+  },
+  {
+   "id": "the crates of -p are the focus",
+   "wrapper": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
+   "request": {
+    "cacheRoot": "/w/.cache/b/r/m/u",
+    "lane": "l1",
+    "laneRoot": "/w/.cache/b/r/m/u/l/l1",
+    "scheduler": "/w/target/repo",
+    "compiler": "/t/bin/rustc",
+    "toolchain": "nightly-x",
+    "focus": [
+     "a",
+     "b"
+    ],
+    "slots": 8,
+    "workspaceRoot": "/w"
+   },
+   "environment": {
+    "SEMIO_UNIT_CACHE_REMOTE": "off"
+   },
+   "expect": {
+    "RUSTC_WRAPPER": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
+    "SEMIO_UNIT_CACHE_ROOT": "/w/.cache/b/r/m/u",
+    "SEMIO_UNIT_CACHE_LANE": "l1",
+    "SEMIO_UNIT_CACHE_LANE_ROOT": "/w/.cache/b/r/m/u/l/l1",
+    "SEMIO_UNIT_CACHE_INNER": "[\"/w/target/repo\",\"/t/bin/rustc\"]",
+    "SEMIO_UNIT_CACHE_TOOLCHAIN": "nightly-x",
+    "SEMIO_UNIT_CACHE_SLOTS": "8",
+    "SEMIO_UNIT_CACHE_FOCUS": "a,b",
+    "SEMIO_UNIT_CACHE_BUILD_SCRIPTS": "on",
+    "SEMIO_UNIT_CACHE_BROKER_REPLAY": "on",
+    "SEMIO_UNIT_CACHE_WORKSPACE_ROOT": "/w"
+   }
+  },
+  {
+   "id": "light slots are named only when there are some",
+   "wrapper": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
+   "request": {
+    "cacheRoot": "/w/.cache/b/r/m/u",
+    "lane": "l1",
+    "laneRoot": "/w/.cache/b/r/m/u/l/l1",
+    "scheduler": "/w/target/repo",
+    "compiler": "/t/bin/rustc",
+    "toolchain": "nightly-x",
+    "focus": [],
+    "slots": 16,
+    "workspaceRoot": "/w",
+    "lightSlots": 3
+   },
+   "environment": {
+    "SEMIO_UNIT_CACHE_REMOTE": "off"
+   },
+   "expect": {
+    "RUSTC_WRAPPER": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
+    "SEMIO_UNIT_CACHE_ROOT": "/w/.cache/b/r/m/u",
+    "SEMIO_UNIT_CACHE_LANE": "l1",
+    "SEMIO_UNIT_CACHE_LANE_ROOT": "/w/.cache/b/r/m/u/l/l1",
+    "SEMIO_UNIT_CACHE_INNER": "[\"/w/target/repo\",\"/t/bin/rustc\"]",
+    "SEMIO_UNIT_CACHE_TOOLCHAIN": "nightly-x",
+    "SEMIO_UNIT_CACHE_SLOTS": "16",
+    "SEMIO_UNIT_CACHE_FOCUS": "",
+    "SEMIO_UNIT_CACHE_BUILD_SCRIPTS": "on",
+    "SEMIO_UNIT_CACHE_BROKER_REPLAY": "on",
+    "SEMIO_UNIT_CACHE_LIGHT_SLOTS": "3",
+    "SEMIO_UNIT_CACHE_WORKSPACE_ROOT": "/w"
+   }
+  },
+  {
+   "id": "a second leaf shares the cache root and the wrapper and differs in lane only",
+   "wrapper": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
+   "request": {
+    "cacheRoot": "/w/.cache/b/r/m/u",
+    "lane": "l2",
+    "laneRoot": "/w/.cache/b/r/m/u/l/l2",
+    "scheduler": "/w/target/repo",
+    "compiler": "/t/bin/rustc",
+    "toolchain": "nightly-x",
+    "focus": [],
+    "slots": 8,
+    "workspaceRoot": "/w"
+   },
+   "environment": {
+    "SEMIO_UNIT_CACHE_REMOTE": "off"
+   },
+   "expect": {
+    "RUSTC_WRAPPER": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
+    "SEMIO_UNIT_CACHE_ROOT": "/w/.cache/b/r/m/u",
+    "SEMIO_UNIT_CACHE_LANE": "l2",
+    "SEMIO_UNIT_CACHE_LANE_ROOT": "/w/.cache/b/r/m/u/l/l2",
+    "SEMIO_UNIT_CACHE_INNER": "[\"/w/target/repo\",\"/t/bin/rustc\"]",
+    "SEMIO_UNIT_CACHE_TOOLCHAIN": "nightly-x",
+    "SEMIO_UNIT_CACHE_SLOTS": "8",
+    "SEMIO_UNIT_CACHE_FOCUS": "",
+    "SEMIO_UNIT_CACHE_BUILD_SCRIPTS": "on",
+    "SEMIO_UNIT_CACHE_BROKER_REPLAY": "on",
+    "SEMIO_UNIT_CACHE_WORKSPACE_ROOT": "/w"
+   }
+  },
+  {
+   "id": "the cache switched off answers off",
+   "wrapper": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
+   "request": {
+    "cacheRoot": "/w/.cache/b/r/m/u",
+    "lane": "l1",
+    "laneRoot": "/w/.cache/b/r/m/u/l/l1",
+    "scheduler": "/w/target/repo",
+    "compiler": "/t/bin/rustc",
+    "toolchain": "nightly-x",
+    "focus": [],
+    "slots": 8,
+    "workspaceRoot": "/w"
+   },
+   "environment": {
+    "SEMIO_UNIT_CACHE": "off"
+   },
+   "expect": {
+    "SEMIO_UNIT_CACHE": "off"
+   }
+  }
+ ]
+}

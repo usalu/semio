@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/framework/process/artifacts/native-build/storage/birth/superseded/component.json",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "quarantineDirectory": ".native-birth-superseded",
+        "noteSuffix": ".note.json",
+        "verdicts": ["current", "superseded", "unproven"],
+        "reasons": {
+          "replaced": "the live directory has another inode or mode than the recorded one and its receipt names a different underlying root",
+          "unproven": "the live directory differs from the record but no readable receipt proves another owner"
+        },
+        "moves": "claim-sidecar-only",
+        "touches": "nothing-else",
+        "textKeys": {
+          "stale": "storage.superseded-native-creator-claim",
+          "quarantined": "storage.superseded-native-creator-claim-quarantined",
+          "unproven": "storage.superseded-native-creator-claim-unproven"
+        }
+      }
+    },
+    "Identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dev", "ino", "mode"],
+      "properties": {
+        "dev": {"type": "string", "pattern": "^[0-9]+$"},
+        "ino": {"type": "string", "pattern": "^[0-9]+$"},
+        "mode": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "allocation", "directory", "verdict", "reason", "recorded", "live", "textKey", "quarantinedMs"],
+      "properties": {
+        "version": {"const": 1},
+        "allocation": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "directory": {"type": "string", "minLength": 1},
+        "verdict": {"const": "superseded"},
+        "reason": {"enum": ["replaced"]},
+        "recorded": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["parent", "directory", "root"],
+          "properties": {
+            "parent": {"$ref": "#/definitions/Identity"},
+            "directory": {"$ref": "#/definitions/Identity"},
+            "root": {"$ref": "#/definitions/Identity"}
+          }
+        },
+        "live": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["directory", "mountDirectory"],
+          "properties": {
+            "directory": {"$ref": "#/definitions/Identity"},
+            "mountDirectory": {"$ref": "#/definitions/Identity"}
+          }
+        },
+        "textKey": {"const": "storage.superseded-native-creator-claim"},
+        "quarantinedMs": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

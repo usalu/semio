@@ -6,12 +6,12 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{validateJsonSchemaSubset}from"../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
-import{NATIVE_IMAGE_DETACH_POLICY_V1,createNativeImageDetachPortV1,detachNativeImageWithRetryV1,nativeImageDetachBackoffMillisecondsV1,nativeImageDetachBusyV1,nativeImageDetachSleepV1,parseNativeImageHoldersV1,type NativeImageDetachPortV1,type NativeImageHolderV1}from"../🟦️.ts";
+import{NATIVE_IMAGE_DETACH_POLICY_V1,createNativeImageDetachPortV1,detachNativeImageWithRetryV1,nativeImageDetachBackoffMillisecondsV1,nativeImageDetachBusyV1,nativeImageDetachSleepV1,parseNativeImageHoldersV1,createNativeImageBackingProbeV1,createNativeImageExecRunnerV1,nativeImageExitMessageV1,nativeImageHolderCountV1,waitNativeImageBackingFreeV1,type NativeImageDetachPortV1,type NativeImageHolderV1}from"../🟦️.ts";
 const busy=()=>new Error("/usr/bin/hdiutil detach /x/m exited with status 16 signal null\nhdiutil: couldn't unmount \"disk11\" - Resource busy");
 const holder:NativeImageHolderV1=Object.freeze({pid:4242,startMs:Date.UTC(2026,10,26,12,0,0),command:"node"});
 const fake=(busyTimes:number,failure:()=>Error=busy)=>{
  const log={detaches:0,sleeps:[] as number[],said:[] as string[],census:0};
- const port:NativeImageDetachPortV1={detach:async()=>{log.detaches++;if(log.detaches<=busyTimes)throw failure();},holders:async()=>{log.census++;return[holder];},sleep:async ms=>{log.sleeps.push(ms);}};
+ const port:NativeImageDetachPortV1={detach:async()=>{log.detaches++;if(log.detaches<=busyTimes)throw failure();},nested:async()=>[],holders:async()=>{log.census++;return[holder];},sleep:async ms=>{log.sleeps.push(ms);}};
  return{log,port};
 };
 test("the policy and texts are closed, bilingual and bounded",()=>{
@@ -74,11 +74,15 @@ test("the sleep stops as soon as the check throws",async()=>{
 });
 test("the macOS port detaches without force and reads the holders with lsof, enriched by the process identity",async()=>{
  const calls:string[][]=[];
- const port=createNativeImageDetachPortV1({cwd:"/x",run:async(program,args)=>{calls.push([program,...args]);return program==="lsof"?"p10\ncnode\np11\ncbun\n":"";},sleep:async()=>{},startOf:pid=>pid*1000});
+ const listing='<?xml version="1.0"?><plist version="1.0"><dict><key>images</key><array><dict><key>image-path</key><string>/x/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk9s1</string><key>mount-point</key><string>/x/m</string></dict></array></dict></array></dict></plist>';
+ const port=createNativeImageDetachPortV1({cwd:"/x",image:"/x/fixed.dmg",run:async(program,args)=>{calls.push([program,...args]);return program==="lsof"?"p10\ncnode\np11\ncbun\n":args[0]==="info"?listing:"";},sleep:async()=>{},startOf:pid=>pid*1000});
  await port.detach("/x/m");
- expect(calls[0]).toEqual(["/usr/bin/hdiutil","detach","/x/m"]);
+ expect(calls).toEqual([["/usr/bin/hdiutil","info","-plist"],["/usr/bin/hdiutil","detach","/x/m"]]);
  expect(await port.holders("/x/m")).toEqual([{pid:10,command:"node",startMs:10000},{pid:11,command:"bun",startMs:11000}]);
- expect(calls[1]).toEqual(["lsof","-F","pc","+f","--","/x/m"]);
+ expect(calls[2]).toEqual(["lsof","-F","pc","+f","--","/x/m"]);
+ const other=createNativeImageDetachPortV1({cwd:"/x",image:"/x/other.dmg",run:async(program,args)=>{calls.push([program,...args]);return args[0]==="info"?listing:"";},sleep:async()=>{}});
+ const before=calls.length;await expect(other.detach("/x/m")).rejects.toThrow(/another image/u);
+ expect(calls.slice(before).some(call=>call[1]==="detach")).toBe(false);
  const silent=createNativeImageDetachPortV1({cwd:"/x",run:async()=>{throw new Error("lsof exited with status 1 signal null");},sleep:async()=>{}});
  expect(await silent.holders("/x/m")).toEqual([]);
 });
@@ -96,4 +100,89 @@ test("the parser equals the real lsof on a real holder (third-party oracle)",asy
   const found=parseNativeImageHoldersV1(String(real.stdout)).find(row=>row.pid===child.pid);
   expect(found?.command).toBe("sleep");
  }finally{child.kill();rmSync(directory,{recursive:true,force:true});}
+});
+
+const table=(rows:readonly string[])=>rows.map(row=>row+" (apfs, local, nobrowse)").join("\n")+"\n";
+test("the macOS port lists only the mounts strictly inside, deepest first",async()=>{
+ const text=table(["/dev/disk9s1 on /x/m (x)","/dev/disk10s1 on /x/m/u/l/a","/dev/disk11s1 on /x/m/u","/dev/disk12s1 on /x/mm/u","/dev/disk13s1 on /y"].map(row=>row.replace(" (x)","")));
+ const calls:string[][]=[];
+ const port=createNativeImageDetachPortV1({cwd:"/x",run:async(program,args)=>{calls.push([program,...args]);return text;},sleep:async()=>{}});
+ expect(await port.nested("/x/m")).toEqual(["/x/m/u/l/a","/x/m/u"]);
+ expect(calls[0]).toEqual(["/sbin/mount"]);
+ expect(await createNativeImageDetachPortV1({cwd:"/x",run:async()=>"garbage",sleep:async()=>{}}).nested("/x/m")).toEqual([]);
+});
+test("a nested mount is detached first, deepest first, never forced, then the parent",async()=>{
+ const order:string[]=[];
+ const port:NativeImageDetachPortV1={detach:async point=>{order.push(point);},nested:async()=>["/x/m/u/l/a","/x/m/u"],holders:async()=>[],sleep:async()=>{}};
+ await detachNativeImageWithRetryV1({port,mountPoint:"/x/m",say:()=>{},check:()=>{}});
+ expect(order).toEqual(["/x/m/u/l/a","/x/m/u","/x/m"]);
+});
+test("a nested mount that is busy is retried like the parent and its holders are reported",async()=>{
+ const log={detaches:[] as string[]};let busyLeft=2;
+ const port:NativeImageDetachPortV1={detach:async point=>{log.detaches.push(point);if(point!=="/x/m"&&busyLeft-->0)throw busy();},nested:async()=>["/x/m/u/l/a"],holders:async point=>point==="/x/m/u/l/a"?[holder]:[],sleep:async()=>{}};
+ const said:string[]=[];
+ await detachNativeImageWithRetryV1({port,mountPoint:"/x/m",say:line=>said.push(line),check:()=>{}});
+ expect(log.detaches).toEqual(["/x/m/u/l/a","/x/m/u/l/a","/x/m/u/l/a","/x/m"]);
+ expect(said[0]).toContain("nested mount /x/m/u/l/a");expect(said[0]).toContain("node pid 4242");
+});
+test("the exhausted refusal names the nested mounts instead of none visible",async()=>{
+ const port:NativeImageDetachPortV1={detach:async()=>{throw busy();},nested:async()=>["/x/m/u/l/a"],holders:async()=>[],sleep:async()=>{}};
+ const error=await detachNativeImageWithRetryV1({port,mountPoint:"/x/m",say:()=>{},check:()=>{}}).then(()=>undefined,reason=>reason as Error);
+ expect(error?.message).toContain("holders: nested mount /x/m/u/l/a");expect(error?.message).not.toContain("none visible");expect(error?.message).toContain("Halter: verschachtelter Mount /x/m/u/l/a");
+});
+
+const backingWait=(held:readonly boolean[])=>{
+ const log={probes:0,sleeps:[] as number[],clock:0};
+ const port={held:async()=>held[Math.min(log.probes++,held.length-1)]!,now:()=>log.clock,sleep:async(ms:number)=>{log.sleeps.push(ms);log.clock+=ms;}};
+ return{log,port};
+};
+test("the backing wait polls a held backing twice and resizes only once it is free",async()=>{
+ const{log,port}=backingWait([true,true,false]);
+ await waitNativeImageBackingFreeV1({port,check:()=>{}});
+ expect(log.probes).toBe(3);expect(log.sleeps).toEqual([NATIVE_IMAGE_DETACH_POLICY_V1.backingPollMilliseconds,NATIVE_IMAGE_DETACH_POLICY_V1.backingPollMilliseconds]);
+});
+test("a free backing is not waited for",async()=>{
+ const{log,port}=backingWait([false]);
+ await waitNativeImageBackingFreeV1({port,check:()=>{}});
+ expect(log.probes).toBe(1);expect(log.sleeps).toEqual([]);
+});
+test("a backing that stays held ends in a bilingual refusal at the bounded deadline on the injected clock",async()=>{
+ const{log,port}=backingWait([true]);
+ const error=await waitNativeImageBackingFreeV1({port,check:()=>{},image:"/x/fixed.dmg"}).then(()=>undefined,reason=>reason as Error);
+ expect(error?.message).toContain("/x/fixed.dmg");expect(error?.message).toContain("Abbild");
+ expect(log.clock).toBeGreaterThanOrEqual(NATIVE_IMAGE_DETACH_POLICY_V1.backingDeadlineMilliseconds);expect(log.clock).toBeLessThan(NATIVE_IMAGE_DETACH_POLICY_V1.backingDeadlineMilliseconds+NATIVE_IMAGE_DETACH_POLICY_V1.backingPollMilliseconds);
+});
+test("cancellation ends the backing wait before any further probe or sleep",async()=>{
+ const{log,port}=backingWait([true]);let polled=0;
+ const error=await waitNativeImageBackingFreeV1({port,check:()=>{if(polled++>=1)throw new Error("Cancelled");}}).then(()=>undefined,reason=>reason as Error);
+ expect(error?.message).toBe("Cancelled");expect(log.sleeps.length).toBe(0);expect(log.probes).toBe(1);
+});
+test("the backing probe says held for an attachment of the image or another process holding it, free otherwise",async()=>{
+ const image="/x/fixed.dmg",plist=(rows:string)=>`<?xml version="1.0"?><plist version="1.0"><dict><key>images</key><array>${rows}</array></dict></plist>`;
+ const row=`<dict><key>image-path</key><string>${image}</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk9</string></dict></array></dict>`;
+ const probe=(info:string,lsof:string|Error)=>createNativeImageBackingProbeV1({image,ownPid:1,run:async(program,args)=>{if(program==="lsof"){if(lsof instanceof Error)throw lsof;return lsof;}if(args.includes("info"))return info;throw new Error("unexpected "+program);}}).held();
+ expect(await probe(plist(row),new Error("lsof exited with status 1 signal null"))).toBe(true);
+ expect(await probe(plist(""),"p77\ncnode\n")).toBe(true);
+ expect(await probe(plist(""),"p1\ncself\n")).toBe(false);
+ expect(await probe(plist(""),new Error("lsof exited with status 1 signal null"))).toBe(false);
+});
+
+test("a failed command is worded as an exit with its status and signal, other failures keep their message",()=>{
+ expect(nativeImageExitMessageV1("lsof",["-F","pc","--","/x"],{code:1,signal:null,message:"Command failed"})).toBe("lsof -F pc -- /x exited with status 1 signal null");
+ expect(nativeImageExitMessageV1("/usr/bin/hdiutil",["detach","/x"],{code:16,message:"Command failed",stderr:"Resource busy\n"})).toBe("/usr/bin/hdiutil detach /x exited with status 16 signal null\nResource busy");
+ expect(nativeImageExitMessageV1("lsof",[],{code:null,signal:"SIGTERM",message:"killed"})).toBe("lsof exited with status null signal SIGTERM");
+ expect(nativeImageExitMessageV1("nope",["a"],{code:"ENOENT",message:"spawn nope ENOENT"})).toBe("nope a: spawn nope ENOENT");
+ expect(nativeImageDetachBusyV1(new Error(nativeImageExitMessageV1("/usr/bin/hdiutil",["detach","/x"],{code:16,message:"x"})))).toBe(true);
+});
+test.skipIf(process.platform==="win32")("the system runner reads an empty holder census (lsof status 1) as none and a free backing as free",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"semio-exec-runner-")),image=join(directory,"fixed.dmg");
+ try{
+  await Bun.write(image,"x");
+  const run=createNativeImageExecRunnerV1({timeout:30000,maxBuffer:1048576}),failure=await run("/bin/sh",["-c","echo busy >&2; exit 16"]).catch((error:Error)=>error);
+  expect(failure).toBeInstanceOf(Error);
+  expect((failure as Error).message).toContain(" exited with status 16 signal null");
+  expect(nativeImageDetachBusyV1(failure)).toBe(true);
+  expect(await nativeImageHolderCountV1(run,directory)).toBe(0);
+  if(process.platform==="darwin")expect(await createNativeImageBackingProbeV1({image,run}).held()).toBe(false);
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

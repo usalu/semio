@@ -362,8 +362,8 @@ impl<P: Send + Sync + 'static, M: Send + 'static> ArtifactStoreOneItemSealer<P, 
             if progress.retained_capacity_bytes!=0&&effect.actual().is_none(){*effect.actual()=Some(progress.retained_capacity_bytes);}
             result
         });
-        if wide&&matches!(&ran,Ok(None)){crate::native_source::note_seal_window(1,work_demand);wide=false;continue}
-        crate::native_source::note_seal_window(if wide{0}else{2},work_demand);
+        if wide&&matches!(&ran,Ok(None)){crate::native_source::note_seal_window(crate::native_source::SealWindow::Refused,work_demand);wide=false;continue}
+        crate::native_source::note_seal_window(if wide{crate::native_source::SealWindow::Wide}else{crate::native_source::SealWindow::Narrow},work_demand);
         break (ran,work_demand)};
         let (result,work)=match ran{Ok(Some(ran))=>ran,Ok(None)=>{trace_sealer_block(1,"work",self.phase,self.turns,grant,demand,Some(work_demand));return Ok(ArtifactStoreOneItemPreparationStep::Blocked)},Err(error)=>{self.cancelled=true;self.ownership=error.retained_progress();return Err(error)}};
         self.last_work=u64::try_from(work).unwrap_or(u64::MAX);

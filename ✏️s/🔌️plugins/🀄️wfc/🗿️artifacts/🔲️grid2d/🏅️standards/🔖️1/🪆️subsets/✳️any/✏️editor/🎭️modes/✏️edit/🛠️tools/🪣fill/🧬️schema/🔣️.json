@@ -4,36 +4,113 @@
   "title": "Grid2d fill tick payload",
   "type": "object",
   "additionalProperties": false,
-  "required": ["assignments", "contradiction", "done"],
+  "required": [
+    "assignments",
+    "contradiction",
+    "done"
+  ],
   "properties": {
     "assignments": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["x", "y"],
+        "required": [
+          "x",
+          "y"
+        ],
         "properties": {
-          "x": { "type": "integer", "minimum": 0 },
-          "y": { "type": "integer", "minimum": 0 },
-          "tileId": { "type": "string", "minLength": 1 }
+          "x": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tileId": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
-    "contradiction": { "type": "boolean" },
-    "done": { "type": "boolean" },
+    "contradiction": {
+      "type": "boolean"
+    },
+    "done": {
+      "type": "boolean"
+    },
     "trace": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["x", "y", "tileId", "discarded"],
+        "required": [
+          "x",
+          "y",
+          "tileId",
+          "discarded"
+        ],
         "properties": {
-          "x": { "type": "integer", "minimum": 0 },
-          "y": { "type": "integer", "minimum": 0 },
-          "tileId": { "type": "string", "minLength": 1 },
-          "discarded": { "type": "boolean" }
+          "x": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tileId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "discarded": {
+            "type": "boolean"
+          }
         }
       }
+    },
+    "delta": {
+      "type": "boolean",
+      "description": "False: a keyframe listing every decided cell and the whole trace ring. True: only the cells decided (assignments) or reopened (removed) since the tick numbered base, and the trace events since then."
+    },
+    "run": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "base": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "removed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "decided": {
+      "type": "integer",
+      "minimum": 0
     }
   }
 }

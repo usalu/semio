@@ -153,14 +153,9 @@
             "--store",
             "--group",
             "--origin",
-            "--language",
-            "--sample"
+            "--language"
           ],
-          "plain": [
-            "--adopt",
-            "--dry-run",
-            "--force"
-          ]
+          "plain": []
         },
         "verify": {
           "valued": [
@@ -192,13 +187,9 @@
             "--to",
             "--phase",
             "--wait",
-            "--sample",
             "--language"
           ],
-          "plain": [
-            "--dry-run",
-            "--force"
-          ]
+          "plain": []
         }
       }
     },
@@ -579,8 +570,7 @@
       "required": [
         "version",
         "cases",
-        "times",
-        "classes"
+        "times"
       ],
       "properties": {
         "version": {
@@ -598,58 +588,6 @@
           "minItems": 1,
           "items": {
             "$ref": "#/definitions/TimeRow"
-          }
-        },
-        "classes": {
-          "description": "EN: The classification table of `join --adopt`: the local fact, the fleet's winner and the evidence in, the category and the reason out; `null` means nothing to do. DE: Die Klassifikationstabelle von `join --adopt`.",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "name",
-              "local",
-              "remote",
-              "evidence",
-              "category",
-              "reason"
-            ],
-            "properties": {
-              "name": {
-                "type": "string",
-                "minLength": 1
-              },
-              "local": {
-                "type": [
-                  "object",
-                  "null"
-                ]
-              },
-              "remote": {
-                "type": [
-                  "object",
-                  "null"
-                ]
-              },
-              "evidence": {
-                "type": [
-                  "object",
-                  "null"
-                ]
-              },
-              "category": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "reason": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            }
           }
         }
       }

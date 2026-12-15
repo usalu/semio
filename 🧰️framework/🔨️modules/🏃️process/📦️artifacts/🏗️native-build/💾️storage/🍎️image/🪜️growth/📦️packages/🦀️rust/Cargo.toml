@@ -17,6 +17,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-image-detach = { path = "../../../../../../../💿️image-detach/📦️packages/🦀️rust" }
 semio-framework-io-ordered-json = { path = "../../../../../../../../🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
 semio-framework-native-image-attach = { path = "../../../🔗️attach/📦️packages/🦀️rust" }
 semio-framework-native-image-grow = { path = "../../../📈️grow/📦️packages/🦀️rust" }

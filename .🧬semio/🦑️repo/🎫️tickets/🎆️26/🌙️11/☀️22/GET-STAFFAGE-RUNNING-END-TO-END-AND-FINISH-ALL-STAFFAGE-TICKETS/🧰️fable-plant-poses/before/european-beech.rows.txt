@@ -1,0 +1,24 @@
+BEFORE european-beech 1:500 summer-calm | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE european-beech 1:500 summer-breeze | elevation iou 1.000 h 0.0187 | front iou 0.998 h 0.0419 | plan iou 0.998 h 0.0419 PASS
+BEFORE european-beech 1:500 gale | elevation iou 1.000 h 0.0187 | front iou 0.982 h 0.5149 MISS | plan iou 0.985 h 0.3275 MISS FAIL
+BEFORE european-beech 1:500 wet-snow | elevation iou 1.000 h 0.0187 | front iou 0.991 h 0.3773 MISS | plan iou 0.988 h 0.2730 MISS FAIL
+BEFORE european-beech 1:500 autumn-copper | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE european-beech 1:500 mast-year | elevation iou 1.000 h 0.0187 | front iou 0.998 h 0.0750 | plan iou 0.997 h 0.0562 PASS
+BEFORE european-beech 1:200 summer-calm | elevation iou 1.000 h 0.0075 | front iou 1.000 h 0.0106 | plan iou 1.000 h 0.0075 PASS
+BEFORE european-beech 1:200 summer-breeze | elevation iou 1.000 h 0.0075 | front iou 0.998 h 0.0480 | plan iou 0.998 h 0.0375 PASS
+BEFORE european-beech 1:200 gale | elevation iou 1.000 h 0.0075 | front iou 0.982 h 0.9825 MISS | plan iou 0.985 h 0.3532 MISS FAIL
+BEFORE european-beech 1:200 wet-snow | elevation iou 1.000 h 0.0075 | front iou 0.991 h 0.3267 MISS | plan iou 0.987 h 0.2823 MISS FAIL
+BEFORE european-beech 1:200 autumn-copper | elevation iou 1.000 h 0.0075 | front iou 1.000 h 0.0150 | plan iou 1.000 h 0.0075 PASS
+BEFORE european-beech 1:200 mast-year | elevation iou 1.000 h 0.0075 | front iou 0.998 h 0.0708 MISS | plan iou 0.997 h 0.0600 FAIL
+BEFORE european-beech 1:100 summer-calm | elevation iou 1.000 h 0.0037 | front iou 1.000 h 0.0037 | plan iou 1.000 h 0.0037 PASS
+BEFORE european-beech 1:100 summer-breeze | elevation iou 1.000 h 0.0037 | front iou 0.998 h 0.0889 MISS | plan iou 0.998 h 0.0375 MISS FAIL
+BEFORE european-beech 1:100 gale | elevation iou 1.000 h 0.0037 | front iou 0.982 h 0.5925 MISS | plan iou 0.985 h 0.5737 MISS FAIL
+BEFORE european-beech 1:100 wet-snow | elevation iou 1.000 h 0.0037 | front iou 0.991 h 0.3280 MISS | plan iou 0.987 h 0.5105 MISS FAIL
+BEFORE european-beech 1:100 autumn-copper | elevation iou 1.000 h 0.0037 | front iou 1.000 h 0.0119 | plan iou 1.000 h 0.0084 PASS
+BEFORE european-beech 1:100 mast-year | elevation iou 1.000 h 0.0037 | front iou 0.998 h 0.0721 MISS | plan iou 0.997 h 0.0557 MISS FAIL
+BEFORE european-beech 1:50 summer-calm | elevation iou 0.999 h 0.0137 | front iou 0.999 h 0.0131 | plan iou 0.999 h 0.0131 PASS
+BEFORE european-beech 1:50 summer-breeze | elevation iou 0.999 h 0.0173 MISS | front iou 0.998 h 0.2381 MISS | plan iou 0.998 h 0.0396 MISS FAIL
+BEFORE european-beech 1:50 gale | elevation iou 0.999 h 0.0739 MISS | front iou 0.982 h 0.4594 MISS | plan iou 0.984 h 0.3514 MISS FAIL
+BEFORE european-beech 1:50 wet-snow | elevation iou 0.999 h 0.2794 MISS | front iou 0.991 h 0.2944 MISS | plan iou 0.987 h 0.4522 MISS FAIL
+BEFORE european-beech 1:50 autumn-copper | elevation iou 0.999 h 0.0875 MISS | front iou 0.999 h 0.0277 MISS | plan iou 0.999 h 0.0173 MISS FAIL
+BEFORE european-beech 1:50 mast-year | elevation iou 0.999 h 0.0994 MISS | front iou 0.998 h 0.0713 MISS | plan iou 0.997 h 0.0629 MISS FAIL

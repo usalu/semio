@@ -150,7 +150,7 @@ async fn links_create_change_path_delete_round_trip() {
     let with_link = round_trip(&doc, &create);
     assert_eq!(with_link.links.len(), 2);
 
-    let relink = LayoutMutation::ChangeLinkPath(semio_s_artifact_layout_layout_mutations_content::change_link_path::ChangeLinkPath { id: "link-1".into(), new_path: "c.png".into() });
+    let relink = LayoutMutation::ChangeLinkPath(semio_s_artifact_layout_layout_mutations_content::change_link_path::ChangeLinkPath { id: "link-1".into(), new_path: "c.png".into(), original: None });
     let relinked = round_trip(&with_link, &relink);
     assert_eq!(relinked.links.iter().find(|link| link.id == "link-1").unwrap().path, "c.png");
 

@@ -1,0 +1,37 @@
+{
+  "schema": null,
+  "seed": null,
+  "solver": {
+    "heuristic": "mrv",
+    "maxBacktracks": 1000,
+    "restart": {
+      "kind": "luby",
+      "base": 8
+    },
+    "maxAttempts": 3
+  },
+  "slots": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "edges": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "tiles": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "rules": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

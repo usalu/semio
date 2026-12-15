@@ -40,12 +40,16 @@ class Proctor {
   private child: ChildProcess | undefined;
   private exited: Promise<void> | undefined;
 
+  private readonly executable: string;
+  private readonly env: NodeJS.ProcessEnv;
+  private readonly log: string;
+  readonly base: string;
   constructor(
-    private readonly executable: string,
-    private readonly env: NodeJS.ProcessEnv,
-    private readonly log: string,
-    readonly base: string,
-  ) {}
+    executable: string,
+    env: NodeJS.ProcessEnv,
+    log: string,
+    base: string,
+  ) {this.executable = executable;this.env = env;this.log = log;this.base = base;}
 
   async start(): Promise<void> {
     const sink = openSync(this.log, "a");

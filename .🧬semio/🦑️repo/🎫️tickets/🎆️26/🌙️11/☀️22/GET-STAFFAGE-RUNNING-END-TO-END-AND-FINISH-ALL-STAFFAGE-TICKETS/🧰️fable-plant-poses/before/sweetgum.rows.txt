@@ -1,0 +1,20 @@
+BEFORE sweetgum 1:500 calm | elevation iou 0.988 h 0.0419 | front iou 0.990 h 0.0562 | plan iou 0.989 h 0.0419 PASS
+BEFORE sweetgum 1:500 windy | elevation iou 0.965 h 0.0773 | front iou 0.985 h 0.0773 | plan iou 0.984 h 0.1326 PASS
+BEFORE sweetgum 1:500 storm | elevation iou 0.804 h 0.3977 MISS | front iou 0.934 h 0.4508 MISS | plan iou 0.929 h 0.5363 MISS FAIL
+BEFORE sweetgum 1:500 autumn-colour | elevation iou 0.985 h 0.0530 | front iou 0.989 h 0.0419 | plan iou 0.988 h 0.0530 PASS
+BEFORE sweetgum 1:500 wet-snow | elevation iou 0.948 h 0.1313 | front iou 0.980 h 0.1093 | plan iou 0.973 h 0.0773 PASS
+BEFORE sweetgum 1:200 calm | elevation iou 0.994 h 0.0300 | front iou 0.995 h 0.0300 | plan iou 0.995 h 0.0309 PASS
+BEFORE sweetgum 1:200 windy | elevation iou 0.994 h 0.0300 | front iou 0.994 h 0.0404 | plan iou 0.995 h 0.0225 PASS
+BEFORE sweetgum 1:200 storm | elevation iou 0.994 h 0.0300 | front iou 0.990 h 0.0450 | plan iou 0.994 h 0.0300 PASS
+BEFORE sweetgum 1:200 autumn-colour | elevation iou 0.994 h 0.0300 | front iou 0.994 h 0.0335 | plan iou 0.995 h 0.0237 PASS
+BEFORE sweetgum 1:200 wet-snow | elevation iou 0.994 h 0.0300 | front iou 0.994 h 0.0503 | plan iou 0.995 h 0.0300 PASS
+BEFORE sweetgum 1:100 calm | elevation iou 0.997 h 0.0084 | front iou 0.997 h 0.0084 | plan iou 0.997 h 0.0155 PASS
+BEFORE sweetgum 1:100 windy | elevation iou 0.997 h 0.0309 MISS | front iou 0.996 h 0.0119 | plan iou 0.997 h 0.0187 FAIL
+BEFORE sweetgum 1:100 storm | elevation iou 0.996 h 0.0676 MISS | front iou 0.986 h 0.0712 MISS | plan iou 0.992 h 0.1090 MISS FAIL
+BEFORE sweetgum 1:100 autumn-colour | elevation iou 0.997 h 0.0084 | front iou 0.997 h 0.0084 | plan iou 0.997 h 0.0155 PASS
+BEFORE sweetgum 1:100 wet-snow | elevation iou 0.997 h 0.0371 MISS | front iou 0.996 h 0.0237 | plan iou 0.996 h 0.0270 FAIL
+BEFORE sweetgum 1:50 calm | elevation iou 0.996 h 0.0094 | front iou 0.997 h 0.0084 | plan iou 0.997 h 0.0084 PASS
+BEFORE sweetgum 1:50 windy | elevation iou 0.996 h 0.0077 | front iou 0.996 h 0.0146 | plan iou 0.997 h 0.0151 MISS FAIL
+BEFORE sweetgum 1:50 storm | elevation iou 0.996 h 0.0479 MISS | front iou 0.985 h 0.0833 MISS | plan iou 0.992 h 0.0506 MISS FAIL
+BEFORE sweetgum 1:50 autumn-colour | elevation iou 0.996 h 0.0077 | front iou 0.997 h 0.0080 | plan iou 0.997 h 0.0094 PASS
+BEFORE sweetgum 1:50 wet-snow | elevation iou 0.996 h 0.0119 | front iou 0.995 h 0.0237 MISS | plan iou 0.996 h 0.0335 MISS FAIL

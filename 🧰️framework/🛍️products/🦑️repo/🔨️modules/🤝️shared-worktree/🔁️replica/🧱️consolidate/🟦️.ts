@@ -1,7 +1,8 @@
 import {spawn} from "node:child_process";
 import {randomBytes} from "node:crypto";
-import {chmod,lstat,mkdir,readdir,readFile,rename,rm,stat,statfs,unlink,writeFile} from "node:fs/promises";
+import {lstat,mkdir,readdir,readFile,rename,rm,stat,statfs,unlink,writeFile} from "node:fs/promises";
 import {join} from "node:path";
+import {chmodFileOnlyV1} from "../../🔏️file-mode/🟦️.ts";
 import {GIT_PINS_V1,resolveGitV1,sweepGitGarbageV1} from "../../🌿️git/🟦️.ts";
 import {planPacksV1,readPackNamesV1} from "../🥾️bootstrap/🧺️packs/🟦️.ts";
 import {authorisePacksV1} from "../🧷️packgate/🟦️.ts";
@@ -25,7 +26,7 @@ export type ConsolidationModeV1="fold"|"loose"|"auto";
 export type ConsolidationOptionsV1=Readonly<{worktree:string;apply:boolean;mode?:ConsolidationModeV1;loosePolicy?:LoosePackPolicyV1;storeRoot?:string;signal?:AbortSignal;sink?:ReplicaSinkV1;now?:()=>number;waitMilliseconds?:number;pollMilliseconds?:number;minOrphanAgeMilliseconds?:number;verify?:boolean;needBytes?:number;reserveBytes?:number;space?:(directory:string)=>Promise<Readonly<{free:number;total:number}>|undefined>;published?:(path:string,bytes:number)=>Promise<boolean>;faults?:string}>;
 
 /** 💥️ Thrown by an injected fault; the run leaves everything as a killed process would. */
-export class ConsolidationFaultV1 extends Error{constructor(readonly point:string){super(`Injected fault at ${point}`);this.name="ConsolidationFaultV1";}}
+export class ConsolidationFaultV1 extends Error{readonly point:string;constructor(point:string){super(`Injected fault at ${point}`);this.point=point;this.name="ConsolidationFaultV1";}}
 
 const GIB=2**30,lockStaleMilliseconds=6*3_600_000,companionExtensions=["idx","rev","bitmap","mtimes","keep","promisor"] as const,token=():string=>randomBytes(6).toString("hex");
 const later=(milliseconds:number):Promise<void>=>new Promise(done=>setTimeout(done,milliseconds));
@@ -46,7 +47,7 @@ async function remove(file:string):Promise<void>{
  catch(error){
   const code=(error as {code?:string}).code;
   if(code==="ENOENT")return;
-  await chmod(file,0o666).catch(()=>{});
+  await chmodFileOnlyV1(file,0o666);
   await rm(file,{force:true});
  }
 }

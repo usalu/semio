@@ -83,7 +83,8 @@ class Roster {
   private latest: unknown;
   private gone = false;
   private readonly opened = new Set<WebSocket>();
-  constructor(private readonly base: string, private readonly tenant: string) {}
+  private readonly base: string;private readonly tenant: string;
+  constructor(base: string, tenant: string) {this.base=base;this.tenant=tenant;}
   async join(): Promise<void> {
     for (let attempt = 0; attempt < 20 && !this.gone; attempt++) {
       const opened = await new Promise<boolean>((done) => {
@@ -129,7 +130,14 @@ export class ProtocolLearner {
   private readonly roster: Roster;
   private readonly identity: { kind: "anonymous" } | { kind: "pseudonym" | "name"; handle: string };
 
-  constructor(private readonly base: string, private readonly tenant: string, readonly index: number, private readonly quizzes: readonly SourceQuiz[], private readonly faults: Faults, private readonly give: AbortSignal) {
+  private readonly base: string;private readonly tenant: string;readonly index: number;private readonly quizzes: readonly SourceQuiz[];private readonly faults: Faults;private readonly give: AbortSignal;
+  constructor(base: string, tenant: string, index: number, quizzes: readonly SourceQuiz[], faults: Faults, give: AbortSignal) {
+    this.base = base;
+    this.tenant = tenant;
+    this.index = index;
+    this.quizzes = quizzes;
+    this.faults = faults;
+    this.give = give;
     const learner = newId();
     const challenges = quizzes.map((_, place) => (["easy", "medium", "hard"] as const)[(index + place) % 3]!);
     this.identity = index % 3 === 0 ? { kind: "anonymous" } : { kind: index % 3 === 1 ? "pseudonym" : "name", handle: `Bot ${index} ${learner.slice(0, 8)}` };

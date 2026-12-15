@@ -1,0 +1,10 @@
+[
+ {"id":"exact","requested":"g1-m03","known":["g1-m03","g1-m12"],"resolved":"g1-m03"},
+ {"id":"short name","requested":"m03","known":["g1-m03","g1-m12"],"resolved":"g1-m03"},
+ {"id":"upper case short name","requested":"M12","known":["g1-m03","g1-m12"],"resolved":"g1-m12"},
+ {"id":"exact name wins over a suffix","requested":"m03","known":["m03","g1-m03"],"resolved":"m03"},
+ {"id":"ambiguous short name names no worker","requested":"m03","known":["g1-m03","g2-m03"],"resolved":null},
+ {"id":"unknown name","requested":"m99","known":["g1-m03","g1-m12"],"resolved":null},
+ {"id":"a suffix is a whole dash segment","requested":"03","known":["g1-m03"],"resolved":null},
+ {"id":"any is not a worker","requested":"any","known":["g1-m03"],"resolved":null}
+]

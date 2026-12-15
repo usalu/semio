@@ -41,10 +41,17 @@ test("a stage after native that meets the signature of a launcher older than the
  expect(command?.args.includes("-SkipRepoBootstrap")).toBe(false);
 });
 
-test("only the stage that installs the binary takes the newest green generation before it compiles",()=>{
- expect(readyStageSourceEnvironmentV1({installsBinary:true})).toEqual({SEMIO_REPO_INSTALL_SOURCE:"green"});
+test("every stage that runs the install takes the newest green generation before it compiles: the bootstrap stage native too, never a stage that only uses the binary",()=>{
+ expect(readyStageSourceEnvironmentV1({greenSource:true})).toEqual({SEMIO_REPO_INSTALL_SOURCE:"green"});
  expect(readyStageSourceEnvironmentV1({})).toEqual({});
+ const installing:{greenSource?:true;installsBinary:boolean}={installsBinary:true};
+ expect(readyStageSourceEnvironmentV1(installing)).toEqual({});
+ expect(STAGES.filter(stage=>stage.greenSource===true).map(stage=>stage.name)).toEqual(["native","repo-mcp"]);
  expect(STAGES.filter(stage=>stage.installsBinary===true).map(stage=>stage.name)).toEqual(["repo-mcp"]);
+ const native=readyStageCommandV1(STAGES.find(stage=>stage.name==="native")!,"/checkout","/home/me",{PATH:"/bin"});
+ expect(native?.env.SEMIO_REPO_INSTALL_SOURCE,"the bootstrap's own `repo run repo-mcp:install` inherits it").toBe("green");
+ const tools=readyStageCommandV1(STAGES.find(stage=>stage.name==="tools")!,"/checkout","/home/me",{PATH:"/bin"});
+ expect(tools?.env.SEMIO_REPO_INSTALL_SOURCE).toBeUndefined();
  expect(STAGES.find(stage=>stage.name==="repo-mcp")!.arguments).toEqual(["run","repo-mcp:install"]);
 });
 
@@ -503,6 +510,12 @@ test("a stage in flight that installs the binary is superseded once when a newer
  expect(ports.supersede!("tools")).toBe(false);expect(existsSync(cancel)).toBe(false);
  expect(ports.supersede!("repo-mcp")).toBe(true);expect(existsSync(cancel)).toBe(true);
  rmSync(cancel);expect(ports.supersede!("repo-mcp"),"once per supervisor").toBe(false);
+ const running=join(root,...P.directory,P.inflightName),flight={stage:"repo-mcp",pid:process.pid,exitFile:join(root,"exit"),log:join(root,"log")};
+ rmSync(cancel,{force:true});writeFileSync(running,JSON.stringify({...flight,startedMs:Date.now()+5000}));
+ const next=await createReadyPortsV1({root,home,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m97",group:"g1",say:()=>undefined});
+ expect(next.supersede!("repo-mcp"),"a restarted supervisor never cancels the run that followed a supersession").toBe(false);expect(existsSync(cancel)).toBe(false);
+ writeFileSync(running,JSON.stringify({...flight,startedMs:1}));
+ expect(next.supersede!("repo-mcp"),"a run that began before the supersession is still replaceable").toBe(true);
 });
 
 test("the output of a stage and its timings are mirrored into the store: at most 200 lines and 64 KiB per stage, rotated by stage, timings capped, both validated",async()=>{
@@ -541,9 +554,9 @@ test("a native stage that ends 0 without leaving the repo binary is a failure wi
  expect(readyRepoBinaryV1(home,{},"linux",probe)).toBe(launcher);
  write(tools,"bb");versions.set(tools,"repo launcher 1.1.0 (contract 1)\n");
  expect(readyRepoBinaryV1(home,{},"linux",probe)).toBe(launcher);
- versions.set(launcher,"repo launcher seed (contract 1), runtime /x, root /y\n");write(launcher,"aaa");
+ versions.set(launcher,"repo launcher 1.1.0 (contract 1), seed, runtime /x, root /y\n");write(launcher,"aaa");
  expect(readyRepoBinaryV1(home,{},"linux",probe),"a seed in the launcher directory loses to the current launcher in the tool directory").toBe(tools);
- versions.set(launcher,"repo launcher 1.1.0 (contract 1)\n");versions.set(tools,"repo launcher seed (contract 1)\n");write(launcher,"aaaa");write(tools,"bbbb");
+ versions.set(launcher,"repo launcher 1.1.0 (contract 1)\n");versions.set(tools,"repo launcher 1.1.0 (contract 1), seed, runtime /x, root /y\n");write(launcher,"aaaa");write(tools,"bbbb");
  expect(readyRepoBinaryV1(home,{},"linux",probe),"a seed in the tool directory loses to the current launcher in the launcher directory").toBe(launcher);
  versions.set(launcher,"repo launcher 1.0.0 (contract 1)\n");write(launcher,"a5");
  expect(readyRepoBinaryV1(home,{},"linux",probe),"no current launcher at all is no binary, never a seed or an older launcher").toBeUndefined();
@@ -610,6 +623,19 @@ test("a different adopted stage is reported until the requested stage actually s
  expect(observed.map(row=>row.stage)).toEqual(expected);
  expect(observed.map(row=>row.index)).toEqual(fixture.indices);
  expect(observed.map(row=>row.reason)).toEqual(["adopted","first-run"]);
+});
+
+test("the record keeps the failure of the previous attempt while the next attempt runs, apart from the fault of a stage that failed now",async()=>{
+ const first=world({stopAfterSleeps:1,outcomes:[{exit:1,tail:["Compiling x"],fault:"error: could not compile `semio-framework-repo-cli` (lib) due to 1 previous error"}]});
+ await runReadyV1(first.ports,first.controller.signal);
+ expect(first.updates.find(update=>update.state==="running")!.lastFailure).toBeNull();
+ const again=world({stopAfterSleeps:3,state:first.shared.state});
+ again.shared.now=first.shared.now+10*60_000;
+ await runReadyV1(again.ports,again.controller.signal);
+ const running=again.updates.find(update=>update.state==="running")!;
+ expect(running.fault ?? null).toBeNull();
+ expect(running.lastFailure).toMatchObject({stage:"native",exit:1,code:"stage-failed",fault:"error: could not compile `semio-framework-repo-cli` (lib) due to 1 previous error"});
+ expect(running.lastFailure!.atMs).toBeGreaterThan(0);
 });
 
 test("ready.json says why a stage was started: first run, inputs changed, previous failed, adopted",async()=>{

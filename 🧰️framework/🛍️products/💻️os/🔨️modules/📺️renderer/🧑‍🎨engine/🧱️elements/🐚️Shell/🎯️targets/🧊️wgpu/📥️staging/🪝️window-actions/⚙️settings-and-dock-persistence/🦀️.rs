@@ -48,6 +48,11 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// Parked, never opened here: a picker ends on a user gesture and this funnel is a
     /// plain `fn`; `drain_deferred_actions` owns the `&mut self` the pick needs.
     pub fn queue_host_effects(&mut self, controller_id: &str, effects: Vec<semio_framework::kernel::Effect>) {
+        self.queue_owned_host_effects(controller_id, effects, None);
+    }
+
+    /// 🪪️ Retains the exact originating app for deferred guest callbacks.
+    pub fn queue_owned_host_effects(&mut self, controller_id: &str, effects: Vec<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>) {
         if effects.is_empty() { return; }
         #[cfg(not(target_arch = "wasm32"))]
         let clipboard_pending = self.docs.native_clipboard.pending();
@@ -57,12 +62,13 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             let session = self.document_effect_session();
             self.settle.held_host_effects.push_back(DeferredHostEffects {
                 session,
+                action_owner,
                 controller_id: controller_id.into(),
                 effects: effects.into_iter(),
             });
             return;
         }
-        self.apply_host_effects_until_load(controller_id, effects.into_iter(), true);
+        self.apply_host_effects_until_load(controller_id, effects.into_iter(), true, action_owner);
     }
 
     fn document_effect_session(&self) -> Option<(String, u32)> {
@@ -83,7 +89,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             }
             let Some(batch) = self.settle.held_host_continuation.take().or_else(|| self.settle.held_host_effects.pop_front()) else { return false; };
             if batch.session == self.document_effect_session() {
-                self.apply_host_effects_until_load(&batch.controller_id, batch.effects, false);
+                self.apply_host_effects_until_load(&batch.controller_id, batch.effects, false, batch.action_owner);
             }
             return true;
         };
@@ -150,7 +156,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         }
                     }
                     self.settle.owe_refresh(UiDirtyScope::Full);
-                    self.apply_host_effects_until_load(&following.controller_id, following.effects, false);
+                    self.apply_host_effects_until_load(&following.controller_id, following.effects, false, following.action_owner);
                 }
                 Ok(Err(error)) => {
                     let cancelled = operation.as_ref().is_some_and(|operation| self.settle.document_load_operations.finish(operation, false));
@@ -164,19 +170,19 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         true
     }
 
-    fn apply_host_effects_until_load(&mut self, controller_id: &str, mut effects: std::vec::IntoIter<semio_framework::kernel::Effect>, _from_dispatch: bool) {
+    fn apply_host_effects_until_load(&mut self, controller_id: &str, mut effects: std::vec::IntoIter<semio_framework::kernel::Effect>, _from_dispatch: bool, action_owner: Option<(String, u32)>) {
         loop {
             #[cfg(not(target_arch = "wasm32"))]
             if !_from_dispatch && !self.docs.native_clipboard.is_bound()
                 && matches!(effects.as_slice().first(), Some(semio_framework::kernel::Effect::ClipboardWrite { .. })) {
-                self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), controller_id: controller_id.into(), effects });
+                self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects });
                 return;
             }
             let Some(effect) = effects.next() else { break };
             match effect {
                 semio_framework::kernel::Effect::SetActiveTool { tool_id } => {
                     let active = (!tool_id.is_empty()).then_some(tool_id.as_str());
-                    if let Some(scope) = self.docs.write_active_tool(|session| session.app.controller_id == controller_id, active) {
+                    if let Some(scope) = self.docs.write_active_tool(|session| session.app.controller_id == controller_id && action_owner.as_ref().is_none_or(|(plugin, instance)| session.plugin_id == *plugin && session.instance_id == *instance), active) {
                         self.settle.owe_refresh(scope);
                     }
                 }
@@ -198,6 +204,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         pack, spr, origin: None,
                         following: DeferredHostEffects {
                             session: self.document_effect_session(),
+                            action_owner,
                             controller_id: controller_id.into(),
                             effects,
                         },
@@ -209,6 +216,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         pack, spr, origin: Some(origin),
                         following: DeferredHostEffects {
                             session: self.document_effect_session(),
+                            action_owner,
                             controller_id: controller_id.into(),
                             effects,
                         },
@@ -216,7 +224,8 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     return;
                 }
                 semio_framework::kernel::Effect::DispatchAction { action: dispatch_action_id, args, .. } => {
-                    self.settle.deferred_actions.push(ActionDescriptor { controller_id: controller_id.to_string(), action: dispatch_action_id, args });
+                    let action = ActionDescriptor { controller_id: controller_id.to_string(), action: dispatch_action_id, args };
+                    if let Some(owner) = action_owner.clone() { self.settle.deferred_actions.push_owned(action, owner); } else { self.settle.deferred_actions.push(action); }
                 }
                 semio_framework::kernel::Effect::RequestMediaFrames { accept, frame_action, done_action, fallback_action, sample_stride, max_frames, max_long_edge_px, fps_hint, payload, args, .. } => {
                     #[cfg(not(target_arch = "wasm32"))]
@@ -283,7 +292,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         let bound = self.docs.native_clipboard.is_bound();
                         self.docs.native_clipboard.wrote(bound);
                         if bound && !effects.as_slice().is_empty() {
-                            self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), controller_id: controller_id.into(), effects });
+                            self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects });
                             return;
                         }
                     }

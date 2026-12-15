@@ -25,13 +25,14 @@ fn plans_match_the_shared_vector() {
     for law in fixture["plans"].as_array().unwrap() {
         let declared: Vec<String> = law["declared"].as_array().unwrap().iter().map(|coordinate| coordinate.as_str().unwrap().into()).collect();
         let capabilities = &law["capabilities"];
-        let plan = plan_role_switch(&apps, &declared, capabilities["inPlace"].as_bool().unwrap(), law["current"].as_str().unwrap(), law["target"].as_str().unwrap());
+        let plan = plan_role_switch(&apps, &declared, capabilities["inPlace"].as_bool().unwrap(), capabilities["overlap"].as_bool().unwrap(), law["current"].as_str().unwrap(), law["target"].as_str().unwrap());
         match law["code"].as_str() {
             Some(code) => assert_eq!(plan, Err(code), "{law}"),
             None => {
                 let (path, cost) = plan.unwrap();
                 let expected_path = match law["path"].as_str().unwrap() {
                     "in-place" => RoleSwitchPath::InPlace,
+                    "overlapped-succession" => RoleSwitchPath::OverlappedSuccession,
                     _ => RoleSwitchPath::Succession,
                 };
                 assert_eq!(path, expected_path, "{law}");

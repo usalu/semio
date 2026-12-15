@@ -8,9 +8,10 @@ export const WFC_2D_EDIT_MODE = "edit";
 export const WFC_2D_EDITOR_WINDOWS = { graph: "wfc-graph", preview: "wfc-2d-preview" } as const;
 export const WFC_2D_EDITOR_BODIES = { graph: "wfc.graph", preview: "wfc.wfc2d.preview" } as const;
 
-/** 🎮️ Every command the editor dispatches: fifteen document verbs plus two per-pane view verbs. */
+/** 🎮️ Every command the editor dispatches: nineteen document verbs plus two per-pane view verbs. */
 export const WFC_2D_EDITOR_COMMANDS = [
   "change-seed",
+  "change-solver",
   "create-slot",
   "delete-slot",
   "move-slot",
@@ -22,9 +23,12 @@ export const WFC_2D_EDITOR_COMMANDS = [
   "create-tile",
   "delete-tile",
   "change-tile-weight",
+  "change-tile-label",
   "change-tile-media",
   "create-rule",
+  "change-rule",
   "delete-rule",
+  "change-edge-relation",
   "change-camera",
   "change-active-tile",
 ] as const;

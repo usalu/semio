@@ -110,3 +110,11 @@ fn receiving_failure_birth_reserves_only_the_largest_variant_cursor(){
         assert_eq!(retirement_cursor_birth_demand(&failure).unwrap().capacity_bytes,cursor.size());
     }
 }
+
+#[test]
+fn retirement_receiving_cause_preserves_original() {
+ let primary=OriginalRetirementFailure::from(owned("primary"));
+ assert_eq!(NativeReceivingEffectError::cause(&primary).map(|cause|cause.message.as_ref()),Some("primary"));
+ let nested=OriginalRetirementFailure::from_owned_parts(None,None,None,None,Some(Box::new(OriginalRetirementFailure::from(owned("nested")))),None);
+ assert_eq!(NativeReceivingEffectError::cause(&nested).map(|cause|cause.message.as_ref()),Some("nested"));
+}

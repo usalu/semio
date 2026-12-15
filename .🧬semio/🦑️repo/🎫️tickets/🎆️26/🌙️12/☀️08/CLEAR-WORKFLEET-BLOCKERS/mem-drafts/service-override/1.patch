@@ -1,0 +1,11 @@
+--- 📏️decision/🟦️.ts
++++ 📏️decision/🟦️.ts
+@@ -913,7 +913,7 @@
+   if(waiter.rebuild===undefined&&pause===undefined&&memoryFits&&replaced!==undefined){const cores=Math.min(request.preferredJobs,Math.floor((ceiling-own+(booked?.cpu??0)-ordered.slice(at+1).filter(later=>later.upgrade!==true&&later.grow!==true&&later.request.elastic!==true).reduce((sum,later)=>sum+later.request.minimumJobs*later.request.cpuPerJob,0))/request.cpuPerJob));if(cores>=1||first){admit(Math.max(1,cores),"reduced",need(request.minimumJobs));continue;}}
+   const reason:HostReasonV1=!memoryFits?"memory":pause??"load";
+   if(waiter.rebuild===undefined&&reason==="memory"&&replaced!==undefined&&active.every(grant=>grant.id===request.id||grant.quiet===true&&growing.has(grant.id))&&admitted===0&&!quiet){const fitted=Math.min(need(request.minimumJobs),held+freeObserved,freeBudget),units=request.perJobMegabytes>0?Math.max(1,Math.min(request.preferredJobs,Math.floor((fitted-request.fixedMegabytes)/request.perJobMegabytes))):request.preferredJobs;admit(units,"override",Math.max(replaced.reservedMegabytes,Math.min(fitted,need(units))));}
+-  else if((reason!=="memory"||pause===undefined&&!quiet&&request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes<=host.availableMegabytes)&&!elastic&&active.length-(booked?1:0)===0&&admitted===0&&waited>=policy.load.overrideAfterMilliseconds)admit(request.minimumJobs,"override");
++  else if((reason!=="memory"||pause===undefined&&!quiet&&request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes<=host.availableMegabytes)&&!elastic&&active.every(grant=>grant.id===request.id||grant.operation==="interactive-service")&&admitted===0&&waited>=policy.load.overrideAfterMilliseconds)admit(request.minimumJobs,"override");
+   else{
+    refuse(reason);
+    if((reason==="memory"||reason==="load")&&!quiet&&!elastic){

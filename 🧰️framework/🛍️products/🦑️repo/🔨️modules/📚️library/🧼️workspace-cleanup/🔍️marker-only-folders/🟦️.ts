@@ -7,16 +7,14 @@ import { cleanWalkDirs, cleanPathBytes } from "../🔍️candidate-discovery/�
 import { CLEAN_CACHE_DIR_NAME, type CleanRemoval, cleanIsBuildArtifactDirName, cleanIsProtected } from "../🛡️protection/🟦️.ts";
 
 const DIFF_FACET_DIR = "🔺️diff";
-const TICKET_IMPORTANT_LEAF = "📝️.md";
 
-/** 🏷️ Builds the zero-byte marker filename set from taxonomy plus ticket lifecycle leaves. */
+/** 🏷️ Builds the zero-byte marker filename set from the taxonomy marker kinds. */
 export function cleanEmptyMarkerFilenames(taxonomy: Taxonomy = loadCatalogTaxonomy()): ReadonlySet<string> {
   const names = new Set<string>();
   for (const [kindId, kind] of Object.entries(taxonomy.fileKinds)) {
     if (kind.role !== "marker") continue;
     names.add(canonicalFilenameForKind(kindId, taxonomy));
   }
-  names.add(TICKET_IMPORTANT_LEAF);
   return names;
 }
 

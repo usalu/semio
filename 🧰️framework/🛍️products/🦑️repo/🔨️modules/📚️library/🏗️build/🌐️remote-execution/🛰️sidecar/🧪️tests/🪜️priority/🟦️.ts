@@ -6,7 +6,9 @@ import {fileURLToPath} from "node:url";
 import {withProvisionedPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
 import {applyServicePriorityV1,applyServiceUnitPriorityV1,launchdPriorityKeysV1,servicePriorityOfRoleV1,servicePriorityOfServiceV1,servicePriorityTextV1,servicePriorityV1,shellPriorityLinesV1,taskPriorityXmlV1,realServicePriorityPortsV1,type ServicePriorityPortsV1} from "../../🪜️priority/🟦️.ts";
 
-const schemaPath=fileURLToPath(new URL("../../🪜️priority/🧬️schema/🔣️.json",import.meta.url)),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
+import {isRepoErrorV1,renderRepoErrorV1,type RepoErrorV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
+const refused=(run:()=>unknown):RepoErrorV1=>{try{run();}catch(error){if(isRepoErrorV1(error))return error;throw error;}throw Error("the call was not refused");};
+const sharedSchemaPath=fileURLToPath(new URL("../../../../../../../../../🔨️modules/🏃️process/🪜️priority/🧬️schema/🔣️.json",import.meta.url)),schemaPath=fileURLToPath(new URL("../../🪜️priority/🧬️schema/🔣️.json",import.meta.url)),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const ROLES=["agent","scheduler","cache","graph","graph-read","pool","ready","spool","health"],SERVICES=["replica","cache","relay","compact"];
 const children:{kill():void}[]=[];
 afterAll(()=>{for(const child of children)child.kill();});
@@ -23,8 +25,8 @@ test("every sidecar role and every service declares a class, and the latency-cri
  for(const role of ["pool","ready","graph-read","health"])expect(servicePriorityOfRoleV1(role)).toBe("background");
  expect(servicePriorityOfServiceV1("replica")).toBe("interactive");
  expect(servicePriorityOfServiceV1("compact")).toBe("background");
- expect(()=>servicePriorityOfRoleV1("unknown")).toThrow("Undeclared");
- expect(()=>servicePriorityOfServiceV1("unknown")).toThrow("Undeclared");
+ {const error=refused(()=>servicePriorityOfRoleV1("unknown"));expect(error.key).toBe("build.remote-execution.undeclared-sidecar-role");expect(renderRepoErrorV1(error,"en")).toBe("Undeclared sidecar role: unknown");expect(renderRepoErrorV1(error,"de")).toBe("Nicht deklarierte Sidecar-Rolle: unknown");}
+ {const error=refused(()=>servicePriorityOfServiceV1("unknown"));expect(error.key).toBe("build.remote-execution.undeclared-service");expect(renderRepoErrorV1(error,"en")).toBe("Undeclared service: unknown");expect(renderRepoErrorV1(error,"de")).toBe("Nicht deklarierter Dienst: unknown");}
 });
 
 test("the host of an interactive role is itself interactive, because a process never raises itself above its parent",()=>{
@@ -43,7 +45,7 @@ test("the classes order the platform facts the same way: nice, launchd process t
 });
 
 test("the declaration agrees with an independent JSON-schema implementation (python jsonschema)",()=>{
- const run=spawnSync(withProvisionedPythonV1(process.env,fileURLToPath(import.meta.url)).SEMIO_PYTHON??"python3",[oracle,schemaPath],{encoding:"utf8"});
+ const run=spawnSync(withProvisionedPythonV1(process.env,fileURLToPath(import.meta.url)).SEMIO_PYTHON??"python3",[oracle,schemaPath,sharedSchemaPath],{encoding:"utf8"});
  expect(run.status).toBe(0);
  const result=JSON.parse(run.stdout) as {problems:string[];roles:Record<string,string>;services:Record<string,string>};
  expect(result.problems).toEqual([]);
@@ -101,7 +103,7 @@ test("a provisioned service applies its own class: the replica started below nor
  expect(applyServiceUnitPriorityV1("replica",darwin)).toMatchObject({name:"interactive",nice:0,outcome:"inherited"});expect(darwin.calls).toEqual([]);
  const compact=ports("linux",0);
  expect(applyServiceUnitPriorityV1("compact",compact)).toMatchObject({name:"background",nice:10,outcome:"applied",io:"idle"});
- expect(()=>applyServiceUnitPriorityV1("unknown",ports("win32",0))).toThrow("Undeclared");
+ expect(refused(()=>applyServiceUnitPriorityV1("unknown",ports("win32",0))).key).toBe("build.remote-execution.undeclared-service");
 });
 
 test.skipIf(process.platform!=="win32")("windows: a real child process started below normal ends up in the priority class Get-Process reports for the replica service",async()=>{

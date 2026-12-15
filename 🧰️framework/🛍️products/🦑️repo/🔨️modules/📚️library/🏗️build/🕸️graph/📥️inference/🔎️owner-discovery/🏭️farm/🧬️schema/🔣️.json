@@ -30,8 +30,10 @@
    "properties": {
     "owner": {"type": "string", "minLength": 1},
     "targets": {"type": "array", "items": {"type": "string"}},
-    "half": {"enum": ["inputs", "targets"], "description": "Which half of the owner the child derives: `inputs` answers what the requested `inputs` add (their effects and the files they match), `targets` answers the target half for the `effects` of the requested inputs. A request without a half derives both halves in the child and answers the facts of the owner."},
+    "half": {"enum": ["inputs", "commands", "targets"], "description": "Which half of the owner the child derives: `inputs` answers what the requested `inputs` add (their effects and the files they match), `commands` answers what the command of the one `target` reads (its closure and the modules it imports), `targets` answers the target half for the `effects` of the requested inputs and the `commands` resources. A request without a half derives both halves in the child and answers the facts of the owner."},
     "inputs": {"type": "array", "items": {"type": "string"}, "description": "The requested input sets of the `inputs` half and of a request without a half."},
+    "target": {"type": "string", "minLength": 1, "description": "The target of the `commands` half."},
+    "commands": {"type": "object", "description": "The command resources of the targets (`commandResources` of the admission schema) the `targets` half derives for."},
     "effects": {"type": "object", "description": "The effects of the requested input sets (`ownerInputEffects` of the admission schema) the `targets` half derives for."},
     "selection": {},
     "registryDigest": {"type": "string"},

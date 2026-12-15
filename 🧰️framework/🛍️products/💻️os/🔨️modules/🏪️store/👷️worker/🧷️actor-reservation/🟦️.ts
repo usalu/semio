@@ -36,7 +36,10 @@ export class ReservationHubWiring implements ReservationHub {
   readonly link: ReservationLinkSuspension;
   readonly snapshots: ReservationSnapshotReads;
   readonly links: ReservationLinkedReads;
-  constructor(readonly shell: DocumentBrowserActorReservation, readonly session: ReservationSession) {
+  readonly shell: DocumentBrowserActorReservation;readonly session: ReservationSession;
+  constructor(shell: DocumentBrowserActorReservation, session: ReservationSession) {
+    this.shell = shell;
+    this.session = session;
     this.lanes = new ReservationPollLanes(this);
     this.effects = new ReservationTurnEffects(this);
     this.patches = new ReservationUiPatches(this);

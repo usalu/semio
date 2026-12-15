@@ -22,8 +22,10 @@ export type CommandStallV1 = CommandStallLabelV1 & Readonly<{ id: number; starte
 /** 🛑️ The fault a cancelled turn rejects with. */
 export class CommandCancelledErrorV1 extends Error {
   readonly code = contract.cancelledFault;
-  constructor(readonly stall: CommandStallV1) {
+  readonly stall: CommandStallV1;
+  constructor(stall: CommandStallV1) {
     super(`${contract.cancelledFault}: ${stall.programId} ${stall.commandId ?? "interaction"} (${stall.actorId})`);
+    this.stall = stall;
   }
 }
 

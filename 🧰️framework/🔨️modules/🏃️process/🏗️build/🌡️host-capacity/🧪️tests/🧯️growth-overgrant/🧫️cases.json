@@ -1,0 +1,81 @@
+{
+ "law": "A graph reservation that asks for more than it holds (growth or readmission) is never funded with memory another ramping grant or the plan's own process still has to realize: the decision it may act on is never larger than the plain paid decision. Held 3413 MB, used 3977 MB, 1421 MB free above the 3276 MB floor, 6553 MB requested, minimum 1559 MB: the total grant is at most 4834 MB or a wait.",
+ "totalMegabytes": 16384,
+ "floorMegabytes": 3276,
+ "heldMegabytes": 3413,
+ "usedMegabytes": 3977,
+ "freeAboveFloorMegabytes": 1421,
+ "requestedMegabytes": 6553,
+ "minimumMegabytes": 1559,
+ "settle": [
+  {
+   "name": "a wait is kept",
+   "found": {
+    "verdict": "wait",
+    "reservedMegabytes": 0
+   },
+   "paid": {
+    "verdict": "admit",
+    "reservedMegabytes": 5000
+   },
+   "expect": "found"
+  },
+  {
+   "name": "no paid decision keeps the decision",
+   "found": {
+    "verdict": "admit",
+    "reservedMegabytes": 5000
+   },
+   "paid": null,
+   "expect": "found"
+  },
+  {
+   "name": "a paid wait wins",
+   "found": {
+    "verdict": "admit",
+    "reservedMegabytes": 5000
+   },
+   "paid": {
+    "verdict": "wait",
+    "reservedMegabytes": 0
+   },
+   "expect": "paid"
+  },
+  {
+   "name": "a smaller paid admission wins",
+   "found": {
+    "verdict": "admit",
+    "reservedMegabytes": 5000
+   },
+   "paid": {
+    "verdict": "admit",
+    "reservedMegabytes": 4000
+   },
+   "expect": "paid"
+  },
+  {
+   "name": "a larger paid admission is not taken",
+   "found": {
+    "verdict": "admit",
+    "reservedMegabytes": 5000
+   },
+   "paid": {
+    "verdict": "admit",
+    "reservedMegabytes": 6000
+   },
+   "expect": "found"
+  },
+  {
+   "name": "an equal paid admission keeps the decision",
+   "found": {
+    "verdict": "admit",
+    "reservedMegabytes": 5000
+   },
+   "paid": {
+    "verdict": "admit",
+    "reservedMegabytes": 5000
+   },
+   "expect": "found"
+  }
+ ]
+}

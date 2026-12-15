@@ -2,7 +2,7 @@
 // are positional: removed ids at their base index, inserted rows at their after index, moved ids, and per-row field patches.
 
 import type { Binary64 } from "@semio-tech/framework/value/ieee754";
-import { orderedIndex, type Wfc2dRule, type Wfc2dSlot, type Wfc2dSlotEdge, type Wfc2dSnapshot, type Wfc2dTile, type Wfc2dTileMedia } from "../📸️snapshot/🟦️.ts";
+import { orderedIndex, type Wfc2dRule, type Wfc2dSlot, type Wfc2dSlotEdge, type Wfc2dSnapshot, type Wfc2dSolver, type Wfc2dTile, type Wfc2dTileMedia } from "../📸️snapshot/🟦️.ts";
 
 /** 🎚️ An optional field set to a value or cleared — the wire shape `{ "value": … }`. */
 export type Wfc2dOptional<T> = { readonly value: T | null };
@@ -34,6 +34,7 @@ export type Wfc2dRulePatch = { readonly tileAId: string | null; readonly tileBId
 export type Wfc2dDiff = {
   readonly schema: string | null;
   readonly seed: bigint | null;
+  readonly solver: Wfc2dSolver | null;
   readonly slots: Wfc2dRows<Wfc2dSlot, Wfc2dSlotPatch>;
   readonly edges: Wfc2dRows<Wfc2dSlotEdge, Wfc2dEdgePatch>;
   readonly tiles: Wfc2dRows<Wfc2dTile, Wfc2dTilePatch>;
@@ -59,7 +60,7 @@ export function emptyWfc2dRows<T, P>(): Wfc2dRows<T, P> {
 
 /** 🕳️ The identity delta — every lane present and empty, never an omitted key. */
 export function emptyWfc2dDiff(): Wfc2dDiff {
-  return { schema: null, seed: null, slots: emptyWfc2dRows(), edges: emptyWfc2dRows(), tiles: emptyWfc2dRows(), rules: emptyWfc2dRows() };
+  return { schema: null, seed: null, solver: null, slots: emptyWfc2dRows(), edges: emptyWfc2dRows(), tiles: emptyWfc2dRows(), rules: emptyWfc2dRows() };
 }
 
 /** 🩹 A slot patch setting only the named fields. */
@@ -68,8 +69,18 @@ export function slotPatch(id: string, fields: { readonly x?: Binary64; readonly 
 }
 
 /** 🩹 A tile patch setting only the named fields. */
-export function tilePatch(id: string, fields: { readonly weight?: Binary64; readonly media?: Wfc2dTileMedia }): Wfc2dRowPatch<Wfc2dTilePatch> {
-  return { id, patch: { weight: fields.weight ?? null, media: fields.media ?? null, label: null } };
+export function tilePatch(id: string, fields: { readonly weight?: Binary64; readonly media?: Wfc2dTileMedia; readonly label?: string | null }): Wfc2dRowPatch<Wfc2dTilePatch> {
+  return { id, patch: { weight: fields.weight ?? null, media: fields.media ?? null, label: fields.label === undefined ? null : { value: fields.label } } };
+}
+
+/** 🩹 An edge patch setting only the named fields. */
+export function edgePatch(id: string, fields: { readonly relation?: string }): Wfc2dRowPatch<Wfc2dEdgePatch> {
+  return { id, patch: { fromSlotId: null, toSlotId: null, relation: fields.relation ?? null } };
+}
+
+/** 🩹 A rule patch setting only the named fields. */
+export function rulePatch(id: string, fields: { readonly tileAId?: string; readonly tileBId?: string; readonly allowed?: boolean; readonly relation?: string | null }): Wfc2dRowPatch<Wfc2dRulePatch> {
+  return { id, patch: { tileAId: fields.tileAId ?? null, tileBId: fields.tileBId ?? null, allowed: fields.allowed ?? null, relation: fields.relation === undefined ? null : { value: fields.relation } } };
 }
 
 function patchedSlot(row: Wfc2dSlot, patch: Wfc2dSlotPatch): Wfc2dSlot {
@@ -125,6 +136,7 @@ export function applyWfc2dDiff(diff: Wfc2dDiff, base: Wfc2dSnapshot): Wfc2dSnaps
   return {
     schema: diff.schema ?? base.schema,
     seed: diff.seed ?? base.seed,
+    solver: diff.solver ?? base.solver,
     slots: applyRows(base.slots, diff.slots, patchedSlot),
     edges: applyRows(base.edges, diff.edges, patchedEdge),
     tiles: applyRows(base.tiles, diff.tiles, patchedTile),

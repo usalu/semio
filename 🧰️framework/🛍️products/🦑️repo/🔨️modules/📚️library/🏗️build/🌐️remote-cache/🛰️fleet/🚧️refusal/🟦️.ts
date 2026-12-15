@@ -5,7 +5,7 @@ import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️proce
 import {fleetCredentialStampV1,fleetRegistrationPathV1,readFleetMachineV1} from "../🪪️identity/🟦️.ts";
 
 /** 🚧️ Why a remote cache refused this machine, the closed list of `🧬️schema/🔣️.json` (`RefusalCause`): `retired` (the group store marks this origin as retired, so the server accepts nothing but cache reads of it), `credential` (the registration of this machine in the group store is missing or older than its own, so the server cannot know its key) or `unknown` (the signature is valid as far as this machine can tell). */
-export type CacheRefusalCauseV1="retired"|"credential"|"unknown";
+export type CacheRefusalCauseV1="retired"|"credential"|"unknown"|"unreachable";
 
 /** 🚧️ What a refusal opens: the kind of request it concerned (the roles of reads and writes differ, so a refused write never holds back reads), when the hold ends, how many refusals in a row opened it and the credential it was seen with. */
 export type CacheRefusalHoldV1=Readonly<{attempts:number;sinceMs:number;untilMs:number;cause:CacheRefusalCauseV1;stamp:string}>;
@@ -39,10 +39,10 @@ export const cacheRefusalPathV1=(root:string):string=>machinePathV1(root,".cache
 
 /** 🚧️ The holds of this machine, shared by every process of it through one small file: a refusal opens a bounded back-off for its kind of request, a request that arrives during the hold is answered without being sent, a hold ends early when the credential changes, and one answer that is not a refusal clears it. */
 export interface CacheRefusalHoldsV1{
- held(kind:CacheRequestClassV1):CacheRefusalHoldV1|undefined;
+ held(key:string):CacheRefusalHoldV1|undefined;
  stamp():string;
- refuse(kind:CacheRequestClassV1,stamp:string,cause:CacheRefusalCauseV1):CacheRefusalHoldV1;
- clear(kind:CacheRequestClassV1):void;
+ refuse(key:string,stamp:string,cause:CacheRefusalCauseV1):CacheRefusalHoldV1;
+ clear(key:string):void;
 }
 
 export function createCacheRefusalHoldsV1(options:Readonly<{root:string;policy:CacheRefusalPolicyV1;token?:string;now?:()=>number}>):CacheRefusalHoldsV1{
@@ -66,8 +66,12 @@ export function createCacheRefusalHoldsV1(options:Readonly<{root:string;policy:C
  return Object.freeze<CacheRefusalHoldsV1>({
   stamp,
   held:kind=>{
-   const row=load()[kind];if(row===undefined||clock()>=row.untilMs)return undefined;
-   if(row.stamp!==stamp()){const rows={...load()};delete rows[kind];save(rows);return undefined;}
+   const row=load()[kind];if(row===undefined)return undefined;
+   if(clock()>=row.untilMs){
+    if(row.cause==="unreachable"){save({...load(),[kind]:{...row,untilMs:clock()+cacheRefusalHoldMillisecondsV1(row.attempts,options.policy)}});}
+    return undefined;
+   }
+   if(row.cause!=="unreachable"&&row.stamp!==stamp()){const rows={...load()};delete rows[kind];save(rows);return undefined;}
    return row;
   },
   refuse:(kind,stamp,cause)=>{
@@ -80,4 +84,14 @@ export function createCacheRefusalHoldsV1(options:Readonly<{root:string;policy:C
 }
 
 /** 🚫️ The answer of a request that was held back instead of sent: a 401 that names itself (`x-semio-refusal: held`), its cause and when to ask again, so a client treats it like the refusal that opened the hold. It is not counted as a refusal of the server. */
-export const heldCacheRefusalResponseV1=(hold:CacheRefusalHoldV1,now:number=Date.now()):Response=>new Response("Held back after a refused credential\n",{status:401,headers:{"content-type":"text/plain","x-semio-refusal":"held","x-semio-refusal-cause":hold.cause,"retry-after":String(Math.max(1,Math.ceil((hold.untilMs-now)/1000)))}});
+export const heldCacheRefusalResponseV1=(hold:CacheRefusalHoldV1,now:number=Date.now()):Response=>new Response(hold.cause==="unreachable"?"Held back after an unreachable cache\n":"Held back after a refused credential\n",{status:hold.cause==="unreachable"?503:401,headers:{"content-type":"text/plain","x-semio-refusal":"held","x-semio-refusal-cause":hold.cause,"retry-after":String(Math.max(1,Math.ceil((hold.untilMs-now)/1000)))}});
+
+/** 🚪️ The refusal of a write while the volume of the host store is not mounted: a 503 whose `x-semio-refusal` header says `volume-healing` and whose `retry-after` says when the volume is back; a client waits that long (at most `maximumWaitMilliseconds`) and asks again up to `maximumRetries` times, like it does for a held refusal, and counts the request as refused only when the last answer refuses too. */
+export const CACHE_VOLUME_HEALING_V1=Object.freeze({header:"x-semio-refusal",value:"volume-healing",maximumRetries:4,maximumWaitMilliseconds:5000});
+
+/** 🚪️ How long to wait before asking again after a volume-healing refusal, or `undefined` when the answer is no such refusal. */
+export function cacheVolumeHealingWaitV1(response:Pick<Response,"status"|"headers">):number|undefined{
+ if(response.status!==503||response.headers.get(CACHE_VOLUME_HEALING_V1.header)!==CACHE_VOLUME_HEALING_V1.value)return undefined;
+ const seconds=Number(response.headers.get("retry-after"));
+ return Math.min(CACHE_VOLUME_HEALING_V1.maximumWaitMilliseconds,Math.max(0,Number.isFinite(seconds)?Math.ceil(seconds*1000):0));
+}

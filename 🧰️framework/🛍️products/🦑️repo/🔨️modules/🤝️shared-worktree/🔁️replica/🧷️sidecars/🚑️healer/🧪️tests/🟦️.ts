@@ -218,6 +218,15 @@ test("a peer out of progress for the staleness horizon or never attested is rest
  expect(healNoticeV1("heal.direct-rebaseline",{peer:"g1-m13",why:"x",minutes:"9175"}).de).toContain("g1-m13");
 });
 
+test("a peer that runs other code than the pinned one and made no progress for the adopt horizon is ordered to adopt the store, one on the pinned code is not",()=>{
+ const now=Date.now(),horizon=policy.adoptStoreAfterMilliseconds,row=(originId:string,age:number,digest:string)=>({originId,reason:"no-roster-entry" as const,attestAgeMs:age,clockAgeMs:age,digest});
+ expect(horizon).toBeGreaterThan(policy.hlcStaleMilliseconds-1);
+ expect([[horizon,true],[horizon-1,true],[horizon,false],[null,true]].map(([age,behind])=>healDirectModeV1(age as number|null,undefined,behind as boolean))).toEqual(["adopt-store","restart","restart","rebaseline"]);
+ const plan=healDirectPlanV1({unmeshed:[row("g1-m16",horizon,"old"),row("g1-m03",horizon,"pin")],pinned:"pin",healers:["g1-server"],self:"g1-server",history:{},nowMs:now,budget:10});
+ expect(Object.fromEntries(plan.map(step=>[step.peer,step.mode]))).toEqual({"g1-m16":"adopt-store","g1-m03":"restart"});
+ expect(healNoticeV1("heal.direct-adopt-store",{peer:"g1-m16",why:"x",minutes:"60"}).de).toContain("grünen Code");
+});
+
 test("the rebaseline order is a closed order of the boot stage and a plain restart names no mode",()=>{
  const store=temporary(),now=1_796_994_312_000,file=join(store,"v1","origins","g1-m13","supervisor-restart.json");
  mkdirSync(join(store,"v1","origins","g1-m13"),{recursive:true});

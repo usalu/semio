@@ -1,0 +1,746 @@
+{
+ "nowMs": 1797330000000,
+ "policy": {
+  "connectTimeoutSeconds": 6,
+  "probe": {
+   "everyMilliseconds": 900000
+  },
+  "reach": {
+   "entryStaleMilliseconds": 600000,
+   "attestFreshMilliseconds": 300000,
+   "addressLimit": 4,
+   "backoffBaseMilliseconds": 30000,
+   "connectTimeoutMaxSeconds": 30,
+   "fix": {
+    "parked": "none",
+    "never-enrolled": "operator",
+    "not-in-roster": "enrol",
+    "stale-entry": "restart-mesh",
+    "unprobed": "wait",
+    "reachable": "none",
+    "gate-crash": "reinstall-gate",
+    "sshd-off": "restart-mesh",
+    "key-not-authorized": "enrol",
+    "host-key": "enrol",
+    "host-down": "operator",
+    "sshd-overloaded": "wait",
+    "sshd-wedged": "restart-mesh",
+    "address-stale": "restart-mesh",
+    "no-address": "enrol",
+    "error": "operator"
+   }
+  },
+  "selfCheck": {
+   "failuresToRestart": 2,
+   "restartsToEscalate": 3,
+   "windowMilliseconds": 600000,
+   "intervalMilliseconds": 30000,
+   "timeoutMilliseconds": 10000
+  },
+  "priority": {
+   "macos": "Interactive",
+   "linuxCpuWeight": 1000,
+   "linuxIoWeight": 1000,
+   "buildNice": 10
+  },
+  "signature": {
+   "requiredFromMs": 1797465600000
+  }
+ },
+ "cause": [
+  {
+   "name": "parked machine",
+   "row": {
+    "parked": true,
+    "attestAgeMs": 10000
+   },
+   "expected": "parked"
+  },
+  {
+   "name": "slot without attest (m09)",
+   "row": {},
+   "expected": "never-enrolled"
+  },
+  {
+   "name": "attests but no entry (m02 m07 m10 m11 m16 m18)",
+   "row": {
+    "attestAgeMs": 15000
+   },
+   "expected": "not-in-roster"
+  },
+  {
+   "name": "entry its sidecar stopped refreshing (m06 m13 m01)",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797272400000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000
+   },
+   "expected": "stale-entry"
+  },
+  {
+   "name": "fresh entry not yet probed",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797329999000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000
+   },
+   "expected": "unprobed"
+  },
+  {
+   "name": "login worked",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797329999000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000,
+    "probe": {
+     "ok": true,
+     "reason": "login"
+    }
+   },
+   "expected": "reachable"
+  },
+  {
+   "name": "gate crash seen as failure",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797329999000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000,
+    "probe": {
+     "ok": false,
+     "reason": "error",
+     "error": "error: Cannot find module './detach/mjs'"
+    }
+   },
+   "expected": "gate-crash"
+  },
+  {
+   "name": "listener resets before kex (m01)",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797329999000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000,
+    "probe": {
+     "ok": false,
+     "reason": "error",
+     "error": "kex_exchange_identification: read: Connection reset by peer"
+    }
+   },
+   "expected": "sshd-wedged"
+  },
+  {
+   "name": "banner timeout under load (g1-server)",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797329999000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000,
+    "probe": {
+     "ok": false,
+     "reason": "timeout",
+     "error": "Connection timed out during banner exchange"
+    }
+   },
+   "expected": "sshd-overloaded"
+  },
+  {
+   "name": "silent peer that still attests",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797329999000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000,
+    "probe": {
+     "ok": false,
+     "reason": "timeout",
+     "error": "ssh: connect to host 192.168.178.65 port 22977: Operation timed out"
+    }
+   },
+   "expected": "address-stale"
+  },
+  {
+   "name": "silent peer that does not attest (m05)",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797329999000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 120000000,
+    "probe": {
+     "ok": false,
+     "reason": "timeout",
+     "error": "ssh: connect to host 192.168.178.65 port 22977: Operation timed out"
+    }
+   },
+   "expected": "host-down"
+  },
+  {
+   "name": "nothing listens",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797329999000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000,
+    "probe": {
+     "ok": false,
+     "reason": "refused",
+     "error": "Connection refused"
+    }
+   },
+   "expected": "sshd-off"
+  },
+  {
+   "name": "key refused",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797329999000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000,
+    "probe": {
+     "ok": false,
+     "reason": "denied",
+     "error": "Permission denied (publickey)"
+    }
+   },
+   "expected": "key-not-authorized"
+  },
+  {
+   "name": "host key mismatch",
+   "row": {
+    "entry": {
+     "originId": "x",
+     "wallMs": 1797329999000,
+     "addresses": [
+      "192.168.178.1"
+     ]
+    },
+    "attestAgeMs": 1000,
+    "probe": {
+     "ok": false,
+     "reason": "host-key",
+     "error": "Host key verification failed"
+    }
+   },
+   "expected": "host-key"
+  }
+ ],
+ "union": [
+  {
+   "name": "store row newer than entry comes first",
+   "entry": {
+    "wallMs": 100,
+    "addresses": [
+     "192.168.178.75"
+    ]
+   },
+   "store": {
+    "observedAtMs": 200,
+    "addresses": [
+     "192.168.178.76",
+     "192.168.178.75"
+    ]
+   },
+   "expected": [
+    "192.168.178.76",
+    "192.168.178.75"
+   ]
+  },
+  {
+   "name": "older store row is ignored",
+   "entry": {
+    "wallMs": 300,
+    "addresses": [
+     "192.168.178.75"
+    ]
+   },
+   "store": {
+    "observedAtMs": 200,
+    "addresses": [
+     "192.168.178.76"
+    ]
+   },
+   "expected": [
+    "192.168.178.75"
+   ]
+  },
+  {
+   "name": "no store row",
+   "entry": {
+    "wallMs": 300,
+    "addresses": [
+     "192.168.178.75"
+    ]
+   },
+   "expected": [
+    "192.168.178.75"
+   ]
+  },
+  {
+   "name": "the last good address goes first",
+   "entry": {
+    "wallMs": 100,
+    "addresses": [
+     "192.168.178.75",
+     "192.168.178.76"
+    ]
+   },
+   "lastOk": "192.168.178.76",
+   "expected": [
+    "192.168.178.76",
+    "192.168.178.75"
+   ]
+  },
+  {
+   "name": "a last good address that is no longer published is dropped",
+   "entry": {
+    "wallMs": 100,
+    "addresses": [
+     "192.168.178.75"
+    ]
+   },
+   "lastOk": "192.168.178.99",
+   "expected": [
+    "192.168.178.75"
+   ]
+  },
+  {
+   "name": "the limit cuts the tail",
+   "entry": {
+    "wallMs": 100,
+    "addresses": [
+     "10.0.0.1",
+     "10.0.0.2",
+     "10.0.0.3",
+     "10.0.0.4",
+     "10.0.0.5"
+    ]
+   },
+   "expected": [
+    "10.0.0.1",
+    "10.0.0.2",
+    "10.0.0.3",
+    "10.0.0.4"
+   ]
+  }
+ ],
+ "next": [
+  {
+   "atMs": 0,
+   "failures": 0,
+   "expected": 900000
+  },
+  {
+   "atMs": 0,
+   "failures": 1,
+   "expected": 30000
+  },
+  {
+   "atMs": 0,
+   "failures": 2,
+   "expected": 60000
+  },
+  {
+   "atMs": 0,
+   "failures": 6,
+   "expected": 900000
+  },
+  {
+   "atMs": 5,
+   "failures": 9,
+   "addressChanged": true,
+   "expected": 5
+  }
+ ],
+ "timeout": [
+  {
+   "attempt": 0,
+   "expected": 6
+  },
+  {
+   "attempt": 1,
+   "expected": 12
+  },
+  {
+   "attempt": 2,
+   "expected": 24
+  },
+  {
+   "attempt": 3,
+   "expected": 30
+  }
+ ],
+ "enrol": [
+  {
+   "name": "fresh machine",
+   "facts": {
+    "directoryReady": false,
+    "closureComplete": false,
+    "keysReady": false,
+    "entryFresh": false,
+    "entryMatchesKeys": false,
+    "addressesMatch": false,
+    "authorizedCurrent": false,
+    "knownHostsCurrent": false,
+    "serviceRunning": false,
+    "entrySigned": false
+   },
+   "expected": [
+    "install-runtime",
+    "heal-closure",
+    "make-keys",
+    "write-entry",
+    "write-trust",
+    "start-service",
+    "sign-entry"
+   ]
+  },
+  {
+   "name": "healthy machine",
+   "facts": {
+    "directoryReady": true,
+    "closureComplete": true,
+    "keysReady": true,
+    "entryFresh": true,
+    "entryMatchesKeys": true,
+    "addressesMatch": true,
+    "authorizedCurrent": true,
+    "knownHostsCurrent": true,
+    "serviceRunning": true,
+    "entrySigned": true
+   },
+   "expected": []
+  },
+  {
+   "name": "address changed",
+   "facts": {
+    "directoryReady": true,
+    "closureComplete": true,
+    "keysReady": true,
+    "entryFresh": true,
+    "entryMatchesKeys": true,
+    "addressesMatch": false,
+    "authorizedCurrent": true,
+    "knownHostsCurrent": true,
+    "serviceRunning": true,
+    "entrySigned": true
+   },
+   "expected": [
+    "write-entry"
+   ]
+  },
+  {
+   "name": "closure missing (m13)",
+   "facts": {
+    "directoryReady": true,
+    "closureComplete": false,
+    "keysReady": true,
+    "entryFresh": true,
+    "entryMatchesKeys": true,
+    "addressesMatch": true,
+    "authorizedCurrent": true,
+    "knownHostsCurrent": true,
+    "serviceRunning": true,
+    "entrySigned": true
+   },
+   "expected": [
+    "heal-closure"
+   ]
+  }
+ ],
+ "banner": [
+  {
+   "received": "SSH-2.0-OpenSSH_10.0\r\n",
+   "expected": true
+  },
+  {
+   "received": "SSH-2.0-OpenSSH_9.9 Apple\n",
+   "expected": true
+  },
+  {
+   "received": "",
+   "expected": false
+  },
+  {
+   "received": "SSH-2.0-OpenSSH",
+   "expected": false
+  },
+  {
+   "received": "HTTP/1.1 400\r\n",
+   "expected": false
+  }
+ ],
+ "selfCheck": [
+  {
+   "name": "healthy",
+   "state": {
+    "failures": 0,
+    "restarts": []
+   },
+   "ok": true,
+   "nowMs": 1000000,
+   "expected": {
+    "state": {
+     "failures": 0,
+     "restarts": []
+    },
+    "action": "none"
+   }
+  },
+  {
+   "name": "first failure waits",
+   "state": {
+    "failures": 0,
+    "restarts": []
+   },
+   "ok": false,
+   "nowMs": 1000000,
+   "expected": {
+    "state": {
+     "failures": 1,
+     "restarts": []
+    },
+    "action": "none"
+   }
+  },
+  {
+   "name": "second failure restarts the sshd child",
+   "state": {
+    "failures": 1,
+    "restarts": []
+   },
+   "ok": false,
+   "nowMs": 1000000,
+   "expected": {
+    "state": {
+     "failures": 0,
+     "restarts": [
+      1000000
+     ]
+    },
+    "action": "restart-sshd"
+   }
+  },
+  {
+   "name": "third restart in the window escalates to the service",
+   "state": {
+    "failures": 1,
+    "restarts": [
+     700000,
+     800000,
+     900000
+    ]
+   },
+   "ok": false,
+   "nowMs": 1000000,
+   "expected": {
+    "state": {
+     "failures": 0,
+     "restarts": []
+    },
+    "action": "restart-service"
+   }
+  },
+  {
+   "name": "old restarts leave the window",
+   "state": {
+    "failures": 1,
+    "restarts": [
+     100000,
+     200000,
+     300000
+    ]
+   },
+   "ok": false,
+   "nowMs": 1000000,
+   "expected": {
+    "state": {
+     "failures": 0,
+     "restarts": [
+      1000000
+     ]
+    },
+    "action": "restart-sshd"
+   }
+  },
+  {
+   "name": "recovery clears the count",
+   "state": {
+    "failures": 1,
+    "restarts": [
+     950000
+    ]
+   },
+   "ok": true,
+   "nowMs": 1000000,
+   "expected": {
+    "state": {
+     "failures": 0,
+     "restarts": [
+      950000
+     ]
+    },
+    "action": "none"
+   }
+  }
+ ],
+ "priority": [
+  {
+   "platform": "macos",
+   "expected": " <key>ProcessType</key><string>Interactive</string>\n"
+  },
+  {
+   "platform": "linux",
+   "expected": "CPUWeight=1000\nIOWeight=1000\n"
+  },
+  {
+   "platform": "windows",
+   "expected": ""
+  }
+ ],
+ "entryBody": [
+  {
+   "name": "signature and wallMs are not part of the body, keys are sorted",
+   "entry": {
+    "wallMs": 5,
+    "signature": "x",
+    "version": 1,
+    "originId": "g1-m01",
+    "sequence": 2,
+    "port": 22977
+   },
+   "expected": "{\"originId\":\"g1-m01\",\"port\":22977,\"sequence\":2,\"version\":1}"
+  }
+ ],
+ "admit": [
+  {
+   "name": "signed and verified",
+   "facts": {
+    "signed": true,
+    "verified": true
+   },
+   "nowMs": 1797500000000,
+   "expected": true
+  },
+  {
+   "name": "signed but forged",
+   "facts": {
+    "signed": true,
+    "verified": false
+   },
+   "nowMs": 1797000000000,
+   "expected": false
+  },
+  {
+   "name": "unsigned before the cut-over",
+   "facts": {
+    "signed": false,
+    "verified": false
+   },
+   "nowMs": 1797400000000,
+   "expected": true
+  },
+  {
+   "name": "unsigned after the cut-over",
+   "facts": {
+    "signed": false,
+    "verified": false
+   },
+   "nowMs": 1797500000000,
+   "expected": false
+  }
+ ],
+ "closure": [
+  {
+   "name": "nothing missing",
+   "wanted": [
+    "🛡️detach/🟨️.mjs",
+    "🧩️gate-closure/🟨️.mjs"
+   ],
+   "present": [
+    "🛡️detach/🟨️.mjs",
+    "🧩️gate-closure/🟨️.mjs",
+    "x"
+   ],
+   "expected": []
+  },
+  {
+   "name": "the detach companion is missing (m13)",
+   "wanted": [
+    "🛡️detach/🟨️.mjs",
+    "🧩️gate-closure/🟨️.mjs"
+   ],
+   "present": [
+    "🧩️gate-closure/🟨️.mjs"
+   ],
+   "expected": [
+    "🛡️detach/🟨️.mjs"
+   ]
+  }
+ ],
+ "rfc8032": {
+  "publicKey": "MCowBQYDK2VwAyEA11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "privateKey": "MC4CAQAwBQYDK2VwBCIEIJ1hsZ3v_VpguoRK9JLsLMREScVpezJpGXA7rAMcrn9g",
+  "messageHex": "",
+  "signature": "5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc-bRr0lv18FlbviRlUUFDjnoQCw"
+ },
+ "signed": {
+  "entry": {
+   "version": 1,
+   "originId": "g1-m01",
+   "platform": "macos",
+   "user": "ueli",
+   "port": 22977,
+   "addresses": [
+    "192.168.178.77"
+   ],
+   "macs": [],
+   "sequence": 2,
+   "wallMs": 1797330000000
+  },
+  "publicKey": "MCowBQYDK2VwAyEA11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "signature": "1N0QF5zGhS-DPpgp-k9oAYUS73Sqs8Nwna8XV3Qfh8aFtgAY32q2rDk8bgx9VZJBIFKyQcphGPS89tOft935Cw"
+ }
+}

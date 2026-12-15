@@ -5,14 +5,16 @@ import {awaitPartitionSlotV1,partitionFailureTextV1,partitionHasRoomV1,partition
 import {noticeLanguagesV1} from "../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import type{NativeImageMaintenanceCustodyV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import{stateChargePolicyV1}from"./📐️layout/🟦️.ts";
-import{openRepositoryElasticChargeV1}from"./🏪️store/🎟️reservation/🟦️.ts";
-import{readNativeCallerAuthorityV1}from"../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import{openRepositoryElasticChargeV1,requoteRepositoryCacheChargeOwnedV1}from"./🏪️store/🎟️reservation/🟦️.ts";
+import{readNativeCallerAuthorityV1,sameCallerCheckoutV1}from"../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import{withNativePlatformExistingImageReadV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
+import{recheckNativePersistentStateReleaseProofV1,type NativePersistentStateReleaseProofV1}from"../../../../../../../../../🔨️modules/🏃️process/💾️state/🤝️handoff/📥️source/🟦️.ts";
 import{withNativePersistentStateV1,type NativePersistentStateV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/💾️state/🟦️.ts";
 import{readNativeArtifactCacheParentPolicyV1,readNativeArtifactCachePolicyV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/💾️cache/🟦️.ts";
 import{AsyncLocalStorage}from"node:async_hooks";
 import{withNativeRecheckWindowV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📡️roster/🟦️.ts";
 import{withNativeArtifactCacheV1,type NativeArtifactCacheRequestV1,type NativeArtifactCacheVolumeV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/💾️cache/🟦️.ts";
-import{withRequestedIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,type ScriptInvocation}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import{withRequestedIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,readIssuedResourceControlCapabilitiesV1,type ScriptInvocation}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {repositoryCachePartitionRootDataV1} from "../📂️paths/🟦️.ts";
 import {dirname,join} from "node:path";
 import {lstatSync,mkdirSync,writeFileSync} from "node:fs";
@@ -98,29 +100,57 @@ export async function openRepositoryCachePartitionAttemptV1(workspace:string,id:
 export function withRepositoryCommandCustodyV1<T>(workspace:string,leases:NativeImageStorageV1,body:()=>Promise<T>):Promise<T>{return ambientLeases.run(Object.freeze({workspace,image:leases}),()=>withNativeRecheckWindowV1(body));}
 const ambientLeases=new AsyncLocalStorage<Readonly<{workspace:string;image:NativeImageStorageV1}>>();
 
-/** 🗝️ Retains the current command's actual lease-image namespace for one already opened partition read. */
+const strictLeases=new AsyncLocalStorage<{readonly workspace:string;readonly invocation:ScriptInvocation;readonly root:string;readonly directory:string;readonly recheck:(control:ResourceLeaseControl)=>Promise<void>;live:boolean}>();
+/** 🗝️ Retains the current command's actual lease-image namespace, ordinary or strictly existing, for one already opened partition read. */
 export async function withExistingRepositoryLeaseNamespaceV1<T>(workspace:string,control:ResourceLeaseControl,body:(directory:string)=>Promise<T>):Promise<T|undefined>{
- const retained=ambientLeases.getStore();
- if(retained?.workspace!==workspace||partitionFrames.getStore()?.live)return undefined;
+ const ambient=ambientLeases.getStore(),strict=strictLeases.getStore(),retained=ambient?.workspace===workspace?{root:ambient.image.root,recheck:(actual:ResourceLeaseControl)=>ambient.image.recheck(actual)}:strict?.live&&strict.workspace===workspace?{root:strict.root,recheck:strict.recheck}:undefined;
+ if(!retained||partitionFrames.getStore()?.live)return undefined;
  checkResourceLeaseControl(control);
  const directory=repositoryLeaseDirectoryV1(workspace);
- await retained.image.recheck(control);
- requireNativeStoragePathV1(retained.image.root,directory);
+ await retained.recheck(control);
+ requireNativeStoragePathV1(retained.root,directory);
  const observed=()=>lstatSync(directory,{bigint:true,throwIfNoEntry:false});
  const before=observed();
  if(!before?.isDirectory()||before.isSymbolicLink())return undefined;
  const value=await body(directory);
  checkResourceLeaseControl(control);
- await retained.image.recheck(control);
+ await retained.recheck(control);
  const after=observed();
  if(!after?.isDirectory()||after.isSymbolicLink()||before.dev!==after.dev||before.ino!==after.ino)throw Error("Original command lease namespace changed");
  return value;
 }
-
+/** 🔒️ Retains the already mounted lease image of the original command as a strict read-only scope: nothing is provisioned, mounted, healed or swept, and a missing or inactive image refuses.
+ * @see ../../🟦️.ts */
+export async function withExistingRepositoryStrictCommandLeasesV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,body:()=>Promise<T>):Promise<T|undefined>{
+ requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);requireRepositoryWorkspaceRootV1(workspace);
+ if(typeof body!=="function"||!sameCallerCheckoutV1(readIssuedResourceControlCapabilitiesV1(control),workspace))return undefined;
+ const budget=repositoryCacheBudgetV1(workspace),partition=budget.partitions.leases;
+ return withNativePlatformExistingImageReadV1({directory:partition.directory,leaseDirectory:budget.controlDirectory,filesystemBytes:partition.filesystemBytes,maximumPhysicalBytes:partition.capacityBytes,control,maximumLeaseDatabaseBytes:16384},async read=>{
+  const directory=repositoryLeaseDirectoryV1(workspace);requireNativeStoragePathV1(read.root,directory);await read.recheck(control);
+  const observed=()=>lstatSync(directory,{bigint:true,throwIfNoEntry:false}),before=observed();
+  if(!before?.isDirectory()||before.isSymbolicLink())return undefined;
+  const scope={workspace,invocation,root:read.root,directory,recheck:(actual:ResourceLeaseControl)=>read.recheck(actual),live:true};
+  try{
+   const value=await strictLeases.run(scope,body);
+   requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);await read.recheck(control);
+   const after=observed();
+   if(!after?.isDirectory()||after.isSymbolicLink()||before.dev!==after.dev||before.ino!==after.ino)throw Error("Original command lease namespace changed");
+   return value;
+  }finally{scope.live=false;}
+ });
+}
 type PartitionOutcome={sequence:number;failed:boolean;error:unknown};
 type PartitionOwner={id:RepositoryCachePartitionIdV1;image:NativeImageStorageV1;leases:NativeImageStorageV1;sharedLeases:boolean;control:ResourceLeaseControl;live:boolean;accepting:boolean;failed:boolean;sequence:number;pending:Set<Promise<unknown>>;outcomes:Set<PartitionOutcome>;roots:number;waiters:Set<()=>void>;closing?:Promise<void>};
 type PartitionFrame={scope:PartitionOwner;control:ResourceLeaseControl;live:boolean;accepting:boolean;pending:Set<Promise<unknown>>;outcomes:Set<PartitionOutcome>;parent?:PartitionFrame};
 const partitionOwners=new WeakMap<NativeImageStorageV1,PartitionOwner>(),partitionFrames=new AsyncLocalStorage<PartitionFrame>();
+/** 🧾️ Re-quotes the Products charge to the whole policy only while the actual released original State proof holds at the entry, the journal change and the receipt replacement of one exclusive custody. */
+export function requoteReleasedRepositoryProductsChargeV1(workspace:string,products:NativeImageStorageV1,invocation:ScriptInvocation,released:ResourceLeaseControl,proof:NativePersistentStateReleaseProofV1):Promise<boolean>{
+ requireIssuedResourceControlInvocationV1(released,invocation);requireRepositoryWorkspaceRootV1(workspace);
+ const scope=partitionOwners.get(products);
+ if(!scope?.live||!scope.accepting||scope.id!=="products")throw Error("Actual Products partition owner required");
+ const image=scope.image;
+ return requoteRepositoryCacheChargeOwnedV1(workspace,"products",image,released,()=>{},(_held,port,custody)=>recheckNativePersistentStateReleaseProofV1(proof,image,invocation,released,{port,custody}));
+}
 /** 🪪️ Returns the exact canonical Native image behind an opened partition (the image itself when it is not a partition), the only object the exclusive writer proofs accept. */
 export function repositoryCachePartitionNativeImageV1(partition:NativeImageStorageV1):NativeImageStorageV1{return partitionOwners.get(partition)?.image??partition;}
 function orderedPartitionFailures(outcomes:Set<PartitionOutcome>):unknown[]{return[...outcomes].sort((a,b)=>a.sequence-b.sequence).filter(row=>row.failed).map(row=>row.error);}

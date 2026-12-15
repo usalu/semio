@@ -146,12 +146,16 @@ export class OwnedTutorialRunV1<I> {
   #starting: Promise<boolean> | null = null;
   #stopping: Promise<void> | null = null;
 
+  readonly tutorialId: string;
+  readonly origin: ShellDialogOriginV1;
+  private readonly owns: () => boolean;
+  private readonly port: TutorialDocumentPortV1<I>;
   constructor(
-    readonly tutorialId: string,
-    readonly origin: ShellDialogOriginV1,
-    private readonly owns: () => boolean,
-    private readonly port: TutorialDocumentPortV1<I>,
-  ) {}
+    tutorialId: string,
+    origin: ShellDialogOriginV1,
+    owns: () => boolean,
+    port: TutorialDocumentPortV1<I>,
+  ) {this.tutorialId = tutorialId;this.origin = origin;this.owns = owns;this.port = port;}
 
   get ready(): boolean { return this.#ready && this.isCurrent(); }
 

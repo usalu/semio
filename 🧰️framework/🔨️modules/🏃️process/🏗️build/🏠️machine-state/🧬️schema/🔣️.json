@@ -12,7 +12,7 @@
         ],
         "shared": {
     "liveRootEnvironment": "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT",
-    "prefixes": [".cache/b/l", ".cache/b/c"]
+    "prefixes": [".cache/b/l", ".cache/b/c", ".cache/b/r", ".cache/b/t", ".cache/b/d", ".cache/b/p"]
   },
   "maximumDirectoryCharacters": 120,
         "spotlightMarker": ".metadata_never_index",

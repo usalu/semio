@@ -1,0 +1,961 @@
+{
+ "plan": [
+  {
+   "name": "own mount detaches by mount",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x/mnt"
+   },
+   "expected": {
+    "action": "detach",
+    "target": "/tmp/x/mnt",
+    "mounts": [
+     "/tmp/x/mnt"
+    ]
+   }
+  },
+  {
+   "name": "mount below the root detaches",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x/mnt",
+    "root": "/tmp/x"
+   },
+   "expected": {
+    "action": "detach",
+    "target": "/tmp/x/mnt",
+    "mounts": [
+     "/tmp/x/mnt"
+    ]
+   }
+  },
+  {
+   "name": "mount outside the root refuses",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x/mnt",
+    "root": "/tmp/y"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "outside-root"
+   }
+  },
+  {
+   "name": "the root itself is not below the root",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x",
+    "root": "/tmp/x"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "outside-root"
+   }
+  },
+  {
+   "name": "mount now backed by another image refuses",
+   "rows": [
+    {
+     "image": "/tmp/x/other.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x/mnt"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "other-image"
+   }
+  },
+  {
+   "name": "unlisted mount refuses",
+   "rows": [
+    {
+     "image": "/tmp/x/other.dmg",
+     "devices": [
+      "/dev/disk4"
+     ],
+     "mounts": [
+      "/tmp/x/else"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x/mnt"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "unlisted"
+   }
+  },
+  {
+   "name": "empty listing refuses",
+   "rows": [],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x/mnt"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "unlisted"
+   }
+  },
+  {
+   "name": "device path as mount refuses",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/dev/disk9s1"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "not-a-mount"
+   }
+  },
+  {
+   "name": "relative mount refuses",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "mnt"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "not-a-mount"
+   }
+  },
+  {
+   "name": "no target refuses",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "no-target"
+   }
+  },
+  {
+   "name": "device without own attach refuses",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "device": "/dev/disk9s1"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "device-not-own"
+   }
+  },
+  {
+   "name": "own attach detaches by whole device",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "device": "/dev/disk9s1",
+    "deviceAttachedByCaller": true
+   },
+   "expected": {
+    "action": "detach",
+    "target": "/dev/disk9",
+    "mounts": [
+     "/tmp/x/mnt"
+    ]
+   }
+  },
+  {
+   "name": "own attach with a device-only image detaches",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": []
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "device": "/dev/disk9",
+    "deviceAttachedByCaller": true
+   },
+   "expected": {
+    "action": "detach",
+    "target": "/dev/disk9",
+    "mounts": []
+   }
+  },
+  {
+   "name": "reused device number refuses",
+   "rows": [
+    {
+     "image": "/tmp/x/other.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/o"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "device": "/dev/disk9s1",
+    "deviceAttachedByCaller": true
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "device-reused"
+   }
+  },
+  {
+   "name": "device number reused by the CAS bundle refuses",
+   "rows": [
+    {
+     "image": "/Users/u/.cache/semio/cas.sparsebundle",
+     "devices": [
+      "/dev/disk30"
+     ],
+     "mounts": [
+      "/Users/u/.cache/semio/cas"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "device": "/dev/disk30",
+    "deviceAttachedByCaller": true
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "protected-image"
+   }
+  },
+  {
+   "name": "device that vanished refuses",
+   "rows": [
+    {
+     "image": "/Users/u/.cache/semio/cas.sparsebundle",
+     "devices": [
+      "/dev/disk30"
+     ],
+     "mounts": [
+      "/Users/u/.cache/semio/cas"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "device": "/dev/disk9",
+    "deviceAttachedByCaller": true
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "unlisted"
+   }
+  },
+  {
+   "name": "not a disk device refuses",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "device": "disk9",
+    "deviceAttachedByCaller": true
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "not-a-device"
+   }
+  },
+  {
+   "name": "a slice name with trailing junk refuses",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "device": "/dev/disk9s1x",
+    "deviceAttachedByCaller": true
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "not-a-device"
+   }
+  },
+  {
+   "name": "mount and device of different rows refuse",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    },
+    {
+     "image": "/tmp/x/other.dmg",
+     "devices": [
+      "/dev/disk4"
+     ],
+     "mounts": [
+      "/tmp/x/o"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x/mnt",
+    "device": "/dev/disk4",
+    "deviceAttachedByCaller": true
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "device-reused"
+   }
+  },
+  {
+   "name": "mount and device of one row detach by the mount",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x/mnt",
+    "device": "/dev/disk9s1",
+    "deviceAttachedByCaller": true
+   },
+   "expected": {
+    "action": "detach",
+    "target": "/tmp/x/mnt",
+    "mounts": [
+     "/tmp/x/mnt"
+    ]
+   }
+  },
+  {
+   "name": "CAS bundle as the expected image refuses",
+   "rows": [
+    {
+     "image": "/Users/u/.cache/semio/cas.sparsebundle",
+     "devices": [
+      "/dev/disk30"
+     ],
+     "mounts": [
+      "/Users/u/.cache/semio/cas"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/Users/u/.cache/semio/cas.sparsebundle",
+    "mount": "/Users/u/.cache/semio/cas"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "protected-image"
+   }
+  },
+  {
+   "name": "CAS bundle by device refuses",
+   "rows": [
+    {
+     "image": "/Users/u/.cache/semio/cas.sparsebundle",
+     "devices": [
+      "/dev/disk30"
+     ],
+     "mounts": [
+      "/Users/u/.cache/semio/cas"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/Users/u/.cache/semio/cas.sparsebundle",
+    "device": "/dev/disk30",
+    "deviceAttachedByCaller": true
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "protected-image"
+   }
+  },
+  {
+   "name": "CAS mount named with another expected image refuses",
+   "rows": [
+    {
+     "image": "/Users/u/.cache/semio/cas.sparsebundle",
+     "devices": [
+      "/dev/disk30"
+     ],
+     "mounts": [
+      "/Users/u/.cache/semio/cas"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/Users/u/.cache/semio/cas"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "protected-mount"
+   }
+  },
+  {
+   "name": "CAS mount listed under the expected mount name refuses",
+   "rows": [
+    {
+     "image": "/Users/u/.cache/semio/cas.sparsebundle",
+     "devices": [
+      "/dev/disk30"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x/mnt"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "protected-image"
+   }
+  },
+  {
+   "name": "CAS staging mount refuses",
+   "rows": [
+    {
+     "image": "/Users/u/.cache/semio/cas.migrating.sparsebundle",
+     "devices": [
+      "/dev/disk31"
+     ],
+     "mounts": [
+      "/Users/u/.cache/semio/cas.next"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/Users/u/.cache/semio/cas.next"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "protected-mount"
+   }
+  },
+  {
+   "name": "legacy CAS image refuses",
+   "rows": [
+    {
+     "image": "/Users/u/.cache/semio/cas.dmg",
+     "devices": [
+      "/dev/disk32"
+     ],
+     "mounts": [
+      "/Users/u/.cache/semio/cas"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/Users/u/.cache/semio/cas.dmg",
+    "mount": "/Users/u/.cache/semio/cas"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "protected-image"
+   }
+  },
+  {
+   "name": "the CAS owner detaches its bundle",
+   "rows": [
+    {
+     "image": "/Users/u/.cache/semio/cas.sparsebundle",
+     "devices": [
+      "/dev/disk30"
+     ],
+     "mounts": [
+      "/Users/u/.cache/semio/cas"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/Users/u/.cache/semio/cas.sparsebundle",
+    "mount": "/Users/u/.cache/semio/cas"
+   },
+   "owner": "cas-volume",
+   "expected": {
+    "action": "detach",
+    "target": "/Users/u/.cache/semio/cas",
+    "mounts": [
+     "/Users/u/.cache/semio/cas"
+    ]
+   }
+  },
+  {
+   "name": "the CAS owner is still bound to the expected image",
+   "rows": [
+    {
+     "image": "/tmp/x/other.dmg",
+     "devices": [
+      "/dev/disk30"
+     ],
+     "mounts": [
+      "/Users/u/.cache/semio/cas"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/Users/u/.cache/semio/cas.sparsebundle",
+    "mount": "/Users/u/.cache/semio/cas"
+   },
+   "owner": "cas-volume",
+   "expected": {
+    "action": "refuse",
+    "reason": "other-image"
+   }
+  },
+  {
+   "name": "the CAS owner cannot detach a mount of a foreign image",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x/mnt"
+   },
+   "owner": "cas-volume",
+   "expected": {
+    "action": "detach",
+    "target": "/tmp/x/mnt",
+    "mounts": [
+     "/tmp/x/mnt"
+    ]
+   }
+  },
+  {
+   "name": "a similar name elsewhere is not protected",
+   "rows": [
+    {
+     "image": "/tmp/x/cas.sparsebundle",
+     "devices": [
+      "/dev/disk5"
+     ],
+     "mounts": [
+      "/tmp/x/cas"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/cas.sparsebundle",
+    "mount": "/tmp/x/cas"
+   },
+   "expected": {
+    "action": "detach",
+    "target": "/tmp/x/cas",
+    "mounts": [
+     "/tmp/x/cas"
+    ]
+   }
+  },
+  {
+   "name": "a nested image detaches only its own mount",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    },
+    {
+     "image": "/tmp/x/other.dmg",
+     "devices": [
+      "/dev/disk10"
+     ],
+     "mounts": [
+      "/tmp/x/mnt/nested"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/other.dmg",
+    "mount": "/tmp/x/mnt/nested"
+   },
+   "expected": {
+    "action": "detach",
+    "target": "/tmp/x/mnt/nested",
+    "mounts": [
+     "/tmp/x/mnt/nested"
+    ]
+   }
+  },
+  {
+   "name": "a mount shadowed by another row refuses",
+   "rows": [
+    {
+     "image": "/tmp/x/other.dmg",
+     "devices": [
+      "/dev/disk10"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    },
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt"
+     ]
+    }
+   ],
+   "request": {
+    "image": "/tmp/x/fixed.dmg",
+    "mount": "/tmp/x/mnt"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "other-image"
+   }
+  }
+ ],
+ "plists": [
+  {
+   "name": "one mounted image and a sparse bundle",
+   "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>framework</key>\n\t<string>633.0.1</string>\n\t<key>images</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>image-path</key>\n\t\t\t<string>/tmp/x/fixed.dmg</string>\n\t\t\t<key>removable</key>\n\t\t\t<true/>\n\t\t\t<key>writeable</key>\n\t\t\t<false/>\n\t\t\t<key>system-entities</key>\n\t\t\t<array>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>GUID_partition_scheme</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk9</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk9s1</string>\n\t\t\t\t\t<key>mount-point</key>\n\t\t\t\t\t<string>/tmp/x/mnt &amp; more</string>\n\t\t\t\t\t<key>potentially-mountable</key>\n\t\t\t\t\t<integer>1</integer>\n\t\t\t\t</dict>\n\t\t\t</array>\n\t\t</dict>\n\t\t<dict>\n\t\t\t<key>image-path</key>\n\t\t\t<string>/Users/u/.cache/semio/cas.sparsebundle</string>\n\t\t\t<key>system-entities</key>\n\t\t\t<array>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk30s1</string>\n\t\t\t\t\t<key>mount-point</key>\n\t\t\t\t\t<string>/Users/u/.cache/semio/cas</string>\n\t\t\t\t</dict>\n\t\t\t</array>\n\t\t</dict>\n\t\t<dict>\n\t\t\t<key>image-path</key>\n\t\t\t<string></string>\n\t\t</dict>\n\t</array>\n</dict>\n</plist>\n",
+   "rows": [
+    {
+     "image": "/tmp/x/fixed.dmg",
+     "devices": [
+      "/dev/disk9"
+     ],
+     "mounts": [
+      "/tmp/x/mnt & more"
+     ]
+    },
+    {
+     "image": "/Users/u/.cache/semio/cas.sparsebundle",
+     "devices": [
+      "/dev/disk30"
+     ],
+     "mounts": [
+      "/Users/u/.cache/semio/cas"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "no images",
+   "text": "<?xml version=\"1.0\"?>\n<plist version=\"1.0\"><dict><key>images</key><array/></dict></plist>",
+   "rows": []
+  }
+ ],
+ "unmount": [
+  {
+   "name": "own volume unmounts",
+   "table": [
+    {
+     "device": "/dev/disk5s3",
+     "mount": "/tmp/k"
+    }
+   ],
+   "request": {
+    "mount": "/tmp/k",
+    "device": "/dev/disk5s3"
+   },
+   "expected": {
+    "action": "unmount",
+    "target": "/tmp/k"
+   }
+  },
+  {
+   "name": "no device named unmounts",
+   "table": [
+    {
+     "device": "/dev/disk5s3",
+     "mount": "/tmp/k"
+    }
+   ],
+   "request": {
+    "mount": "/tmp/k"
+   },
+   "expected": {
+    "action": "unmount",
+    "target": "/tmp/k"
+   }
+  },
+  {
+   "name": "a vanished mount refuses",
+   "table": [
+    {
+     "device": "/dev/disk5s3",
+     "mount": "/tmp/other"
+    }
+   ],
+   "request": {
+    "mount": "/tmp/k",
+    "device": "/dev/disk5s3"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "unlisted"
+   }
+  },
+  {
+   "name": "a mount now on another device refuses",
+   "table": [
+    {
+     "device": "/dev/disk7s1",
+     "mount": "/tmp/k"
+    }
+   ],
+   "request": {
+    "mount": "/tmp/k",
+    "device": "/dev/disk5s3"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "device-reused"
+   }
+  },
+  {
+   "name": "a mount outside the root refuses",
+   "table": [
+    {
+     "device": "/dev/disk5s3",
+     "mount": "/tmp/k"
+    }
+   ],
+   "request": {
+    "mount": "/tmp/k",
+    "root": "/tmp/z"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "outside-root"
+   }
+  },
+  {
+   "name": "a relative mount refuses",
+   "table": [
+    {
+     "device": "/dev/disk5s3",
+     "mount": "/tmp/k"
+    }
+   ],
+   "request": {
+    "mount": "k"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "not-a-mount"
+   }
+  },
+  {
+   "name": "the CAS mount refuses",
+   "table": [
+    {
+     "device": "/dev/disk30s1",
+     "mount": "/Users/u/.cache/semio/cas"
+    }
+   ],
+   "request": {
+    "mount": "/Users/u/.cache/semio/cas"
+   },
+   "expected": {
+    "action": "refuse",
+    "reason": "protected-mount"
+   }
+  },
+  {
+   "name": "the CAS owner unmounts the CAS mount",
+   "table": [
+    {
+     "device": "/dev/disk30s1",
+     "mount": "/Users/u/.cache/semio/cas"
+    }
+   ],
+   "request": {
+    "mount": "/Users/u/.cache/semio/cas"
+   },
+   "owner": "cas-volume",
+   "expected": {
+    "action": "unmount",
+    "target": "/Users/u/.cache/semio/cas"
+   }
+  }
+ ],
+ "tables": [
+  {
+   "name": "macOS mount output",
+   "text": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n/dev/disk5s3 on /private/tmp/semio kick (apfs, local, nobrowse)\nmap auto_home on /System/Volumes/Data/home (autofs, automounted, nobrowse)\n",
+   "rows": [
+    {
+     "device": "/dev/disk3s1s1",
+     "mount": "/"
+    },
+    {
+     "device": "/dev/disk5s3",
+     "mount": "/private/tmp/semio kick"
+    }
+   ]
+  }
+ ],
+ "busy": [
+  {
+   "text": "hdiutil: couldn't unmount \"disk25\" - Resource busy"
+  },
+  {
+   "text": "exited with status 16 hdiutil: couldn't eject \"disk3\" - resource busy"
+  },
+  {
+   "text": "hdiutil: detach failed - No such file or directory"
+  },
+  {
+   "text": ""
+  }
+ ]
+}

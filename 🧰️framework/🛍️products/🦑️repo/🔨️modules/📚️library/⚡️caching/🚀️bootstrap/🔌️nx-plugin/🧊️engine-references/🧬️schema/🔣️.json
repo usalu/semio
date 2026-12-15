@@ -12,7 +12,8 @@
       "required": ["kind", "specifier"],
       "properties": {
         "kind": { "enum": ["module", "file-url", "directory-url"] },
-        "specifier": { "type": "string", "maxLength": 4096 }
+        "specifier": { "type": "string", "maxLength": 4096 },
+        "optional": { "const": true }
       }
     },
     "File": {
@@ -28,7 +29,7 @@
       "additionalProperties": false,
       "required": ["version", "files", "references"],
       "properties": {
-        "version": { "const": 1 },
+        "version": { "const": 2 },
         "files": { "type": "object", "additionalProperties": { "$ref": "#/definitions/File" } },
         "references": { "type": "object", "additionalProperties": { "type": "array", "items": { "$ref": "#/definitions/Reference" } } }
       }

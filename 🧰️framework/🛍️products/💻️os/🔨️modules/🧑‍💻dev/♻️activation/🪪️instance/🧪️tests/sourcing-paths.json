@@ -1,0 +1,10 @@
+{
+  "sourceDigest": "aa8a1153afa309fa54203085c63d5d59e14383331bda82f953890c0db6a60af5",
+  "relativePaths": [
+    "🪟️sourcing-module-windows/semio_s_plugin_sourcing_windows_component.core3.wasm",
+    "🧇️sourcing-module-slabs/semio_s_plugin_sourcing_slabs_component.core2.wasm",
+    "🪜️sourcing-module-beams/interfaces/semio-framework-instance-lifetime.d.ts"
+  ],
+  "temporaryDirectory": ".s123456",
+  "maximum": 256
+}

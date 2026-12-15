@@ -1,3 +1,4 @@
+import {dirname} from "node:path";
 import {awaitBlockingStdioExitV1,spawnBlockingStdioV1} from "./🌊️relay/🟦️.ts";
 import {describeForeignHostGrantV1,formatHostCapacityV1,hostWaitForCyclesV1,idleHostGrantReportV1,hostCapacityErrorV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,hostEnvironmentPriorityV1,type HostCapacityPolicyV1,type HostRequestV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import type {HostCapacityPortsV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
@@ -115,8 +116,10 @@ export async function prepareCapacityRunV1(head:readonly string[],command:readon
  }
  const sized:HostRequestV1|undefined=memory!==undefined?requireHostCapacityV1<HostRequestV1>("Request",{id:makeId(),operation:operation==="interactive-service"?operation:"command",priority:operation==="interactive-service"?"interactive":hostEnvironmentPriorityV1(context.environment)??"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,minimumMegabytes:memory,perJobMegabytes:memory,cpuPerJob:cpu??1,retainReservation:true}):sizeHostRequestV1(policy,{id:makeId(),operation,environment:context.environment,...jobs!==undefined?{preferredJobs:jobs}:{}});
  if(!sized)throw refuseBuildV1("invalid","host-capacity.unknown-capacity-operation",{operation:String(operation)});
- const queuedSinceMs=queuedSinceOfV1(head,Date.now());
- return {memory,operation,request:queuedSinceMs===undefined?sized:{...sized,queuedSinceMs}};
+ const queuedSinceMs=queuedSinceOfV1(head,Date.now()),named=flag(head,"class");
+ if(named!==undefined&&!(["interactive","batch","speculative"] as readonly string[]).includes(named))throw refuseBuildV1("invalid","host-capacity.unknown-capacity-class",{class:named});
+ const declared:HostRequestV1={...sized,...named===undefined||sized.priority==="lent"?{}:{priority:named as HostRequestV1["priority"]},...head.includes("--pausable")?{pausable:true}:{},...queuedSinceMs===undefined?{}:{queuedSinceMs}};
+ return {memory,operation,request:declared};
 }
 
 /** 🔁️ The line a preempted run prints so that the caller runs the same command again with its original submission time and keeps its place in the line. */
@@ -187,13 +190,30 @@ async function runShared(args:readonly string[],head:readonly string[],command:r
  finally{process.off("SIGINT",forward);process.off("SIGTERM",forward);}
 }
 
-/** 🚪️ Dispatches `repo capacity status [--json]` and `repo capacity run [--operation=<name>|--memory=<MB> [--cpu=<n>]|--unit=<crate>|<target>|<final|library>] [--jobs=<n>] -- <command…>` (`--unit` asks for the measured peak of the compile unit, never less than `--memory`). */
+/** 🍽️ Dispatches `repo capacity serve` (the build of the grant of this process is over and it only serves: from then on the ledger charges what it holds) and `repo capacity rebuild` (takes the build memory back before a rebuild starts; waits in the fair queue until the host carries it, cancellable). The grant is the one of `SEMIO_HOST_CAPACITY_GRANT`, answered through the markers of `hostGrantControlPathV1` that its holder consumes.
+ * @see ../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts */
+async function control(kind:"serve"|"rebuild",context:CapacityCommandContextV1,directory:string,signal?:AbortSignal):Promise<number>{
+ const {hostGrantControlPathV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
+ const id=context.environment["SEMIO_HOST_CAPACITY_GRANT"];
+ if(id===undefined||id==="")throw refuseBuildV1("failed","host-capacity.capacity-control-requires-a-grant");
+ const path=hostGrantControlPathV1(directory,id,kind),{mkdirSync,writeFileSync,existsSync}=await import("node:fs");
+ mkdirSync(dirname(path),{recursive:true});writeFileSync(path,"");
+ if(kind==="serve"){context.write(JSON.stringify({kind,grant:id}));return 0;}
+ while(existsSync(path)){
+  if(signal?.aborted){try{(await import("node:fs")).unlinkSync(path);}catch{}return 130;}
+  await new Promise(done=>setTimeout(done,100));
+ }
+ context.write(JSON.stringify({kind,grant:id}));return 0;
+}
+
+/** 🚪️ Dispatches `repo capacity status [--json]`, `repo capacity serve`, `repo capacity rebuild` and `repo capacity run [--operation=<name>|--memory=<MB> [--cpu=<n>]|--unit=<crate>|<target>|<final|library>] [--jobs=<n>] [--class=<interactive|batch|speculative>] [--pausable] -- <command…>` (`--unit` asks for the measured peak of the compile unit, never less than `--memory`; `--pausable` lets a speculative run be stopped with SIGSTOP instead of cancelled). */
 export async function runCapacityCommandV1(args:readonly string[],given:CapacityCommandContextV1):Promise<number>{
  const boundary=args.indexOf("--"),head=args.slice(1,boundary<0?undefined:boundary),tail=boundary<0?[]:args.slice(boundary+1);
  const languages=["en","de"] as const,choice=chooseLanguageV1(languages,head,given.environment,given.osLanguages);
  if("refusal" in choice)throw refuseBuildV1("usage","host-capacity.language-required",{choice:languages.join("|")});
  const context=choice.source===LANGUAGE_PROTOCOL_V1.flag?{...given,environment:{...given.environment,[LANGUAGE_PROTOCOL_V1.explicitVariable]:choice.language}}:given,policy=context.policy??BUILD_HOST_CAPACITY_POLICY_V1,directory=context.directory??hostCapacityDirectoryV1(context.environment);
  if(args[0]==="status")return status(head,context,policy,directory);
+ if(args[0]==="serve"||args[0]==="rebuild")return control(args[0],context,directory);
  if(args[0]==="run")return context.directory!==undefined&&context.store===undefined?run(head,tail,context,policy,directory):runShared(args,head,tail,context,policy,directory);
  throw refuseBuildV1("invalid","host-capacity.expected-repo-capacity-status-run");
 }

@@ -1,7 +1,8 @@
 /** 🪪️ Domain identity keys and decoded commitment facts. */
 export class DrawingIdentity {
  #admitted=true;
- private constructor(readonly key:string){if(typeof key!=="string"||key.length===0)throw Error("Drawing identity key required");Object.freeze(this);}
+ readonly key:string;
+ private constructor(key:string){this.key=key;if(typeof key!=="string"||key.length===0)throw Error("Drawing identity key required");Object.freeze(this);}
  static admit(key:string):DrawingIdentity{return new DrawingIdentity(key);}
 }
 export type DrawingIdentityKind="layer"|"path"|"group"|"boolean"|"trace"|"shape"|"text"|"image"|"svg"|"imageAsset";

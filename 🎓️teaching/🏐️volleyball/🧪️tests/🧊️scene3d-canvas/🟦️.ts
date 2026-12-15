@@ -22,7 +22,7 @@ const scenes: Scene3d[] = [];
 beforeAll(async () => {
   props = await propsFixture();
   model = await loadFigure({ asset: (await loadStaffage(undefined, undefined, new Set(["basketball-player"]))).assets[0]!, scale: 500, clips: ["idle-breathing"] });
-  g["ImageData"] = class { constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {} };
+  g["ImageData"] = class { readonly data: Uint8ClampedArray;readonly width: number;readonly height: number;constructor(data: Uint8ClampedArray, width: number, height: number) {this.data=data;this.width=width;this.height=height;} };
   g["requestAnimationFrame"] = (fn: (t: number) => void) => frames.push(fn);
   g["cancelAnimationFrame"] = () => { frames.length = 0; };
   g["matchMedia"] = () => ({ matches: false });

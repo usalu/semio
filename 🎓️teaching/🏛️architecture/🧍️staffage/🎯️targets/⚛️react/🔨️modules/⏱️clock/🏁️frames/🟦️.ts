@@ -21,7 +21,9 @@ class Driver {
   #frame: number | null = null;
   #lastTime: number;
 
-  constructor(readonly clock: StaffageClock) {
+  readonly clock: StaffageClock;
+  constructor(clock: StaffageClock) {
+    this.clock = clock;
     this.#lastTime = timeOf(clock);
   }
 

@@ -52,6 +52,7 @@ pub struct TutorialState {
 /// 🪢️ Binds a pending effect batch to the session that emitted it.
 pub struct DeferredHostEffects {
     pub session: Option<(String, u32)>,
+    pub action_owner: Option<(String, u32)>,
     pub controller_id: String,
     pub effects: std::vec::IntoIter<semio_framework::kernel::Effect>,
 }
@@ -128,11 +129,40 @@ pub enum DeferredDocumentLoad {
     },
 }
 
+/// 📮️ One queued action and the exact instance that emitted it, when it has a guest owner.
+#[derive(Clone, Debug)]
+pub struct DeferredAction { pub action: ActionDescriptor, pub owner: Option<(String, u32)> }
+
+/// 📬️ Ordered shell actions, retaining guest ownership until dispatch.
+#[derive(Default)]
+pub struct DeferredActions(Vec<DeferredAction>);
+impl DeferredActions {
+    pub fn push(&mut self, action: ActionDescriptor) { self.0.push(DeferredAction { action, owner: None }); }
+    pub fn push_owned(&mut self, action: ActionDescriptor, owner: (String, u32)) { self.0.push(DeferredAction { action, owner: Some(owner) }); }
+    pub fn extend(&mut self, actions: impl IntoIterator<Item = ActionDescriptor>) { for action in actions { self.push(action); } }
+    pub fn is_empty(&self) -> bool { self.0.is_empty() }
+    pub fn len(&self) -> usize { self.0.len() }
+    pub fn clear(&mut self) { self.0.clear(); }
+    pub fn pop(&mut self) -> Option<DeferredAction> { self.0.pop() }
+    pub fn first(&self) -> Option<&ActionDescriptor> { self.0.first().map(|entry| &entry.action) }
+    pub fn last(&self) -> Option<&ActionDescriptor> { self.0.last().map(|entry| &entry.action) }
+    pub fn iter(&self) -> impl Iterator<Item = &ActionDescriptor> { self.0.iter().map(|entry| &entry.action) }
+}
+impl IntoIterator for DeferredActions {
+    type Item = DeferredAction;
+    type IntoIter = std::vec::IntoIter<DeferredAction>;
+    fn into_iter(self) -> Self::IntoIter { self.0.into_iter() }
+}
+impl std::ops::Index<usize> for DeferredActions {
+    type Output = ActionDescriptor;
+    fn index(&self, index: usize) -> &Self::Output { &self.0[index].action }
+}
+
 /// 🫀️ `SettleState`: the settle lane: deferred actions, owed refresh scope, the pump and pending shell I/O.
 ///
 /// Fields keep the names they had on the former `ShellState`; the composer owns one value of this struct as `settle`.
 pub struct SettleState {
-    pub deferred_actions: Vec<ActionDescriptor>,
+    pub deferred_actions: DeferredActions,
     pub deferred_document_load: Option<DeferredDocumentLoad>,
     pub held_host_continuation: Option<DeferredHostEffects>,
     pub held_host_effects: VecDeque<DeferredHostEffects>,

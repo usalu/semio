@@ -14,9 +14,9 @@ const python=requireTestToolV1("python"),oracle=fileURLToPath(new URL("./🐍️
 const files:Record<string,string>={"bin/rustc":"compiler","lib/librustc_driver-1.dylib":"driver","lib/libstd-9.dylib":"std dynamic","lib/rustlib/aarch64-apple-darwin/lib/libcore-1.rlib":"core mac","lib/rustlib/aarch64-apple-darwin/lib/self-contained/crt.o":"crt","lib/rustlib/wasm32-wasip2/lib/libcore-1.rlib":"core wasm","lib/rustlib/wasm32-wasip2/lib/libstd-1.rlib":"std wasm","lib/rustlib/etc/readme.txt":"x"};
 const roots:string[]=[],made=(prefix:string):string=>{const path=mkdtempSync(join(cargoScratchBaseV1(),prefix));roots.push(path);return path;};
 afterAll(()=>{for(const path of roots)rmSync(path,{recursive:true,force:true});});
-function sysroot(change:Record<string,string>={}):{root:string;memo:string}{
+function sysroot(change:Readonly<Record<string,string|undefined>>={}):{root:string;memo:string}{
  const root=made("toolchain-"),all={...files,...change};
- for(const [name,text] of Object.entries(all)){const path=join(root,...name.split("/"));mkdirSync(dirname(path),{recursive:true});writeFileSync(path,text);}
+ for(const [name,text] of Object.entries(all)){if(text===undefined)continue;const path=join(root,...name.split("/"));mkdirSync(dirname(path),{recursive:true});writeFileSync(path,text);}
  return{root,memo:join(root,"memo.json")};
 }
 const content=(row:{root:string;memo:string})=>toolchainContentV1(row.root,row.memo)!;

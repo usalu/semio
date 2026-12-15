@@ -1,0 +1,16 @@
+BEFORE ginkgo 1:500 calm | elevation iou 0.988 h 0.0419 | front iou 0.988 h 0.0375 | plan iou 0.991 h 0.0419 PASS
+BEFORE ginkgo 1:500 windy | elevation iou 0.962 h 0.0773 | front iou 0.985 h 0.0419 | plan iou 0.981 h 0.0676 PASS
+BEFORE ginkgo 1:500 storm | elevation iou 0.799 h 0.5460 MISS | front iou 0.949 h 0.2632 MISS | plan iou 0.903 h 0.3375 MISS FAIL
+BEFORE ginkgo 1:500 autumn-gold | elevation iou 0.984 h 0.0419 | front iou 0.988 h 0.0375 | plan iou 0.989 h 0.0419 PASS
+BEFORE ginkgo 1:200 calm | elevation iou 0.995 h 0.0237 | front iou 0.995 h 0.0168 | plan iou 0.995 h 0.0150 PASS
+BEFORE ginkgo 1:200 windy | elevation iou 0.995 h 0.0237 | front iou 0.995 h 0.0168 | plan iou 0.995 h 0.0237 PASS
+BEFORE ginkgo 1:200 storm | elevation iou 0.995 h 0.0150 | front iou 0.986 h 0.1164 MISS | plan iou 0.993 h 0.0300 FAIL
+BEFORE ginkgo 1:200 autumn-gold | elevation iou 0.995 h 0.0237 | front iou 0.995 h 0.0168 | plan iou 0.995 h 0.0150 PASS
+BEFORE ginkgo 1:100 calm | elevation iou 0.996 h 0.0150 | front iou 0.996 h 0.0155 | plan iou 0.997 h 0.0191 PASS
+BEFORE ginkgo 1:100 windy | elevation iou 0.996 h 0.0168 | front iou 0.995 h 0.0159 | plan iou 0.997 h 0.0202 PASS
+BEFORE ginkgo 1:100 storm | elevation iou 0.997 h 0.0240 | front iou 0.981 h 0.0984 MISS | plan iou 0.991 h 0.0453 MISS FAIL
+BEFORE ginkgo 1:100 autumn-gold | elevation iou 0.996 h 0.0219 | front iou 0.996 h 0.0155 | plan iou 0.997 h 0.0191 PASS
+BEFORE ginkgo 1:50 calm | elevation iou 0.996 h 0.0114 | front iou 0.997 h 0.0114 | plan iou 0.997 h 0.0131 PASS
+BEFORE ginkgo 1:50 windy | elevation iou 0.996 h 0.0207 MISS | front iou 0.995 h 0.0143 | plan iou 0.997 h 0.0463 MISS FAIL
+BEFORE ginkgo 1:50 storm | elevation iou 0.997 h 0.0114 | front iou 0.981 h 0.1483 MISS | plan iou 0.991 h 0.0478 MISS FAIL
+BEFORE ginkgo 1:50 autumn-gold | elevation iou 0.997 h 0.0263 MISS | front iou 0.996 h 0.0114 | plan iou 0.997 h 0.0199 MISS FAIL

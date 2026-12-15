@@ -1,6 +1,7 @@
 import{expect}from"bun:test";
 import{defineTestAdapter,type AdapterContext}from"@semio-tech/framework/test/adapter";
-import{createIssuedResourceControlV1,createRenewableIssuedResourceControlV1,createScriptProcessEnvelope,readAcceptedPhysicalCleanupV1,withAcceptedPhysicalCleanupV1,withScriptProcessEnvelope}from"../../🟦️.ts";
+import{createIssuedResourceControlV1,createRenewableIssuedResourceControlV1,createScriptProcessEnvelope,readAcceptedPhysicalCleanupV1,withAcceptedPhysicalCleanupV1}from"../../🟦️.ts";
+import{withFixtureRootEnvelopeV1}from"../🌱️fixture-root/🟦️.ts";
 import{waitingDelayV1}from"../../🐕️watchdog/🟦️.ts";
 
 type Funding={idleMilliseconds:number;maximumMilliseconds:number;reserveMilliseconds:number;bodyWindowMilliseconds:{minimum:number;maximum:number};waitMilliseconds:number};
@@ -9,7 +10,7 @@ const funding=(ctx:AdapterContext):Funding=>JSON.parse(new TextDecoder().decode(
 
 async function fundedBody(fixture:Funding){
  const projection={cutoffBeyondIdleWindow:false,cutoffWithinCommittedBounds:false,waitExceedsIdleWindow:fixture.waitMilliseconds>fixture.idleMilliseconds,bodyAliveAfterWait:false};
- await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"fixture:renewable-cleanup",maximumElapsedMilliseconds:0},{},Date.now()),async original=>{
+ await withFixtureRootEnvelopeV1(createScriptProcessEnvelope({version:1,owner:"fixture:renewable-cleanup",maximumElapsedMilliseconds:0},{},Date.now()),async original=>{
   const renewable=createRenewableIssuedResourceControlV1(createIssuedResourceControlV1(original,"fixture:renewable-cleanup",0),{idleMilliseconds:fixture.idleMilliseconds,maximumMilliseconds:fixture.maximumMilliseconds},0);
   await withAcceptedPhysicalCleanupV1(renewable,{version:1,kind:"native-image",resource:"fixture:renewable-cleanup",reserveMilliseconds:fixture.reserveMilliseconds},async(token,body)=>{
    const facts=readAcceptedPhysicalCleanupV1(token),window=facts.bodyDeadlineEpochMilliseconds!-facts.acceptedAtEpochMilliseconds;

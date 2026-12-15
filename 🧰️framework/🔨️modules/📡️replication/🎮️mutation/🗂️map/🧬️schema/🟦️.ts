@@ -8,7 +8,8 @@ export interface MapDelta<V> { entries: Record<string, MapEntryDelta<V>>; }
 
 /** 🚫️ Stable shared rejection of a base-incompatible map change. */
 export class MapDeltaApplyError extends Error {
-  constructor(readonly code: string, readonly key: string) { super(`${code}: ${key}`); }
+  readonly code: string;readonly key: string;
+  constructor(code: string, key: string) { super(`${code}: ${key}`);this.code=code;this.key=key; }
 }
 function accepts(requirement: MapPresence, present: boolean): boolean { return requirement === "any" || requirement === (present ? "present" : "absent"); }
 function compareKeys(left: string, right: string): number {

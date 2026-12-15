@@ -1,8 +1,8 @@
 /** 🧊️ Contract: a unit without measurement is estimated by its class (workspace or external), an external unit never above its budget, the size of a unit counts its own sources and never those of nested packages, and a cold estimate above the parent grant never refuses the unit: it runs alone in the whole grant. The pure rules equal an independent Python oracle; a measured estimate above the grant is still refused. */
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {createConnection} from "node:net";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
-import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {expect,test} from "bun:test";
@@ -13,7 +13,7 @@ import corpus from "./🔣️.json";
 
 const MiB=1<<20,base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pass={id:"host-release-00",profile:"release",target:"host"};
 const sizeOf=async(tree:(typeof corpus.trees)[number])=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"cold-tree-"));
+ const root=mkdtempSync(join(hermeticScratchRootV1("cold-class"),"cold-tree-"));
  try{
   for(const [path,lines,mods] of tree.files as [string,number,string[]][]){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),path.endsWith(".rs")?mods.map(mod=>`mod ${mod};\n`).join("")+"\n".repeat(lines-mods.length):"x");}
   return Math.round(await sourceKlocV1(join(root,"lib.rs"))*1000);
@@ -31,11 +31,12 @@ test("cold estimates, the external class and the own source size equal the indep
  const result=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"});
  expect(result.status,result.stderr).toBe(0);
  expect(JSON.parse(result.stdout)).toEqual({estimates:corpus.estimates.map(estimate),sources:corpus.sources.map(row=>externalSourceV1(row.source)),trees:await Promise.all(corpus.trees.map(sizeOf))});
+ expect(corpus.trees.map(row=>row.lines)).toEqual(await Promise.all(corpus.trees.map(sizeOf)));
  for(const row of corpus.sources)expect(externalSourceV1(row.source),row.source).toBe(row.external);
 });
 
 test("unresolved advisory modules fall back to their own source size", async()=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"cold-missing-"));
+ const root=mkdtempSync(join(hermeticScratchRootV1("cold-class"),"cold-missing-"));
  try{
   const entry=join(root,"lib.rs");writeFileSync(entry,"mod missing;\n");
   expect(await sourceKlocV1(entry)).toBe(0.001);
@@ -73,7 +74,7 @@ const admit=async(row:{parentMiB:number;source:string;measuredMiB:number|null;ov
 };
 
 test("a cold unit above the parent grant runs alone in the whole grant instead of being refused; a measured one is still refused",async()=>{
- const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"cold-class-"));
+ const directory=mkdtempSync(join(hermeticScratchRootV1("cold-class"),"cold-class-"));
  try{
   const workspace=join(directory,"ws","lib.rs"),external=join(directory,"registry","src","idx","syn-2","lib.rs");
   mkdirSync(join(directory,"ws"),{recursive:true});mkdirSync(join(directory,"registry","src","idx","syn-2"),{recursive:true});
@@ -118,7 +119,7 @@ test("a queued unit that stalls on the driver's memory with nothing running is r
 });
 
 test("a cold final link of a unit with a recorded peak class is forecast at that peak, never at the generic final-link budget, so the grant sized for its crate graph admits it",async()=>{
- const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"cold-recorded-"));
+ const directory=mkdtempSync(join(hermeticScratchRootV1("cold-class"),"cold-recorded-"));
  try{
   const source=join(directory,"main.rs");writeFileSync(source,"\n".repeat(1000));
   const request:AdmitRequestV1={...base,crate:"repo",package:"semio-framework-repo-cli",crateTypes:["bin"],target:"host",externs:[],pid:1,pass:pass.id,source,primary:true,emitsLink:true};

@@ -38,12 +38,12 @@ fn lines_of(bytes: &[u8]) -> Vec<&[u8]> {
 
 fn intern<'a>(ids: &mut HashMap<&'a [u8], i32>, lines: &[&'a [u8]]) -> Vec<i32> { lines.iter().map(|line| { let next = ids.len() as i32; *ids.entry(line).or_insert(next) }).collect() }
 
-fn hunks_of(a: &[i32], b: &[i32], limit: usize) -> Option<Vec<Hunk>> {
+fn hunks_of(a: &[i32], b: &[i32], limit: usize) -> Option<(Vec<Hunk>, usize)> {
     let (mut prefix, mut suffix) = (0, 0);
     while prefix < a.len() && prefix < b.len() && a[prefix] == b[prefix] { prefix += 1; }
     while suffix < a.len() - prefix && suffix < b.len() - prefix && a[a.len() - 1 - suffix] == b[b.len() - 1 - suffix] { suffix += 1; }
     let (n, m) = ((a.len() - prefix - suffix) as i64, (b.len() - prefix - suffix) as i64);
-    if n == 0 && m == 0 { return Some(Vec::new()); }
+    if n == 0 && m == 0 { return Some((Vec::new(), 0)); }
     let (at, bt) = (|x: i64| a[prefix + x as usize], |y: i64| b[prefix + y as usize]);
     let max = n + m;
     let offset = max + 1;
@@ -95,7 +95,15 @@ fn hunks_of(a: &[i32], b: &[i32], limit: usize) -> Option<Vec<Hunk>> {
         i += 1;
         j = nj + 1;
     }
-    Some(hunks)
+    Some((hunks, found as usize))
+}
+
+/// 📏️ The number of edited lines (the length of the shortest edit script) between `from` and `to`, or `None` beyond `limit` edits: the diff of the merge costs this many rounds over the lines between the common head and tail, not a comparison of every line with every other, so a test measures the work and not the seconds.
+pub fn edit_distance(from: &[u8], to: &[u8], limit: usize) -> Option<usize> {
+    let mut ids: HashMap<&[u8], i32> = HashMap::new();
+    let (a, b) = (lines_of(from), lines_of(to));
+    let (ai, bi) = (intern(&mut ids, &a), intern(&mut ids, &b));
+    hunks_of(&ai, &bi, limit).map(|(_, distance)| distance)
 }
 
 /// 🔀️ Three-way merge of the lines of `ours` and `theirs` against their common `base`, byte exact (lines end at `\n`, the last one may lack it). Changes of the two sides that overlap or touch are a conflict unless both sides made the same change; binary content, sides over the byte limit and sides more than the edit limit away from the base are never merged.
@@ -109,7 +117,7 @@ pub fn merge_text(base: &[u8], ours: &[u8], theirs: &[u8]) -> Outcome {
     let (b, o, t) = (lines_of(base), lines_of(ours), lines_of(theirs));
     let bi = intern(&mut ids, &b);
     let (oi, ti) = (intern(&mut ids, &o), intern(&mut ids, &t));
-    let (Some(left), Some(right)) = (hunks_of(&bi, &oi, edits_limit()), hunks_of(&bi, &ti, edits_limit())) else { return Outcome::Refused(Reason::TooDifferent) };
+    let (Some((left, _)), Some((right, _))) = (hunks_of(&bi, &oi, edits_limit()), hunks_of(&bi, &ti, edits_limit())) else { return Outcome::Refused(Reason::TooDifferent) };
     let mut all: Vec<(Hunk, usize)> = left.into_iter().map(|hunk| (hunk, 0)).chain(right.into_iter().map(|hunk| (hunk, 1))).collect();
     all.sort_by_key(|(hunk, side)| (hunk.start, hunk.end, *side));
     let sides = [&o, &t];

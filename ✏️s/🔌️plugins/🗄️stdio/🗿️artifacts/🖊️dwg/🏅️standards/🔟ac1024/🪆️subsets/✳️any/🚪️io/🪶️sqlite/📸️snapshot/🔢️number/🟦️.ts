@@ -74,7 +74,8 @@ export function encodeDwgNumberCells(table:string,cells:readonly DwgCell[],optio
 export class DwgNumberRow{
   readonly rowid:bigint;
   private readonly positions:readonly number[];
-  constructor(table:string,readonly raw:SqliteRow){this.positions=dwgNumericPositions(table);this.rowid=raw.rowid;}
+  readonly raw:SqliteRow;
+  constructor(table:string,raw:SqliteRow){this.raw=raw;this.positions=dwgNumericPositions(table);this.rowid=raw.rowid;}
   value(column:number):DwgCell{
     const position=column+2*this.positions.filter(value=>value<column).length;
     if(!this.positions.includes(column)){
@@ -105,7 +106,8 @@ export function dwgUnsignedWords(value:bigint):readonly[bigint,bigint]{
 export class DwgProjection{
   private bytes=0;
   private rows=0;
-  private constructor(private readonly physical:ArtifactSqliteProjection,readonly options:ArtifactSqliteOptions){}
+  private readonly physical:ArtifactSqliteProjection;readonly options:ArtifactSqliteOptions;
+  private constructor(physical:ArtifactSqliteProjection,options:ArtifactSqliteOptions){this.physical=physical;this.options=options;}
   static async create(sql:string,options:ArtifactSqliteOptions={}):Promise<DwgProjection>{return new DwgProjection(await ArtifactSqliteProjection.create(sql,options),options);}
   async insert(table:string,cells:readonly DwgCell[],identity?:bigint):Promise<bigint>{
     if(this.rows+1>(this.options.maxRows??1_000_000))throw new Error("DWG row limit");

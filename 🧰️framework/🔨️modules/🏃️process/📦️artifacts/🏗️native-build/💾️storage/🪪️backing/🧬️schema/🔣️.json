@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native image backing identity",
+  "description": "EN: What identifies the backing file of a fixed native image. A RAW image is a file of constant size, so its identity is device, inode and exact byte size. An ASIF image is a sparse container whose file size follows its content, so its identity is device, inode and the header `shdw`; its logical capacity is the receipt field `filesystemBytes`, never the byte size of the file. The format is declared by the receipt (`format`), read once from the header when a creator or receiver captures its facts, and compared with the policy of the host; a differing format is a declared lifecycle event (rebirth), never a migration. DE: Was die Backing-Datei eines festen nativen Images identifiziert. Ein RAW-Image ist eine Datei konstanter Groesse, seine Identitaet ist daher Geraet, Inode und exakte Bytegroesse. Ein ASIF-Image ist ein duenn besetzter Container, dessen Dateigroesse dem Inhalt folgt: seine Identitaet ist Geraet, Inode und der Header `shdw`; seine logische Kapazitaet ist das Quittungsfeld `filesystemBytes`, nie die Bytegroesse der Datei. Das Format steht in der Quittung (`format`), wird einmal aus dem Header gelesen, wenn ein Ersteller oder Empfaenger seine Fakten erfasst, und mit der Richtlinie des Hosts verglichen; ein abweichendes Format ist ein deklariertes Lebenszyklusereignis (Neugeburt), nie eine Migration.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "formats": ["raw", "asif"],
+        "identityKeys": {"raw": ["dev", "ino", "size"], "asif": ["dev", "ino", "header"]},
+        "capacityKey": "filesystemBytes",
+        "asif": {"magic": "shdw", "minimumDarwinMajor": 25},
+        "rebirth": {"event": "backing-format-rebirth", "trigger": "format-differs-from-policy", "at": "quiescence", "contents": "empty"}
+      }
+    },
+    "Format": {"enum": ["raw", "asif"]},
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "declaredSize", "actualSize", "admitted"],
+      "properties": {
+        "format": {"enum": ["raw", "asif"]},
+        "declaredSize": {"type": ["integer", "null"], "minimum": 0},
+        "actualSize": {"type": "integer", "minimum": 0},
+        "admitted": {"type": "boolean"}
+      }
+    }
+  }
+}

@@ -54,6 +54,10 @@
       "en": "One scheduler manifest path required",
       "de": "Genau ein Scheduler-Manifestpfad erforderlich"
     },
+    "admission.post-link-input-beyond-forecast": {
+      "en": "Post-link input of {bytes} bytes is beyond the {maximum} bytes the {family} forecast family declares",
+      "de": "Post-Link-Eingabe von {bytes} Bytes liegt über den {maximum} Bytes, die die Prognosefamilie {family} deklariert"
+    },
     "admission.unknown-post-link-tool": {
       "en": "Unknown post-link tool {name}",
       "de": "Unbekanntes Post-Link-Tool {name}"
@@ -2254,6 +2258,10 @@
       "en": "Actual declared pass input required",
       "de": "Tatsächliche deklarierte Pass-Eingabe erforderlich"
     },
+    "component-pass.native-build-failed-only-on-compiler-admission-tempfail": {
+      "en": "Native build failed: {value}; report {value2}{value3}",
+      "de": "Native-Build fehlgeschlagen: {value}; Bericht {value2}{value3}"
+    },
     "component-pass.actual-completed-native-driver-report-required": {
       "en": "Actual completed Native driver report required",
       "de": "Tatsächlicher abgeschlossener Native-Treiberbericht erforderlich"
@@ -2365,6 +2373,22 @@
     "receipt.retained-compiler-destination-identity-changed-for-befor": {
       "en": "Retained compiler destination identity changed for {basename} before observation ({beforeChanges})",
       "de": "Identität des beibehaltenen Compiler-Ziels hat sich für {basename} vor der Beobachtung geändert ({beforeChanges})"
+    },
+    "snapshot-rebase.scan-exceeds-its-bound": {
+      "en": "The build directory holds more fingerprints than a snapshot rebase may scan.",
+      "de": "Das Build-Verzeichnis enthält mehr Fingerabdrücke, als eine Snapshot-Umbasierung durchsuchen darf."
+    },
+    "storage.superseded-native-creator-claim": {
+      "en": "The creator claim of allocation {allocation} is stale: its directory {directory} was replaced by another birth ({reason}); the claim is quarantined by the writer that owns it",
+      "de": "Der Ersteller-Claim der Zuteilung {allocation} ist veraltet: sein Verzeichnis {directory} wurde durch eine andere Geburt ersetzt ({reason}); der Claim wird vom zuständigen Schreiber in Quarantäne gelegt"
+    },
+    "storage.superseded-native-creator-claim-quarantined": {
+      "en": "The stale creator claim of allocation {allocation} was moved to {quarantine}; its replaced directory {directory} stays untouched",
+      "de": "Der veraltete Ersteller-Claim der Zuteilung {allocation} wurde nach {quarantine} verschoben; sein ersetztes Verzeichnis {directory} bleibt unberührt"
+    },
+    "storage.superseded-native-creator-claim-unproven": {
+      "en": "The directory {directory} differs from the creator claim of allocation {allocation}, but no live receipt proves another birth owns it",
+      "de": "Das Verzeichnis {directory} weicht vom Ersteller-Claim der Zuteilung {allocation} ab, aber kein aktueller Beleg weist eine andere Geburt als Eigentümerin aus"
     }
   }
 }

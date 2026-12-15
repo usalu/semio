@@ -10,7 +10,8 @@ import{nativeImageInformationV1}from"../📥️information/🟦️.ts";
 import{invalidateNativeImageRosterV1}from"../📡️roster/🟦️.ts";
 import{nativeImageHdiutilProgramV1}from"../🛠️hdiutil/🟦️.ts";
 import{nativeImageHolderCountV1}from"../🔁️detach/🟦️.ts";
-import{nativeImageContainerFreeBytesSyncV1,nativeImageForceDetachArgumentsV1,nativeImageRefreshMechanismV1,nativeImageVolumeLatchedV1}from"../⚖️availability/🟦️.ts";
+import{detachDiskImageAsyncV1,imageRunOfThrowingV1,requireImageDetachedV1,unmountVolumeAsyncV1}from"../../../../../💿️image-detach/🟦️.ts";
+import{nativeImageContainerFreeBytesSyncV1,nativeImageRefreshMechanismV1,nativeImageVolumeLatchedV1}from"../⚖️availability/🟦️.ts";
 import{nativeImageGuardedMountModeV1}from"../../🌐️platform/📋️contract/📂️mount/🟦️.ts";
 const protocol=imageSchema.definitions.ImageProtocol.const.reclaim;
 /** 📏️ Names the three numbers that decide when host blocks held by an image count as bloat. */
@@ -136,7 +137,8 @@ export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:strin
    return null;
   },
   async detach(device:string,phase?:"cleanup"){
-   try{await runner(phase)(nativeImageHdiutilProgramV1,["detach",device]);}
+   const through=async(force:"never"|"direct")=>{const request={image:options.image,device,deviceAttachedByCaller:true,force} as const;requireImageDetachedV1(await detachDiskImageAsyncV1(request,{run:imageRunOfThrowingV1((program,args)=>runner(phase)(program,args))}),request);};
+   try{await through("never");}
    catch(error){
     if(options.strictNonforced===true)throw error;
     const busy=/busy/iu.test(error instanceof Error?error.message:String(error));
@@ -144,12 +146,12 @@ export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:strin
     const point=mounted;
     const holding=point===undefined?0:await(options.holders??(mountPoint=>nativeImageHolderCountV1(runner(phase),mountPoint)))(point);
     if(holding>0)throw new Error(`Image ${options.image} is busy: ${holding} process(es) keep files open on ${point} (see \`lsof ${point}\`) / Image ${options.image} ist belegt: ${holding} Prozess(e) halten Dateien auf ${point} offen (siehe \`lsof ${point}\`): ${error instanceof Error?error.message:String(error)}`,{cause:error});
-    try{await runner(phase)(nativeImageHdiutilProgramV1,[...nativeImageForceDetachArgumentsV1,device]);}
+    try{await through("direct");}
     catch(forced){
      const unmount=options.quiescent===true?nativeImageRefreshMechanismV1("darwin"):null;
      if(unmount===null||point===undefined)throw forced;
-     await runner(phase)(unmount.forceUnmountProgram,[...unmount.forceUnmountArguments,point]);
-     try{await runner(phase)(nativeImageHdiutilProgramV1,[...nativeImageForceDetachArgumentsV1,device]);}
+     const mount={mount:point,force:true,direct:true} as const;requireImageDetachedV1(await unmountVolumeAsyncV1(mount,{run:imageRunOfThrowingV1((program,args)=>runner(phase)(program,args))}),{image:options.image,mount:point});
+     try{await through("direct");}
      catch(last){if(await find(phase)!==null)throw last;}
     }
    }

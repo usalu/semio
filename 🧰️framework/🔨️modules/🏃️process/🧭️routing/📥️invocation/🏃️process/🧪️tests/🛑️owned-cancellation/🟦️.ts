@@ -1,4 +1,6 @@
 import{expect,test}from"bun:test";
+import {fileURLToPath} from "node:url";
+import tsCompiler from "typescript";
 import{Database}from"bun:sqlite";
 import Ajv from"ajv";
 import*as api from"../../🟦️.ts";
@@ -84,7 +86,9 @@ test("a nested body rethrowing an owned reason or a caller budget leaves the Ori
 });
 
 test("a cancellation listener that throws cannot keep the process from ending: the end of the process runs after the abort whatever the listeners do",async()=>{
- const source=await Bun.file(new URL("../../🟦️.ts",import.meta.url)).text();
- expect(source).toContain('try{controller.abort(interruption);}finally{endProcess("SIGINT",SCRIPT_INTERRUPTED_EXIT_CODE_V1);}');
- expect(source).toContain('endProcess("SIGTERM",143);}}');
+ const file=fileURLToPath(new URL("../../🟦️.ts",import.meta.url)),tree=tsCompiler.createSourceFile(file,await Bun.file(file).text(),tsCompiler.ScriptTarget.Latest,true),guarded:string[]=[];
+ const callsTo=(node:tsCompiler.Node,name:string):boolean=>{let found=false;const visit=(child:tsCompiler.Node)=>{if(tsCompiler.isCallExpression(child)&&child.expression.getText(tree)===name)found=true;tsCompiler.forEachChild(child,visit);};visit(node);return found;};
+ const visit=(node:tsCompiler.Node)=>{if(tsCompiler.isTryStatement(node)&&node.finallyBlock&&callsTo(node.tryBlock,"controller.abort")&&callsTo(node.finallyBlock,"endProcess"))guarded.push(node.finallyBlock.getText(tree).match(/endProcess\(([^,)]+)/u)?.[1]??"?");tsCompiler.forEachChild(node,visit);};
+ visit(tree);
+ expect(guarded.sort()).toEqual(['"SIGINT"',"signal"]);
 });

@@ -1,6 +1,7 @@
 /** 📬️ Tracks the original source and permit-return owners independently of physical allocation. */
 export class PublicationClaimReturn {
- constructor(public aliases:number,readonly frameBytes:number){}
+ public aliases:number;readonly frameBytes:number;
+ constructor(aliases:number,frameBytes:number){this.aliases=aliases;this.frameBytes=frameBytes;}
  claimed=false;returned=false;cancelled=false;terminal=false;
  claim(){if(this.cancelled||this.claimed||this.terminal)return false;this.returned=false;this.claimed=true;return true;}
  returnPermit(){if(!this.claimed||this.returned)throw Error("sole original permit return");this.returned=true;this.claimed=false;}

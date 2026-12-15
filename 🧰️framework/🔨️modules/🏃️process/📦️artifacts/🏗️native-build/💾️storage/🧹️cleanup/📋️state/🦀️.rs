@@ -165,6 +165,15 @@ pub fn successful_child_retirement(value: &Value) -> Result<bool, String> {
     Ok(phase == "cleanup" && all.into_iter().all(|row| row))
 }
 
+/// 🥀️ Describes the terminal obligations of a child whose directory another birth replaced: the allocation is released although nothing is removed physically.
+pub fn superseded_child_retirement(value: &Value) -> Result<bool, String> {
+    let keys = ["version", "known", "committed", "parentRetained", "childForeign", "claimQuarantined", "readersClosed", "requestBound", "metadataSynced", "kernelClosed", "phase"];
+    exact(value, &keys, "Closed superseded child retirement evidence required")?;
+    let phase = word(value, "phase", &["body", "cleanup"]).map_err(|_| "Closed superseded child retirement evidence required".to_owned())?;
+    let all = keys.iter().filter(|key| !matches!(**key, "version" | "phase")).map(|key| flag(value, key)).collect::<Result<Vec<_>, _>>().map_err(|_| "Closed superseded child retirement evidence required".to_owned())?;
+    Ok(phase == "cleanup" && all.into_iter().all(|row| row))
+}
+
 /// 💻️ Joins terminal close after body settlement and preserves the first failure.
 pub fn with_terminal_close<T>(body: impl FnOnce() -> Result<T, String>, close: impl FnOnce() -> Result<(), String>) -> Result<T, String> {
     let first = body();

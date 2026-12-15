@@ -13,7 +13,7 @@ const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPat
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {backfill:Row;strict:Row};})();
 const policy=readHostCapacityPolicyV1({...base.policy,memory:{...base.policy.memory,...fixture.memory}} as never),origin=1000000;
 const request=(id:string,megabytes:number)=>({id,operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
-const grant=(id:string,megabytes:number,admittedAtMs:number,waitedSeconds:number):HostGrantV1=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs,arrivedAtMs:admittedAtMs-waitedSeconds*1000,observedMegabytes:megabytes,pid:1,startMs:1,bootAtMs:0}) as never;
+const grant=(id:string,megabytes:number,admittedAtMs:number,waitedSeconds:number):HostGrantV1=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs,arrivedAtMs:admittedAtMs-waitedSeconds*1000,observedMegabytes:megabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0}) as never;
 
 const scenario=(waitedSeconds:number):Row=>{
  let ledger:HostGrantV1[]=fixture.initialEndSeconds.map((_,at)=>grant(`seed${at}`,fixture.smallMegabytes,origin-3600000,waitedSeconds));

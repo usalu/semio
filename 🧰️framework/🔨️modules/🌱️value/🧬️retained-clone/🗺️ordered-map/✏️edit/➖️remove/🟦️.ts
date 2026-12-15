@@ -5,7 +5,11 @@ export interface OrderedMapRemovalCustody<K,V> {pages:Array<Array<[K,V]>>|null;k
 /** ➖️ Preserves actual candidate page references while yielding key comparisons and bounded compaction. */
 export class OrderedMapRemoval<K extends number|string,V> {
  private lower=0;private upper:number;private ordinal:number|null=null;private shift=0;private phase=0;private leftOffset=0;private rightOffset=0;private removedEntry:[K,V]|null=null;private emptyPage:Array<[K,V]>|null=null;private closing=false;private taken=false;
- constructor(private pages:Array<Array<[K,V]>>|null,private key:K|null,private stride:number){
+ private pages:Array<Array<[K,V]>>|null;private key:K|null;private stride:number;
+ constructor(pages:Array<Array<[K,V]>>|null,key:K|null,stride:number){
+  this.pages=pages;
+  this.key=key;
+  this.stride=stride;
   if(!pages||key===null||!Number.isSafeInteger(stride)||stride<1||pages.some((page,index)=>page.length>16||page.length===0||(index+1<pages.length&&page.length!==16)))throw Error("Invalid owned ordered page layout");
   this.upper=pages.reduce((count,page)=>count+page.length,0);
  }

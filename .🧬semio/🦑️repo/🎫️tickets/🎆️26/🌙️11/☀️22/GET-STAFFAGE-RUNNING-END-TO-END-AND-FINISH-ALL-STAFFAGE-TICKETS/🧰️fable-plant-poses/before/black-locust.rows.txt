@@ -1,0 +1,16 @@
+BEFORE black-locust 1:500 calm | elevation iou 0.992 h 0.1141 | front iou 0.991 h 0.0956 | plan iou 0.989 h 0.1141 PASS
+BEFORE black-locust 1:500 windy | elevation iou 0.977 h 0.1779 MISS | front iou 0.976 h 0.1602 MISS | plan iou 0.983 h 0.1875 MISS FAIL
+BEFORE black-locust 1:500 storm | elevation iou 0.956 h 0.4535 MISS | front iou 0.957 h 0.3607 MISS | plan iou 0.969 h 0.2281 MISS FAIL
+BEFORE black-locust 1:500 flowering | elevation iou 0.982 h 0.1352 | front iou 0.988 h 0.0956 | plan iou 0.988 h 0.1093 PASS
+BEFORE black-locust 1:200 calm | elevation iou 0.996 h 0.0456 | front iou 0.995 h 0.0546 | plan iou 0.996 h 0.0335 PASS
+BEFORE black-locust 1:200 windy | elevation iou 0.980 h 0.1814 MISS | front iou 0.980 h 0.1660 MISS | plan iou 0.985 h 0.1221 MISS FAIL
+BEFORE black-locust 1:200 storm | elevation iou 0.958 h 0.4056 MISS | front iou 0.964 h 0.7725 MISS | plan iou 0.967 h 0.2565 MISS FAIL
+BEFORE black-locust 1:200 flowering | elevation iou 0.986 h 0.1275 MISS | front iou 0.991 h 0.0772 MISS | plan iou 0.992 h 0.0855 MISS FAIL
+BEFORE black-locust 1:100 calm | elevation iou 0.995 h 0.0228 | front iou 0.995 h 0.0262 | plan iou 0.996 h 0.0225 PASS
+BEFORE black-locust 1:100 windy | elevation iou 0.979 h 0.5854 MISS | front iou 0.980 h 0.2331 MISS | plan iou 0.984 h 0.2278 MISS FAIL
+BEFORE black-locust 1:100 storm | elevation iou 0.957 h 0.4092 MISS | front iou 0.960 h 0.4457 MISS | plan iou 0.964 h 1.1510 MISS FAIL
+BEFORE black-locust 1:100 flowering | elevation iou 0.985 h 0.1276 MISS | front iou 0.991 h 0.1167 MISS | plan iou 0.991 h 0.1862 MISS FAIL
+BEFORE black-locust 1:50 calm | elevation iou 0.996 h 0.0126 | front iou 0.996 h 0.0131 | plan iou 0.996 h 0.0131 PASS
+BEFORE black-locust 1:50 windy | elevation iou 0.980 h 0.3321 MISS | front iou 0.979 h 0.5317 MISS | plan iou 0.983 h 0.1376 MISS FAIL
+BEFORE black-locust 1:50 storm | elevation iou 0.957 h 0.4355 MISS | front iou 0.958 h 0.9350 MISS | plan iou 0.963 h 0.3256 MISS FAIL
+BEFORE black-locust 1:50 flowering | elevation iou 0.986 h 0.3075 MISS | front iou 0.992 h 0.0659 MISS | plan iou 0.991 h 0.0634 MISS FAIL

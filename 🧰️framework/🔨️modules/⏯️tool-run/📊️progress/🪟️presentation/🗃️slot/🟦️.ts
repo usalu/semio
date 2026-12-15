@@ -6,7 +6,8 @@ import {ToolRunPresentationSeed} from "../🌱️seed/🟦️.ts";
 import {ToolRunPresentationUpdate,type ToolRunPresentationFields,type ToolRunPresentationDelta} from "../🧬️update/🟦️.ts";
 export class ToolRunPresentationSlot {
  private seed:ToolRunPresentationSeed|undefined;private published:ToolRunPresentation<ToolRunPresentationFields>|undefined;private update:ToolRunPresentationUpdate|undefined;private candidate:ToolRunPresentation<ToolRunPresentationFields>|undefined;private displaced:ToolRunPresentation<ToolRunPresentationFields>|undefined;private pendingCancellation=false;private cancelled=false;
- constructor(toolId:string,private identity:ToolRunIdentity,private state:ToolRunState){this.seed=new ToolRunPresentationSeed(toolId);}
+ private identity:ToolRunIdentity;private state:ToolRunState;
+ constructor(toolId:string,identity:ToolRunIdentity,state:ToolRunState){this.identity=identity;this.state=state;this.seed=new ToolRunPresentationSeed(toolId);}
  get ready():boolean{return !this.cancelled&&!this.pendingCancellation&&this.published!==undefined&&this.seed===undefined&&this.update===undefined&&this.candidate===undefined&&this.displaced===undefined;}
  get body():ToolRunPresentationFields|undefined{return this.published?.original;}
  get retained():boolean{return this.seed!==undefined||this.published!==undefined||this.update!==undefined||this.candidate!==undefined||this.displaced!==undefined;}

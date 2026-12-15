@@ -250,6 +250,20 @@
           "de": "Repository-Einrichtung auf einem Fleet-Worker prüfen."
         }
       },
+      "cargo check": {
+        "kind": "execute",
+        "arguments": [
+          "configuration",
+          "lib",
+          "bins",
+          "tests",
+          "workspace"
+        ],
+        "summary": {
+          "en": "Check one Cargo workspace of the checkout (library, binaries and tests, keeping going after a failed crate) on a fleet worker, so a pass over many leaf workspaces fans out to idle workers.",
+          "de": "Prüft einen Cargo-Workspace des Checkouts (Bibliothek, Binärdateien und Tests, nach einer fehlgeschlagenen Crate weiter) auf einem Fleet-Worker, damit sich ein Durchlauf über viele Blatt-Workspaces auf freie Worker verteilt."
+        }
+      },
       "cache gc": {
         "kind": "query",
         "arguments": [
@@ -316,6 +330,13 @@
       "required": ["--store", "--configuration"],
       "positional": [{ "name": "command", "argv": true, "description": { "en": "Cargo subcommand and arguments as an array, for example [\"check\", \"-p\", \"crate\", \"--lib\"].", "de": "Cargo-Unterbefehl und Argumente als Array, zum Beispiel [\"check\", \"-p\", \"crate\", \"--lib\"]." } }],
       "annotations": { "idempotentHint": false }
+    },
+    {
+      "operation": "prelaunch",
+      "kind": "execute",
+      "flags": ["--configuration"],
+      "positional": [{ "name": "projects", "argv": true, "description": { "en": "Projects whose closure is checked, as an array of project names or ids, for example [\"@semio-tech/semio-tech-play\"]; every rustc diagnostic of the closure is reported before any slow build or launch.", "de": "Projekte, deren Abhängigkeiten geprüft werden, als Array von Projektnamen oder -ids, zum Beispiel [\"@semio-tech/semio-tech-play\"]; jede rustc-Diagnose der Abhängigkeiten wird vor jedem langsamen Bauen oder Starten gemeldet." } }],
+      "annotations": { "destructiveHint": false, "idempotentHint": true }
     },
     {
       "operation": "capacity",

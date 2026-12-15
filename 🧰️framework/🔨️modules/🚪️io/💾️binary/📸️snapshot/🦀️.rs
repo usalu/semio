@@ -22,20 +22,19 @@ pub trait ArtifactPack: Sized {
     fn encode_pack_with(&self, options: &PackEncodeOptions) -> Result<Vec<u8>, PackError>;
     fn decode_pack_with(bytes: &[u8], options: &PackDecodeOptions) -> Result<Self, PackError>;
 
-    /// 📖 Decodes a reference Pack on a borrowed byte source. Native codecs can read its pages directly.
-    fn decode_pack_from_source(source: &dyn semio_framework_value::ByteReadSource, options: &PackDecodeOptions) -> Result<Self, PackError> {
-        use semio_framework_value::{ValueError, ValueRefusalKind};
-        let extent = source.byte_len();
-        if extent as u64 > options.limits.max_file_len {
-            return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "Pack byte source exceeds its decode limit").into());
+    /// 🧱️ Decodes a pack read in place from borrowed octets such as retained pages, without assembling the whole pack; every representation states how it reads paged octets, so none can silently refuse them.
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &PackDecodeOptions) -> Result<Self, PackError>;
+
+    /// 📋️ For a representation whose decoder needs one contiguous buffer: contiguous octets decode without a copy, paged octets are assembled once into an owned buffer first.
+    fn decode_pack_from_source_owned<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &PackDecodeOptions) -> Result<Self, PackError> {
+        match source.contiguous_bytes() {
+            Some(bytes) => Self::decode_pack_with(bytes, options),
+            None => {
+                let mut bytes = vec![0u8; source.byte_len()];
+                source.read_bytes(0, &mut bytes);
+                Self::decode_pack_with(&bytes, options)
+            }
         }
-        let mut bytes = Vec::new();
-        bytes.try_reserve_exact(extent).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "reference Pack input allocation refused"))?;
-        bytes.resize(extent, 0);
-        if source.read_bytes(0, &mut bytes) != extent {
-            return Err(ValueError::invariant("reference Pack byte source changed during decode").into());
-        }
-        Self::decode_pack_with(&bytes, options)
     }
 
     /// 🎒️ `encode_pack_with` at default options — infallible in practice (mirrors
@@ -76,6 +75,11 @@ impl ArtifactPack for semio_framework_value::DslValue {
   let(record,_)=crate::record::decode_document(bytes,&spec,options).map_err(PackError::from)?;
   Ok(match record.get(1){Some(semio_framework_dsl_record::FieldValue::Value(value))=>value.clone(),_=>Self::Null})
  }
+ fn decode_pack_from_source<S:semio_framework_value::ByteReadSource+?Sized>(source:&S,options:&PackDecodeOptions)->Result<Self,PackError>{
+  let spec=semio_framework_dsl_record::RecordSpec::new(None,semio_framework_dsl_record::RecordLayout::Lines,vec![semio_framework_dsl_record::FieldSpec::new(1,"value",semio_framework_dsl_record::Shape::Value)]);
+  let(record,_)=crate::record::decode_document_from_source(source,&spec,options).map_err(PackError::from)?;
+  Ok(match record.get(1){Some(semio_framework_dsl_record::FieldValue::Value(value))=>value.clone(),_=>Self::Null})
+ }
 }
 
 impl ArtifactPack for semio_framework_replication_interaction::InteractionState {
@@ -85,6 +89,10 @@ impl ArtifactPack for semio_framework_replication_interaction::InteractionState 
     }
     fn decode_pack_with(bytes: &[u8], options: &PackDecodeOptions) -> Result<Self, PackError> {
         let value = <DslValue as ArtifactPack>::decode_pack_with(bytes, options)?;
+        <Self as FromValue>::from_value(value).map_err(PackError::from)
+    }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &PackDecodeOptions) -> Result<Self, PackError> {
+        let value = <DslValue as ArtifactPack>::decode_pack_from_source(source, options)?;
         <Self as FromValue>::from_value(value).map_err(PackError::from)
     }
 }

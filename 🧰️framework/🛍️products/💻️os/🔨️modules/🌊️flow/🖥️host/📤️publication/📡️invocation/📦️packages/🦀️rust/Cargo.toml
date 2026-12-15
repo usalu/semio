@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-os-flow-host-invocation"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Flow host invocation: the original invocation origin, its lease, entry and the funded origin work that publishes a pending extension evaluation"
+
+[package.metadata.semio]
+role = "product"
+id = "os-flow-host-invocation"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-flow-host-source = { path = "../../../../📥️evaluation-source/📦️packages/🦀️rust" }
+semio-os-flow-host-read = { path = "../../../../📥️evaluation-source/🔎️read/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-ordered = { path = "../../../../../../../../../🔨️modules/🌱️value/🗂️ordered/📦️packages/🦀️rust" }
+semio-framework-artifact-flow-flow = { workspace = true }
+semio-framework-job = { workspace = true }
+neural_engine = { path = "../../../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }

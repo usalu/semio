@@ -47,3 +47,7 @@ path = "../../decode-effect-driver.rs"
 [[test]]
 name = "retirement_borrowed"
 path = "../../🧪️tests/retirement.rs"
+
+[[test]]
+name = "drive"
+path = "../../🧪️tests/🧵️drive/🦀️.rs"

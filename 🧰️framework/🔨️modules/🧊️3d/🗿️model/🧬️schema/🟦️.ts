@@ -68,16 +68,16 @@ export type Variant = { readonly id: Slug; readonly title: Text; readonly bindin
 export type Scene = { readonly id: Slug; readonly title: Text; readonly nodes: readonly Slug[]; readonly tags?: readonly Slug[] };
 /** 🧍️ Node transform overrides. */
 export type Pose = { readonly id: Slug; readonly title: Text; readonly nodes: { readonly [nodeId: Slug]: TransformPatch } };
-/** 🎞️ One animated property. `cycleTranslation` adds this displacement once per completed loop to a node translation channel. */
-export type Channel = {
+/** 🎞️ One animated property over the time table of its animation: `keys` are strictly increasing indices into {@link Animation.times}, `values` hold 3 numbers per key (translation, scale, emissive) or 4 (rotation quaternion, baseColor). Between two keys the value is interpolated linearly (a rotation spherically along the short arc), a `step` track holds it. A key is present only where linear interpolation of the neighbouring keys would miss the tolerance of the sampler (see `🎞️keys`); `cycleTranslation` adds this displacement once per completed loop to a node translation track. */
+export type Track = {
   readonly target: { readonly node: Slug; readonly path: "translation" | "rotation" | "scale" } | { readonly material: Slug; readonly path: "baseColor" | "emissive" };
   readonly interpolation: "step" | "linear";
   readonly cycleTranslation?: readonly [number, number, number];
-  readonly times: readonly number[];
+  readonly keys: readonly number[];
   readonly values: readonly number[];
 };
-/** 🎬️ A clip of channels and events. */
-export type Animation = { readonly id: Slug; readonly title: Text; readonly durationS: number; readonly loop: boolean; readonly channels: readonly Channel[]; readonly events: readonly { readonly t: number; readonly id: Slug }[] };
+/** 🎬️ A clip: its time table (every key time of every track once, strictly increasing), its tracks and its events. */
+export type Animation = { readonly id: Slug; readonly title: Text; readonly durationS: number; readonly loop: boolean; readonly times: readonly number[]; readonly tracks: readonly Track[]; readonly events: readonly { readonly t: number; readonly id: Slug }[] };
 /** 📚️ A neutral 3D model. */
 export type ModelDocument = {
   readonly $schema?: string;

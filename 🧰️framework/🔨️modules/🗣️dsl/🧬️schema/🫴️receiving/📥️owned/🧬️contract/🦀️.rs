@@ -15,7 +15,7 @@ pub type OwnedTake=RetainedWorkPoll<RetainedCloneProgress>;
 pub type OwnedClose=OriginalRetirementPoll<RetainedCloneProgress>;
 /// 🎯️ The selected action either runs inside one resident original effect or drives a control-owning child frame.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub enum OwnedAdvanceSelection{Local{work:u64},Nested}
+pub enum OwnedAdvanceSelection{Local{work:u64},Nested{work:u64,items:usize}}
 /// ⏯️ The moved source never becomes a borrowed original, so no selected child work or native refusal may disappear in a Result-only adapter.
 pub trait OwnedFieldReceiving<T:RetireOwned>:Send+'static{
  fn demands(&self,source:&Option<FieldValue>,body:usize)->Result<RetirementDemand,ValueError>;

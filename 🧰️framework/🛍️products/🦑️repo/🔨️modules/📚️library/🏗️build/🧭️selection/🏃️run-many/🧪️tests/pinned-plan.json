@@ -29,7 +29,7 @@
     },
     {
       "argv":["run","app:build","--graph=stdout","--","a b",""],
-      "scope":{"kind":"tasks","tasks":[{"project":"app","target":"build"}]},
+      "scope":{"kind":"closure","roots":[{"project":"app","target":"build"}]},
       "mode":"prototype",
       "forwarded":["a b",""]
     },

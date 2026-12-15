@@ -7,7 +7,7 @@ import { spawnOwnedBunCommandV1 } from "../📥️auxiliary/🟦️.ts";
 import {routeRegisteredCommandV1} from "../../🧰️tools/🔌️funnel/🟦️.ts";
 import {StringDecoder} from "node:string_decoder";
 import {terminateOwnedChildTree} from "../../🪓️termination/🟦️.ts";
-import {reapWithParentV1} from "../../🪓️termination/🧹️reaper/🟦️.ts";
+import {adoptOwnedChildV1} from "../../🪓️termination/🪢️adopt/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../🔒️leases/🟦️.ts";
 /** 🏁️ Admits a child that already terminated on its own: only cancellation still refuses it, because the deadline is enforced while the child runs and an expired loan must not discard a finished command (a 41 minute cargo build that exited 0 was refused after the fact). */
 export function requireCompletedCaptureAuthorityV1(control:ResourceLeaseControl|undefined,signal?:AbortSignal):void{control?.signal.throwIfAborted();signal?.throwIfAborted();}
@@ -167,7 +167,7 @@ async function captureOwnedCommandLiveV1(command:string,args:readonly string[],c
  const child=nativeInput
   ?spawnOwnedBunCommandV1(routed.command,routed.arguments,cwd,admissionWaitRelayEnvironmentV1(routed.environment),{input,output:true})
   :spawn(routed.command,[...routed.arguments],{cwd,env:admissionWaitRelayEnvironmentV1(routed.environment) as NodeJS.ProcessEnv,shell:false,detached:process.platform!=="win32",stdio:[input||conversation?"pipe":"ignore","pipe","pipe"],windowsHide:true});
- const unreap=reapWithParentV1(child.pid);
+ const unreap=adoptOwnedChildV1(child.pid);
  let failed=false,stopped:unknown,closed=false,channel:ChannelOwner|undefined,rejectResidentHandshake:((error:unknown)=>void)|undefined;
  const stop=(cause:unknown)=>{if(!failed){failed=true;stopped=cause;rejectResidentHandshake?.(cause);conversation?.resident?.stop.abort(cause);}if(channel){channel.accepting=false;channelEnd(channel,{error:stopped});}if(!closed)terminateOwnedChildTree(child);};
  const release=options.onSpawn!==undefined&&child.pid!==undefined?options.onSpawn(child.pid,()=>{if(!closed)terminateOwnedChildTree(child);}):undefined;

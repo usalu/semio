@@ -17,7 +17,8 @@ declare module "../🧩️hub/🟦️.ts" {
 /** 📬️ Binds the document backbone port of the child and admits, retains and delivers the inbound backbone messages. */
 export class ReservationDocumentBackbone {
   private readonly session: ReservationSession;
-  constructor(private readonly hub: ReservationHub) { this.session = hub.session; }
+  private readonly hub: ReservationHub;
+  constructor(hub: ReservationHub) {this.hub=hub; this.session = hub.session; }
 
   assertDocumentOwnerCurrent(): void {
     if (this.session.closed || this.session.artifact.browserActorReservation !== this.hub.shell || documentBrowserActorLease(this.session.artifact) !== this.session.lease || this.session.lease.browserActorGrant() !== this.session.grant) throw new Error("actor-document-port.stale");

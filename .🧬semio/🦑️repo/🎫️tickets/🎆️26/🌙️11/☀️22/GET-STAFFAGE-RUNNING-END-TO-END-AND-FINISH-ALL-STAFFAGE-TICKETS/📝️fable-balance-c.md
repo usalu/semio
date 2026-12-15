@@ -4,15 +4,17 @@ Paths: `T` this ticket, `S` = `🎓️teaching/🏛️architecture/🧍️staffa
 
 ## State
 
-All four assets are authored and proven **on a staged catalog copy**, not on the live tree: the replica daemon sets live catalog files back to HEAD (brief, "Replica set-back"). The final files wait in `L/landing/<category>/<id>/🔣️.json`, the HEAD versions in `L/before/…`. Nothing of this lane is in the live catalog. The coordinator lands `L/landing/`.
+**Landed on the live catalog** (replica fixed 18:13; each live file equalled its HEAD version in `L/before/` when it was replaced, and equals `L/landing/` now). The final proofs ran on the live tree.
 
-| Asset | Clip | Before (fine grid) | After (fine grid, staged) | Check CLI (staged) |
+| Asset | Clip | Before (fine grid) | After (fine grid, live) | Check CLI (live) |
 | --- | --- | --- | --- | --- |
 | city-bicycle | brake-and-park | 217.6 N at 3.48 s, -49.6 N at 4.2 s | 1087 instants, 0 red | ✓ |
-| motor-scooter | stop-and-shut-down | 2085.8 N at 4.59 s, -66.0 N at 5.2 s | 1490 instants, 0 force residuals (see "Left open") | ✓ |
+| motor-scooter | stop-and-shut-down | 2085.8 N at 4.59 s, -66.0 N at 5.2 s; 90 N·m unbalanced when parked | 1490 instants, 0 red | ✓ |
 | used-classical-guitar | carry | -48.7 N at 10.05 s, -3.5 N at 10.0583 s | 2209 instants, 0 red | ✓ |
 | used-fridge-freezer | carry | 0.006 to 0.017 N from 5.88 s, 6.15 N at 5.91 s (16 red instants) | 3581 instants, 0 red | ✓ |
-| used-fridge-freezer | set-down, door-cycle | not probed before | 3070 and 865 instants, 0 red | ✓ |
+| used-fridge-freezer | set-down | not probed before | 3070 instants, 0 red | ✓ |
+
+Moment probe on the live tree (`L/moments.ts`: every pose and 25 times of every clip, the solver's own note "Unbalanced"): motor-scooter 68 states, city-bicycle 67, cargo-bike 56, used-fridge-freezer 83, used-classical-guitar 63: 0 unbalanced each.
 
 Fine grid (`L/balance.ts`): 9 even times, every key, contact, phase, event and track time, their midpoints, each ± 1/240 s and ± 2/240 s, plus an even grid (5 ms; fridge 2 ms). Red = force residual above the check's tolerance, or the solver's own note "Unbalanced" (forces or moments).
 
@@ -31,6 +33,16 @@ Authored (`L/author-stand.ts`, numbers solved with the product's own `evaluate`)
 - Bicycle times unchanged (touchdown 3.48 s, parked 4.2 s; keys every 0.12 s). Scooter touchdown moved from 4.59 s to 4.6 s (keys every 0.1 s): contact spans and the three events at 4.59 s follow.
 - Rear-wheel lift-off stays at touchdown, where the rise now starts from rest.
 
+### motor-scooter: parked on the stand with the front tyre loaded
+
+Cause: the stand pivot sat at the rear end of the floor (frame x -0.14 m), which put the feet at x -0.111 m, 10 cm *ahead* of the centre of mass (x -0.211 m). With the rear wheel lifted the front tyre carried nothing and 90 N·m stayed unbalanced in `parked-on-stand`, `idling-seat-open`, `parked-stopped` and the last third of the stand manoeuvre (the scooter would fall back onto its rear wheel).
+
+Authored (`L/author-stand.ts … --stand-x -0.33`): the stand bone pivots 0.19 m further back, under the crankcase, where the centre stand of a scooter of this class is mounted. Every drawing (elevation, front, plan at 1:50 to 1:500) and every 3D volume of the stand is local to that bone and moved with it; nothing else of the rig changed. Re-solved from the constraint path: `parked-stopped` (root x 7.869912, angle -1.353251°, wheels by pure rolling), the root angle of `parked-on-stand` and `idling-seat-open` (-1.353251°, was -1.675°), and the five manoeuvre keys. Result: feet at x -0.3005 m, 8 cm behind the centre of mass; parked the front tyre carries 107.4 N (8.4 %), each stand foot 583.7 N, moments balanced; the front tyre stays loaded through the whole manoeuvre (303 N at touchdown falling to 107 N). The rear wheel is lifted 32.5 mm (was 39 mm). Renders before/after (1:50 elevation, parked and cruising) were compared: the leg now comes down from under the engine, the stowed stand is hidden behind engine and silencer as before.
+
+### Other vehicles with a stand
+
+`moments.ts` on city-bicycle, cargo-bike, electric-kick-scooter: 0 unbalanced states (all poses, both stand poses of the cargo bike included). Not stand-related and not touched (other lanes' assets): person-pushing-bicycle `push-walk` (15 of 94 states, single-support instants of the gait), e-scooter-rider `kick-start` (3 of 83, lateral moment during the kick). No motorcycle or other kick scooter is in the catalog.
+
 ### used-classical-guitar `carry`
 
 Cause (not the meeting of eases): a clip key that overrides `bones` keeps the loads of its pose. The string tension (360 N along the strings, 105° plus the guitar angle) therefore stayed at the old direction while the guitar had turned: 18.5° off at 10.05 s (37.5° at 3.75 s, 22.5° at 8.25 s), a false couple of up to about 140 N·m. At 10.05 s the supports could not carry it within friction.
@@ -48,13 +60,12 @@ Authored (`L/author-fridge.py`, exact text replacement, the file keeps its layou
 
 ## Evidence commands
 
-- Fine grid: `zsh L/staged.sh 800 "balance.ts @<id> <clip> --step 0.005"` (staged catalog `T/🗑️generated/fable-balance-c/catalog`, a clone of `S/🗂️catalog` with the four landing files; deleted after the proof, recreate it with `cp -c -R S/🗂️catalog T/🗑️generated/fable-balance-c/catalog` and copy `L/landing/` over it).
-- Check CLI: `zsh L/staged.sh 1500 "check <id>"` (= check CLI with `--catalog <staged root> --asset <id>`): `✓` for all four.
-- After landing, on the live tree: `repo capacity run --memory=1500 --language=en -- repo tools exec bun -- "S/🔨️modules/🗂️catalog/🩺️check/🟦️.ts" --asset <id>` and `balance.ts` with the live path.
+- Fine grid, live: `zsh L/live.sh 800 "balance.ts @<id> <clip> --step 0.005"`; moments: `zsh L/live.sh 800 "moments.ts @<id>…"` (`--all` prints the reactions of every state).
+- Check CLI, live: `zsh L/live.sh 1500 "check <id>"` (= the brief's command): `✓` for all four.
+- `L/staged.sh` and `L/render.sh` do the same on a staged clone `T/🗑️generated/fable-balance-c/catalog` (used while the replica set files back; deleted).
 
 ## Left open
 
-- **motor-scooter tips backwards on its stand in the solver** (not a force residual, the check does not see it): from 4.94 s to the end, and in the resting `parked-stopped` pose, the front wheel carries nothing and a moment of 90 N·m stays unbalanced: the centre of mass lies about 7 cm behind the stand feet while the pose lifts the rear wheel. Before this lane the front contact was already off at 5.2 s. It needs a decision on the parked pose (rear wheel down, front lifted, or masses), which also touches the public pose `parked-on-stand` and its drawings. The bicycle is balanced in forces and moments throughout.
-- Landing: not done (daemon). The live `used-fridge-freezer` was written twice by this lane before the brief changed and is back at HEAD.
-- The daemon also restored files this lane deleted in `L`: `probe.ts`, `probe.sh`, `probes.sh`, `run.sh` are superseded by `balance.ts` and `staged.sh` and should be deleted once the daemon is fixed.
-- Claims on the four live files are released unfixed.
+- The catalog silhouette suite (`🧪️tests/🧊️catalog-silhouette`) was not run for the scooter: drawings and volumes of the stand share the moved bone, so their agreement is unchanged by construction, but the suite is the proof.
+- person-pushing-bicycle `push-walk` and e-scooter-rider `kick-start` show unbalanced moments (see above); they belong to the gait lanes.
+- The landed check still samples 9 times per clip; a finer grid in the check would have caught all of these.

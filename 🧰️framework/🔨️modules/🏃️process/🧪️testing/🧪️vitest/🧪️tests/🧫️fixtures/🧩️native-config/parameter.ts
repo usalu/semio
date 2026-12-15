@@ -1,4 +1,5 @@
 export class ConfigValue {
- constructor(readonly value:number) {}
+ readonly value:number;
+ constructor(value:number) {this.value=value;}
 }
 export const configValue=new ConfigValue(42);

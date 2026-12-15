@@ -18,7 +18,8 @@ class FloodPages{
  private pages?:Array<Uint8Array|Uint32Array|undefined>;
  private allocated=0;
  readonly pageCount:number;
- constructor(private readonly count:number,private readonly wordBytes:1|4){this.pageCount=Math.ceil(count/FLOOD_PAGE_PIXELS);}
+ private readonly count:number;private readonly wordBytes:1|4;
+ constructor(count:number,wordBytes:1|4){this.count=count;this.wordBytes=wordBytes;this.pageCount=Math.ceil(count/FLOOD_PAGE_PIXELS);}
  get directoryHeld():boolean{return this.pages!==undefined;}
  get complete():boolean{return this.directoryHeld&&this.allocated===this.pageCount;}
  get held():boolean{return this.directoryHeld;}
@@ -62,7 +63,10 @@ export class FloodRegionCursor{
  private tail=0;
  private phase:"allocate"|"initialize"|"flood"|"done"|"close"|"closed"="allocate";
  private cancelled=false;
- constructor(private readonly width:number,private readonly height:number,x:number,y:number){
+ private readonly width:number;private readonly height:number;
+ constructor(width:number,height:number,x:number,y:number){
+  this.width=width;
+  this.height=height;
   this.count=width*height;this.seed=y*width+x;
   if(![width,height,x,y].every(Number.isSafeInteger)||width<1||height<1||width>16384||height>16384||this.count>16*1024*1024||x<0||y<0||x>=width||y>=height)throw Error("Invalid flood extent or seed");
   this.seen=new FloodPages(this.count,1);this.mask=new FloodPages(this.count,1);this.queue=new FloodPages(this.count,4);

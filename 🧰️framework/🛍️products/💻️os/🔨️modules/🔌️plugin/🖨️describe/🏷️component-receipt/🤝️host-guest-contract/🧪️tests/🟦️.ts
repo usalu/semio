@@ -5,10 +5,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "bun:test";
+import { orderedCargoProvenanceRowsV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
 import { testPythonV1 } from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import vectors from "./🔣️.json" with { type: "json" };
-import { HOST_GUEST_CONTRACT_RECORD_FILE, encodeHostGuestContractIdentityV1, hostGuestContractIdentityV1, hostGuestContractNoticeV1, hostGuestContractSubjectsV1, hostGuestContractTextV1, isHostGuestContractPathV1, parseHostGuestContractIdentityV1, readHostGuestContractIdentityV1 } from "../🟦️.ts";
+import { HOST_GUEST_CONTRACT_RECORD_FILE, encodeHostGuestContractIdentityV1, hostGuestContractIdentityV1, hostGuestContractNoticeV1, hostGuestContractRowsIdentityV1, hostGuestContractRowsV1, hostGuestContractSubjectsV1, hostGuestContractTextV1, isHostGuestContractPathV1, parseHostGuestContractIdentityV1, readHostGuestContractIdentityV1 } from "../🟦️.ts";
 
 const contract = schema.$defs.HostGuestContractV1.const;
 const oracle = (): { paths: boolean[]; subjects: { count: number; paths: string[] }; identity: { base: string; edits: Record<string, string> } } => {
@@ -57,6 +58,20 @@ describe("HostGuestContractV1", () => {
     expect(expected.edits.contract).not.toBe(expected.base);
     expect(expected.edits.added).not.toBe(expected.base);
     expect(expected.edits.outside).toBe(expected.base);
+  });
+
+  test("the identity of the rows read once equals the identity of the tree, so a host can judge the rows it read", async () => {
+    const root = mkdtempSync(join(tmpdir(), "hgc-"));
+    try {
+      for (const [path, text] of Object.entries(vectors.identity.files)) { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); }
+      const rows = await hostGuestContractRowsV1(root);
+      expect(rows.map(row => row[0])).toEqual(rows.map(row => row[0]).filter(isHostGuestContractPathV1));
+      expect(rows).toEqual(orderedCargoProvenanceRowsV1(rows).rows);
+      expect(rows.every(row => /^[0-9a-f]{64}$/u.test(row[1]))).toBe(true);
+      expect(hostGuestContractRowsIdentityV1(rows)).toEqual(await hostGuestContractIdentityV1(root));
+      expect(hostGuestContractRowsIdentityV1(rows).digest).toBe(vectors.identity.expected.base);
+      await expect(hostGuestContractRowsV1(root, AbortSignal.abort())).rejects.toThrow();
+    } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
   test("a tree without contract sources has no identity", async () => {

@@ -43,7 +43,7 @@ impl JackRecordReconstruction{
         }
         return match self.fields.select_advance(&self.source.value, body, effect.maximum_work_units()) {
             Ok(OwnedAdvanceSelection::Local { .. }) => self.fields.advance_local(&mut self.source.value, body, effect),
-            Ok(OwnedAdvanceSelection::Nested) => done(effect, Err(invalid("Jack snapshot record requires local field receiving").into())),
+            Ok(OwnedAdvanceSelection::Nested { .. }) => done(effect, Err(invalid("Jack snapshot record requires local field receiving").into())),
             Err(error) => done(effect, Err(error.into())),
         };
     }

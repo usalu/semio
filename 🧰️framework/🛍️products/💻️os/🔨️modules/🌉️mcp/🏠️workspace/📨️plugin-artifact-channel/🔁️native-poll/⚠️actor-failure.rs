@@ -21,8 +21,14 @@ fn primary_fault(bytes: &[u8]) -> Option<semio_framework::Fault> {
     semio_framework::Fault::from_value(original).ok()
 }
 
+/// 🔍️ A guest failure that is not a lone fault surfaces its decoded shape so the underlying refusal stays readable.
+fn compound_failure(bytes: &[u8]) -> Fault {
+    let shape = store::pack_rt::decode_wire_value(bytes).map_or_else(|error| format!("undecodable failure: {error:?}"), |value| format!("{value:?}"));
+    Fault { code: GUEST_REFUSED_FAULT_CODE.to_string(), message: format!("guest failure: {}", shape.chars().take(4000).collect::<String>()) }
+}
+
 pub(super) fn retry_lifecycle(bytes: &[u8], events: Option<&[Event]>) -> Result<(), Fault> {
-    let original = primary_fault(bytes).ok_or_else(|| PluginArtifactChannel::not_wired("guest failure", "guest returned a compound or non-fault Source failure"))?;
+    let Some(original) = primary_fault(bytes) else { return Err(compound_failure(bytes)); };
     use semio_plugin_guest_contract::TurnFault;
     let framework = original.origin == semio_framework::FaultOrigin::Framework;
     let fault = TurnFault::Guest(Box::new(original));
@@ -52,5 +58,8 @@ mod tests {
         body.push(("settlement".into(), DslValue::Null));
         assert!(retry_lifecycle(&store::pack_rt::encode_wire_value(&DslValue::Object(body)), Some(&[])).is_err());
         assert!(retry_lifecycle(&bytes[..bytes.len()-1], Some(&[])).is_err());
+        let compound = retry_lifecycle(&store::pack_rt::encode_wire_value(&DslValue::Object(vec![("primary".into(), DslValue::Null)])), Some(&[])).unwrap_err();
+        assert_eq!(compound.code, GUEST_REFUSED_FAULT_CODE);
+        assert!(compound.message.contains("primary"));
     }
 }

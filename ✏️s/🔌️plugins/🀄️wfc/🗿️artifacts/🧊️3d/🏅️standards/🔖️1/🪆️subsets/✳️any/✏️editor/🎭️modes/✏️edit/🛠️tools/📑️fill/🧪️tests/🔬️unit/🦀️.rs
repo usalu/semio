@@ -238,3 +238,181 @@ fn completion_is_current_and_finished_before_transient_publication() {
         assert!(!payload.completed_for(revision.as_ref()));
     }
 }
+
+static DELTA_VECTOR: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️graph-fill-delta/🔣️.json")).expect("the graph fill-delta fixture parses"));
+
+fn strings(value: &serde_json::Value) -> Vec<String> {
+    value.as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_string()).collect()
+}
+
+#[test]
+fn the_language_agnostic_delta_vector_drives_the_ledger_and_the_fold() {
+    let tiles = strings(&DELTA_VECTOR["tiles"]);
+    let pattern = |tile: &serde_json::Value| tiles.iter().position(|name| name == tile.as_str().unwrap()).unwrap() as u32;
+    let mut ran = 0;
+    for case in DELTA_VECTOR["cases"].as_array().unwrap() {
+        let slots = strings(&case["slots"]);
+        let node = |slot: &serde_json::Value| slots.iter().position(|name| name == slot.as_str().unwrap()).unwrap() as u32;
+        let mut ledger = Wfc3dFillLedger::new(slots.clone(), tiles.clone(), 1, case["keyframeInterval"].as_u64().unwrap() as u32);
+        let mut fold = Wfc3dFillFold::default();
+        for (index, tick) in case["ticks"].as_array().unwrap().iter().enumerate() {
+            let label = format!("{} tick {index}", case["id"]);
+            for flip in tick["flips"].as_array().unwrap() {
+                assert!(ledger.flip(node(&flip["slot"]), pattern(&flip["tile"]), flip["discarded"].as_bool().unwrap()), "{label}");
+            }
+            if let Some(scan) = tick.get("resync") {
+                ledger.resync(scan.as_array().unwrap().iter().map(|row| (node(&row["slot"]), pattern(&row["tile"]))).collect());
+            }
+            let published = ledger.next_tick(false, tick.get("done").and_then(|done| done.as_bool()).unwrap_or(false));
+            let published = decode_fill_payload(&encode_fill_payload(&published)).expect("a tick round-trips");
+            let expect = &tick["expect"];
+            assert_eq!(published.delta, expect["kind"] == "delta", "{label}");
+            assert_eq!((published.revision, published.base, published.decided_count() as u64), (expect["revision"].as_u64().unwrap(), expect["base"].as_u64().unwrap(), expect["decided"].as_u64().unwrap()), "{label}");
+            assert_eq!(published.trace.len() as u64, expect["traceLen"].as_u64().unwrap(), "{label}");
+            let changed: serde_json::Map<String, serde_json::Value> = published.assignments.iter().map(|(slot, tile)| (slot.clone(), serde_json::json!(tile))).collect();
+            assert_eq!(serde_json::Value::Object(changed), expect["assignments"], "{label}");
+            assert_eq!(serde_json::json!(published.removed), expect["removed"], "{label}");
+            let admitted = !tick.get("drop").and_then(|drop| drop.as_bool()).unwrap_or(false) && fold.apply(&published);
+            assert_eq!(admitted, expect["admitted"].as_bool().unwrap(), "{label}");
+            assert_eq!(serde_json::json!(fold.cells), expect["folded"], "{label}");
+            ran += 1;
+        }
+    }
+    assert_eq!(ran, 17, "the vector must drive every one of its ticks");
+}
+
+#[test]
+fn a_delta_run_publishes_a_fraction_of_the_dense_baseline() {
+    let count = 4096u32;
+    let slots: Vec<String> = (0..count).map(|index| format!("slot-{index}")).collect();
+    let tiles: Vec<String> = (0..4).map(|index| format!("tile-{index}")).collect();
+    let mut ledger = Wfc3dFillLedger::new(slots.clone(), tiles.clone(), 1, KEYFRAME_INTERVAL);
+    let (mut sent, mut dense, mut ticks, mut decided) = (0usize, 0usize, 0u32, 0u32);
+    let mut fold = Wfc3dFillFold::default();
+    for node in 0..count {
+        assert!(ledger.flip(node, node % 4, false));
+        decided += 1;
+        if node % 48 == 47 || node == count - 1 {
+            let tick = ledger.next_tick(false, false);
+            sent += encode_fill_payload(&tick).len();
+            assert!(fold.apply(&tick));
+            let baseline = Wfc3dFillTickPayload { assignments: (0..count).map(|cell| (slots[cell as usize].clone(), (cell < decided).then(|| tiles[(cell % 4) as usize].clone()))).collect(), trace: tick.trace.clone(), ..Default::default() };
+            dense += encode_fill_payload(&baseline).len();
+            ticks += 1;
+        }
+    }
+    assert!(ticks > 64, "the run must cross a keyframe, {ticks} ticks");
+    assert!(sent * 4 <= dense, "delta transport {sent} bytes must stay within a quarter of the dense baseline {dense}");
+    assert_eq!(fold.cells.len() as u32, decided);
+}
+
+#[test]
+fn the_trace_ring_caps_keyframes_deltas_and_the_fold() {
+    let slots: Vec<String> = (0..700).map(|index| format!("slot-{index}")).collect();
+    let mut ledger = Wfc3dFillLedger::new(slots, vec!["a".into()], 1, KEYFRAME_INTERVAL);
+    let mut fold = Wfc3dFillFold::default();
+    for node in 0..600 {
+        assert!(ledger.flip(node, 0, false));
+    }
+    let key = ledger.next_tick(false, false);
+    assert!(!key.delta && key.assignments.len() == 600 && key.trace.len() == TRACE_RING);
+    assert!(fold.apply(&key));
+    for node in 0..600 {
+        assert!(ledger.flip(node, 0, true));
+    }
+    let delta = ledger.next_tick(false, false);
+    assert!(delta.delta && delta.removed.len() == 600 && delta.decided == 0 && delta.trace.len() == TRACE_RING);
+    assert!(fold.apply(&delta));
+    assert!(fold.cells.is_empty() && fold.trace.len() == TRACE_RING);
+}
+
+#[test]
+fn a_tick_wire_keeps_every_run_number_exact() {
+    let revision = (1u64 << 52) - 1;
+    let tick = Wfc3dFillTickPayload { delta: true, run: revision, revision, base: revision - 1, removed: vec!["gone".into()], decided: 7, assignments: [("kept".to_string(), Some("a".to_string()))].into_iter().collect(), ..Default::default() };
+    assert_eq!(decode_fill_payload(&encode_fill_payload(&tick)), Some(tick));
+}
+
+#[test]
+fn the_incremental_ledger_equals_a_dense_scan_at_every_published_tick() {
+    let snapshot = Arc::new(tower_stack::snapshot());
+    let own = ToolRunIdentity::new(ToolRunId { app_instance_id: 90003, run: 1 }, [7; 32]);
+    let mut job = Wfc3dFillRunJob::new(own, snapshot.clone(), ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let mut fold = Wfc3dFillFold::default();
+    let (mut ticks, mut deltas) = (0, 0);
+    for _ in 0..500_000 {
+        let outcome = drive_once(&mut job, &mut driver, 1);
+        if let Some(payload) = tick_payload(outcome) {
+            let (incremental, scan) = job.decided_for_laws();
+            let dense: std::collections::BTreeMap<String, String> = scan.iter().map(|(node, pattern)| (snapshot.slots[*node as usize].id.clone(), snapshot.tiles[*pattern as usize].id.clone())).collect();
+            if !payload.done {
+                assert_eq!(incremental, scan, "tick {}", payload.revision);
+            }
+            assert!(fold.apply(&payload), "every tick of one uninterrupted run chains, tick {}", payload.revision);
+            let live = Wfc3dFillFolds::get(own.id).expect("the run's local fold lives while the job does");
+            assert_eq!(live.cells, fold.cells, "tick {}", payload.revision);
+            if !payload.done {
+                assert_eq!(fold.cells, dense, "tick {}", payload.revision);
+            }
+            ticks += 1;
+            deltas += usize::from(payload.delta);
+            if payload.done {
+                assert!(!payload.delta, "the terminal tick is always a keyframe");
+                assert_eq!(fold.as_payload().assignments, payload.assignments);
+                driver.close(&mut job);
+                assert!(Wfc3dFillFolds::get(own.id).is_none(), "closing the job retires its fold");
+                assert!(ticks > 2 && deltas > 0, "the run must publish deltas, {ticks} ticks {deltas} deltas");
+                return;
+            }
+        }
+    }
+    driver.close(&mut job);
+    panic!("fill never finished");
+}
+
+#[test]
+fn a_delta_resolves_through_the_local_fold_and_is_unpainted_without_one() {
+    let id = ToolRunId { app_instance_id: 90_001, run: 1 };
+    let mut ledger = Wfc3dFillLedger::new(vec!["s0".into(), "s1".into()], vec!["a".into(), "b".into()], 5, KEYFRAME_INTERVAL);
+    ledger.flip(0, 0, false);
+    let key = ledger.next_tick(false, false);
+    ledger.flip(1, 1, false);
+    let delta = ledger.next_tick(false, false);
+    assert!(delta.delta && delta.assignments == [("s1".to_string(), Some("b".to_string()))].into_iter().collect());
+    assert!(Wfc3dFillFolds::resolve(id, delta.clone()).is_none(), "no fold, no paint");
+    Wfc3dFillFolds::publish(id, &key);
+    assert!(Wfc3dFillFolds::resolve(id, delta.clone()).is_none(), "a fold behind the delta cannot paint it");
+    Wfc3dFillFolds::publish(id, &delta);
+    let (resolved, lane) = Wfc3dFillFolds::resolve(id, delta).expect("the folded delta resolves");
+    assert!(!resolved.delta && resolved.decided_count() == 2);
+    let lane = lane.expect("a resolved delta carries the lane its fold last applied");
+    assert_eq!((lane.changed, lane.removed, lane.count), (vec![("s1".to_string(), "b".to_string())], Vec::<String>::new(), 2));
+    let (same, key_lane) = Wfc3dFillFolds::resolve(id, key.clone()).expect("a keyframe resolves to itself");
+    assert_eq!(same, key);
+    assert!(key_lane.is_none(), "the fold moved past the keyframe, so it carries no lane for it");
+    Wfc3dFillFolds::retire(id);
+    assert!(Wfc3dFillFolds::get(id).is_none());
+}
+
+#[test]
+fn the_fold_lanes_chain_and_count_the_painted_set() {
+    let slots: Vec<String> = (0..4).map(|index| format!("s{index}")).collect();
+    let mut ledger = Wfc3dFillLedger::new(slots, vec!["a".into(), "b".into()], 9, 3);
+    let mut fold = Wfc3dFillFold { epoch: LANE_EPOCH_STEP, ..Default::default() };
+    ledger.flip(0, 0, false);
+    ledger.flip(1, 1, false);
+    assert!(fold.apply(&ledger.next_tick(false, false)));
+    assert_eq!((fold.lane.base, fold.lane.revision, fold.lane.count), (0, LANE_EPOCH_STEP + 1, 2));
+    assert_eq!(fold.lane.changed, vec![("s0".to_string(), "a".to_string()), ("s1".to_string(), "b".to_string())]);
+    ledger.flip(1, 1, true);
+    ledger.flip(2, 0, false);
+    assert!(fold.apply(&ledger.next_tick(false, false)));
+    assert_eq!((fold.lane.base, fold.lane.revision), (LANE_EPOCH_STEP + 1, LANE_EPOCH_STEP + 2));
+    assert_eq!(fold.lane.changed, vec![("s2".to_string(), "a".to_string())]);
+    assert!(fold.lane.removed.is_empty(), "a trace ghost keeps the discarded slot painted while the run is live: {:?}", fold.lane);
+    let done = ledger.next_tick(false, true);
+    assert!(fold.apply(&done));
+    assert_eq!((fold.lane.base, fold.lane.count, fold.lane.removed.len()), (0, 2, 0));
+    assert_eq!(fold.lane.changed, vec![("s0".to_string(), "a".to_string()), ("s2".to_string(), "a".to_string())]);
+}

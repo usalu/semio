@@ -14,7 +14,8 @@ const validPoint = (point: Point3): boolean => point.every(Number.isFinite);
 /** 🧵️ Retains only id/context scalars; each primitive returns one bounded entity batch. */
 export class DraughtingWriter {
   private context = 0n; private normal = 0n; private font = 0n; private curveFont = 0n; private curveWidth=.5*25.4/72;
-  private constructor(private nextId: bigint) {}
+  private nextId: bigint;
+  private constructor(nextId: bigint) {this.nextId=nextId;}
   private alloc(out: Part21Instance[], name: string, args: Part21Value[]): bigint { const id=this.nextId++;out.push({id,entities:[{name,args}]});return id; }
   private complex(out: Part21Instance[], entities: Part21Instance["entities"]): bigint { const id=this.nextId++;out.push({id,entities});return id; }
   private color(out: Part21Instance[], color: Rgb): bigint { if(color.some(value=>!Number.isFinite(value)||value<0||value>1))throw new Error("step.draughting.color");return this.alloc(out,"COLOUR_RGB",[str(""),...color.map(real)]); }

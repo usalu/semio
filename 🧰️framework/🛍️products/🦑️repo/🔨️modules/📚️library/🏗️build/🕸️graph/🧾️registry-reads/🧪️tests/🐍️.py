@@ -68,6 +68,15 @@ def answer(registry, question):
                 found.add(manifest_of(native))
             found.add(manifest_of(o["root"]))
         return sha(sorted(found))
+    if kind == "candidates-under":
+        declared = set()
+        for o in owners:
+            if o["manifest"].endswith("Cargo.toml"):
+                declared.add(o["manifest"])
+            for native in o.get("nativeRoots", []):
+                declared.add(manifest_of(native))
+        every = declared | {manifest_of(o["root"]) for o in owners}
+        return sha([[path, 1 if path in declared else 0] for path in sorted(every) if any(path.startswith(root + "/") for root in args[0])])
     if kind == "digest":
         return registry_digest(registry)
     raise SystemExit("unknown question " + kind)

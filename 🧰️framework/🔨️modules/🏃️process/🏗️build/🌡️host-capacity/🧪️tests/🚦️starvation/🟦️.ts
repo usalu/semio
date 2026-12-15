@@ -13,7 +13,7 @@ const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPat
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {admittedAtSecond:number|null;withoutHeadOfLineAdmittedAtSecond:number|null;foreignAdmittedAtSecond:number|null};})();
 const policy=readHostCapacityPolicyV1({...base.policy,memory:{...base.policy.memory,...fixture.memory}} as never),origin=1000000;
 const request=(id:string,megabytes:number)=>({id,operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
-const grant=(id:string,session:string,megabytes:number):HostGrantV1=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs:origin-3600000,observedMegabytes:megabytes,pid:1,startMs:1,bootAtMs:0,session}) as never;
+const grant=(id:string,session:string,megabytes:number):HostGrantV1=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs:origin-3600000,observedMegabytes:megabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0,session}) as never;
 
 const scenario=(wait:Partial<typeof base.policy.wait>,headOfLine=true)=>{
  const tuned=readHostCapacityPolicyV1({...base.policy,wait:{...base.policy.wait,...headOfLine?{headOfLineMilliseconds:fixture.headOfLineSeconds*1000}:{},...wait},memory:{...base.policy.memory,...fixture.memory}} as never),{heavy,light}=fixture;

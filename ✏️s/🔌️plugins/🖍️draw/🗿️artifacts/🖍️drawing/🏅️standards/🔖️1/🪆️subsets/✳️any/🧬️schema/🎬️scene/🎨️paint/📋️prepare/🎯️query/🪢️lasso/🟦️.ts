@@ -3,7 +3,8 @@ type Point=readonly[number,number];
 import type {PreparedPaint} from "../../🟦️.ts";
 class SegmentPartitionCursor{
  private cuts=[0,1];private at=0;
- constructor(private from:Point,private to:Point){}
+ private from:Point;private to:Point;
+ constructor(from:Point,to:Point){this.from=from;this.to=to;}
  advance(polygon:readonly Point[]):readonly number[]|null{
   if(this.at===polygon.length){this.cuts.sort((a,b)=>a-b);this.cuts=this.cuts.filter((t,i)=>i===0||t!==this.cuts[i-1]);return this.cuts;}
   const a=polygon[this.at]!,b=polygon[(++this.at)%polygon.length]!,dx=this.to[0]-this.from[0],dy=this.to[1]-this.from[1],ex=b[0]-a[0],ey=b[1]-a[1],ox=a[0]-this.from[0],oy=a[1]-this.from[1],denominator=dx*ey-dy*ex,length=Math.hypot(dx,dy);
@@ -15,7 +16,8 @@ class SegmentPartitionCursor{
 }
 export class SegmentEnclosureCursor{
  private phase:"intersections"|"samples"|"complete"="intersections";private cuts:readonly number[]=[0,1];private at=0;private sample=0;private inside=false;private boundary=false;private enclosed=true;private point:Point;private partition:SegmentPartitionCursor|null;
- constructor(private from:Point,private to:Point){this.point=from;this.partition=new SegmentPartitionCursor(from,to);}
+ private from:Point;private to:Point;
+ constructor(from:Point,to:Point){this.from=from;this.to=to;this.point=from;this.partition=new SegmentPartitionCursor(from,to);}
  advance(polygon:readonly Point[]):boolean|null{
   if(this.phase==="complete")return this.enclosed;
   if(this.phase==="intersections"){const cuts=this.partition!.advance(polygon);if(cuts){this.cuts=cuts;this.partition=null;this.phase="samples";}return null;}
@@ -33,7 +35,8 @@ function sideWinding(p:Point,normal:Point,side:number,a:Point,b:Point):number{
 /** 🕳️ Infinitesimal lasso sides reject internal exclusions without inventing epsilon-sized holes. */
 export class LassoInteriorCursor{
  private phase:"partition"|"lasso"|"paint"|"complete"="partition";private outer=0;private partition:SegmentPartitionCursor|null=null;private cuts:readonly number[]=[];private interval=0;private point:Point=[0,0];private normal:Point=[0,0];private at=0;private slot=0;private contour=0;private edge=0;private winding=[0,0];private outside=[false,false];private painted=[false,false];private enclosed=true;
- constructor(private bounds:readonly[number,number,number,number]){this.bounds=[...bounds];}
+ private bounds:readonly[number,number,number,number];
+ constructor(bounds:readonly[number,number,number,number]){this.bounds=bounds;this.bounds=[...bounds];}
  private sample(polygon:readonly Point[]):void{const a=polygon[this.outer]!,b=polygon[(this.outer+1)%polygon.length]!,t=(this.cuts[this.interval]!+this.cuts[this.interval+1]!)/2;this.point=[a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t];this.normal=[a[1]-b[1],b[0]-a[0]];this.at=0;this.winding=[0,0];this.phase="lasso";}
  private next(polygon:readonly Point[]):void{this.interval++;if(this.interval+1===this.cuts.length){this.outer++;this.cuts=[];this.phase="partition";}else this.sample(polygon);}
  advance(polygon:readonly Point[],paint:PreparedPaint):boolean|null{

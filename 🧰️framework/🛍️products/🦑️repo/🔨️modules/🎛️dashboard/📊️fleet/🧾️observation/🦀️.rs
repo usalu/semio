@@ -82,7 +82,7 @@ mod tests {
         let authored = &cases["observation"];
         let snapshot: Snapshot = serde_json::from_value(authored["snapshot"].clone()).unwrap();
         let request = Request { range: Range::Minutes5, columns: 16, origin: None };
-        let parent = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifact directory");
+        let parent = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
         let store = Path::new(&parent).join(format!("fleet-observation-{}", std::process::id()));
         save(&store, Path::new(authored["source"].as_str().unwrap()), &request, &snapshot).unwrap();
         let disk: Value = serde_json::from_slice(&fs::read(store.join("overview.json")).unwrap()).unwrap();

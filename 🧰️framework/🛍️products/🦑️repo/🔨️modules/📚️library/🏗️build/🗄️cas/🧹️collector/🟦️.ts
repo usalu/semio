@@ -12,6 +12,7 @@ import {CAS_GRAPH_CLOSURE_AREA_V1,CAS_POLICY_V1,casTextV1,requireCasPolicyV1,typ
 import {casBeatDueV1,casBeatEveryMillisecondsV1,casLockHolderStateV1} from "./🧊️stall/🟦️.ts";
 import {createCasPlannerV1,type CasPlanTotalsV1,type CasReasonV1} from "./🧮️plan.ts";
 import {casKeeperCountSyncV1,casLinksBeyondKeepersV1,planCasHolderEvictionV1,readCasHeldV1,reconcileCasKeepersV1,recordCasHolderEvictionV1,resetCasHeldCacheV1,type CasHeldV1,type CasHolderPlanBlobV1} from "../🫂️holders/🟦️.ts";
+import {pinnedUnitEntriesV1,UnitEvictionEvidenceV1} from "../🫂️holders/eviction.ts";
 import {reclaimCasObjectsV1} from "../🪦️reclaim/🟦️.ts";
 import {processIdentityForPidV1,parseProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
@@ -37,7 +38,7 @@ export type CasCollectOptionsV1=Readonly<{
 /** 🌡️ What a collection saw of the partition that holds the store: its share in use before it, and the bytes it was above its low share. */
 export type CasCollectedPartitionV1=Readonly<{partition:string;totalBytes:number;usedFraction:number;needBytes:number}>;
 /** 🫂️ What the registered reference holders (unit-cache roots) cost a collection: how many objects and bytes their live entries keep, and what the capacity stage took from them when the unreferenced objects did not cover the need (entries together with the objects only they referenced, `reason` is always `capacity`). */
-export type CasHolderEvictionV1=Readonly<{holders:number;entries:number;heldBlobs:number;heldBytes:number;evictedEntries:number;evictedBlobs:number;freedBytes:number;protectedEntries:number;reason:"capacity"}>;
+export type CasHolderEvictionV1=Readonly<{holders:number;entries:number;heldBlobs:number;heldBytes:number;evictedEntries:number;evictedBlobs:number;freedBytes:number;protectedEntries:number;pinnedEntries:number;reason:"capacity"}>;
 /** 🔒️ Who holds the collection lock of a store and how long ago it last made progress. */
 export type CasLockHolderV1=Readonly<{pid:number;beatMs:number;role?:string}>;
 /** 🧾️ What a collection did; `locked` is a collection that found another one running, `lockless` one that ran without the lock because the disk was too full to create it. */
@@ -131,7 +132,7 @@ async function* entries(options:CasCollectOptionsV1,policy:CasPolicyV1,pins:Read
 
 async function* nothing():AsyncGenerator<Entry>{}
 
-const holderSummary=(held:CasHeldV1,blobs:ReadonlyMap<string,CasHolderPlanBlobV1>):CasHolderEvictionV1=>({holders:held.holders.length,entries:held.entries.length,heldBlobs:blobs.size,heldBytes:[...blobs.values()].reduce((sum,blob)=>sum+blob.size,0),evictedEntries:0,evictedBlobs:0,freedBytes:0,protectedEntries:0,reason:"capacity"});
+const holderSummary=(held:CasHeldV1,blobs:ReadonlyMap<string,CasHolderPlanBlobV1>,pinned:number):CasHolderEvictionV1=>({pinnedEntries:pinned,holders:held.holders.length,entries:held.entries.length,heldBlobs:blobs.size,heldBytes:[...blobs.values()].reduce((sum,blob)=>sum+blob.size,0),evictedEntries:0,evictedBlobs:0,freedBytes:0,protectedEntries:0,reason:"capacity"});
 
 /** 🫥️ The held objects the scan saw, plus every object a held entry names that the scan did not see but that is on disk (an entry published while the collector walked the store, whose objects landed in a shard already walked): alive and never freeable in this pass, so only an entry whose object is really gone counts as dead and the capacity stage never removes a unit that was just compiled. One `lstat` per unseen digest. */
 async function heldOnDisk(root:string,policy:CasPolicyV1,held:CasHeldV1,scanned:ReadonlyMap<string,CasHolderPlanBlobV1&{access:number}>):Promise<Map<string,CasHolderPlanBlobV1&{access:number}>>{
@@ -147,21 +148,24 @@ async function heldOnDisk(root:string,policy:CasPolicyV1,held:CasHeldV1,scanned:
 /** 🫂️ The capacity stage, only for the store's own cap: when every object nobody references is gone and the cap still needs `need` bytes, the least recently used entries of the registered holders are removed, never below the protected share `holderProtectedShare` of the cap per live holder (their files first, recorded in the holder's own eviction log with the reason `capacity`, the pid and the role of the evicting process), then the objects no remaining entry references, a pin, a lease or a hard link keeps, and the minimum age protects, so no holder is ever left with an entry whose objects were taken behind its back. A dry run only counts. */
 async function evictHolders(options:CasCollectOptionsV1,policy:CasPolicyV1,held:CasHeldV1,scanned:ReadonlyMap<string,CasHolderPlanBlobV1&{access:number}>,need:number,now:()=>number):Promise<CasHolderEvictionV1>{
  const blobs=await heldOnDisk(options.root,policy,held,scanned),rows=held.entries.map(entry=>({id:entry.file,holder:entry.holder,access:entry.digests.reduce((latest,digest)=>Math.max(latest,blobs.get(digest)?.access??0),entry.digests.some(digest=>blobs.has(digest))?0:entry.mtimeMs),digests:entry.digests}));
- const floor=Math.floor(policy.holderProtectedShare*(policy.heldCapBytes??policy.capBytes)),plan=planCasHolderEvictionV1(rows,blobs,need,new Map(held.holders.map(holder=>[holder.holder,floor]))),summary={...holderSummary(held,blobs),protectedEntries:plan.protectedEntries};
+ const floor=Math.floor(policy.holderProtectedShare*(policy.heldCapBytes??policy.capBytes)),pinned=pinnedUnitEntriesV1(held,now()),plan=planCasHolderEvictionV1(rows,blobs,need,new Map(held.holders.map(holder=>[holder.holder,floor])),pinned),summary={...holderSummary(held,blobs,pinned.size),protectedEntries:plan.protectedEntries};
  if(plan.entries.length===0)return summary;
  if(options.dryRun)return{...summary,evictedEntries:plan.entries.length,evictedBlobs:plan.digests.length,freedBytes:plan.freedBytes};
  const owner=new Map(held.entries.map(entry=>[entry.file,entry.holder])),counts=new Map<string,{entries:number;bytes:number}>();
+ const evidence=new Map<string,UnitEvictionEvidenceV1>(),holderOf=new Map(held.holders.map(holder=>[holder.holder,holder]));
  let removed=0;
  for(const file of plan.entries){
   options.signal?.throwIfAborted();
-  try{await unlink(file);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")continue;}
+  let unlinked=true;
+  try{await unlink(file);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")continue;unlinked=false;}
   removed++;
+  const holder=holderOf.get(owner.get(file)??"");if(holder&&unlinked){const row=evidence.get(holder.holder)??new UnitEvictionEvidenceV1();row.observe(holder,file);evidence.set(holder.holder,row);}
   try{await rmdir(dirname(file));}catch{}
  }
  const fan=policy.fanOutHexLength,after=await readCasHeldV1(options.root,now(),options.signal),reclaim=await reclaimCasObjectsV1({root:options.root,policy,objectPath:hash=>join(options.root,"v1","o",hash.slice(0,fan),hash.slice(fan))},plan.digests,{now,signal:options.signal,held:after.digests});
  for(const file of plan.entries){const holder=owner.get(file);if(holder!==undefined){const row=counts.get(holder)??{entries:0,bytes:0};row.entries++;counts.set(holder,row);}}
  for(const digest of plan.digests){const holder=held.digests.get(digest),size=blobs.get(digest)?.size??0;if(holder!==undefined){const row=counts.get(holder)??{entries:0,bytes:0};row.bytes+=size;counts.set(holder,row);}}
- for(const holder of held.holders){const row=counts.get(holder.holder);if(row)await recordCasHolderEvictionV1(holder,row,now(),options.role);}
+ for(const holder of held.holders){const row=counts.get(holder.holder);if(row)await recordCasHolderEvictionV1(holder,{...row,...evidence.get(holder.holder)?.fields()},now(),options.role);}
  return{...summary,evictedEntries:removed,evictedBlobs:reclaim.entries,freedBytes:reclaim.bytes};
 }
 
@@ -237,7 +241,7 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
   if(!plan)return{status:"collected",partial:true,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals:zero,byReason,...lockless,...partition?{partition}:{}};
   const totals=plan.totals,graphClosures=graphClosureBytes>0?{graphClosureBytes}:{};
   const census=partial||options.dryRun?undefined:censusOf(scannedEntries,pins,held,started),counted=new Map(census?scannedEntries.map(row=>[row.hash,row]):[]);if(census)for(const hash of removedHashes)forgetCensusV1(census,counted,hash);
-  const heldNeed=options.unreferencedOnly!==true&&totals.capShortfallBytes>0&&heldBlobs.size>0;let holders:CasHolderEvictionV1|undefined=held.holders.length>0?holderSummary(held,heldBlobs):undefined;
+  const heldNeed=options.unreferencedOnly!==true&&totals.capShortfallBytes>0&&heldBlobs.size>0;let holders:CasHolderEvictionV1|undefined=held.holders.length>0?holderSummary(held,heldBlobs,pinnedUnitEntriesV1(held,now()).size):undefined;
   if(totals.plannedBytes<=0&&!heldNeed){
    await compactAll(options,policy,started,views,progress=>lock.beat(scanned+evicted+progress,now()));await finishUsage(totals.keptBytes-(options.externalBytes??0));if(census)await writeCasCensusV1(options.root,census);
    return{status:"idle",partial:false,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals,byReason,...graphClosures,...holders?{holders}:{},...options.unreferencedOnly?{unreferencedOnly:true as const}:{},...lockless,...partition?{partition}:{}};

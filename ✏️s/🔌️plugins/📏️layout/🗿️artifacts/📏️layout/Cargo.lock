@@ -9190,6 +9190,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-commit-witness"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-plugin-component-receipt"
 version = "0.1.0"
 dependencies = [
@@ -9314,6 +9322,7 @@ dependencies = [
  "semio-plugin-operation",
  "semio-plugin-ownership",
  "semio-plugin-window-config",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde",
@@ -10613,6 +10622,7 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin-child",
+ "semio-plugin-commit-witness",
  "semio-plugin-composition-publication",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -11032,6 +11042,7 @@ dependencies = [
  "semio-plugin-mounted-owner",
  "semio-plugin-operation",
  "semio-plugin-ownership",
+ "semio-plugin-publication-mounted",
  "semio-plugin-result-page",
  "semio-plugin-window-config",
  "semio-plugin-window-config-original",
@@ -11404,7 +11415,6 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-os-store-engine-bundle",
- "semio-os-store-snapshot-clone",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",
@@ -13341,6 +13351,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-layout-layout-clipboard"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-layout-layout-clipboard-core",
+ "semio-s-artifact-layout-layout-clipboard-wire",
+ "semio-s-artifact-layout-layout-editor-commands",
+ "semio-s-artifact-layout-layout-model",
+ "semio-s-artifact-layout-layout-mutations",
+ "semio-s-artifact-layout-layout-mutations-content",
+ "semio-s-artifact-layout-layout-mutations-frames",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-layout-layout-clipboard-core"
 version = "0.1.0"
 dependencies = [
@@ -13378,6 +13407,24 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-persistent",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-layout-layout-command-runtime"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-layout-layout-editor-commands",
+ "semio-s-artifact-layout-layout-editor-panels",
+ "semio-s-artifact-layout-layout-model",
+ "semio-s-artifact-layout-layout-mutations",
  "serde_json",
 ]
 
@@ -13650,6 +13697,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-layout-layout-editor-page-command"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-test-fixtures",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-draw-drawing-model",
+ "semio-s-artifact-layout-layout-editor-commands-2",
+ "semio-s-artifact-layout-layout-engine",
+ "semio-s-artifact-layout-layout-model",
+ "semio-s-artifact-layout-layout-mutations",
+ "semio-s-artifact-layout-layout-mutations-content",
+ "semio-s-artifact-layout-layout-mutations-frames",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-layout-layout-editor-panels"
 version = "0.1.0"
 dependencies = [
@@ -13735,6 +13804,23 @@ dependencies = [
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-layout-layout-editor-window-actions"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-layout-layout-editor-commands-2",
+ "semio-s-artifact-layout-layout-model",
+ "semio-s-artifact-layout-layout-mutations",
+ "semio-ui-locale",
 ]
 
 [[package]]
@@ -13982,6 +14068,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-layout-layout-import-work"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-intrinsic-size",
+ "semio-framework-job",
+ "semio-framework-job-payload",
+ "semio-framework-job-publication",
+ "semio-framework-value",
+ "semio-plugin",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-layout-layout-io"
 version = "0.1.0"
 dependencies = [
@@ -14027,6 +14127,25 @@ dependencies = [
  "semio-s-artifact-stdio-zip",
  "semio-s-artifact-stdio-zip-test-oracle",
  "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-layout-layout-io-step-background-geometry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-io-ports",
+ "semio-framework-test-fixtures",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-layout-layout-metadata-index"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-clone-source-testing",
+ "semio-framework-value-persistent",
  "serde_json",
 ]
 
@@ -14326,6 +14445,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-layout-layout-page-drawing"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-canvas",
+ "semio-framework-io-ports",
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-draw-drawing-editor",
+ "semio-s-artifact-draw-drawing-model",
+ "semio-s-artifact-draw-drawing-mutations",
+ "semio-s-artifact-layout-layout-editor-commands",
+ "semio-s-artifact-layout-layout-engine",
+ "semio-s-artifact-layout-layout-model",
+ "semio-s-artifact-layout-layout-mutations",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-layout-layout-sqlite-member-tests"
 version = "0.1.0"
 dependencies = [
@@ -14380,6 +14520,24 @@ dependencies = [
  "semio-s-artifact-layout-layout-mutations",
  "semio-s-artifact-layout-layout-mutations-content",
  "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-layout-original-body"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-dsl-record",
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-plugin-guest-contract",
+ "semio-plugin-runtime-ops-document",
+ "semio-s-artifact-layout-layout-model",
+ "semio-s-artifact-layout-layout-mutations",
  "serde_json",
 ]
 

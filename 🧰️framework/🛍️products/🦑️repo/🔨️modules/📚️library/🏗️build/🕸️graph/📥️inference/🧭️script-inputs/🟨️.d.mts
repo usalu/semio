@@ -28,6 +28,7 @@ export function closureHandleFromRecipeV1(recipe: ScriptInputsValueV1): ScriptIn
 export function closureHandleOfV1(value: unknown): ScriptInputsValueV1;
 export function registerClosureQueryV1(name: string, query: ScriptInputsValueV1): void;
 export function bindClosureScriptsV1(workspaceRoot: string, scripts: ScriptInputsValueV1): void;
+export function closureScriptsOfV1(workspaceRoot: string): ScriptInputsValueV1 | undefined;
 export function resetClosureEntriesV1(entryBytes?: number): void;
 export function closureCollectionsV1(): { name: string; entries: number; bytes: number }[];
 /** 🌊️ Forgets the verdicts of the rounds of finished waves. */
@@ -125,3 +126,6 @@ export function tsconfigCompilerOptionsV1(compiler: ScriptCompilerV1, host: Scri
 export function tsconfigResolutionOptionsV1(compiler: ScriptCompilerV1, host: ScriptHostV1, workspaceRoot: string, file: string): import("typescript").CompilerOptions;
 /** 📦️ Resolves a package specifier to the workspace module it names, so imports through `@scope/package` subpaths join a command closure like relative ones; installed registry packages stay covered by their locked external dependency. */
 export function workspacePackageModuleV1(containing: string, specifier: string, workspaceRoot: string, compiler?: ScriptCompilerV1, host?: ScriptHostV1, mode?: import("typescript").ResolutionMode, declarations?: boolean, producedOutput?: (specifier:string)=>Readonly<{output:string;declarations?:string}>|undefined): string|undefined;
+export function closureGraphSegmentsV1(cache: any, workspaceRoot: string, question: ClosureGraphQuestionV1): Record<string, unknown>;
+export function closureGraphFactHoldsV1(workspaceRoot: string, segments: Record<string, unknown>, fact: Readonly<{digest: string; answer: unknown}>): boolean;
+export function closureContentDirectoryV1(workspaceRoot: string): string;

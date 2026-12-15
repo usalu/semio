@@ -86,7 +86,9 @@ export function useLocalDocumentWindowV1(): string | null { return useContext(Lo
 export class LocalDocumentOwnerRegistryV1 {
   readonly #owners = new Map<string, LocalDocumentOwnerRecordV1>();
 
-  constructor(readonly capacity: number = LOCAL_DOCUMENT_OWNER_CAPACITY_V1) {
+  readonly capacity: number;
+  constructor(capacity: number = LOCAL_DOCUMENT_OWNER_CAPACITY_V1) {
+    this.capacity = capacity;
     if (!Number.isSafeInteger(capacity) || capacity < 1) throw new RangeError("local document owner capacity must be a positive safe integer");
   }
 

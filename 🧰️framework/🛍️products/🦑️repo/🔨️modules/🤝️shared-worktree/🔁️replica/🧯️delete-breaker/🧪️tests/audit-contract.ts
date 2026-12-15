@@ -7,11 +7,14 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./audit-contract.json" with {type:"json"};
 import parity from "./ledger-parity.json" with {type:"json"};
 import ledgerSchema from "../🗑️ledger/🧬️schema/🔣️.json" with {type:"json"};
+import type {DeleteBatchV1} from "../🗑️ledger/🟦️.ts";
 import {deleteBatchDirectoryV1,appendDeleteDecisionV1,deleteMachineV1,listDeleteBatchesV1,readDeleteBatchV1,readDeleteDecisionsV1,trashHashesV1,writeDeleteBatchV1} from "../🗑️ledger/🟦️.ts";
 
 test("caller audit records are closed, append-only and preserve restore rows",async()=>{
  const oracle=(name:string)=>new Ajv({strict:true}).compile({definitions:schema.definitions,$ref:`#/definitions/${name}`});
  expect(oracle("Batch")(fixture.batch)).toBe(true);
+ const batchSchema=oracle("Batch"),isBatchV1=(value:unknown):value is DeleteBatchV1=>batchSchema(value)===true;
+ if(!isBatchV1(fixture.batch))throw Error("Closed delete batch required");
  for(const row of fixture.rows)expect(oracle("Row")(row)).toBe(true);
  const ledgerRow=new Ajv({strict:true}).compile({definitions:ledgerSchema.definitions,$ref:"#/definitions/Row"});
  for(const row of parity.cases){expect(oracle("Row")(row.row),row.name).toBe(row.valid);expect(ledgerRow(row.row),row.name).toBe(row.valid);}

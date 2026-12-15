@@ -54,7 +54,7 @@ test("historicalDocumentEvidence matches the exact bounded population against th
     [".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️17/END-TO-END-TAXONOMY-NORMALIZATION/📓️goal-session-status.md", true, "the active (open) ticket's own report is exempt too — kind, not lifecycle, is the discriminator"],
     [".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️06/OS-EXCLUSIVE-STATE-AUTHORITY/🧪m3-plugin-component.pre-patch.rs", true, "a ticket-evidence Rust snapshot at ticket-root level"],
     [".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️17/MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME/terra-number-deasync.py", true, "a loose scratch script at ticket-root level"],
-    [".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️17/MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME/📌️important.md", true, "a ticket working note — excluded as a reference SOURCE only; ticket_close's emptiness check reads entry.size, never this file's content"],
+    [".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️17/MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME/📌️important.md", true, "an ordinary ticket working note at ticket-root level"],
     [".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️06/☀️06/INFINITE-WORLD-2D-REFERENCES/2d_references_on_grid_ff798114.plan.md", true, "a ticket-owned plan is ticket workspace"],
     [".cursor/plans/2d_references_on_grid_ff798114.plan.md", false, "a client plan directory is no historical population: it stays live"],
     ["🧰️framework/🔨️modules/📚️library/🔣️taxonomy.json", false, "production schema stays live"],

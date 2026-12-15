@@ -1,5 +1,5 @@
 [package]
-workspace = "../../../../../.."
+workspace = "../../../.."
 name = "semio-hub-sourcing-viewer-app"
 version.workspace = true
 edition.workspace = true

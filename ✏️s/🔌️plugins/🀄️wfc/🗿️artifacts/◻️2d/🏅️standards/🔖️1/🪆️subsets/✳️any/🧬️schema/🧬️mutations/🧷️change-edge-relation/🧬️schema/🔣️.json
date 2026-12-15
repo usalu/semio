@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/change-edge-relation/schema.json",
+  "title": "ChangeEdgeRelation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "relation"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Edge",
+          "de": "Kante"
+        },
+        "ref": {
+          "kind": "edge"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "relation": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Relation",
+          "de": "Beziehung"
+        },
+        "description": {
+          "en": "Relation class of the adjacency edge.",
+          "de": "Beziehungsklasse der Nachbarschaftskante."
+        },
+        "group": "edge",
+        "order": 20
+      }
+    }
+  }
+}

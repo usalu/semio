@@ -13,7 +13,8 @@ interface RoleIndex<V,K> {readonly targets:Map<K,IfcRelationHit<V>[]>;readonly i
 /** 🗂️ Lookup authority retains exact source objects and ordinals; it does not admit a graph or publish domain data. */
 export class IfcPreparedRelations<V,K> {
  readonly #families=new Map<string,IfcIndexedQueryEntity<V>[]>();readonly #roles=new Map<string,RoleIndex<V,K>>();
- private constructor(readonly owner:IfcRelationSource<V>,readonly catalog:IfcCatalog){}
+ readonly owner:IfcRelationSource<V>;readonly catalog:IfcCatalog;
+ private constructor(owner:IfcRelationSource<V>,catalog:IfcCatalog){this.owner=owner;this.catalog=catalog;}
  get source():readonly IfcQueryEntity<V>[]{return this.owner.rows;}
  /** 📇️ Borrow the completed source-order roster; consuming arbitrary-length results requires caller continuation. */
  family(key:string):readonly IfcIndexedQueryEntity<V>[]{const rows=this.#families.get(key);if(!rows)throw new RangeError('Unknown relation family');return rows;}

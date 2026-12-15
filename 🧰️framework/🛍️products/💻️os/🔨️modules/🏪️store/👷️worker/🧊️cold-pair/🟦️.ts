@@ -43,14 +43,16 @@ export class VerifiedColdDocumentPair {
   private pack: Uint8Array | null;
   private spr: Uint8Array | null;
 
+  private readonly state: ArtifactState;
   constructor(
     token: symbol,
-    private readonly state: ArtifactState,
+    state: ArtifactState,
     lease: DocumentExecutionTargetLease,
     bootstrap: WireArtifactBootstrap,
     pair: Readonly<{ pack: Uint8Array; spr: Uint8Array }>,
     published: Readonly<{ pack: Uint8Array; spr: Uint8Array }>,
   ) {
+    this.state = state;
     if (token !== verifiedColdDocumentPairMintToken || verifiedColdDocumentPairGeneration === 0xffffffffffffffffn) throw new Error("cold document pair: private owner");
     const total = pair.pack.byteLength + pair.spr.byteLength;
     if (pair.pack.byteLength !== bootstrap.pack_length || pair.spr.byteLength !== bootstrap.spr_length || total < 2 || total > COLD_DOCUMENT_PAIR_MAXIMUM_BYTES || Math.ceil(total / COLD_DOCUMENT_PAIR_PAGE_BYTES) > COLD_DOCUMENT_PAIR_MAXIMUM_PAGES)

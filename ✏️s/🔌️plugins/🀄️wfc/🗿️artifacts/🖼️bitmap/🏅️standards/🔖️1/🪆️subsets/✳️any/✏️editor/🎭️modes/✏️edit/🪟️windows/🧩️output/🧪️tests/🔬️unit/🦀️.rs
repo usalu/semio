@@ -8,7 +8,7 @@ use crate::editor::bitmap::modes::edit::windows::output::config::BitmapOutputWin
 use crate::standards::v1::subsets::any::io::text::snapshot::decode_base64;
 use crate::standards::v1::subsets::any::io::text::snapshot::encode_base64;
 
-use super::complete_pinned_indices;
+use super::{complete_pinned_indices,decode_fill_source};
 
 /// 🧾️ The canonical problem revision a fresh preview must carry.
 const REVISION: [u8; 32] = [7; 32];
@@ -103,7 +103,7 @@ fn a_partial_fill_payload_paints_differently_from_empty_and_finished() {
     let partial = payload_from_assignment(snapshot.output.width, snapshot.output.height, &[(0, 1)], false, false);
     let mut run = ToolRunView::new(fill_tool::TOOL_ID, ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 9 }, [0; 32]), ToolRunState::Running);
     run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(partial.encode_json().into_bytes()));
-    let partial_layers = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), Some(&run), Some([0; 32]));
+    let partial_layers = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), Some((&partial,[0; 32])), Some([0; 32]));
     retire_run(run);
     assert_ne!(partial_layers, empty);
     assert_ne!(partial_layers, finished_layers);
@@ -121,4 +121,10 @@ fn retire_run(run: semio_plugin::ToolRunView) {
             drop(original.take_value());
         }
     }
+}
+
+#[test]
+fn borrowed_preview_json_matches_existing_and_independent_oracle(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️bitmap-preview-json/🔣️.json")).unwrap();
+ for case in fixture["cases"].as_array().unwrap(){let text=case["json"].as_str().unwrap();let decoded=decode_fill_source(text);let expected=crate::editor::bitmap::modes::edit::tools::fill::BitmapFillPayload::decode_json(text);assert_eq!(decoded,expected,"{}",case["id"]);assert_eq!(decoded.is_some(),case["accepted"].as_bool().unwrap(),"{}",case["id"]);if decoded.is_some(){let independent:serde_json::Value=serde_json::from_str(text).unwrap();let actual=decoded.unwrap();assert_eq!(actual.pixels,independent["pixels"].as_str().unwrap());assert_eq!(actual.decided,independent["decided"].as_str().unwrap());assert_eq!(actual.width,independent["width"].as_u64().unwrap() as u32);assert_eq!(actual.height,independent["height"].as_u64().unwrap() as u32);assert_eq!(actual.contradiction,independent["contradiction"].as_bool().unwrap());assert_eq!(actual.done,independent["done"].as_bool().unwrap());}}
 }

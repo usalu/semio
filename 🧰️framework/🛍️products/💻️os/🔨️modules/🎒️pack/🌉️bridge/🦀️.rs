@@ -28,6 +28,11 @@ pub fn encode_document(spec: &RecordSpec, record: &RecordValue, options: &PackEn
 }
 
 
+/// 🪟️ Forwards to `pack::record::decode_document_from_source`, widening its refusal to [`PackError`].
+pub fn decode_document_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, spec: &RecordSpec, options: &PackDecodeOptions) -> Result<(RecordValue, pack::record::DecodeReport), PackError> {
+    pack::record::decode_document_from_source(source, spec, options).map_err(PackError::from)
+}
+
 /// 🚪️ Forwards to `pack::record::decode_document`, widening its refusal to [`PackError`].
 pub fn decode_document(bytes: &[u8], spec: &RecordSpec, options: &PackDecodeOptions) -> Result<(RecordValue, pack::record::DecodeReport), PackError> {
     pack::record::decode_document(bytes, spec, options).map_err(PackError::from)
@@ -77,6 +82,15 @@ pub fn encode_pack_value(value: &DslValue) -> Vec<u8> {
 /// 🌱️ Inverse of `encode_pack_value`.
 pub fn decode_pack_value(bytes: &[u8]) -> Result<DslValue, PackError> {
     let (record, _report) = decode_document(bytes, &value_bridge_spec(), &PackDecodeOptions::default())?;
+    match record.get(VALUE_BRIDGE_FIELD_ID) {
+        Some(semio_framework_dsl_record::FieldValue::Value(dsl_value)) => Ok(dsl_value.clone()),
+        _ => Ok(DslValue::Null),
+    }
+}
+
+/// 🪟️ Decodes the value bridge document in place from borrowed octets, without assembling the pack.
+pub fn decode_pack_value_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S) -> Result<DslValue, PackError> {
+    let (record, _report) = decode_document_from_source(source, &value_bridge_spec(), &PackDecodeOptions::default())?;
     match record.get(VALUE_BRIDGE_FIELD_ID) {
         Some(semio_framework_dsl_record::FieldValue::Value(dsl_value)) => Ok(dsl_value.clone()),
         _ => Ok(DslValue::Null),

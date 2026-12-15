@@ -60,10 +60,8 @@ fn preview_visibility_follows_the_portable_source_revision_contract() {
         let empty = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &config, None, current);
         let cached = BitmapTransient { output_pixels: Some(encode_base64(&vec![1; count])), contradiction: false, output_width: snapshot.output.width, output_height: snapshot.output.height, source_revision: encode_base64(&source) };
         let cached_visible = render_layers_fingerprint(&snapshot, &cached, &config, None, current) != empty;
-        let mut run = ToolRunView::new(fill_tool::TOOL_ID, ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, source), ToolRunState::Running);
-        run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(payload_from_assignment(snapshot.output.width, snapshot.output.height, &[(0, 1)], false, false).encode_json().into_bytes()));
-        let live_visible = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &config, Some(&run), current) != empty;
-        retire_run(run);
+        let partial=payload_from_assignment(snapshot.output.width, snapshot.output.height, &[(0, 1)], false, false);
+        let live_visible = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &config, Some((&partial,source)), current) != empty;
         assert_eq!(cached_visible, case["visible"].as_bool().unwrap(), "cached {}", case["id"]);
         assert_eq!(live_visible, cached_visible, "live {}", case["id"]);
         observations.push(cached_visible);
@@ -140,7 +138,7 @@ fn a_partial_fill_payload_paints_differently_from_empty_and_finished() {
     let partial = payload_from_assignment(snapshot.output.width, snapshot.output.height, &[(0, 1)], false, false);
     let mut run = ToolRunView::new(fill_tool::TOOL_ID, ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 9 }, [0; 32]), ToolRunState::Running);
     run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(partial.encode_json().into_bytes()));
-    let partial_layers = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), Some(&run), Some([0; 32]));
+    let partial_layers = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), Some((&partial,[0; 32])), Some([0; 32]));
     retire_run(run);
     assert_ne!(partial_layers, empty);
     assert_ne!(partial_layers, finished_layers);
@@ -178,4 +176,100 @@ fn retire_run(run: semio_plugin::ToolRunView) {
             drop(original.take_value());
         }
     }
+}
+
+#[test]
+fn admitted_contradiction_renders_and_cannot_be_pinned() {
+    use semio_s_artifact_wfc_bitmap_bitmap::editor::bitmap::commands::pin_solution::{preview_pixels, solution_operations, PinSolution};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️bitmap-fill-publication/🔣️.json")).unwrap();
+    let case = fixture["cases"].as_array().unwrap().iter().find(|case| case["id"] == "contradiction-final").unwrap();
+    assert_eq!(case["publishPreview"], true);
+    assert_eq!(case["pinAllowed"], false);
+    let mut snapshot = crate::examples::rooms_16::snapshot();
+    snapshot.output.width = case["width"].as_u64().unwrap() as u32;
+    snapshot.output.height = case["height"].as_u64().unwrap() as u32;
+    let revision = [7; 32];
+    let transient = BitmapTransient { output_pixels: None, contradiction: true, output_width: snapshot.output.width, output_height: snapshot.output.height, source_revision: encode_base64(&revision), ..Default::default() };
+    let layers = render_layers_fingerprint(&snapshot, &transient, &BitmapOutputWindowConfig::default(), None, Some(revision));
+    assert!(layers.contains("out-contradiction"));
+    assert!(preview_pixels(&snapshot, &transient, &revision).is_err());
+    assert!(solution_operations(&snapshot, &PinSolution { pixels: String::new(), contradiction: true }).is_err());
+}
+
+#[test]
+fn a_complete_64_square_publishes_all_exact_pin_layers_through_bounded_pages() {
+    use semio_ui_contract::{window_resource, BuiltNode, Component, TREE_WINDOW_BODY_NODE_BUDGET};
+    fn nodes(node: &BuiltNode) -> usize { 1 + node.children.iter().map(nodes).sum::<usize>() }
+    fn payload(node: &BuiltNode, out: &mut String) {
+        if let Component::Text(text) = &node.component { out.push_str(&text.packed_payload()); }
+        for child in node.children.iter() { payload(child, out); }
+    }
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🎮️commands/📌️pin-solution/🧪️tests/🧫️preview/🔣️.json")).unwrap();
+    let case = fixture["cursorCases"].as_array().unwrap().iter().find(|row| row["id"] == "mounted-keep-preview-64").unwrap();
+    let width = case["width"].as_u64().unwrap() as u32;
+    let height = case["height"].as_u64().unwrap() as u32;
+    let palette: Vec<u32> = case["paletteSequence"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u32).collect();
+    let mut snapshot = crate::examples::rooms_16::snapshot();
+    snapshot.output.width = width;
+    snapshot.output.height = height;
+    snapshot.pinned = (0..width * height).map(|index| crate::schema::snapshot::BitmapPinnedPixel { x: index % width, y: index / width, color: palette[index as usize % palette.len()] }).collect();
+    let config = BitmapOutputWindowConfig::default();
+    let transient = BitmapTransient::default();
+    let requests = semio_plugin::WindowResourceRequests { window_id: "bitmap-output", body_key: BODY_KEY, requests: &[] };
+    let first = render_with_resources(&snapshot, &transient, &config, None, Some([0; 32]), semio_ui_locale::Locale::En, &requests).unwrap();
+    assert!(nodes(&first) <= TREE_WINDOW_BODY_NODE_BUDGET);
+    let lane = first.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap();
+    let resource = window_resource::WindowResourcePage::parse(lane.children[0].key.as_str()).unwrap().resource;
+    let mut reader = window_resource::WindowResourceReader::new(resource);
+    while let Some(index) = reader.next() {
+        let request = semio_framework::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: resource.request_key(), open: None, offset: index, rows: 1 };
+        let requests = semio_plugin::WindowResourceRequests { window_id: "bitmap-output", body_key: BODY_KEY, requests: &[request] };
+        let page = render_with_resources(&snapshot, &transient, &config, None, Some([0; 32]), semio_ui_locale::Locale::En, &requests).unwrap();
+        assert!(nodes(&page) <= TREE_WINDOW_BODY_NODE_BUDGET);
+        let marker = &page.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap().children[0];
+        let mut text = String::new(); payload(marker, &mut text);
+        reader.accept(window_resource::WindowResourcePage::parse(marker.key.as_str()).unwrap(), &text).unwrap();
+    }
+    let layers: serde_json::Value = serde_json::from_str(reader.complete().unwrap()).unwrap();
+    let pins: Vec<_> = layers.as_array().unwrap().iter().filter(|row| row["id"].as_str().is_some_and(|id| id.starts_with("out-pin-"))).collect();
+    assert_eq!(pins.len(), (width * height) as usize);
+    for (index, pin) in pins.iter().enumerate() {
+        let (x, y) = (index as u32 % width, index as u32 / width);
+        assert_eq!(pin["id"], format!("out-pin-{x}-{y}"));
+        let (left, top) = (f64::from(x) + 0.2, f64::from(y) + 0.2);
+        for (corner, (expected_x, expected_y)) in [(left, top), (left + 0.6, top), (left + 0.6, top + 0.6), (left, top + 0.6)].into_iter().enumerate() {
+            let point = &pin["segments"][corner]["to"];
+            assert!((point[0].as_f64().unwrap() - expected_x).abs() < 1e-9);
+            assert!((point[1].as_f64().unwrap() - expected_y).abs() < 1e-9);
+        }
+        assert_eq!(pin["segments"][4]["kind"], "close");
+        let rgba = snapshot.input.palette[snapshot.pinned[index].color as usize].to_unit_rgba();
+        for (channel, expected) in rgba.into_iter().enumerate() {
+            assert!((pin["fill"]["color"][channel].as_f64().unwrap() - expected).abs() < 1e-9);
+        }
+    }
+    let other = BitmapTransient { output_pixels: Some(encode_base64(&vec![0; (width * height) as usize])), contradiction: false, output_width: width, output_height: height, source_revision: encode_base64(&[0; 32]) };
+    let changed = render_with_resources(&snapshot, &other, &config, None, Some([0; 32]), semio_ui_locale::Locale::En, &semio_plugin::WindowResourceRequests { window_id: "bitmap-output", body_key: BODY_KEY, requests: &[] }).unwrap();
+    let changed_lane = changed.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap();
+    let changed_resource = window_resource::WindowResourcePage::parse(changed_lane.children[0].key.as_str()).unwrap().resource;
+    assert_ne!(changed_resource.request_key(), resource.request_key(), "same document revision with different transient pixels must not reuse stale pages");
+    let viewer = semio_s_artifact_wfc_bitmap_snapshot::viewer::bitmap::modes::view::windows::output::render_with_resources;
+    let requests = semio_plugin::WindowResourceRequests { window_id: "bitmap-viewer-output", body_key: BODY_KEY, requests: &[] };
+    let first = viewer(&snapshot, semio_ui_locale::Locale::En, &requests).unwrap();
+    assert!(nodes(&first) <= TREE_WINDOW_BODY_NODE_BUDGET);
+    let lane = first.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap();
+    let resource = window_resource::WindowResourcePage::parse(lane.children[0].key.as_str()).unwrap().resource;
+    let mut viewer_reader = window_resource::WindowResourceReader::new(resource);
+    while let Some(index) = viewer_reader.next() {
+        let request = semio_framework::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: resource.request_key(), open: None, offset: index, rows: 1 };
+        let requests = semio_plugin::WindowResourceRequests { window_id: "bitmap-viewer-output", body_key: BODY_KEY, requests: &[request] };
+        let page = viewer(&snapshot, semio_ui_locale::Locale::En, &requests).unwrap();
+        assert!(nodes(&page) <= TREE_WINDOW_BODY_NODE_BUDGET);
+        let marker = &page.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap().children[0];
+        let mut text = String::new(); payload(marker, &mut text);
+        viewer_reader.accept(window_resource::WindowResourcePage::parse(marker.key.as_str()).unwrap(), &text).unwrap();
+    }
+    let viewer_layers: serde_json::Value = serde_json::from_str(viewer_reader.complete().unwrap()).unwrap();
+    let viewer_pins: Vec<_> = viewer_layers.as_array().unwrap().iter().filter(|row| row["id"].as_str().is_some_and(|id| id.starts_with("out-pin-"))).collect();
+    assert_eq!(viewer_pins, pins, "the viewer publishes the identical complete pin records");
 }

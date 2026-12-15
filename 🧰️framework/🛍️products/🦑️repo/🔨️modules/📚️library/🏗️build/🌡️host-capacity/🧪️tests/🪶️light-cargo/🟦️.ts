@@ -44,9 +44,9 @@ test("a lockfile-only cargo invocation asks for no capacity, every other cargo o
 
 test("a lockfile-only cargo invocation passes the capacity door untouched: no grant, no cargo-orchestration reservation, no disk admission, the body runs with the original arguments",async()=>{
  for(const args of [vectors[0]!,vectors[1]!,["--tool=nx",...vectors[0]!]]){
-  const written:string[]=[],granted=await withBuildCapacityV1(args,{},async value=>value,{write:line=>written.push(line),store:{transact:()=>{throw new Error("scheduler must not run");}} as never,disk:{partition:()=>{throw new Error("disk admission must not run");}}});
-  expect(granted.handle).toBeUndefined();
-  expect(granted.args).toEqual(args);
+  const written:string[]=[],granted=await withBuildCapacityV1(args,{},async (value:{args:readonly string[];handle?:unknown})=>value,{write:line=>written.push(line),store:{transact:()=>{throw new Error("scheduler must not run");}} as never,disk:{partition:()=>{throw new Error("disk admission must not run");}}});
+  expect((granted as {handle?:unknown}).handle).toBeUndefined();
+  expect((granted as {args:unknown}).args).toEqual(args);
   expect(written).toEqual([]);
  }
 });

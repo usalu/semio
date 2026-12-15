@@ -22,7 +22,7 @@ pub(super) const DATABASE_CATALOG_READ_QUEUED: u8 = 2;
 pub(super) const DATABASE_CATALOG_READ_CLOSED: u8 = 4;
 
 #[derive(Clone, Copy)]
-struct DatabaseCatalogReadAdmissionSlot {
+pub(crate) struct DatabaseCatalogReadAdmissionSlot {
     pub generation: u64,
     pub occupied: bool,
 }

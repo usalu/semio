@@ -133,7 +133,12 @@
       "capacityBytes": 2148532224,
       "maximumArtifactBytes": 1071644672,
       "maximumLogicalBytes": 2147483648,
-      "hostSharePercent": 1
+      "hostSharePercent": 1,
+      "needBytes": {
+        "darwin": 2148532224,
+        "linux": 2148532224,
+        "win32": 2148532224
+      }
     },
     "diagnostics": {
       "directory": ".cache/b/o",

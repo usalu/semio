@@ -30,6 +30,7 @@ impl pack::snapshot::ArtifactPack for TxtSnapshot {
         let body = String::from_utf8(inner).map_err(|error|store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,error.to_string())))?;
         Ok(Self::from_body(&body))
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> { Self::decode_pack_from_source_owned(source, options) }
     /// 🧬️ The structural fingerprint `ArtifactCodec::pack_schema_hash` and the hub's trusted
     /// catalog pin this kind by. The `dsl::DslRecord` derive above already generates the spec —
     /// the same one `register_schema_spec("stdio.txt", TxtSnapshot::__dsl_spec)` publishes to the

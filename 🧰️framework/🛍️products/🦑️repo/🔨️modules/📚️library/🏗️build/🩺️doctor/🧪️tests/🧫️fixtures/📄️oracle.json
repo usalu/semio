@@ -3730,6 +3730,43 @@
     "",
     "## Sonden"
    ]
+  },
+  {
+   "name": "tools: the worktree lies on an exfat volume that makes macOS write ._ files",
+   "report": "{\n  \"version\": 1,\n  \"atMs\": 1792545600000,\n  \"platform\": \"darwin\",\n  \"verdict\": \"degraded\",\n  \"counts\": {\n    \"error\": 0,\n    \"warn\": 1,\n    \"info\": 0\n  },\n  \"probes\": [],\n  \"findings\": [\n    {\n      \"id\": \"tools.worktree-volume\",\n      \"area\": \"tools\",\n      \"owner\": \"tool-registry\",\n      \"severity\": \"warn\",\n      \"subject\": \"/Volumes/Work/semio\",\n      \"data\": {\n        \"path\": \"/Volumes/Work/semio\",\n        \"volume\": \"exfat\"\n      },\n      \"title\": {\n        \"en\": \"The worktree /Volumes/Work/semio lies on a exfat volume without native extended attributes\",\n        \"de\": \"Der Arbeitsbaum /Volumes/Work/semio liegt auf einem exfat-Volume ohne native erweiterte Attribute\"\n      },\n      \"detail\": {\n        \"en\": \"macOS stores the extended attribute com.apple.provenance of every file it writes as a ._ AppleDouble file next to the file on such a volume; the replica never shares those files, but scans and compilers that read the tree stumble over them.\",\n        \"de\": \"macOS legt das erweiterte Attribut com.apple.provenance jeder geschriebenen Datei auf einem solchen Volume als ._-AppleDouble-Datei neben der Datei ab; die Replik teilt diese Dateien nie, doch Scans und Compiler, die den Baum lesen, stolpern über sie.\"\n      },\n      \"fix\": {\n        \"kind\": \"ask\",\n        \"command\": \"repo doctor\",\n        \"note\": {\n          \"en\": \"Move the worktree to an APFS volume (or ext4, NTFS, xfs, btrfs on other systems) and let the replica bootstrap it there.\",\n          \"de\": \"Den Arbeitsbaum auf ein APFS-Volume verschieben (auf anderen Systemen ext4, NTFS, xfs, btrfs) und die Replik ihn dort aufbauen lassen.\"\n        }\n      }\n    }\n  ],\n  \"waits\": [],\n  \"processes\": [],\n  \"repairs\": []\n}",
+   "en": [
+    "repo doctor: degraded: work runs, but something slows it",
+    "0 error(s), 1 warning(s), 0 note(s)",
+    "",
+    "## Findings",
+    "[warning] The worktree /Volumes/Work/semio lies on a exfat volume without native extended attributes (tools, owner tool-registry)",
+    "    macOS stores the extended attribute com.apple.provenance of every file it writes as a ._ AppleDouble file next to the file on such a volume; the replica never shares those files, but scans and compilers that read the tree stumble over them.",
+    "    run: repo doctor  Move the worktree to an APFS volume (or ext4, NTFS, xfs, btrfs on other systems) and let the replica bootstrap it there.",
+    "",
+    "## Probes"
+   ],
+   "both": [
+    "repo doctor: degraded: work runs, but something slows it",
+    "0 error(s), 1 warning(s), 0 note(s)",
+    "",
+    "## Findings",
+    "[warning] The worktree /Volumes/Work/semio lies on a exfat volume without native extended attributes (tools, owner tool-registry)",
+    "    macOS stores the extended attribute com.apple.provenance of every file it writes as a ._ AppleDouble file next to the file on such a volume; the replica never shares those files, but scans and compilers that read the tree stumble over them.",
+    "    run: repo doctor  Move the worktree to an APFS volume (or ext4, NTFS, xfs, btrfs on other systems) and let the replica bootstrap it there.",
+    "",
+    "## Probes",
+    "",
+    "",
+    "repo doctor: beeinträchtigt: die Arbeit läuft, aber etwas bremst sie",
+    "0 Fehler, 1 Warnung(en), 0 Hinweis(e)",
+    "",
+    "## Befunde",
+    "[Warnung] Der Arbeitsbaum /Volumes/Work/semio liegt auf einem exfat-Volume ohne native erweiterte Attribute (tools, Eigentümer tool-registry)",
+    "    macOS legt das erweiterte Attribut com.apple.provenance jeder geschriebenen Datei auf einem solchen Volume als ._-AppleDouble-Datei neben der Datei ab; die Replik teilt diese Dateien nie, doch Scans und Compiler, die den Baum lesen, stolpern über sie.",
+    "    ausführen: repo doctor  Den Arbeitsbaum auf ein APFS-Volume verschieben (auf anderen Systemen ext4, NTFS, xfs, btrfs) und die Replik ihn dort aufbauen lassen.",
+    "",
+    "## Sonden"
+   ]
   }
  ],
  "strings": [

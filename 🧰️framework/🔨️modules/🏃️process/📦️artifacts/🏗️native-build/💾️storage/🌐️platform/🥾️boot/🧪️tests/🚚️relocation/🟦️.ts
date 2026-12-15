@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import{test,expect}from"bun:test";
 import{Database}from"bun:sqlite";
 import{appendFileSync,copyFileSync,existsSync,linkSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync}from"node:fs";
@@ -9,7 +10,7 @@ import relocationCorpus from"./🔣️.json";
 import*as boot from"../../🟦️.ts";
 
 test("a verified move on the volume re-binds the original image and nothing else, with an exact SQLite oracle",()=>{
- const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Original test artifact directory required");mkdirSync(base,{recursive:true});
+ const base=hermeticScratchRootV1("native-build");if(!base)throw Error("Original test artifact directory required");mkdirSync(base,{recursive:true});
  const ajv=new Ajv({strict:true}).addSchema(mountSchema).addSchema(schema),validCase=ajv.compile({$ref:schema.$id+"#/definitions/AncestryRelocationCase"}),validReceipt=ajv.compile({$ref:schema.$id+"#/definitions/ImageReceipt"}),validResult=ajv.compile({$ref:schema.$id+"#/definitions/AncestryRebinding"}),database=new Database(":memory:"),chain=(directory:string):string[]=>{const rows:string[]=[];for(let path=dirname(directory);;path=dirname(path)){rows.push(String(lstatSync(path,{bigint:true}).ino));if(dirname(path)===path)break;}return rows;},equal=(left:unknown,right:unknown):boolean=>Boolean((database.query("SELECT json_array_length(:left)=json_array_length(:right) AND NOT EXISTS(SELECT 1 FROM json_each(:left) AS l LEFT JOIN json_each(:right) AS r ON l.key=r.key WHERE l.value IS NOT r.value) AS same").get({":left":JSON.stringify(left),":right":JSON.stringify(right)})as{same:number}).same);
  try{for(const row of relocationCorpus){expect(Boolean(validCase(row)),row.name).toBe(true);
   const area=realpathSync(mkdtempSync(join(resolve(base),"rebind-"))),oldWork=join(area,"old-home","work"),newWork=join(area,"new-home","sub","work"),inner=join(".cache","b","d"),before=join(oldWork,inner),after=join(newWork,inner);
@@ -47,7 +48,7 @@ test("a verified move on the volume re-binds the original image and nothing else
 });
 
 test("an inspected image binds again only through a relocation hint of its own move",()=>{
- const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Original test artifact directory required");mkdirSync(base,{recursive:true});
+ const base=hermeticScratchRootV1("native-build");if(!base)throw Error("Original test artifact directory required");mkdirSync(base,{recursive:true});
  const ajv=new Ajv({strict:true}).addSchema(mountSchema).addSchema(schema),validHint=ajv.compile({$ref:schema.$id+"#/definitions/AncestryRelocationHint"}),name=schema.definitions.AncestryRebindProtocol.const.hintName;
  for(const layout of[join(".cache","b","d"),join(".cache","b","n","m","shard","native")])for(const mode of["hint","no-hint","copied","foreign-hint","malformed-hint"]as const){
   const area=realpathSync(mkdtempSync(join(resolve(base),"admit-"))),oldWork=join(area,"old","work"),newWork=join(area,"new","deeper","work"),before=join(oldWork,layout),directory=join(newWork,layout),receipt=join(directory,"image.json"),label=layout+" "+mode;

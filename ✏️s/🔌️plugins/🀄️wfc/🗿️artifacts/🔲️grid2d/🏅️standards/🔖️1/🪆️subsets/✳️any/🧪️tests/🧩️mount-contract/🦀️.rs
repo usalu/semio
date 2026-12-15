@@ -26,6 +26,9 @@ const DIRECTORIES: &[&str] = &[
     "📍️unpin-cell",
     "🕳️mask-cell",
     "🔳️unmask-cell",
+    "📛️change-tile-label",
+    "🔀️change-rule",
+    "🎛️change-solver",
 ];
 
 #[test]

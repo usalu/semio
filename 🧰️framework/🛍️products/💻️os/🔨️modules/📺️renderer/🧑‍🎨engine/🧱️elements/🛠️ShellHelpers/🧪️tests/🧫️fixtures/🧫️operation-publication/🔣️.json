@@ -3,6 +3,7 @@
   "capacity": 64,
   "historyBodyKey": "framework.body.history",
   "rows": [
+    { "name": "a-detached-dispatch-without-revision-is-owned", "publication": { "completed": false, "requestedEffects": [{ "dispatchAction": { "req": 41, "action": "fill", "delayMs": 16 } }] }, "queued": true, "refresh": { "kind": "none" }, "told": false },
     { "name": "a-completion-refreshes-its-scope-and-publishes-its-rows", "publication": { "completed": true, "uiScope": { "kind": "full" }, "historyPatch": { "cursor": 7, "canUndo": true } }, "queued": true, "refresh": { "kind": "full" }, "told": false },
     { "name": "a-completion-with-rows-and-no-scope-owes-the-history-body", "publication": { "completed": true, "uiScope": { "kind": "none" }, "historyPatch": { "cursor": 8, "canUndo": true } }, "queued": true, "refresh": { "kind": "partial", "panelBodies": ["framework.body.history"] }, "told": false },
     { "name": "a-completion-that-dirtied-nothing-is-bookkeeping", "publication": { "completed": true, "uiScope": { "kind": "none" } }, "queued": false, "refresh": { "kind": "none" }, "told": false },

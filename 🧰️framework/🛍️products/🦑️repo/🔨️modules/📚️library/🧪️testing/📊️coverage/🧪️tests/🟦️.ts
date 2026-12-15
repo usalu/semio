@@ -13,7 +13,8 @@ import schema from "./🧬️schema/🔣️.json";
 setDefaultTimeout(120000);
 const roots:string[]=[];afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const withCoverage=<T,>(value:string|undefined,action:()=>T):T=>{const saved=process.env.SEMIO_COVERAGE;if(value===undefined)delete process.env.SEMIO_COVERAGE;else process.env.SEMIO_COVERAGE=value;try{return action();}finally{if(saved===undefined)delete process.env.SEMIO_COVERAGE;else process.env.SEMIO_COVERAGE=saved;}};
-class Exit extends Error{constructor(readonly code:number){super("exit "+code);}}
+class Exit extends Error{readonly code: number;
+constructor(code:number){super("exit "+code); this.code=code;}}
 const captureExit=(action:()=>void):{lines:string[];errors:string[];code:number|null}=>{
  const lines:string[]=[],errors:string[]=[],log=console.log,error=console.error,exit=process.exit;let code:number|null=null;
  console.log=(...parts:unknown[])=>{lines.push(parts.join(" "));};console.error=(...parts:unknown[])=>{errors.push(parts.join(" "));};(process as unknown as {exit:(c?:number)=>never}).exit=(value?:number)=>{throw new Exit(value??0);};

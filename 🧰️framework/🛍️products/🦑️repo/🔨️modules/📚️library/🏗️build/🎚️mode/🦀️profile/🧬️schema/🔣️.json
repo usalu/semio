@@ -454,6 +454,7 @@
               "semio-hub-stdio-pdf-1-7-editors-component",
               "semio-hub-stdio-pdf-1-7-viewers-component",
               "semio-hub-stdio-text-component",
+              "semio-hub-wfc-component",
               "semio-s-plugin-cad-aec-building-component",
               "semio-s-plugin-cad-aec-energy-component",
               "semio-s-plugin-cad-aec-structure-component",

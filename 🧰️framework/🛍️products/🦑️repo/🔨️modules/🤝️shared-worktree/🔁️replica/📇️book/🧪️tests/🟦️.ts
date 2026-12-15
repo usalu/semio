@@ -124,3 +124,12 @@ test("a fleet-sized want list over a large table is answered in one pass that ad
  expect([found.size,found.get(sha(rows-1)),found.get(sha(0))]).toEqual([2,book.find(`tree/${rows-1}.txt`),book.find("tree/0.txt")]);
  expect(visited.sort((left,right)=>left-right)).toEqual([book.find("tree/0.txt")!,book.find(`tree/${rows-1}.txt`)!]);
 },60_000);
+
+test("a local row carries the verified bit and a row without it reads unverified, the shared table never does",()=>{
+ const book=new ReplicaBookV1(),files=new CompactTableV1(book,true),shared=new CompactTableV1(book,false);
+ const entry=(index:number)=>({hlc:`${1_700_000_000_000+index}-000001-o1`,operation:"put" as const,sha256:"11".repeat(32),bytes:3,executable:false,mtimeMs:5.5,seenMs:9000});
+ files.set("v.txt",entry(1));files.set("u.txt",{...entry(2),unverified:true as const});shared.set("s.txt",entry(3));
+ expect([files.get("v.txt")!.unverified,files.get("u.txt")!.unverified,shared.get("s.txt")!.unverified]).toEqual([undefined,true,undefined]);
+ files.columns(book.count).flags[book.find("v.txt")!]&=~32;
+ expect(files.get("v.txt")!.unverified).toBe(true);
+});

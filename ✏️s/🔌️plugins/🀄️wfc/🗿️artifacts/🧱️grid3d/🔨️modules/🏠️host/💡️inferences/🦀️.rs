@@ -117,6 +117,7 @@ pub struct Grid3dInferenceJob {
     pub(crate) relations: Vec<engine::ids::RelationId>,
     pub(crate) model: Option<engine::model::CompiledModel>,
     pub(crate) mask: Vec<bool>,
+    pub(crate) masked_bits: Vec<u64>,
     pub(crate) topology: Option<engine::grid3d::Grid3dTopology>,
     pub(crate) fixed: Vec<(engine::ids::NodeId, engine::ids::PatternId)>,
     pub(crate) checkpoint: Option<Vec<u8>>,
@@ -156,7 +157,17 @@ impl Grid3dInferenceJob {
         {
             return Err("grid3d-inference-admission-exceeded".into());
         }
+        if let Some(code) = snapshot.solver.refusal() {
+            return Err(format!("grid3d-inference-solver-refused:{code}"));
+        }
         operation.seed = snapshot.seed;
+        let mut masked_bits = vec![0u64; cells.div_ceil(64)];
+        for cell in &snapshot.masked {
+            if cell.x < snapshot.width && cell.y < snapshot.height && cell.z < snapshot.depth {
+                let index = ((cell.z as usize) * snapshot.height as usize + cell.y as usize) * snapshot.width as usize + cell.x as usize;
+                masked_bits[index / 64] |= 1 << (index % 64);
+            }
+        }
         Ok(Self {
             operation,
             snapshot,
@@ -169,6 +180,7 @@ impl Grid3dInferenceJob {
             relations: Vec::new(),
             model: None,
             mask: Vec::new(),
+            masked_bits,
             topology: None,
             fixed: Vec::new(),
             checkpoint: request.checkpoint,
@@ -344,12 +356,12 @@ impl Grid3dInferenceJob {
                     let topology = self.topology.take().ok_or("grid3d-compiled-topology-missing")?;
                     let fixed = std::mem::take(&mut self.fixed);
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology.clone(), engine::job::WfcJobConfig::default(), None, fixed, checkpoint)?);
+                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology.clone(), self.snapshot.solver.job_config(), None, fixed, checkpoint)?);
                         self.topology = Some(topology);
                         self.stage = Grid3dInferenceStage::Restore;
                     } else {
                         self.topology = Some(topology.clone());
-                        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, engine::job::WfcJobConfig::default(), None, fixed));
+                        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
                         self.stage = Grid3dInferenceStage::Solve;
                     }
                     self.cursor = 0;
@@ -370,7 +382,7 @@ impl Grid3dInferenceJob {
             let z = self.cursor / plane;
             let rest = self.cursor % plane;
             let (x, y) = (rest % width, rest / width);
-            let masked = self.snapshot.masked.iter().any(|cell| (cell.x as usize, cell.y as usize, cell.z as usize) == (x, y, z));
+            let masked = self.masked_bits.get(self.cursor / 64).is_some_and(|word| word & (1 << (self.cursor % 64)) != 0);
             if !masked {
                 let pattern = usize::try_from(*commit.assignment.get(self.cursor).ok_or("grid3d-commit-missing-cell")?).map_err(|_| "grid3d-commit-pattern-capacity")?;
                 let tile = self.tile_ids.get(pattern).ok_or("grid3d-commit-pattern-out-of-range")?;
@@ -844,46 +856,4 @@ pub fn solve_with_clock(snapshot: &Grid3dSnapshot, now_us: fn() -> Option<u64>) 
 
 
 
-impl store::InferredField<Grid3dSnapshot> for Grid3dEntropy {
-    type Dependency = Vec<u8>;
-    type Key = String;
-    type Value = f64;
-
-    const FIELD_ID: &'static str = "s.wfc.grid3d.inference.entropy";
-    const SCHEMA_VERSION: u32 = 1;
-
-    fn reads() -> &'static [&'static str] {
-        &["width", "height", "depth", "tiles", "pinned", "masked"]
-    }
-    fn plan(snapshot: &Grid3dSnapshot) -> Vec<store::InferenceStep<Self::Key>> {
-        let mut steps = Vec::with_capacity(cell_count(snapshot));
-        for z in 0..snapshot.depth {
-            for y in 0..snapshot.height {
-                for x in 0..snapshot.width {
-                    steps.push(store::InferenceStep { key: cell_key(x, y, z), parents: Vec::new() });
-                }
-            }
-        }
-        steps
-    }
-    fn dep_input(snapshot: &Grid3dSnapshot, key: &Self::Key, _parents: &[Self::Key]) -> Vec<u8> {
-        let mut bytes = key.as_bytes().to_vec();
-        bytes.push(0);
-        bytes.push(u8::from(snapshot.pinned.iter().any(|cell| &cell_key(cell.x, cell.y, cell.z) == key)));
-        bytes.push(u8::from(snapshot.masked.iter().any(|cell| &cell_key(cell.x, cell.y, cell.z) == key)));
-        for tile in &snapshot.tiles {
-            bytes.extend_from_slice(tile.id.as_bytes());
-            bytes.push(0);
-            bytes.extend_from_slice(&tile.weight.to_le_bytes());
-        }
-        bytes
-    }
-    fn compute(snapshot: &Grid3dSnapshot, key: &Self::Key, _parents: &[Self::Value]) -> Self::Value {
-        let determined = snapshot.pinned.iter().any(|cell| &cell_key(cell.x, cell.y, cell.z) == key) || snapshot.masked.iter().any(|cell| &cell_key(cell.x, cell.y, cell.z) == key);
-        if determined {
-            return 0.0;
-        }
-        shannon_entropy_over_tiles(snapshot)
-    }
-}
 

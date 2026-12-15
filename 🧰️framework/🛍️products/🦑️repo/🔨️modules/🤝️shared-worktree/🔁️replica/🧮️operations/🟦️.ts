@@ -18,7 +18,7 @@ import {tmpdir} from "node:os";
 import {join,relative,resolve,sep} from "node:path";
 import {judgeApplyV1,readApplySpaceV1} from "../🛑️apply-guard/🟦️.ts";
 import {trashHashesV1} from "../🧯️delete-breaker/🗑️ledger/🟦️.ts";
-import {Bits,ReplicaFoundV1,heldFoldV1,markRebaselineV1,absolute,admit,applyQueue,closeReplicaV1,digest,enqueueId,filesKey,gone,guarded,indexes,linksWork,loadLocal,messageOf,noteOnce,openReplicaV1,paceEntries,pacer,packLocalOf,persist,pool,publishOnceV1,readIgnoreText,readLock,readMachine,requireReplicaShapeV1,runV1,segmentName,settle,skew,storeReachableV1,syncEnabledV1,tablesV1,type CompactResultV1,type Drift,type JoinResultV1,type Machine,type PublishResultV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaSinkV1,type ReplicaV1,type SnapshotResultV1,type Spans,type StatusReportV1,type StoreFoldV1,type VerifyReportV1} from "../🟦️.ts";
+import {Bits,ReplicaFoundV1,dequeueIdV1,heldFoldV1,markRebaselineAtV1,absolute,admit,applyQueue,closeReplicaV1,digest,enqueueId,filesKey,gone,guarded,indexes,linksWork,loadLocal,messageOf,noteOnce,openReplicaV1,paceEntries,pacer,packLocalOf,persist,pool,publishOnceV1,readIgnoreText,readLock,readMachine,requireReplicaShapeV1,runV1,segmentName,settle,skew,storeReachableV1,syncEnabledV1,tablesV1,type CompactResultV1,type Drift,type JoinResultV1,type Machine,type PublishResultV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaSinkV1,type ReplicaV1,type SnapshotResultV1,type Spans,type StatusReportV1,type StoreFoldV1,type VerifyReportV1} from "../🟦️.ts";
 
 const segmentPattern=/^[0-9]{12}\.jsonl$/u,hexPattern=/^[0-9a-f]{64}$/u,driftLimit=1000,staleStagingMilliseconds=6*3_600_000,collectBatch=2048;
 /** 🌱️ Seeds the store from the first machine: creates the store directories, keeps Spotlight out of the store (it lives on the seeding machine's disk, where every published blob and code snapshot would otherwise queue an import in `mds_stores`), and publishes the whole shared tree with batched events, reporting done/total. */
@@ -92,15 +92,20 @@ export async function foldStoreV1(storeRoot:string,held:HeldFoldV1,signal?:Abort
  return {manifest,cursors,hlc};
 }
 
-/** 🧳️ Joins a machine: folds the newest snapshot plus the journal, adopts the files that already match by hash, then materialises the rest while reporting done/total; a worktree whose shared files differ joins receive-only (`markRebaselineV1`): each differing file is kept under `lost/` and set back to the fleet's head, and nothing is published until the replica caught up, so neither the fleet nor the joining machine loses work. A half-finished join resumes from the persisted queue. */
+/** ⏸️ How often and how long a join waits when a pass applied nothing while entries stay queued (a ref whose objects are not there yet, a file inside the racy window): the queue mostly drains before the join returns, and an entry that stays is left to the daemon. */
+const joinIdleRounds=4,joinIdleMilliseconds=500;
+const sleepFor=(milliseconds:number,signal?:AbortSignal):Promise<void>=>new Promise((done,fail)=>{if(signal?.aborted){fail(signal.reason);return;}const timer=setTimeout(()=>{signal?.removeEventListener("abort",stop);done();},milliseconds);const stop=():void=>{clearTimeout(timer);fail(signal!.reason);};signal?.addEventListener("abort",stop,{once:true});});
+
+/** 🧳️ Joins a machine: folds the newest snapshot plus the journal, adopts the files that already match by hash, then materialises the rest while reporting done/total; a worktree whose shared files differ joins receive-only (`markRebaselineAtV1`): each differing file is kept under `lost/` and set back to the fleet's head, and nothing is published until the replica caught up, so neither the fleet nor the joining machine loses work; the marker is stamped after the newest differing file, so a pre-existing file with a modification time in the future never counts as an edit on top. A worktree is fresh while it has no replica state (`state.ckp`, `state.wal`), also when a carried `machine.json` is there already, or while its replica holds no file and no queue (a first join that stopped before it surveyed); a half-finished join resumes from the persisted queue. */
 export async function joinV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<JoinResultV1>{
  const settings=settle(options);
  if(!await storeReachableV1(settings.storeRoot))throw Error(`Replica store not found: ${storePathsV1(settings.storeRoot).root}`);
+ const paths=localPathsV1(settings.worktree),fresh=!(await Promise.all([paths.checkpoint,paths.wal].map(file=>stat(file).then(()=>true,()=>false)))).some(Boolean);
  const replica=await openReplicaV1(options,sink);
  try{
   await normaliseGitConfigV1(settings.worktree,undefined,signal);
   let adopted=0,differing=0;
-  if(replica.files.size===0&&replica.queue.size===0){
+  if(fresh||replica.files.size===0&&replica.queue.size===0){
    const folded=await foldInto(settings.storeRoot,replica.manifest,signal,sink,settings.now,heldFoldV1(replica)),{manifest,files,book}=replica;
    Object.assign(replica.cursors,folded.cursors);
    if(folded.hlc!==""){try{replica.clock=mergeClockV1(replica.clock,folded.hlc,settings.now());}catch{}}
@@ -110,6 +115,7 @@ export async function joinV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink:R
     replica.ignore=guarded(compileIgnoreV1(text),packLocalOf(replica));replica.ignoreHash=digest(text);
    }
    const seenMs=settings.now(),found=new ReplicaFoundV1(book),conflicts:string[]=[],present=new Bits(),adoptions=new CompactTableV1(book,true);
+   let newest=0;
    await scanSharedV1(settings.worktree,replica.ignore,signal,entry=>{found.push(entry);});
    const pace=pacer(paceEntries);
    await pool(indexes(found.length),settings.concurrency,async index=>{
@@ -121,24 +127,24 @@ export async function joinV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink:R
     if(operation==="link")match=entry.kind==="link"&&entry.target===manifest.targets.get(id!);
     else if(operation==="put"&&entry.kind==="file"&&entry.bytes===manifest.bytes[id!])match=manifest.shaIs(id!,(await hashFileV1(absolute(settings.worktree,entry.path))).sha256);
     if(match)adoptions.write(id!,{...manifest.entryAt(id!),mtimeMs:entry.mtimeMs,seenMs});
-    else conflicts.push(entry.path);
+    else{conflicts.push(entry.path);newest=Math.max(newest,entry.mtimeMs);}
    },signal);
    differing=conflicts.length;
-   if(differing>0)markRebaselineV1(replica,{by:"join",reason:"differing"});
+   if(differing>0)markRebaselineAtV1(settings.worktree,Math.max(settings.now(),Math.floor(newest)+1),{by:"join",reason:"differing"});
    for(const id of adoptions.ids()){
-    files.copyRow(adoptions,id);replica.folds.add(id);replica.changed.add(filesKey(id));adopted++;
+    files.copyRow(adoptions,id);dequeueIdV1(replica,id);replica.folds.add(id);replica.changed.add(filesKey(id));adopted++;
    }
    for(const id of manifest.ids()){
     if(files.live(id))continue;
     if(manifest.operationAt(id)==="delete"&&!present.has(id)){
-     files.write(id,{...manifest.entryAt(id),mtimeMs:0});replica.changed.add(filesKey(id));
+     files.write(id,{...manifest.entryAt(id),mtimeMs:0,unverified:true as const});replica.changed.add(filesKey(id));
     }else enqueueId(replica,id);
    }
    replica.dirty=true;
    await persist(replica,true);
   }
   const total=replica.files.size+replica.queue.size;
-  await applyQueue(replica,signal,"join");
+  for(let idle=0;;){const applied=await applyQueue(replica,signal,"join");if(replica.queue.size===0)break;if(applied.applied+applied.dropped>0){idle=0;continue;}if(++idle>joinIdleRounds)break;await sleepFor(joinIdleMilliseconds,signal);}
   await persist(replica,true);
   return {files:total,adopted,queued:replica.queue.size,differing};
  }finally{await closeReplicaV1(replica);}
@@ -261,7 +267,7 @@ export async function fleetCompactV1(storeRoot:string,originId:string,settings:C
    await reclaimStagingV1(storeRoot,{olderThanMilliseconds:staleStagingMilliseconds,now:now()});
    const litter=await reclaimLitterV1(storeRoot,{olderThanMilliseconds:safety,now:now(),signal});
    if(litter.files>0)sink({version:1,event:"progress",stage:"litter",count:litter.files,bytes:litter.bytes});
-   await writeCompactionRecordV1(storeRoot,{version:1,wallMs:now(),originId,snapshot:{hlc:ref.hlc,origin:ref.origin,entries},segments:{removed:segments,bytes:segmentBytes},blobs:{removed:reclaimed.blobs,bytes:reclaimed.bytes,pending:reclaimed.pending,pendingBytes:reclaimed.pendingBytes},snapshots});
+   await writeCompactionRecordV1(storeRoot,{version:1,wallMs:now(),originId,snapshot:{hlc:ref.hlc,origin:ref.origin,entries},segments:{removed:segments,bytes:segmentBytes},blobs:{removed:reclaimed.blobs,bytes:reclaimed.bytes,pending:reclaimed.pending,pendingBytes:reclaimed.pendingBytes},snapshots,held:Object.fromEntries(Object.entries(plan.origins).filter(([,item])=>item.holder!==null).map(([name,item])=>[name,{holder:item.holder!,segment:item.limit}]))});
    sink({version:1,event:"compacted",count:segments+reclaimed.blobs+snapshots,bytes:segmentBytes+reclaimed.bytes});
   }
   return {mode,snapshot:ref.file,entries,segments,segmentBytes,blobs:reclaimed.blobs,blobBytes:reclaimed.bytes,pending:reclaimed.pending,pendingBytes:reclaimed.pendingBytes,snapshots,ignored:plan.ignored,skipped:reclaimed.aborted?"aborted":null};

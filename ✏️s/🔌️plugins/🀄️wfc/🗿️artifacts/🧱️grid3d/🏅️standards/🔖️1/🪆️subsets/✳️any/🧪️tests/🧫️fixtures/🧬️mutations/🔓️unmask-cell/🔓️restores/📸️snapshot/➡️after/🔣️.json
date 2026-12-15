@@ -103,5 +103,12 @@
       "tileId": "floor"
     }
   ],
-  "masked": []
+  "masked": [],
+  "solver": {
+    "heuristic": "weighted-entropy",
+    "restart": {
+      "kind": "never"
+    },
+    "maxAttempts": 1
+  }
 }

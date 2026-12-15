@@ -33,7 +33,7 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
   re-laid-out buffer explicitly, so a reader can reconstruct `after` from the diff alone instead of
   re-implementing the layout rule.
 
-  ✅️ ALL THIRTEEN KINDS ARE ADJUDICATED AND NONE IS REFUSED.
+  ✅️ ALL FOURTEEN KINDS ARE ADJUDICATED AND NONE IS REFUSED.
 
   📌️ ONE CEILING, stated rather than implied: the SUBJECT half does not link this subset's own
   codec — `🦀️.rs` beside this file replays the committed vectors — so today the comparison
@@ -62,18 +62,23 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
       | id                   | vector                                                            |
       | change-seed          | 🎲️change-seed/🎲️reseeds                   |
       | resize-input         | 📐️resize-input/📐️grows                      |
+      | resize-input         | 📐️resize-input/📐️shrinks                    |
       | set-input-pixels     | 🖌️set-input-pixels/🖌️paints            |
       | add-palette-color    | 🎨️add-palette-color/🎨️appends                     |
       | change-palette-color | 🖍️change-palette-color/🖍️recolours               |
       | remove-palette-color | 🧽️remove-palette-color/🧽️drops           |
       | resize-output        | 🖼️resize-output/🖼️shrinks           |
+      | resize-output        | 🖼️resize-output/🖼️grows             |
       | change-model         | ⚙️change-model/⚙️widens                       |
+      | change-model         | ⚙️change-model/⚙️narrows                      |
       | pin-pixel            | 📌️pin-pixel/📌️pins                   |
       | unpin-pixel          | 📍️unpin-pixel/📍️releases                  |
       | paint-input-stroke   | ✍️paint-input-stroke/✍️paints       |
       | paint-input-stroke   | ✍️paint-input-stroke/⚠️clips          |
       | pin-solution         | 📌️pin-solution/📌️keeps             |
       | restore-pins         | ↩️restore-pins/↩️restores             |
+      | change-solver        | ⚙️change-solver/⚙️tightens               |
+      | change-solver        | ⚙️change-solver/⚙️relaxes                |
 
   @id-inverse
   @level-exhaustive
@@ -96,18 +101,23 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
       | id                   | vector                                                            |
       | change-seed          | 🎲️change-seed/🎲️reseeds                   |
       | resize-input         | 📐️resize-input/📐️grows                      |
+      | resize-input         | 📐️resize-input/📐️shrinks                    |
       | set-input-pixels     | 🖌️set-input-pixels/🖌️paints            |
       | add-palette-color    | 🎨️add-palette-color/🎨️appends                     |
       | change-palette-color | 🖍️change-palette-color/🖍️recolours               |
       | remove-palette-color | 🧽️remove-palette-color/🧽️drops           |
       | resize-output        | 🖼️resize-output/🖼️shrinks           |
+      | resize-output        | 🖼️resize-output/🖼️grows             |
       | change-model         | ⚙️change-model/⚙️widens                       |
+      | change-model         | ⚙️change-model/⚙️narrows                      |
       | pin-pixel            | 📌️pin-pixel/📌️pins                   |
       | unpin-pixel          | 📍️unpin-pixel/📍️releases                  |
       | paint-input-stroke   | ✍️paint-input-stroke/✍️paints       |
       | paint-input-stroke   | ✍️paint-input-stroke/⚠️clips          |
       | pin-solution         | 📌️pin-solution/📌️keeps             |
       | restore-pins         | ↩️restore-pins/↩️restores             |
+      | change-solver        | ⚙️change-solver/⚙️tightens               |
+      | change-solver        | ⚙️change-solver/⚙️relaxes                |
 
   @id-identity-round-trip
   @level-long

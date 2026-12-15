@@ -171,6 +171,16 @@ fn compile(channel: &mut Channel<impl BufRead, impl Write>, project: &str,select
     Ok(outcome)
 }
 
+/// 🚦️ Judges a finished check: passed when no error is counted and no declaration drifted; a generated output that could not be refreshed is used as it is and listed as stale, it never fails a check (vectors: `🧪️tests/refresh-outcomes.json`, shared with the TypeScript workflow).
+fn status(errors: usize, drift: usize, _unrefreshed: &[String]) -> &'static str {
+    if errors==0 && drift==0 {"passed"} else {"failed"}
+}
+
+/// 🧾️ Gathers the targets a `Refreshed` answer reports as not refreshed.
+fn collect_unrefreshed(answers: &[Value]) -> Vec<String> {
+    answers.iter().flat_map(|answer| strings(&answer["unrefreshed"]).map(str::to_owned)).collect()
+}
+
 fn execute(
     channel: &mut Channel<impl BufRead, impl Write>, root: &Path, cache: &Path, start: &Value,
     now: Instant, cancelled: &dyn Fn() -> bool,
@@ -200,6 +210,7 @@ fn execute(
         if !root.join(script).is_file() { return Err(Refusal::new("compiler.missing",json!({"script":script}))); }
     }
     let mut all = Vec::new();
+    let mut answers: Vec<Value> = Vec::new();
     let mut wasm = None;
     let maximum = rules["limits"]["errorCharacters"].as_u64().unwrap() as usize;
     for id in plan.project.split(',').filter(|id|*id!="none") {
@@ -219,8 +230,9 @@ fn execute(
         let observed = generated::stale(live,&candidates,cancelled).map_err(observation_failure)?;
         if !observed.is_empty() {
             let rows = observed.iter().map(|row| json!({"target":row.target,"newestInput":row.newest_input})).collect::<Vec<_>>();
-            channel.call(json!({"version":1,"kind":"produce-stale","rows":rows}),"Ack")
+            let refreshed = channel.call(json!({"version":1,"kind":"produce-stale","rows":rows}),"Refreshed")
                 .map_err(|error|failure("generate.failed",error))?;
+            answers.push(refreshed);
         }
         let mut outcome = compile(channel,id,&selection)?;
         let mut rows = diagnostics(outcome["output"].as_str().unwrap(),root,&checked,maximum);
@@ -259,8 +271,9 @@ fn execute(
             let roots = strings(&retry["roots"]).collect::<Vec<_>>();
             if !roots.is_empty() {
                 let before = generated::output_stamp(live,&roots,cancelled).map_err(observation_failure)?;
-                channel.call(json!({"version":1,"kind":"produce-imported","targets":retry["targets"]}),"Ack")
+                let refreshed = channel.call(json!({"version":1,"kind":"produce-imported","targets":retry["targets"]}),"Refreshed")
                     .map_err(|error|failure("generate.failed",error))?;
+                answers.push(refreshed);
                 if generated::output_stamp(live,&roots,cancelled).map_err(observation_failure)?!=before {
                     outcome = compile(channel,id,&selection)?;
                     rows = diagnostics(outcome["output"].as_str().unwrap(),root,&checked,maximum);
@@ -281,10 +294,13 @@ fn execute(
     let errors = all.len()-elsewhere;
     all.retain(|row| start["allErrors"]==true || row["checked"]==true);
     all.truncate(rules["limits"]["maximumDiagnostics"].as_u64().unwrap() as usize);
-    let status = if errors==0 && drift.is_empty() {"passed"} else {"failed"};
-    Ok(json!({"version":1,"status":status,"seconds":(now.elapsed().as_secs_f64()*100.).round()/100.,
+    let unrefreshed = collect_unrefreshed(&answers);
+    let status = status(errors,drift.len(),&unrefreshed);
+    let mut result = json!({"version":1,"status":status,"seconds":(now.elapsed().as_secs_f64()*100.).round()/100.,
         "files":plan.files.len(),"importers":plan.importers.len(),"truncated":plan.truncated,"errors":errors,
-        "elsewhere":elsewhere,"drift":drift,"diagnostics":all}))
+        "elsewhere":elsewhere,"drift":drift,"diagnostics":all});
+    if !unrefreshed.is_empty() { result["unrefreshed"]=json!(unrefreshed); }
+    Ok(result)
 }
 
 fn run() -> io::Result<()> {
@@ -329,5 +345,16 @@ fn the_local_clock_excludes_time_spent_waiting_on_another_service() {
     for row in rows {
         let duration = |key: &str| Duration::from_millis(row[key].as_u64().unwrap());
         assert_eq!(local_budget_reached(duration("wall"),duration("service"),duration("limit")),row["expired"]);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn a_refresh_outcome_is_judged_by_the_shared_vectors() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("🧪️tests/refresh-outcomes.json")).unwrap();
+    for row in rows {
+        let unrefreshed = collect_unrefreshed(row["answers"].as_array().unwrap());
+        assert_eq!(unrefreshed,strings(&row["unrefreshed"]).map(str::to_owned).collect::<Vec<_>>(),"{}",row["name"]);
+        assert_eq!(status(row["errors"].as_u64().unwrap() as usize,row["drift"].as_u64().unwrap() as usize,&unrefreshed),row["status"].as_str().unwrap(),"{}",row["name"]);
     }
 }

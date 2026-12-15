@@ -21,32 +21,27 @@
       "commandJson": "{\"ChangePeriodicity\":{\"periodic_x\":true,\"periodic_y\":false,\"periodic_z\":false}}"
     },
     {
-      "action": "createTile",
+      "action": "changeRule",
       "args": {
-        "id": "roof",
-        "label": "Roof",
-        "weight": 1,
-        "r": 70,
-        "g": 80,
-        "b": 90,
-        "a": 255
+        "id": "roof-right",
+        "tileAId": "roof",
+        "tileBId": "roof",
+        "direction": "LEFT",
+        "allowed": false
       },
-      "commandJson": "{\"CreateTile\":{\"id\":\"roof\",\"label\":\"Roof\",\"weight\":1.0,\"r\":70,\"g\":80,\"b\":90,\"a\":255}}"
+      "commandJson": "{\"ChangeRule\":{\"id\":\"roof-right\",\"tile_a_id\":\"roof\",\"tile_b_id\":\"roof\",\"direction\":\"LEFT\",\"allowed\":false}}"
     },
     {
-      "action": "deleteTile",
+      "action": "changeSolver",
       "args": {
-        "id": "roof"
+        "heuristic": "mrv",
+        "maxBacktracks": 1000,
+        "restart": "geometric",
+        "restartBase": 4,
+        "restartFactor": 1.5,
+        "maxAttempts": 3
       },
-      "commandJson": "{\"DeleteTile\":{\"id\":\"roof\"}}"
-    },
-    {
-      "action": "changeTileWeight",
-      "args": {
-        "tileId": "roof",
-        "weight": 2
-      },
-      "commandJson": "{\"ChangeTileWeight\":{\"tile_id\":\"roof\",\"weight\":2.0}}"
+      "commandJson": "{\"ChangeSolver\":{\"heuristic\":\"mrv\",\"max_backtracks\":1000,\"restart\":\"geometric\",\"restart_base\":4,\"restart_factor\":1.5,\"max_attempts\":3}}"
     },
     {
       "action": "changeTileColor",
@@ -60,6 +55,30 @@
       "commandJson": "{\"ChangeTileColor\":{\"tile_id\":\"roof\",\"r\":70,\"g\":80,\"b\":90,\"a\":255}}"
     },
     {
+      "action": "changeTileLabel",
+      "args": {
+        "tileId": "roof",
+        "label": "Roof"
+      },
+      "commandJson": "{\"ChangeTileLabel\":{\"tile_id\":\"roof\",\"label\":\"Roof\"}}"
+    },
+    {
+      "action": "changeTileShape",
+      "args": {
+        "tileId": "roof",
+        "shape": "wedge"
+      },
+      "commandJson": "{\"ChangeTileShape\":{\"tile_id\":\"roof\",\"shape\":\"wedge\"}}"
+    },
+    {
+      "action": "changeTileWeight",
+      "args": {
+        "tileId": "roof",
+        "weight": 2
+      },
+      "commandJson": "{\"ChangeTileWeight\":{\"tile_id\":\"roof\",\"weight\":2.0}}"
+    },
+    {
       "action": "createRule",
       "args": {
         "id": "roof-right",
@@ -71,11 +90,39 @@
       "commandJson": "{\"CreateRule\":{\"id\":\"roof-right\",\"tile_a_id\":\"roof\",\"tile_b_id\":\"roof\",\"direction\":\"RIGHT\",\"allowed\":true}}"
     },
     {
+      "action": "createTile",
+      "args": {
+        "id": "roof",
+        "label": "Roof",
+        "weight": 1,
+        "r": 70,
+        "g": 80,
+        "b": 90,
+        "a": 255
+      },
+      "commandJson": "{\"CreateTile\":{\"id\":\"roof\",\"label\":\"Roof\",\"weight\":1.0,\"r\":70,\"g\":80,\"b\":90,\"a\":255}}"
+    },
+    {
       "action": "deleteRule",
       "args": {
         "id": "roof-right"
       },
       "commandJson": "{\"DeleteRule\":{\"id\":\"roof-right\"}}"
+    },
+    {
+      "action": "deleteTile",
+      "args": {
+        "id": "roof"
+      },
+      "commandJson": "{\"DeleteTile\":{\"id\":\"roof\"}}"
+    },
+    {
+      "action": "renameTile",
+      "args": {
+        "tileId": "roof",
+        "newId": "gable"
+      },
+      "commandJson": "{\"RenameTile\":{\"tile_id\":\"roof\",\"new_id\":\"gable\"}}"
     },
     {
       "action": "setCamera",

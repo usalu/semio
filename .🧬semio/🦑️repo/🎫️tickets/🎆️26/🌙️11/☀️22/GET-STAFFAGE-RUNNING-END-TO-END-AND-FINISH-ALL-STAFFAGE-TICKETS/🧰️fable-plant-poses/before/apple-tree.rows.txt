@@ -1,0 +1,16 @@
+BEFORE apple-tree 1:500 summer-fruit-set | elevation iou 0.962 h 0.1201 | front iou 0.972 h 0.0938 | plan iou 0.959 h 0.1186 PASS
+BEFORE apple-tree 1:500 breeze-with-fruit | elevation iou 0.961 h 0.1201 | front iou 0.972 h 0.0938 | plan iou 0.959 h 0.1186 PASS
+BEFORE apple-tree 1:500 harvest-laden | elevation iou 0.962 h 0.1201 | front iou 0.972 h 0.0938 | plan iou 0.959 h 0.1186 PASS
+BEFORE apple-tree 1:500 gale-windfall | elevation iou 0.961 h 0.1186 | front iou 0.971 h 0.1093 | plan iou 0.959 h 0.1258 PASS
+BEFORE apple-tree 1:200 summer-fruit-set | elevation iou 0.988 h 0.0404 | front iou 0.990 h 0.0437 | plan iou 0.989 h 0.0404 PASS
+BEFORE apple-tree 1:200 breeze-with-fruit | elevation iou 0.988 h 0.0437 | front iou 0.982 h 0.1209 MISS | plan iou 0.987 h 0.0541 FAIL
+BEFORE apple-tree 1:200 harvest-laden | elevation iou 0.988 h 0.0530 | front iou 0.969 h 0.1456 MISS | plan iou 0.985 h 0.0618 MISS FAIL
+BEFORE apple-tree 1:200 gale-windfall | elevation iou 0.988 h 0.0437 | front iou 0.960 h 0.3053 MISS | plan iou 0.985 h 0.0906 MISS FAIL
+BEFORE apple-tree 1:100 summer-fruit-set | elevation iou 0.992 h 0.0240 | front iou 0.994 h 0.0252 | plan iou 0.992 h 0.0262 PASS
+BEFORE apple-tree 1:100 breeze-with-fruit | elevation iou 0.992 h 0.0335 MISS | front iou 0.983 h 0.0940 MISS | plan iou 0.990 h 0.0505 MISS FAIL
+BEFORE apple-tree 1:100 harvest-laden | elevation iou 0.992 h 0.0270 | front iou 0.970 h 0.1950 MISS | plan iou 0.988 h 0.1996 MISS FAIL
+BEFORE apple-tree 1:100 gale-windfall | elevation iou 0.992 h 0.0340 MISS | front iou 0.957 h 0.2868 MISS | plan iou 0.988 h 0.0822 MISS FAIL
+BEFORE apple-tree 1:50 summer-fruit-set | elevation iou 0.996 h 0.0131 | front iou 0.997 h 0.0131 | plan iou 0.997 h 0.0131 PASS
+BEFORE apple-tree 1:50 breeze-with-fruit | elevation iou 0.996 h 0.0214 MISS | front iou 0.984 h 0.0919 MISS | plan iou 0.995 h 0.0412 MISS FAIL
+BEFORE apple-tree 1:50 harvest-laden | elevation iou 0.996 h 0.0193 MISS | front iou 0.971 h 0.1932 MISS | plan iou 0.993 h 0.2533 MISS FAIL
+BEFORE apple-tree 1:50 gale-windfall | elevation iou 0.995 h 0.0161 MISS | front iou 0.955 h 0.4144 MISS | plan iou 0.992 h 0.0906 MISS FAIL

@@ -32,11 +32,11 @@ def apply_tier(path):
 def play(scenario):
     if "unmodelled" in scenario:
         return
-    disk, state, lost, dirty = {}, {}, {}, {}
+    disk, state, lost, dirty, stale = {}, {}, {}, {}, {}
     manifest, version, ignore_rules, history, queued = {}, [0], [], {}, {}
     for step in scenario["steps"]:
         who = step.get("who", "a")
-        for table in (disk, state, lost, dirty, queued):
+        for table in (disk, state, lost, dirty, queued, stale):
             table.setdefault(who, {} if table is not dirty else [])
         kind = step["do"]
         if kind == "write":
@@ -55,6 +55,8 @@ def play(scenario):
                 known = state[who].get(path)
                 if known is None or known[3] != stamp:
                     queued[who][path] = stamp
+        elif kind == "rebaseline":
+            stale[who] = {path: True for path in disk[who]}
         elif kind == "die":
             continue
         elif kind in ("publish", "race"):
@@ -113,6 +115,10 @@ def play(scenario):
                 taken += 1
                 queued[who].pop(path, None)
                 local = disk[who].get(path)
+                if local is not None and stale[who].pop(path, None) and local[0] != text:
+                    lost[who][path] = True
+                    local = None
+                    disk[who].pop(path)
                 if local is not None and not (known is None and local[0] in history.get(path, [])) and (known is None or known[0] != local[0] or known[1] != local[1]) and (text is None or local[0] != text):
                     if text is not None and not (known is not None and known[0] == text):
                         lost[who][path] = True

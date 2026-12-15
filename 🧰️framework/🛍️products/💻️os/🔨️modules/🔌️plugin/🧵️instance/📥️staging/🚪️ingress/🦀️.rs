@@ -123,8 +123,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> VcsArtif
                 ArtifactToolPublicationLane::Transient if transient_one_item_factory.is_none() || transient_local_root_retirement_factory.is_none() => Some("transient"),
                 ArtifactToolPublicationLane::WindowConfig if window_config_store.is_empty() => Some("window-config"),
                 ArtifactToolPublicationLane::WindowTransient if window_transient_store.is_empty() => Some("window-transient"),
+                ArtifactToolPublicationLane::EphemeralWrite if window_transient_store.is_empty() => Some("ephemeral-write"),
                 ArtifactToolPublicationLane::Child => None,
                 ArtifactToolPublicationLane::Interaction => None,
+                ArtifactToolPublicationLane::EphemeralWrite => None,
                 ArtifactToolPublicationLane::HostOnly
                 | ArtifactToolPublicationLane::Artifact
                 | ArtifactToolPublicationLane::Config
@@ -132,7 +134,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> VcsArtif
                 | ArtifactToolPublicationLane::Presence
                 | ArtifactToolPublicationLane::Transient => None,
                 ArtifactToolPublicationLane::WindowConfig => None,
-                ArtifactToolPublicationLane::WindowTransient => None,
+                ArtifactToolPublicationLane::WindowTransient | ArtifactToolPublicationLane::EphemeralWrite => None,
             });
             if let Some(lane) = unsupported {
                 unsupported_publication_contracts.insert(registration.key.tool_id.clone(), lane);

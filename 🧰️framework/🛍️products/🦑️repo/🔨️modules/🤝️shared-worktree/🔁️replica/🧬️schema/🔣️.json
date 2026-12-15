@@ -160,7 +160,7 @@
       }
     },
     "EventName": {
-      "enum": ["started", "stopped", "scan", "progress", "published", "applied", "overwritten", "merged", "held-back", "fence-open", "kept", "linearised", "repaired", "state-rebuilt", "state-missing", "refused", "skipped", "blocked", "unstable", "store-unreachable", "store-reachable", "ignore-reloaded", "clock-refused", "clock-skew", "blob-missing", "rejoin-required", "relayed", "snapshot", "compacted", "sync", "restarting", "restart-refused", "store-stuck", "code-reverted", "journal-repaired", "retired", "superseded", "stale-republish", "drift", "blob-repaired", "torn-restored", "error", "claimed", "edit-health", "memory", "conflict", "resubscribed", "echo-revert", "publish-held", "module-held", "module-forced", "echo-restored", "stale-base-write", "stale-put-held"]
+      "enum": ["started", "stopped", "scan", "progress", "published", "applied", "overwritten", "merged", "held-back", "fence-open", "kept", "linearised", "repaired", "state-rebuilt", "state-missing", "refused", "skipped", "blocked", "unstable", "store-unreachable", "store-reachable", "ignore-reloaded", "clock-refused", "clock-skew", "blob-missing", "rejoin-required", "relayed", "snapshot", "compacted", "sync", "restarting", "restart-refused", "store-stuck", "code-reverted", "journal-repaired", "retired", "superseded", "stale-republish", "drift", "blob-repaired", "torn-restored", "error", "claimed", "edit-health", "memory", "conflict", "resubscribed", "echo-revert", "publish-held", "module-held", "module-forced", "echo-restored", "stale-base-write", "stale-put-held", "held-ancestor"]
     },
     "ProgressEvent": {
       "description": "One NDJSON line on stdout.",

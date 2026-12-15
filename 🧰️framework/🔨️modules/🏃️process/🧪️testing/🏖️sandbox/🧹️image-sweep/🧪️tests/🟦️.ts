@@ -129,8 +129,8 @@ describe("the sweep of every sandbox parent with injected images", () => {
     return {
       order,
       images: () => rows.map(row => ({ ...row })),
-      detach: (device: string): boolean => {
-        const row = rows.find(item => item.device === device);
+      detach: (target: string): boolean => {
+        const row = rows.find(item => item.target === target);
         if (row === undefined || refuse.includes(row.image) || rows.some(other => other !== row && other.image.startsWith(row.target + "/"))) return false;
         order.push(row.image);
         rows.splice(rows.indexOf(row), 1);

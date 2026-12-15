@@ -37,6 +37,7 @@
             "race",
             "follow",
             "refresh",
+            "rebaseline",
             "die",
             "expect"
           ]

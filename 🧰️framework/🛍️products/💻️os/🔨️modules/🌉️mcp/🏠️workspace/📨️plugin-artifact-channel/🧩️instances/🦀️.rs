@@ -82,7 +82,11 @@ impl PluginArtifactChannel {
 
     fn ensure_instance_with_source_scope(&mut self, instance: u32, scope: &ActivationScope, source_scope: &ActivationScope) -> Result<(), Fault> {
         if let Some(refusal) = Self::guest_instance_refusal(instance) { return Err(refusal); }
-        if self.closing_instances.contains(&instance) { return Err(Self::not_wired("instance retirement", "previous instance retains its original Source")); }
+        if self.closing_instances.contains(&instance) { self.discard_instance(instance); }
+        if self.closing_instances.contains(&instance) {
+            let cause = self.instances.get(&instance).map(|guest| format!("{:?}", guest.cleanup_failure().or_else(|| guest.failure())));
+            return Err(Self::not_wired("instance retirement", format!("previous instance retains its original Source: {}", cause.unwrap_or_default())));
+        }
         if self.instances.contains_key(&instance) {
             return Ok(());
         }

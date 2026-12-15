@@ -3,7 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
-import { decodeAppFrame, encodeAppFrame } from "@semio-tech/framework/app-channel";
+import { decodeAppFrame, encodeAppFrame, faultDisplayMessage } from "@semio-tech/framework/app-channel";
+import { decodePackValue } from "@semio-tech/framework/packs";
 import { FRAMEWORK_RESERVED_JOB_KIND, SemioFaultError } from "@semio-tech/framework";
 import { type PluginDispatchHintV1 } from "@semio-tech/framework";
 import { createShardCommandIngressPages, type ShardEventEnvelope, type ShardJobStep } from "@semio-tech/framework/actor/shard-client/wire";
@@ -21,7 +22,7 @@ import {
 } from "../🪝️wire-codec/🟦️.ts";
 import { createOriginalMediaExchange, withOriginalMediaDocumentTurnV1 } from "./original-media-exchange.ts";
 import { originalMediaRequest } from "./original-media-wire.ts";
-import { publishOperationFault, typedOperationAcknowledgements, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
+import { publishOperationFault, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
 import {
   beginIsolatedJobDrive,
   DEFAULT_SHARD_BUDGET,
@@ -121,6 +122,31 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
     if (leftover.length) { const pending = [...(pendingTurnEffects.get(instanceId) ?? []), ...leftover]; if (pending.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error("actor-timer.opening-effect-capacity"); pendingTurnEffects.set(instanceId, pending); }
     if (frames.length) turnOutcomes.push({ instanceId, frames });
   };
+  /** 📬️ Returns a background turn's effects to its completion, invocation or standing subscriber; a `reserved` job whose completion turn answers a fault instead of `OperationCompleted` settles that job's operation with the fault (its operation id IS its job id), so its waiter never hangs until the settle watchdog. */
+  const publishBackgroundTurn = (instanceId: number, effects: readonly WireVariant[], port: EffectDocumentPort | undefined, route: "timer" | "job-completion", invocation: boolean, reserved?: bigint): void => {
+    const frames: Uint8Array[] = [], leftover: WireVariant[] = [];
+    for (const effect of routeHostEffects(instanceId, effects, port, route)) {
+      const frame = shellFrameBytes(effect, instanceId);
+      if (frame) frames.push(frame);
+      else leftover.push(effect);
+    }
+    const decoded = frames.map(frame => decodeAppFrame(frame));
+    const completed = decoded.some(frame => "OperationCompleted" in frame);
+    const refusal = reserved !== undefined && !completed ? decoded.find((frame): frame is Extract<typeof frame, { readonly Error: unknown }> => "Error" in frame && frame.Error.in_reply_to === null) : undefined;
+    if (reserved !== undefined && refusal !== undefined) {
+      const text = faultDisplayMessage(refusal.Error.fault, decodePackValue), code = text.split(": ", 1)[0]!;
+      settleOperationFault(instanceId, reserved, typedOperationFaultError(JSON.stringify({ code, message: text.slice(code.length + 2) })));
+    }
+    const { reply, unsolicited } = partitionChannelHostEffectsV1(leftover, completed || invocation, false);
+    const pending = completed ? pendingCompletionEffects : pendingTurnEffects;
+    if (reply.length > 0) {
+      const combined = [...(pending.get(instanceId) ?? []), ...reply];
+      if (combined.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error("actor-" + route + ".effect-capacity");
+      pending.set(instanceId, combined);
+    }
+    if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
+    scope.unsolicitedHostEffects.publish(instanceId, unsolicited.map(wireEffectToFriendly).filter(effect => effect !== null));
+  };
   const deliverTimer = async (instanceId: number, actorId: string, activation: ReturnType<typeof shardClient.captureActorActivation>, id: bigint): Promise<void> => {
     await serializeCommandIngressForActor(actorId, async () => {
       if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) throw new Error("actor-timer.retired");
@@ -128,11 +154,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
       const port = documentBindings.get(instanceId)?.port.acquireTurn();
       try {
         const settled = await withTypedOperationCall(actorId, `timer#${instanceId}`, async call => settlePluginTurn(actorId, await submitTurn(actorId, [{ kind: "timer", payload: { id } }], { activation }), "Interactive", new Set(), turn => acceptUiPatches(instanceId, turn), true, activation, call));
-        const frames: Uint8Array[] = [], leftover: WireVariant[] = [];
-        for (const effect of routeHostEffects(instanceId, settled.effects, port ?? undefined, "timer")) { const frame = shellFrameBytes(effect, instanceId); if (frame) frames.push(frame); else leftover.push(effect); }
-        const pending = frames.some(frame => "OperationCompleted" in decodeAppFrame(frame)) ? pendingCompletionEffects : pendingTurnEffects;
-        if (leftover.length) { const combined = [...(pending.get(instanceId) ?? []), ...leftover]; if (combined.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error("actor-timer.effect-capacity"); pending.set(instanceId, combined); }
-        if (frames.length) turnOutcomes.push({ instanceId, frames });
+        publishBackgroundTurn(instanceId, settled.effects, port ?? undefined, "timer", false);
         if (wireTurnStatusTag(settled.status) === "more-work") void turns.drainTypedOperations(instanceId);
       } finally { port?.release(); }
     });
@@ -180,7 +202,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
    * finished. `job-progress` is deliberately NOT delivered per slice: the guest ignores its payload
    * (`⚛️reactor/🔄️turn/🦀️.rs:317` only marks the surface dirty) and one whole actor turn per slice
    * would cost more than the repaint is worth. */
-  const deliverJobCompletionTurn = async (instanceId: number, actorId: string, job: bigint, outcome: ShardJobStep, port: EffectDocumentPort | undefined): Promise<void> => {
+  const deliverJobCompletionTurn = async (instanceId: number, actorId: string, job: bigint, outcome: ShardJobStep, port: EffectDocumentPort | undefined, invocation: boolean, reserved = false): Promise<void> => {
     if (outcome.status === "running") throw new Error("plugin.job-completion-not-terminal");
     const val = Array.from(outcome.value);
     const payload = { job, outcome: outcome.status === "done" ? { tag: "ok", val } : { tag: "fault", val } };
@@ -190,22 +212,13 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
       noteGuestIngressV1(instanceId);
       return settlePluginTurn(actorId, await submitTurn(actorId, [{ kind: "job-completed", payload }], { lane: "Background", activation }), "Background", new Set(), (turn) => acceptUiPatches(instanceId, turn), true, activation, call);
     });
-    const frames: Uint8Array[] = [];
-    const leftover: WireVariant[] = [];
-    for (const effect of routeHostEffects(instanceId, settled.effects, port, "job-completion")) {
-      const frame = shellFrameBytes(effect, instanceId);
-      if (frame) frames.push(frame);
-      else leftover.push(effect);
-    }
-    const pending = frames.some(frame => "OperationCompleted" in decodeAppFrame(frame)) ? pendingCompletionEffects : pendingTurnEffects;
-    pending.set(instanceId, [...(pending.get(instanceId) ?? []), ...leftover]);
-    if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
+    publishBackgroundTurn(instanceId, settled.effects, port, "job-completion", invocation, reserved ? job : undefined);
     if (wireTurnStatusTag(settled.status) === "more-work") hostContinuations.schedule(() => void turns.drainTypedOperations(instanceId), 0, `operation-wake#${instanceId}`);
   };
   const deliverJobCompletion = async (instanceId: number, actorId: string, job: bigint, outcome: ShardJobStep): Promise<void> => {
     await serializeCommandIngressForActor(actorId, async () => {
       const turn = documentBindings.get(instanceId)?.port.acquireTurn();
-      try { await deliverJobCompletionTurn(instanceId, actorId, job, outcome, turn ?? undefined); }
+      try { await deliverJobCompletionTurn(instanceId, actorId, job, outcome, turn ?? undefined, false); }
       finally { turn?.release(); }
     });
     await flushReservedJobDrives();
@@ -300,7 +313,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
 
   /** 💼️ Drives a reserved job under its owning command ingress through terminal handoff so
    * subsequent commands observe its commit and completion in actor order. */
-  const commitReservedToolJobWhileSerialized = async (instanceId: number, actorId: string, job: bigint, kind: string, input: Uint8Array, port: EffectDocumentPort | undefined): Promise<void> => {
+  const commitReservedToolJobWhileSerialized = async (instanceId: number, actorId: string, job: bigint, kind: string, input: Uint8Array, port: EffectDocumentPort | undefined, invocation: boolean): Promise<void> => {
     const key = `${actorId}#${job}`;
     if (drivingJobs.has(key) || finishedReservedJobs.has(key)) return;
     const live = (): boolean => !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.get(instanceId) === actorId;
@@ -318,7 +331,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
           if (outcome.status === "running") continue;
           runningJobs.delete(key);
           finishedReservedJobs.add(key);
-          if (live()) await deliverJobCompletionTurn(instanceId, actorId, job, outcome, port);
+          if (live()) await deliverJobCompletionTurn(instanceId, actorId, job, outcome, port, invocation, true);
           return;
         }
         await yieldPluginUiContinuation();
@@ -334,7 +347,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
       if (effect.tag !== "spawn-job") continue;
       const value = effect.val as { job?: unknown; kind?: unknown; input?: unknown } | undefined;
       if (typeof value?.job !== "bigint" || value.kind !== FRAMEWORK_RESERVED_JOB_KIND) continue;
-      await commitReservedToolJobWhileSerialized(instanceId, actorId, value.job, value.kind, coerceWireBytes(value.input), port);
+      await commitReservedToolJobWhileSerialized(instanceId, actorId, value.job, value.kind, coerceWireBytes(value.input), port, true);
     }
   };
 
@@ -342,7 +355,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
     try {
       await serializeCommandIngressForActor(actorId, async () => {
         const turn = documentBindings.get(instanceId)?.port.acquireTurn();
-        try { await commitReservedToolJobWhileSerialized(instanceId, actorId, job, kind, input, turn ?? undefined); }
+        try { await commitReservedToolJobWhileSerialized(instanceId, actorId, job, kind, input, turn ?? undefined, false); }
         finally { turn?.release(); }
       });
     } catch (error) {

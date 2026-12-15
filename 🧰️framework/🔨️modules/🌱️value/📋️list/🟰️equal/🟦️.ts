@@ -10,7 +10,8 @@ export class RetainedSliceEquality<T>{
  private offset=0;
  private result:boolean|undefined;
  readonly fixedCopyBytes:number;
- constructor(readonly element:RetainedEqualityElement<T>,wordBytes:4|8=8){if(!Number.isSafeInteger(element.byteWidth)||element.byteWidth<0||!Number.isSafeInteger(element.work)||element.work<1)throw Error("inline element width and work must be exact");this.fixedCopyBytes=12*wordBytes;}
+ readonly element:RetainedEqualityElement<T>;
+ constructor(element:RetainedEqualityElement<T>,wordBytes:4|8=8){this.element=element;if(!Number.isSafeInteger(element.byteWidth)||element.byteWidth<0||!Number.isSafeInteger(element.work)||element.work<1)throw Error("inline element width and work must be exact");this.fixedCopyBytes=12*wordBytes;}
  get ready():boolean{return this.result!==undefined;}
  get equal():boolean|undefined{return this.result;}
  private count(left:number,right:number,body:number,maximumWork:number):number{

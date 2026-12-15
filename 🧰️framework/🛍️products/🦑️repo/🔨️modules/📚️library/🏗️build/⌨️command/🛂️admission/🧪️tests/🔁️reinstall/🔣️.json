@@ -1,22 +1,256 @@
 {
   "description": "Language-agnostic scenarios of a flight waiter. Each case feeds the observations of one wait in order (seconds elapsed, the generation the installation currently activates, whether the caller cancelled) to a waiter that began on `baseline` with the declared `maximum` of seconds, and names the step it ends with and the observation index at which it ends.",
   "background": {
-    "callerEnvironment": {"SEMIO_BUILD_MODE": "prototype", "SEMIO_TASK_CONFIGURATION": "prototype"},
-    "removedEnvironment": ["SEMIO_BUILD_MODE", "SEMIO_TASK_CONFIGURATION"]
+    "callerEnvironment": {
+      "SEMIO_BUILD_MODE": "prototype",
+      "SEMIO_TASK_CONFIGURATION": "prototype"
+    },
+    "removedEnvironment": [
+      "SEMIO_BUILD_MODE",
+      "SEMIO_TASK_CONFIGURATION"
+    ]
   },
   "sourceRootCases": [
-    {"name":"nested cwd without git", "start":"first/nested", "root":"first"},
-    {"name":"explicitly selected other workspace", "start":"second", "root":"second"},
-    {"name":"no paired workspace", "start":"unpaired", "root":null}
+    {
+      "name": "nested cwd without git",
+      "start": "first/nested",
+      "root": "first"
+    },
+    {
+      "name": "explicitly selected other workspace",
+      "start": "second",
+      "root": "second"
+    },
+    {
+      "name": "no paired workspace",
+      "start": "unpaired",
+      "root": null
+    }
   ],
   "cases": [
-    {"name": "an install that completes while the waiter waits releases it at once into the new generation", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 0, "active": "g1"}, {"elapsed": 10, "active": "g1"}, {"elapsed": 20, "active": "g2"}], "step": "handoff", "at": 2},
-    {"name": "another caller's install that activates a generation hands off while the own child still waits", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 0, "active": "g1"}, {"elapsed": 1200, "active": "g1"}, {"elapsed": 1210, "active": "g2"}], "step": "handoff", "at": 2},
-    {"name": "a child that keeps waiting after the install finished does not hold the caller", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 6000, "active": "g2"}], "step": "handoff", "at": 0},
-    {"name": "a waiter whose contract stays unsatisfied fails at the declared maximum", "baseline": "g1", "maximum": 30, "observations": [{"elapsed": 0, "active": "g1"}, {"elapsed": 29, "active": "g1"}, {"elapsed": 30, "active": "g1"}, {"elapsed": 31, "active": "g1"}], "step": "timed-out", "at": 2},
-    {"name": "no installation at all still ends at the maximum", "baseline": null, "maximum": 5, "observations": [{"elapsed": 0, "active": null}, {"elapsed": 5, "active": null}], "step": "timed-out", "at": 1},
-    {"name": "a first installation on an empty machine is a hand-off", "baseline": null, "maximum": 3600, "observations": [{"elapsed": 0, "active": null}, {"elapsed": 40, "active": "g1"}], "step": "handoff", "at": 1},
-    {"name": "a generation that moved on meanwhile hands off at once", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 3, "active": "g2"}], "step": "handoff", "at": 0},
-    {"name": "cancellation wins over everything", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 0, "active": "g1"}, {"elapsed": 4000, "active": "g2", "cancelled": true}], "step": "cancelled", "at": 1}
-  ]
+    {
+      "name": "an install that completes while the waiter waits releases it at once into the new generation",
+      "baseline": "g1",
+      "maximum": 3600,
+      "observations": [
+        {
+          "elapsed": 0,
+          "active": "g1"
+        },
+        {
+          "elapsed": 10,
+          "active": "g1"
+        },
+        {
+          "elapsed": 20,
+          "active": "g2"
+        }
+      ],
+      "step": "handoff",
+      "at": 2
+    },
+    {
+      "name": "another caller's install that activates a generation hands off while the own child still waits",
+      "baseline": "g1",
+      "maximum": 3600,
+      "observations": [
+        {
+          "elapsed": 0,
+          "active": "g1"
+        },
+        {
+          "elapsed": 1200,
+          "active": "g1"
+        },
+        {
+          "elapsed": 1210,
+          "active": "g2"
+        }
+      ],
+      "step": "handoff",
+      "at": 2
+    },
+    {
+      "name": "a child that keeps waiting after the install finished does not hold the caller",
+      "baseline": "g1",
+      "maximum": 3600,
+      "observations": [
+        {
+          "elapsed": 6000,
+          "active": "g2"
+        }
+      ],
+      "step": "handoff",
+      "at": 0
+    },
+    {
+      "name": "a waiter whose contract stays unsatisfied fails at the declared maximum",
+      "baseline": "g1",
+      "maximum": 30,
+      "observations": [
+        {
+          "elapsed": 0,
+          "active": "g1"
+        },
+        {
+          "elapsed": 29,
+          "active": "g1"
+        },
+        {
+          "elapsed": 30,
+          "active": "g1"
+        },
+        {
+          "elapsed": 31,
+          "active": "g1"
+        }
+      ],
+      "step": "timed-out",
+      "at": 2
+    },
+    {
+      "name": "no installation at all still ends at the maximum",
+      "baseline": null,
+      "maximum": 5,
+      "observations": [
+        {
+          "elapsed": 0,
+          "active": null
+        },
+        {
+          "elapsed": 5,
+          "active": null
+        }
+      ],
+      "step": "timed-out",
+      "at": 1
+    },
+    {
+      "name": "a first installation on an empty machine is a hand-off",
+      "baseline": null,
+      "maximum": 3600,
+      "observations": [
+        {
+          "elapsed": 0,
+          "active": null
+        },
+        {
+          "elapsed": 40,
+          "active": "g1"
+        }
+      ],
+      "step": "handoff",
+      "at": 1
+    },
+    {
+      "name": "a generation that moved on meanwhile hands off at once",
+      "baseline": "g1",
+      "maximum": 3600,
+      "observations": [
+        {
+          "elapsed": 3,
+          "active": "g2"
+        }
+      ],
+      "step": "handoff",
+      "at": 0
+    },
+    {
+      "name": "cancellation wins over everything",
+      "baseline": "g1",
+      "maximum": 3600,
+      "observations": [
+        {
+          "elapsed": 0,
+          "active": "g1"
+        },
+        {
+          "elapsed": 4000,
+          "active": "g2",
+          "cancelled": true
+        }
+      ],
+      "step": "cancelled",
+      "at": 1
+    }
+  ],
+  "routeCases": {
+    "nowMs": 10000000000,
+    "minimumIntervalSeconds": 900,
+    "cases": [
+      {
+        "name": "no record starts",
+        "held": false,
+        "last": null,
+        "snapshot": "s1",
+        "route": "start"
+      },
+      {
+        "name": "a running flight wins even over a fresh record",
+        "held": true,
+        "last": {
+          "snapshot": "s0",
+          "ok": true,
+          "ageSeconds": 1
+        },
+        "snapshot": "s1",
+        "route": "running"
+      },
+      {
+        "name": "a fresh success on an edited snapshot is debounced",
+        "held": false,
+        "last": {
+          "snapshot": "s0",
+          "ok": true,
+          "ageSeconds": 60
+        },
+        "snapshot": "s1",
+        "route": "debounced"
+      },
+      {
+        "name": "a fresh failure on an edited snapshot is debounced",
+        "held": false,
+        "last": {
+          "snapshot": "s0",
+          "ok": false,
+          "ageSeconds": 899
+        },
+        "snapshot": "s1",
+        "route": "debounced"
+      },
+      {
+        "name": "an old failure on an edited snapshot starts again",
+        "held": false,
+        "last": {
+          "snapshot": "s0",
+          "ok": false,
+          "ageSeconds": 900
+        },
+        "snapshot": "s1",
+        "route": "start"
+      },
+      {
+        "name": "an old failure on the same snapshot stays settled",
+        "held": false,
+        "last": {
+          "snapshot": "s1",
+          "ok": false,
+          "ageSeconds": 100000
+        },
+        "snapshot": "s1",
+        "route": "settled-failed"
+      },
+      {
+        "name": "an old success on the same snapshot stays settled",
+        "held": false,
+        "last": {
+          "snapshot": "s1",
+          "ok": true,
+          "ageSeconds": 100000
+        },
+        "snapshot": "s1",
+        "route": "settled-ok"
+      }
+    ]
+  }
 }

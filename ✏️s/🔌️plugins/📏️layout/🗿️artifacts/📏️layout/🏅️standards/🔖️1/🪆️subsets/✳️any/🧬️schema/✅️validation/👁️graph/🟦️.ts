@@ -20,7 +20,8 @@ export interface LayoutGraphRead{
 }
 /** 👁️ A borrow-only original adapter confers no source, grant or publication authority. */
 export class SnapshotGraphRead implements LayoutGraphRead{
- constructor(readonly original:LayoutArtifact){}
+ readonly original:LayoutArtifact;
+ constructor(original:LayoutArtifact){this.original=original;}
  private content(owner:ContentOwner){return owner.kind==='parent'?this.original.parentPages[owner.index]!:this.original.pages[owner.index]!}
  schema(){return this.original.schema}grid():GraphField<LayoutArtifact['grid']>{return this.original.grid}
  paragraphCount(){return this.original.paragraphStyles.length}paragraph(row:number):ParagraphRead{return this.original.paragraphStyles[row]!}characterCount(){return this.original.characterStyles.length}character(row:number):CharacterRead{return this.original.characterStyles[row]!}

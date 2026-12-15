@@ -118,7 +118,7 @@ export async function serveRemoteExecutionV1(args:readonly string[],context:Remo
  let embedded:RemoteCacheServerV1|undefined,cacheUrl=flags["--cache"]??optional(context.environment,cachePolicy.environment.endpoint);
  if(cacheUrl===undefined){
   const store=cachePolicy.server;
-  const open=(port:number)=>startRemoteCacheServerV1({directory:where(context.root,store.directory),host,port,maximumBytes:store.maximumBytes,maximumEntryBytes:Math.min(store.maximumEntryBytes,Math.floor(store.maximumBytes/2)),maximumAgeDays:store.maximumAgeDays,defaultInstance:cachePolicy.defaults.instance,tokens:{read,write},...(tls?{tls}:{}),signal:context.signal});
+  const open=(port:number)=>startRemoteCacheServerV1({directory:where(context.root,store.directory),host,port,maximumBytes:store.sizing.maximumBytes,maximumEntryBytes:Math.min(store.maximumEntryBytes,Math.floor(store.sizing.minimumBytes/2)),maximumAgeDays:store.maximumAgeDays,defaultInstance:cachePolicy.defaults.instance,tokens:{read,write},...(tls?{tls}:{}),signal:context.signal});
   try{
    embedded=await open(store.port).catch(error=>{if((error as {code?:string}).code==="EADDRINUSE")return open(0);throw error;});
   }catch(error){

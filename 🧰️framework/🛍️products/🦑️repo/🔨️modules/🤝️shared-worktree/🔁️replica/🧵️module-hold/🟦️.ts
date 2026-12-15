@@ -401,7 +401,8 @@ export class ModuleHoldV1{
  private readonly held=new Map<string,HeldV1>();
  private readonly forced=new Map<string,ForcedV1>();
  private readonly broken=new Set<string>();
- constructor(readonly policy:ModuleHoldPolicyV1=MODULE_HOLD_POLICY_V1){}
+ readonly policy:ModuleHoldPolicyV1;
+ constructor(policy:ModuleHoldPolicyV1=MODULE_HOLD_POLICY_V1){this.policy=policy;}
 
  /** 🚦️ Decides what happens with a changed module now: it passes when consistent (and its content becomes the published baseline), waits while it is not, and is forced through when the wait reached the bound. */
  decide(path:string,facts:ModuleFactsV1,exists:(path:string)=>boolean,now:number):ModuleDecisionV1{

@@ -39,6 +39,12 @@ fn store_authority_controls_link_qualification() {
   if row["name"]=="original"{assert!(accepted.unwrap())}else if row["name"]=="past-end"{assert!(!accepted.unwrap())}
  }
  let operation=AppOperationContext{app_instance_id:4,parent_document_id:"original-layout".into(),operation_id:904,generation,canonical_base_revision:revision,retained:grant(),authoring_seed:"fixture".into()};
+ let picker = picker_original(&parent, &root, &operation, 0).unwrap();
+ assert_eq!(picker.link, law["pickerLink"].as_str().unwrap());
+ assert_eq!(picker.hash, [law["pickerHashByte"].as_u64().unwrap() as u8; 32]);
+ assert!(picker_original(&parent, &root, &operation, 1).is_err());
+ let mut foreign_operation=operation.clone();foreign_operation.generation+=1;
+ assert!(picker_original(&parent, &root, &foreign_operation, 0).is_err());
  let provider=Provider;let mut coordinator=PackageAssetCoordinator::<1>::new(parent.try_borrow().unwrap(),&provider,revision,OperationId(904),Generation(1)).unwrap();
  let turn=coordinator.with_authority(&parent,&provider,&operation).unwrap();assert!(turn.validate_current().is_ok());
  assert!(registry.publish_authority(generation+1,revision));
@@ -48,4 +54,29 @@ fn store_authority_controls_link_qualification() {
  for _ in 0..10000{if coordinator.terminal_is_empty(){break}caller.turn(grant(),|cx|cx.with_original_retirement(|cx|coordinator.close(cx))).unwrap();}assert!(coordinator.terminal_is_empty());
  drop(root);let mut slot=Some(store::os_store::snapshot_read::SnapshotReadRegistryAliasRetirement::new(registry));for _ in 0..10000{if slot.is_none(){break}caller.turn(grant(),|cx|{let demand=store::os_store::snapshot_read::snapshot_registry_alias_demands(&slot)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|store::os_store::snapshot_read::snapshot_registry_alias_close_step(&mut slot,effect))?;Ok(())}).unwrap();}assert!(slot.is_none());
  let mut close=ControlledRetirement::retain(parent);for _ in 0..10000{if close.terminal_is_empty(){break}caller.turn(grant(),|cx|{let demand=close.next_demand(cx.retained_grant().maximum_copy_bytes)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|close.step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap();}assert!(close.terminal_is_empty());caller.retire(grant());
+}
+
+#[test]
+fn ready_picker_original_requires_an_exact_binary_address() {
+ let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("picker-source-cases.json")).unwrap();
+ for row in rows {
+  let mut link=ImageLink{id:"original".into(),path:"image.png".into(),hash:format!("blake3:{}","a".repeat(64)),width:1,height:1,dpi:72,color_profile:None,state:Some("ready".into()),proxy_data_url:None,artifact_kind:String::new(),artifact_ref:String::new()};
+  match row["change"].as_str().unwrap() {
+   "none"=>{},
+   "missingPrefix"=>link.hash="a".repeat(64),
+   "uppercase"=>link.hash=format!("blake3:{}","A".repeat(64)),
+   "shortHash"=>link.hash=format!("blake3:{}","a".repeat(63)),
+   "invalidHex"=>link.hash=format!("blake3:{}g","a".repeat(63)),
+   "missingId"=>link.id.clear(),
+   "tooLongId"=>link.id="a".repeat(257),
+   "missing"=>link.state=Some("missing".into()),
+   "proxy"=>link.proxy_data_url=Some("data:image/png;base64,AA==".into()),
+   "foreignKind"=>link.artifact_kind="foreign".into(),
+   "foreignRef"=>link.artifact_ref="foreign".into(),
+   _=>panic!("unknown picker case"),
+  }
+  let result=qualify_picker_link(&link);
+  assert_eq!(result.is_ok(),row["accepted"].as_bool().unwrap(),"{row}");
+  if let Ok(picker)=result{assert_eq!(picker.link,"original");assert_eq!(picker.hash,[0xaa;32]);}
+ }
 }

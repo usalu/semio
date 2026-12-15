@@ -14,7 +14,7 @@ test("exact replay holds a cut-owned Cargo overlay through the browser child",as
  const invocation={},control={},leaseControl={},phase={leaseControl},cut={sourceRoot:"/cut",sourceDigest:fixture.digest},overlay={root:"/overlay"},argv=["dev","playground","gis2d","react","prototype","--source-cut="+fixture.digest];
  const held=[{}],batch={},pending={},proof={},selection=new Set(["gis","stdio"]);
  const ports={
-   isAbsolute,join,relative,sep,requireIssuedResourceControlInvocationV1:()=>{},sameWorkspaceCheckoutV1:()=>true,
+   isAbsolute,join,relative,sep,requireIssuedResourceControlInvocationV1:()=>{},sameWorkspaceCheckoutV1:()=>true,preparedBootCompleteV1:(_v:string,failed:number)=>failed===0,
    rootDevPlaygroundRequestV1:()=>({variant:"gis2d",renderer:"react",profile:"prototype",sourceCut:true,sourceCutDigest:fixture.digest}),
    readOwnedBuildInvocationV1:()=>({buildMode:"prototype",codeRoot:"/code"}),
    preparedRendererRequestV1:()=>false,descriptorEmitterPreparedSelectionV1:()=>undefined,
@@ -37,7 +37,7 @@ test("exact replay holds a cut-owned Cargo overlay through the browser child",as
    requirePreparedComponentCutV1:(candidate:unknown)=>expect(candidate).toBe(proof),
    preflightOwnedPlaygroundSourceOverlayV1:async()=>{},
    SupportScript:class{async runWithPreparedComponentCutV1(){}},
-   repositoryCargoNetworkV1:()=>({}),buildComponentClosureV1:async()=>record("components"),publishPreparedFontArtifactV1:async()=>{},
+   repositoryCargoNetworkV1:()=>({}),buildComponentClosureV1:async()=>{record("components");return{failed:[]};},publishPreparedFontArtifactV1:async()=>{},
    publishPreparedPlaygroundActivationV1:async()=>record("activate"),
    withPreparedComponentDemandV1:(_invocation:unknown,_cut:unknown,_control:unknown,_proof:unknown,_plugins:unknown,body:Function)=>body({}),
    withOwnedPlaygroundOverlayChildV1:async(_invocation:unknown,_cut:unknown,actual:unknown)=>{expect(actual).toBe(overlay);record("browser");return {value:{status:0,signal:null}};}

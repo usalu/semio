@@ -89,7 +89,8 @@ export function clearPathSegments(root: Record<string, unknown>, segments: reado
 export class AttributeTable {
   private readonly byId = new Map<string, Record<string, unknown>>();
 
-  constructor(private readonly bumpRevision: () => void) {}
+  private readonly bumpRevision: () => void;
+  constructor(bumpRevision: () => void) {this.bumpRevision=bumpRevision;}
 
   get(id: string): Readonly<Record<string, unknown>> | undefined {
     const r = this.byId.get(id);

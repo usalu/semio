@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/library/testing/port-extraction/v1",
+  "title": "Port extraction: vectors that pair one module source and one function name with the plan every implementation must derive, or with the refusal it must give",
+  "definitions": {
+    "Names": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"}},
+    "Import": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["local", "specifier", "imported"],
+      "properties": {
+        "local": {"type": "string"},
+        "specifier": {"type": "string"},
+        "imported": {"type": "string"}
+      }
+    },
+    "Plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["free", "imports", "declarations", "globals", "overridden"],
+      "properties": {
+        "free": {"$ref": "#/definitions/Names"},
+        "imports": {"type": "array", "items": {"$ref": "#/definitions/Import"}},
+        "declarations": {"$ref": "#/definitions/Names"},
+        "globals": {"$ref": "#/definitions/Names"},
+        "overridden": {"$ref": "#/definitions/Names"}
+      }
+    },
+    "Refusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "code", "identifier"],
+      "properties": {
+        "key": {"enum": ["port-extraction.target.missing", "port-extraction.identifier.unresolved", "port-extraction.port.unused", "port-extraction.port.target"]},
+        "code": {"enum": ["missing", "invalid"]},
+        "identifier": {"type": "string"}
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "name", "ports"],
+      "oneOf": [{"required": ["plan"]}, {"required": ["refusal"]}],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "source": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "name": {"type": "string"},
+        "ports": {"$ref": "#/definitions/Names"},
+        "plan": {"$ref": "#/definitions/Plan"},
+        "refusal": {"$ref": "#/definitions/Refusal"}
+      }
+    },
+    "Corpus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "cases"],
+      "properties": {
+        "version": {"const": 1},
+        "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Case"}}
+      }
+    }
+  },
+  "$ref": "#/definitions/Corpus"
+}

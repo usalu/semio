@@ -240,9 +240,24 @@ async function withoutExcludedSourcesV1(policy, exclusions, root, sourceRepresen
   return { ...base, inputs: [...base.inputs, exclusions] };
 }
 
+const RECORDED_CLOSURE_QUERIES_V1 = ["nativeCommandInputs", "nativeTargetCommandInputs", "genericTargetCommandInputs", "toolClosure", "some", "query", "targetClosureSome"];
+const plainClosureAnswerV1 = (value) => value === null || ["string", "number", "boolean"].includes(typeof value) || Array.isArray(value) && value.every(plainClosureAnswerV1) || typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype && Object.values(value).every(plainClosureAnswerV1);
+async function answeredClosureV1(effects, name, args, ask) {
+  const key = createHash("sha256").update(JSON.stringify([name, args])).digest("hex");
+  if (effects.replay !== undefined && Object.hasOwn(effects.replay, key)) return structuredClone(effects.replay[key]);
+  const value = await ask();
+  if (effects.record !== undefined && plainClosureAnswerV1(value)) effects.record[key] = structuredClone(value);
+  return value;
+}
+/** 🎞️ Answers the command-closure questions of one normalization from the answers its command half recorded (`replay`), or records them while it asks (`record`); a question the command half did not record is asked live, so the answer is always the closure's own. See `🧩️command-halves`. */
+function recordedClosuresV1(closures, effects) {
+  if (effects === undefined || closures.late) return closures;
+  const wrap = (name) => (...args) => answeredClosureV1(effects, name, args, () => closures[name](...args));
+  return Object.freeze({ ...closures, ...Object.fromEntries(RECORDED_CLOSURE_QUERIES_V1.map((name) => [name, wrap(name)])) });
+}
 /** 🗃️ Narrows one cached target's broad inherited inputs to what its input precision rule derives and records the rule as `metadata.semio.inputPrecision`; a `whole` or `assumed` rule keeps the inherited inputs and records why, and a rule that cannot bound its reads refuses the graph, so no whole-repository input returns silently. */
-async function preciseInputsV1(project, name, command, policy, root, workspaceRoot, facts, scripts, intern, closures) {
-  const { document, host: shared } = precisionContextV1(workspaceRoot, facts, scripts), host = closures.late ? Object.assign(Object.create(shared), precisionWalksV1(closures)) : shared, outputs = (policy.outputs ?? []).flatMap((output) => { const absolute = typeof output === "string" ? resolveOutputPath(output, root, workspaceRoot) : undefined; return absolute === undefined ? [] : [buildPath(relative(workspaceRoot, absolute))]; }), identity = { project, target: name, command, outputs };
+async function preciseInputsV1(project, name, command, policy, root, workspaceRoot, facts, scripts, intern, closures, effects) {
+  const { document, host: shared } = precisionContextV1(workspaceRoot, facts, scripts), host = closures.late ? Object.assign(Object.create(shared), precisionWalksV1(closures)) : effects === undefined ? shared : Object.assign(Object.create(shared), { importClosure: (entries) => answeredClosureV1(effects, "importClosure", [entries], () => shared.importClosure(entries)) }), outputs = (policy.outputs ?? []).flatMap((output) => { const absolute = typeof output === "string" ? resolveOutputPath(output, root, workspaceRoot) : undefined; return absolute === undefined ? [] : [buildPath(relative(workspaceRoot, absolute))]; }), identity = { project, target: name, command, outputs };
   const rule = document && selectRuleV1(document, identity);
   if (!rule) return policy;
   const metadata = { ...policy.metadata, semio: { ...policy.metadata?.semio, inputPrecision: inputPrecisionDecisionV1(rule) } };
@@ -354,7 +369,7 @@ export async function projectInputs(json, root, workspaceRoot, facts, scripts=cr
  * @param {string} root
  * @param {string} projectDir
  */
-export async function projectWithDefaults(json, root, projectDir, workspaceRoot, contracts = {}, facts, commandInputs, scripts=createScriptInputCache(), sourceGroups, sourceRepresentation = "hash", selectedTargets,inputNames=[]) {
+export async function projectWithDefaults(json, root, projectDir, workspaceRoot, contracts = {}, facts, commandInputs, scripts=createScriptInputCache(), sourceGroups, sourceRepresentation = "hash", selectedTargets,inputNames=[],commandGenerated,closureEffects) {
   requireCanonicalTestAggregateV1(json,root,path=>observedFs.readFileSync(join(workspaceRoot,path),"utf8"));
   const ownsScript = existsSync(join(projectDir, SCRIPT_BASENAME));
   const nativeRoot = json.metadata?.nativeRoot ?? root;
@@ -389,7 +404,7 @@ export async function projectWithDefaults(json, root, projectDir, workspaceRoot,
   const admitted=selectedTargets===undefined?declared:Object.fromEntries(Object.entries(declared).filter(([name])=>selectedTargets.includes(name)));
   const normalized = {};
   const genericFallback = genericCommandFallbackInputs(workspaceRoot);
-  const closures = closureApiV1(scripts, workspaceRoot);
+  const closures = recordedClosuresV1(closureApiV1(scripts, workspaceRoot), closureEffects);
   const commandSourceMemo = new Map();
   const commandSourcesOf = (candidate) => {
     const key = JSON.stringify([candidate.executor, candidate.options, candidate.configurations]);
@@ -453,9 +468,9 @@ export async function projectWithDefaults(json, root, projectDir, workspaceRoot,
       if (policy.cache) policy = withCacheDecision(policy, "deterministic", "check-without-outputs");
     }
     if(policy.metadata?.semio?.wasmPackageSourceV1)policy = receiptedStoreTargetV1(policy, name, "outputs-in-managed-store");
-    const produced=await closures.generatedDependencies(inherited,root,nativeProject?nativeManifest:undefined);if(produced.length)policy=applyBuildGeneratedTaskDependenciesV1({name:json.name,targets:{[name]:policy}},{[name]:produced}).targets[name];
+    const produced=commandGenerated!==undefined?commandGenerated[name]??[]:await closures.generatedDependencies(inherited,root,nativeProject?nativeManifest:undefined);if(produced.length)policy=applyBuildGeneratedTaskDependenciesV1({name:json.name,targets:{[name]:policy}},{[name]:produced}).targets[name];
     if (POLICY.serialTargets?.includes(name)) policy.parallelism = false;
-    if (policy.cache && policy.inputs) policy = await preciseInputsV1(json.name, name, inherited.options?.command ?? inherited.command, policy, root, workspaceRoot, facts, scripts, internCommandSources, closures);
+    if (policy.cache && policy.inputs) policy = await preciseInputsV1(json.name, name, inherited.options?.command ?? inherited.command, policy, root, workspaceRoot, facts, scripts, internCommandSources, closures, closureEffects);
     if (ownerPrivateView && policy.cache && Array.isArray(policy.inputs) && policy.metadata?.semio?.inputPrecision === undefined && policy.inputs.some((input) => OWNER_PRIVATE_USERS_V1.has(input))) policy = { ...policy, inputs: [...policy.inputs, "ownerPrivate"] };
     const exclusions = policy.cache && policy.inputs && !nativeTarget && root !== "." && policy.metadata?.semio?.inputPrecision === undefined ? targetExclusionsV1(name) : undefined;
     if (exclusions) policy = await withoutExcludedSourcesV1(policy, exclusions, root, sourceRepresentation, closures, commandSourceGroups);

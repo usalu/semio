@@ -37,3 +37,5 @@ record pin-solution tag=11
 field body bytes
 record restore-pins tag=12
 field body bytes
+record change-solver tag=13
+field body bytes

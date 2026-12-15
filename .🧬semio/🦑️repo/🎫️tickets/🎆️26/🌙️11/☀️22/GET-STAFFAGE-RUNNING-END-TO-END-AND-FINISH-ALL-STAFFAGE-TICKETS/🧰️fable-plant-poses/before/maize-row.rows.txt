@@ -1,0 +1,16 @@
+BEFORE maize-row 1:500 tasseling-calm | elevation iou 0.997 h 0.0196 | front iou 0.999 h 0.0196 | plan iou 1.000 h 0.0092 PASS
+BEFORE maize-row 1:500 windy | elevation iou 0.984 h 0.0220 | front iou 0.999 h 0.0139 | plan iou 1.000 h 0.0092 PASS
+BEFORE maize-row 1:500 storm | elevation iou 0.972 h 0.0194 | front iou 0.999 h 0.0097 | plan iou 1.000 h 0.0090 PASS
+BEFORE maize-row 1:500 ripe-ears | elevation iou 0.997 h 0.0196 | front iou 0.999 h 0.0196 | plan iou 1.000 h 0.0092 PASS
+BEFORE maize-row 1:200 tasseling-calm | elevation iou 0.996 h 0.0150 | front iou 0.999 h 0.0150 | plan iou 1.000 h 0.0075 PASS
+BEFORE maize-row 1:200 windy | elevation iou 0.985 h 0.0150 | front iou 0.999 h 0.0150 | plan iou 1.000 h 0.0075 PASS
+BEFORE maize-row 1:200 storm | elevation iou 0.965 h 0.0225 | front iou 0.999 h 0.0150 | plan iou 1.000 h 0.0075 PASS
+BEFORE maize-row 1:200 ripe-ears | elevation iou 0.996 h 0.0150 | front iou 0.999 h 0.0150 | plan iou 1.000 h 0.0075 PASS
+BEFORE maize-row 1:100 tasseling-calm | elevation iou 0.996 h 0.0150 | front iou 0.999 h 0.0150 | plan iou 1.000 h 0.0037 PASS
+BEFORE maize-row 1:100 windy | elevation iou 0.978 h 0.0187 | front iou 0.999 h 0.0150 | plan iou 1.000 h 0.0037 PASS
+BEFORE maize-row 1:100 storm | elevation iou 0.975 h 0.0150 | front iou 0.999 h 0.0150 | plan iou 1.000 h 0.0053 PASS
+BEFORE maize-row 1:100 ripe-ears | elevation iou 0.996 h 0.0150 | front iou 0.999 h 0.0150 | plan iou 1.000 h 0.0037 PASS
+BEFORE maize-row 1:50 tasseling-calm | elevation iou 0.998 h 0.0056 | front iou 0.999 h 0.0037 | plan iou 1.000 h 0.0019 PASS
+BEFORE maize-row 1:50 windy | elevation iou 0.989 h 0.0096 | front iou 0.999 h 0.0037 | plan iou 1.000 h 0.0019 PASS
+BEFORE maize-row 1:50 storm | elevation iou 0.978 h 0.0133 | front iou 0.999 h 0.0056 | plan iou 1.000 h 0.0042 PASS
+BEFORE maize-row 1:50 ripe-ears | elevation iou 0.998 h 0.0056 | front iou 0.999 h 0.0037 | plan iou 1.000 h 0.0019 PASS

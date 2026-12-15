@@ -1,4 +1,5 @@
 import {GRPC_CODES_V1} from "../../📡️wire/🚪️grpc/🟦️.ts";
+import {RemoteExecutionContentErrorV1} from "../../🗄️content/🟦️.ts";
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../📡️wire/📦️protobuf/🟦️.ts";
 import type {OffloadDigestV1} from "../📜️action/🟦️.ts";
 import type {OffloadReasonV1} from "../📐️policy/🟦️.ts";
@@ -59,6 +60,11 @@ export function classifyOffloadStatusV1(status:Readonly<{code:number;message?:st
  if(status.code===GRPC_CODES_V1.RESOURCE_EXHAUSTED)return {reason:"no-idle-machine",transient:false};
  if(status.code===GRPC_CODES_V1.FAILED_PRECONDITION)return {reason:(status.message??"").startsWith(OFFLOAD_REFUSAL_PREFIX_V1)?"worker-policy":(status.message??"").startsWith(OFFLOAD_MISSING_PREFIX_V1)?"incomplete-inputs":"no-idle-machine",transient:false};
  return {reason:"infrastructure",transient:status.code===GRPC_CODES_V1.UNAVAILABLE};
+}
+
+/** 🔐️ The reason a failed offload step falls back: a content store that answers 401 or 403 (typed `status`, never message text) refuses this machine's credential, which no pause repairs, so it is `no-credential` and the unit compiles here at once; any other failure is `infrastructure` and may be offered again inside the claim window. */
+export function offloadReasonOfErrorV1(error:unknown):OffloadReasonV1{
+ return error instanceof RemoteExecutionContentErrorV1&&(error.status===401||error.status===403)?"no-credential":"infrastructure";
 }
 
 const FAILURE_V1=schema.definitions.Failure.const,INCOMPLETE_INPUT_CODES=new Set<string>(FAILURE_V1.codes),CLASSES_V1=FAILURE_V1.classes.map(row=>({name:row.name,codes:new Set<string>(row.codes),patterns:row.patterns.map(pattern=>new RegExp(pattern,"u"))}));

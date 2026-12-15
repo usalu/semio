@@ -19,6 +19,7 @@
     "/definitions/LockOwner",
     "/definitions/Admission",
     "/definitions/Grant",
+    "/definitions/GrantLadder",
     "/definitions/GrantProcessAttachment",
     "/definitions/GrantFormat",
     "/definitions/ForeignGrant",
@@ -47,6 +48,13 @@
     "/definitions/Unmanaged"
   ],
   "definitions": {
+    "RefusalHolders": {
+      "const": {
+        "maximum": 3,
+        "commandCharacters": 40
+      },
+      "description": "EN: How a refusal names the memory holders it does not own (`memoryUnreachableNamed`): the largest `maximum` of the host warden's `others` by megabytes (ties by command), each as `<command cut to commandCharacters> <megabytes> MB`, joined by `, `; none known: the refusal without names (`memoryUnreachable`). DE: Wie eine Ablehnung die fremden Speicherverbraucher nennt (`memoryUnreachableNamed`): die größten `maximum` der `others` des Speicherwächters nach Megabyte (bei Gleichstand nach Befehl), je `<Befehl auf commandCharacters gekürzt> <Megabyte> MB`, durch `, ` getrennt; sind keine bekannt, die Ablehnung ohne Namen (`memoryUnreachable`)."
+    },
     "Observers": {
       "description": "How each platform reads the memory a process tree holds. The measure is the footprint: what the processes hold privately plus what was swapped or compressed out of them (macOS phys_footprint, Linux proportional set size plus swapped proportional set size, Windows private commit of the process (K32GetProcessMemoryInfo PrivateUsage)). The resident set stays at the high-water mark of a process after it freed memory on macOS and does not count compressed pages at all, so it is the fallback of a platform whose footprint source cannot be read, never the first choice. The store of learned peaks is stamped with the measure, so peaks of another measure never mix with it.",
       "const": {
@@ -112,6 +120,7 @@
       "const": {
         "resource": "semio.host.capacity/v1",
         "grantFormat": 9,
+        "oldestGrantFormat": 9,
         "reexecEnvironment": "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED",
         "maximumReexecs": 1,
         "formatSuffix": ".format",
@@ -123,7 +132,7 @@
         "totalEnvironment": "SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES",
         "priorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY",
         "queuedSinceMaximumMilliseconds": 10800000,
-        "priorityClasses": ["batch", "interactive"], "priorityOrder": {"top": 0, "interactive": 1, "agent": 2, "batch": 2, "background": 3, "lent": 5}, "topMarksFile": "top-marks.json", "topMarksLockFile": "priority.lock", "topMarksLockWaitMilliseconds": 30000, "inheritEnvironment": "SEMIO_SCHEDULED_JOB", "topMarkTtlMilliseconds": 21600000, "maximumTopMarks": 16, "waitNoticeMilliseconds": 60000,
+        "priorityClasses": ["batch", "interactive", "speculative"], "priorityOrder": {"top": 0, "interactive": 1, "agent": 2, "batch": 2, "background": 3, "speculative": 4, "lent": 5}, "ladder": {"critical": "top", "interactive": "interactive", "batch": "batch", "speculative": "speculative"}, "topMarksFile": "top-marks.json", "topMarksLockFile": "priority.lock", "topMarksLockWaitMilliseconds": 30000, "inheritEnvironment": "SEMIO_SCHEDULED_JOB", "topMarkTtlMilliseconds": 21600000, "maximumTopMarks": 16, "waitNoticeMilliseconds": 60000,
         "stageAncestorMarkers": ["🚦️ready/🏃️wrapper"],
         "idleLendAfterMilliseconds": 600000,
         "idleLendKeepMegabytes": 512,
@@ -158,9 +167,12 @@
         "maximumWaitMarkers": 64,
         "upgradeSuffix": ".upgrade",
         "preemptSuffix": ".preempt",
+        "serveSuffix": ".serve",
+        "rebuildSuffix": ".rebuild",
         "preemptGraceMilliseconds": 30000,
         "maximumPreemptBytes": 1024,
         "needSuffix": ".need",
+        "ladderSuffix": ".ladder",
         "upgradePollMilliseconds": 100,
         "maximumUpgradeBytes": 1024,
         "coresEnvironment": "SEMIO_HOST_CAPACITY_CORES",
@@ -302,6 +314,7 @@
           "description": "Optional. The light lane of admission: `megabytes` of memory kept for small requests that the heavy requests never consume (they see the host without the unused part of the lane), and `maximumRequestMegabytes`, the largest least need (measured or forecast) that makes a request small. A small request (no growth, upgrade, rebuild, elastic, quiet, prerequisite, lent or exclusive request) is admitted at once in arrival order against the lane, never queued behind the head of the line, a barrier or a heavy wait, unless the pressure is critical or the lane is full, in which case it takes the ordinary queue. Grants nested in an ancestor grant charge nothing and stay outside the lane.",
           "properties": {
             "megabytes": { "type": "integer", "minimum": 1 },
+            "scaleBasisPoints": { "type": "integer", "minimum": 1, "description": "Optional. The lane scales with the host: its size is the smaller of `megabytes` and this share of the total memory in basis points, so a 16 GB host at 625 keeps 1024 MB and a host of 32 GB and more the full `megabytes`." },
             "maximumRequestMegabytes": { "type": "integer", "minimum": 1 }
           }
         },
@@ -552,6 +565,17 @@
                 "keepMegabytes": {"type": "integer", "minimum": 0},
                 "keepBasisPoints": {"type": "integer", "minimum": 10000, "maximum": 100000},
                 "serviceKeepMegabytes": {"type": "integer", "minimum": 0, "description": "The `keepMegabytes` of a resident interactive service (a stdio server): it holds little while nobody talks to it, so an idle one is charged its observed resident set plus `keepBasisPoints` headroom, never under this floor, instead of the floor of a build parent. Absent: the service keeps the `keepMegabytes` of every grant."}
+              }
+            },
+            "serving": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["afterMilliseconds", "keepMegabytes", "keepBasisPoints"],
+              "description": "Optional. The release of a resident service after its build: a grant of the operation `interactive-service` that declared `servingSinceMs` (its build finished and it only serves) is charged, from `afterMilliseconds` later, the larger of `keepMegabytes` and `keepBasisPoints` of what its tree measurably holds, never more than it reserved and never under what it holds, instead of the reservation it booked for the build (a dev server booked 4 GB and served from 1 GB). A rebuild books its memory again through `rebuildBookedAtMs` (the whole reservation, as before), and a service that grows past its charge is booked at what it holds (`committedHostMegabytesV1` never books less than the resident set). Absent: a service keeps its whole reservation until it is idle.",
+              "properties": {
+                "afterMilliseconds": {"type": "integer", "minimum": 0},
+                "keepMegabytes": {"type": "integer", "minimum": 0},
+                "keepBasisPoints": {"type": "integer", "minimum": 10000, "maximum": 100000}
               }
             }
           }
@@ -898,7 +922,33 @@
                 "overdueBasisPoints": {"type": "integer", "minimum": 1, "maximum": 100000, "description": "The share of its learned duration a grant that outlived it is expected to run on."},
                 "maximumBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "The share of the memory the host could give out once everything ended that may run ahead of the head."},
                 "durationQuantileBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "The quantile of the measured run times of the most specific class that is the learned duration of a request."},
-                "minimumSamples": {"type": "integer", "minimum": 1, "maximum": 1000, "description": "How many weighted runs a class needs before its duration counts as learned."}
+                "minimumSamples": {"type": "integer", "minimum": 1, "maximum": 1000, "description": "How many weighted runs a class needs before its duration counts as learned."},
+                "assumedDurationMilliseconds": {"type": "integer", "minimum": 1000, "maximum": 3600000, "description": "Optional, cold start. The run time of last resort: a request without a learned duration (and without `priorDurationMilliseconds`) is expected to run this long, and a running grant without one is expected to run `max(this, its age x unlearnedElapsedBasisPoints)` in all. Absent: only requests with a learned duration run ahead of a head. / Optional, Kaltstart. Die letzte Annahme der Laufzeit."},
+                "unlearnedElapsedBasisPoints": {"type": "integer", "minimum": 10000, "maximum": 100000, "description": "Optional, needs assumedDurationMilliseconds. The share of its age a running grant without a learned duration is expected to run in all at least (20000 is twice its age), so it never counts as ending right away. Absent: its age."},
+                "coldDelayMilliseconds": {"type": "integer", "minimum": 0, "maximum": 3600000, "description": "Optional, needs assumedDurationMilliseconds. The most a head of the line may be delayed, per head wait, by the requests without a learned duration that ran ahead of it: each is charged by how long it outlasts the head's predicted start, and the charges of the cold requests running ahead since the head arrived stay within this bound. Absent: no request without a learned duration may delay the head. / Optional. Die höchste Verzögerung des Kopfes pro Wartezeit durch Anfragen ohne gelernte Dauer."}
+              }
+            },
+            "heavyBasisPoints": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "description": "Optional. Enables whole-or-queue admission of heavy requests (contract `🧗️ladder`): a request whose whole need (fixed plus preferred jobs times the memory per job) is above this share of the memory the host may book (the budget above the floor) is heavy, because two of them never fit together at 5000. A heavy request is admitted whole or not at all: it is never started reduced or shrunk to what happens to be free (two heavy builds that each took half of the host then refused each other until a tempfail), and it is not admitted while another heavy grant runs or was admitted in the same round; it queues as `queue-order` and the memory in between goes to the requests that fit beside the heavy grant."
+            },
+            "unreachableYieldMilliseconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 86400000,
+              "description": "Optional. How long the head of the line may stay unreachable (its least need exceeds everything the host could give out even after every grant of ours ended, `Waiter.unreachableSinceMs`) and still keep its reservation; after that it yields and the requests behind it are admitted when they fit the room. Absent: an unreachable head keeps its reservation until `agingMilliseconds`."
+            },
+            "classPreempt": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["afterMilliseconds", "pauseMaximumMilliseconds", "victimLimit"],
+              "description": "Optional. Class preemption (contract `🧗️ladder`): a request of the class `interactive` or `top` that waited `afterMilliseconds` for memory or for a free core while speculative grants run takes them back, youngest first (it lost the least) and at most `victimLimit`, and only as many as it takes to fit: a speculative grant that declared itself pausable is stopped with SIGSTOP when the request waits for a core (its memory stays booked, so a stop frees none) and continued with SIGCONT when the request is admitted or after `pauseMaximumMilliseconds` at the latest; every other speculative grant is cancelled through the preempt marker with a notice and a grace period (never killed silently: its finished units stay cached and it is queued again). A grant of any other class is never preempted by this rule.",
+              "properties": {
+                "afterMilliseconds": {"type": "integer", "minimum": 0, "maximum": 3600000},
+                "pauseMaximumMilliseconds": {"type": "integer", "minimum": 1000, "maximum": 3600000},
+                "victimLimit": {"type": "integer", "minimum": 1, "maximum": 64}
               }
             },
             "farHeadMilliseconds": {
@@ -1118,9 +1168,10 @@
           "enum": [
             "batch",
             "interactive",
-            "lent"
+            "lent",
+            "speculative"
           ],
-          "description": "The class of a request. `interactive` is served before `batch`; `lent` is work of another machine of the fleet running here: it is served after every request of this machine, never ages into a higher class, and is admitted only while no request of this machine waits, so a lent action takes only capacity the local user is not asking for."
+          "description": "The class of a request. `interactive` is served before `batch`, and `batch` before `speculative` (work nobody waits for: a prefetch, a warm-up or a build started on a guess), which runs only beside what every other class waits for and may be paused or cancelled for it (`wait.classPreempt`); `lent` is work of another machine of the fleet running here: it is served after every request of this machine, never ages into a higher class, and is admitted only while no request of this machine waits, so a lent action takes only capacity the local user is not asking for."
         },
         "minimumJobs": {
           "type": "integer",
@@ -1225,7 +1276,13 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 86400000,
-          "description": "Optional: the learned run time of the operation's class (`wait.backfill.durationQuantileBasisPoints` of its measured runs), absent for a class that learned none; the backfill horizon admits only requests that carry one."
+          "description": "Optional: the learned run time of the operation's class (`wait.backfill.durationQuantileBasisPoints` of its measured runs), absent for a class that learned none; a request without one runs ahead of a head only as a cold start (`priorDurationMilliseconds`, else `wait.backfill.assumedDurationMilliseconds`, charged against `coldDelayMilliseconds`)."
+        },
+        "priorDurationMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400000,
+          "description": "Optional: for a request without `durationMilliseconds`, the most specific learned figure of its operation, from a class above its own or from the records of the whole fleet (the same quantile of measured runs); the cold start uses it before the assumed duration."
         },
         "expectedMilliseconds": {
           "type": "integer",
@@ -1236,6 +1293,10 @@
         "holder": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{8,32}$"
+        },
+        "pausable": {
+          "type": "boolean",
+          "description": "Optional: the job declares that it survives SIGSTOP and SIGCONT of its whole process tree (no deadline of its own, no peer that times out while it stands still). Only a job that declares it is ever paused for a higher class (`wait.classPreempt`); any other speculative job is cancelled with a notice instead, and a job of another class is never touched."
         }
       }
     },
@@ -1382,6 +1443,11 @@
         "rebuild": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{8,32}$"
+        },
+        "unreachableSinceMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Since when the least memory of this request exceeds everything the host could give out even after every grant of ours ended, in ms since the epoch, written by the waiting process whenever it changes; absent while the request is reachable. A head of the line that has been unreachable for `wait.unreachableYieldMilliseconds` yields its reservation."
         }
       }
     },
@@ -1415,8 +1481,8 @@
       "pattern": "^[1-9][0-9]*:[0-9]+:[A-Za-z0-9_-]{8,32}$"
     },
     "Rule": {
-      "description": "Every rule of the decision loop that admits a request: the one source of the grant `admission.rule` and the decision `trace.rule`, for the TypeScript and the Rust evaluator alike. `lane-loan` is the idle light lane lent to the head of the line.",
-      "enum": ["room", "grow", "rebuild", "backfill", "lent", "lent-backfill", "essential", "lane-loan"]
+      "description": "Every rule of the decision loop that admits a request: the one source of the grant `admission.rule` and the decision `trace.rule`, for the TypeScript and the Rust evaluator alike. The idle light lane lent to the head of the line is a decision reason (`lane-loan`), not a rule: its trace keeps the rule the loop admitted the head by.",
+      "enum": ["room", "grow", "rebuild", "backfill", "lent", "lent-backfill", "essential"]
     },
     "Admission": {
       "description": "The decision trace of a grant: why the gate admitted it, written once into the grant file so a later admission can be replayed from the sample it saw.",
@@ -1691,6 +1757,30 @@
         "bootAtMs": {"type": "integer", "minimum": 1},
         "megabytes": {"type": "integer", "minimum": 0},
         "scope": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "GrantLadder": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the priority ladder keeps about a grant, written beside its row as `<id>.ladder` (a sidecar like `GrantStats` and `GrantFormat`, so that processes of an older version still read every grant row and the grant format stays): whether the job may be paused, whether it was admitted as a heavy build and since when a resident service only serves. The reader merges it into the row the decision reads; a missing or malformed sidecar leaves the row as it is.",
+      "properties": {
+        "priority": {
+          "const": "speculative",
+          "description": "Optional: the class of the grant when it is speculative. The row keeps `batch` so that an older process reads it as a batch grant."
+        },
+        "pausable": {
+          "type": "boolean",
+          "description": "Optional: the request of this grant declared the job pausable (see `Request.pausable`)."
+        },
+        "heavy": {
+          "type": "boolean",
+          "description": "Optional: the request of this grant was heavy when it was admitted (`wait.heavyBasisPoints`), so no other heavy request is admitted while it runs."
+        },
+        "servingSinceMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Optional: the moment a resident service (operation `interactive-service`) finished its build and only serves. From `memory.serving.afterMilliseconds` later the ledger charges it what it measurably holds plus the serving headroom instead of the reservation it booked for the build; a rebuild books its memory again through `rebuildBookedAtMs`, which ends the serving charge for as long as it runs."
+        }
       }
     },
     "GrantStats": {
@@ -2041,6 +2131,7 @@
         "blockerSelf",
         "lent",
         "backfilled",
+        "backfilledCold",
         "waitingShort",
         "waitingUnreachable",
         "waitingBudget",
@@ -2052,6 +2143,12 @@
         "foreignBases",
         "preempting",
         "preempted",
+        "preemptingClass",
+        "pausingClass",
+        "preemptedClass",
+        "pausedClass",
+        "resumedClass",
+        "queueWaited",
         "nestedLease"
       ],
       "properties": {
@@ -2241,10 +2338,12 @@
             "cargoGrantBelowFloor",
             "memoryNeverFits",
             "growthExceedsHost",
+            "growthBlocked",
             "memoryStarved",
             "memoryWaitedOut",
             "ancestorHolds",
             "memoryUnreachable",
+            "memoryUnreachableNamed",
             "binaryOutdated",
             "capacityPreempted",
             "nestedExceedsGrant",
@@ -2308,6 +2407,9 @@
             "growthExceedsHost": {
               "type": "string"
             },
+            "growthBlocked": {
+              "type": "string"
+            },
             "memoryStarved": {
               "type": "string"
             },
@@ -2318,6 +2420,9 @@
               "type": "string"
             },
             "memoryUnreachable": {
+              "type": "string"
+            },
+            "memoryUnreachableNamed": {
               "type": "string"
             },
             "binaryOutdated": {
@@ -2464,6 +2569,9 @@
         "backfilled": {
           "type": "string"
         },
+        "backfilledCold": {
+          "type": "string"
+        },
         "waitingShort": {
           "type": "string"
         },
@@ -2529,6 +2637,24 @@
           "type": "string"
         },
         "preempted": {
+          "type": "string"
+        },
+        "preemptingClass": {
+          "type": "string"
+        },
+        "pausingClass": {
+          "type": "string"
+        },
+        "preemptedClass": {
+          "type": "string"
+        },
+        "pausedClass": {
+          "type": "string"
+        },
+        "resumedClass": {
+          "type": "string"
+        },
+        "queueWaited": {
           "type": "string"
         },
         "nestedLease": {
@@ -2603,11 +2729,12 @@
             "cargoGrantBelowFloor": "`repo cargo` inside this grant needs at least {minimum} MB for its orchestration ({class}); {asked} MB were asked. Ask for {minimum} MB or more, or run `repo cargo` without an outer grant.",
             "exactGrantRequired": "An explicit capacity command requires a live reservation of at least {minimum} MB and {cores} core(s) held for the full command. The current grant supplies {reserved} MB and {availablecores} core(s). Run it outside the enclosing grant or enable capacity admission.",
             "growthExceedsHost": "{operation} wants to grow to {wanted} MB, but at most {reach} MB can ever be given to tracked work on this machine ({total} MB minus {floor} MB kept free minus {unmanaged} MB held by other programs). The plan has to shrink: slice it or spill it, or free the memory of the other programs; waiting does not help.",
-            "memoryNeverFits": "{operation} needs at least {minimum} MB of memory, but this machine has {total} MB of which {floor} MB stay reserved, so at most {capacity} MB can ever be given out. It cannot run here: use a machine with more memory (at least {needed} MB), or take the result from the fleet cache instead of computing it here.",
+            "growthBlocked": "{operation} waited {limit} s to grow from {from} MB to its least of {minimum} MB, but only {possible} MB can ever be given to tracked work on this machine and resident services hold {service} MB of it for as long as they run. Waiting longer cannot help: the run keeps its {from} MB, so stop a service (or the other programs) or lower the least of this growth.",            "memoryNeverFits": "{operation} needs at least {minimum} MB of memory, but this machine has {total} MB of which {floor} MB stay reserved, so at most {capacity} MB can ever be given out. It cannot run here: use a machine with more memory (at least {needed} MB), or take the result from the fleet cache instead of computing it here.",
             "memoryStarved": "{operation} needs at least {minimum} MB of free memory, but after {seconds} s only {spare} MB are free above the {floor} MB floor of this machine ({total} MB) and nothing of ours is running, so waiting longer cannot help. Close other applications (or stop the resident graph service with `repo service host stop`, which can hold more than 1 GB) until {minimum} MB are free, then run the command again.",
             "memoryWaitedOut": "{operation} needs at least {minimum} MB of free memory, but after {seconds} s only {spare} MB are free above the {floor} MB floor of this machine ({total} MB); it is held by {holders}. The wait ends here instead of going on for ever: run the command again once those finish, or stop them.",
             "binaryOutdated": "{operation} met a capacity ledger row of the newer format {format} (this repo executable reads {current}): it is outdated. Run the command again; it then starts under the installed generation ({command}).",
             "memoryUnreachable": "{operation} needs at least {minimum} MB of free memory, but even if every run of ours ended this machine could give out only {possible} MB above its {floor} MB floor ({total} MB, {foreign} MB of it held by other applications), and that did not change for {seconds} s, so waiting longer cannot help. Close other applications until {needed} MB are free, or run it on a machine with more memory, then run the command again.",
+            "memoryUnreachableNamed": "{operation} needs at least {minimum} MB of free memory, but even if every run of ours ended this machine could give out only {possible} MB above its {floor} MB floor ({total} MB, {foreign} MB of it held by other applications, mainly {holders}), and that did not change for {seconds} s, so waiting longer cannot help. Close those applications until {needed} MB are free, or run it on a machine with more memory, then run the command again.",
             "capacityPreempted": "{operation} was preempted to break a memory hold-and-wait between running grants: its memory is released and its finished units stay cached. Run the same command again to continue where it stopped.",
             "ancestorHolds": "{operation} needs at least {minimum} MB, but the enclosing command {holders} holds {held} MB of this machine and itself waits for this command, so after {seconds} s no wait can ever give more than {possible} MB: it would wait for itself for ever. Start the outer command with at least {needed} MB (for example `repo capacity run --memory={needed}`) or without an enclosing capacity command.",
             "nestedExceedsGrant": "{operation} needs at least {minimum} MB, but the enclosing grant {holders} holds {granted} MB and only {free} MB are free inside it. A nested command is charged to the grant it runs in and never queues at the machine behind it. Start the outer command with at least {needed} MB (for example `repo capacity run --memory={needed}`).",
@@ -2654,6 +2781,7 @@
           "blockerSelf": "this very run ({megabytes} MB, its own grant)",
           "lent": "[capacity] admitted {operation} inside the reservation of {holder}: {jobs} job(s), {reserved} MB lent from its unused part, the parent keeps what it needs",
           "backfilled": "[capacity] admitted {operation} ahead of the waiting head of the line: {jobs} job(s), {reserved} MB, expected to end within {seconds}s, before the head can start; {spare} MB are spare beside it",
+          "backfilledCold": "[capacity] admitted {operation} ahead of the waiting head of the line without a learned run time: {jobs} job(s), {reserved} MB, assumed to run {seconds}s; the head may be delayed by such requests for at most {limit}s in all",
           "waitingShort": ", short by {megabytes} MB",
           "waitingUnreachable": "; the request exceeds the {reachable} MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most {reachable} MB, smaller requests run meanwhile",
           "waitingBudget": " - {megabytes} MB unavailable under the managed budget",
@@ -2673,6 +2801,12 @@
           },
           "preempting": "[capacity] {count} running grants all wait for their work to grow and nothing can be admitted for {seconds} s ({holders}): preempting {victim} (it releases {released} MB, its finished units stay cached and it is queued again)",
           "preempted": "[capacity] the {operation} grant was preempted after {seconds} s to break a memory hold-and-wait ({holders} waited for each other): this run releases its memory, the units it finished stay cached, so run the same command again and it continues where it stopped",
+          "preemptingClass": "[capacity] a request of class {class} waits {seconds}s for {need} MB ({reason}) while speculative work runs: cancelling {victims} for it (releases {released} MB; the finished units stay cached and the cancelled run is queued again)",
+          "pausingClass": "[capacity] a request of class {class} waits {seconds}s for {cores} core(s) ({reason}) while speculative work runs: pausing {victims} for it (SIGSTOP, continued by itself when the request ran or after {limit} s at the latest)",
+          "preemptedClass": "[capacity] the {operation} grant was cancelled after {seconds} s because a request of class {class} waited for its memory while it ran as speculative work ({by}): it releases its memory in {grace} s and its finished units stay cached, so run the same command again and it continues where it stopped",
+          "pausedClass": "[capacity] the {operation} grant is paused (SIGSTOP) after {seconds} s because a request of class {class} waits for a core ({by}): it continues by itself when that request ran or after {limit} s at the latest",
+          "resumedClass": "[capacity] the {operation} grant continues (SIGCONT) after {seconds} s of pause: {reason}",
+          "queueWaited": "[capacity] {operation} waited {seconds} s in the machine queue for memory before it started; that time is not part of the work that follows",
           "nestedLease": "[capacity] {operation} runs inside the grant of {holder}: {reserved} of its {granted} MB, {jobs} job(s); the machine budget is not charged again"
         },
         "de": {
@@ -2740,11 +2874,13 @@
             "cargoGrantBelowFloor": "`repo cargo` in dieser Zusage benötigt für seine Koordination mindestens {minimum} MB ({class}); angefragt wurden {asked} MB. {minimum} MB oder mehr anfragen oder `repo cargo` ohne äußere Zusage starten.",
             "exactGrantRequired": "Ein Befehl mit expliziter Kapazitätsangabe benötigt für seine gesamte Ausführung eine aktive Reservierung von mindestens {minimum} MB und {cores} Kern(en). Die aktuelle Zusage stellt {reserved} MB und {availablecores} Kern(e) bereit. Den Befehl außerhalb der umgebenden Zusage ausführen oder die Kapazitätszulassung aktivieren.",
             "growthExceedsHost": "{operation} will auf {wanted} MB wachsen, aber diesem Rechner stehen verfolgter Arbeit höchstens {reach} MB je zur Verfügung ({total} MB minus {floor} MB frei gehaltener Speicher minus {unmanaged} MB anderer Programme). Der Plan muss schrumpfen: in Scheiben schneiden oder auslagern, oder den Speicher der anderen Programme freigeben; Warten hilft nicht.",
+            "growthBlocked": "{operation} hat {limit} s darauf gewartet, von {from} MB auf sein Minimum von {minimum} MB zu wachsen, aber diesem Rechner stehen verfolgter Arbeit höchstens {possible} MB zur Verfügung und residente Dienste halten davon {service} MB, solange sie laufen. Längeres Warten hilft nicht: der Lauf behält seine {from} MB; einen Dienst (oder die anderen Programme) beenden oder das Minimum dieses Wachstums senken.",
             "memoryNeverFits": "{operation} braucht mindestens {minimum} MB Speicher, dieser Rechner hat aber {total} MB, von denen {floor} MB reserviert bleiben, also können höchstens {capacity} MB vergeben werden. Es kann hier nicht laufen: einen Rechner mit mehr Speicher verwenden (mindestens {needed} MB) oder das Ergebnis aus dem Flottencache holen, statt es hier zu berechnen.",
             "memoryStarved": "{operation} braucht mindestens {minimum} MB freien Speicher, aber nach {seconds} s sind nur {spare} MB über der Untergrenze von {floor} MB dieses Rechners ({total} MB) frei, und nichts von uns läuft; längeres Warten hilft nicht. Andere Anwendungen schließen (oder den residenten Graphdienst mit `repo service host stop` beenden, er kann über 1 GB halten), bis {minimum} MB frei sind, und den Befehl dann erneut ausführen.",
             "memoryWaitedOut": "{operation} braucht mindestens {minimum} MB freien Speicher, aber nach {seconds} s sind nur {spare} MB über der Untergrenze von {floor} MB dieses Rechners ({total} MB) frei; belegt von {holders}. Das Warten endet hier, statt ewig weiterzugehen: den Befehl erneut ausführen, sobald diese fertig sind, oder sie beenden.",
             "binaryOutdated": "{operation} traf eine Kapazitätszeile des neueren Formats {format} (dieses repo liest {current}): die ausführbare Datei ist veraltet. Den Befehl erneut ausführen; er startet dann unter der installierten Generation ({command}).",
             "memoryUnreachable": "{operation} braucht mindestens {minimum} MB freien Speicher, aber selbst wenn jeder Lauf von uns endete, könnte dieser Rechner nur {possible} MB über seiner Untergrenze von {floor} MB vergeben ({total} MB, davon {foreign} MB von anderen Anwendungen belegt), und das änderte sich {seconds} s lang nicht; längeres Warten hilft nicht. Andere Anwendungen schließen, bis {needed} MB frei sind, oder auf einem Rechner mit mehr Speicher ausführen, und den Befehl dann erneut ausführen.",
+            "memoryUnreachableNamed": "{operation} braucht mindestens {minimum} MB freien Speicher, aber selbst wenn jeder Lauf von uns endete, könnte dieser Rechner nur {possible} MB über seiner Untergrenze von {floor} MB vergeben ({total} MB, davon {foreign} MB von anderen Anwendungen belegt, vor allem von {holders}), und das änderte sich {seconds} s lang nicht; längeres Warten hilft nicht. Diese Anwendungen schließen, bis {needed} MB frei sind, oder auf einem Rechner mit mehr Speicher ausführen, und den Befehl dann erneut ausführen.",
             "capacityPreempted": "{operation} wurde verdrängt, um ein Speicher-Warten-aufeinander zwischen laufenden Zusagen aufzulösen: sein Speicher ist freigegeben, seine fertigen Einheiten bleiben im Cache. Denselben Befehl erneut ausführen, dann geht es dort weiter, wo er stoppte.",
             "ancestorHolds": "{operation} braucht mindestens {minimum} MB, aber der umgebende Befehl {holders} hält {held} MB dieses Rechners und wartet selbst auf diesen Befehl, sodass nach {seconds} s kein Warten je mehr als {possible} MB geben kann: er würde ewig auf sich selbst warten. Den äußeren Befehl mit mindestens {needed} MB starten (zum Beispiel `repo capacity run --memory={needed}`) oder ohne umgebenden Kapazitätsbefehl.",
             "nestedExceedsGrant": "{operation} braucht mindestens {minimum} MB, aber die umgebende Zusage {holders} hält {granted} MB und darin sind nur {free} MB frei. Ein verschachtelter Befehl wird der Zusage belastet, in der er läuft, und stellt sich nie am Rechner dahinter an. Den äußeren Befehl mit mindestens {needed} MB starten (zum Beispiel `repo capacity run --memory={needed}`).",
@@ -2791,6 +2927,7 @@
           "blockerSelf": "dieser Lauf selbst ({megabytes} MB, seine eigene Zusage)",
           "lent": "[capacity] {operation} innerhalb der Reservierung von {holder} zugelassen: {jobs} Job(s), {reserved} MB aus dem ungenutzten Teil geliehen, der Elternprozess behält, was er braucht",
           "backfilled": "[capacity] {operation} vor dem wartenden Kopf der Warteschlange zugelassen: {jobs} Job(s), {reserved} MB, voraussichtlich in {seconds}s beendet, bevor der Kopf starten kann; daneben sind {spare} MB übrig",
+          "backfilledCold": "[capacity] {operation} ohne gelernte Laufzeit vor dem wartenden Kopf der Warteschlange zugelassen: {jobs} Job(s), {reserved} MB, angenommene Laufzeit {seconds}s; solche Anfragen verzögern den Kopf insgesamt höchstens um {limit}s",
           "waitingShort": ", es fehlen {megabytes} MB",
           "waitingUnreachable": "; die Anfrage übersteigt die {reachable} MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens {reachable} MB senken, kleinere Anfragen laufen derweil",
           "waitingBudget": " - {megabytes} MB im verwalteten Budget nicht verfügbar",
@@ -2810,6 +2947,12 @@
           },
           "preempting": "[capacity] {count} laufende Zusagen warten alle auf das Wachstum ihrer Arbeit, und seit {seconds} s kann nichts zugelassen werden ({holders}): {victim} wird verdrängt (gibt {released} MB frei, seine fertigen Einheiten bleiben im Cache und es wird neu eingereiht)",
           "preempted": "[capacity] die Zusage {operation} wurde nach {seconds} s verdrängt, um ein Speicher-Warten-aufeinander aufzulösen ({holders} warteten gegenseitig): dieser Lauf gibt seinen Speicher frei, seine fertigen Einheiten bleiben im Cache; denselben Befehl erneut ausführen, dann geht es dort weiter, wo er stoppte",
+          "preemptingClass": "[capacity] eine Anfrage der Klasse {class} wartet seit {seconds} s auf {need} MB ({reason}), während spekulative Arbeit läuft: {victims} wird für sie abgebrochen (gibt {released} MB frei; fertige Einheiten bleiben im Cache und der abgebrochene Lauf wird neu eingereiht)",
+          "pausingClass": "[capacity] eine Anfrage der Klasse {class} wartet seit {seconds} s auf {cores} Kern(e) ({reason}), während spekulative Arbeit läuft: {victims} wird für sie angehalten (SIGSTOP, läuft von selbst weiter, sobald die Anfrage lief, spätestens nach {limit} s)",
+          "preemptedClass": "[capacity] die Zusage {operation} wurde nach {seconds} s abgebrochen, weil eine Anfrage der Klasse {class} auf ihren Speicher wartete, während sie als spekulative Arbeit lief ({by}): sie gibt ihren Speicher in {grace} s frei und ihre fertigen Einheiten bleiben im Cache; denselben Befehl erneut ausführen, dann geht es dort weiter, wo er stoppte",
+          "pausedClass": "[capacity] die Zusage {operation} ist nach {seconds} s angehalten (SIGSTOP), weil eine Anfrage der Klasse {class} auf einen Kern wartet ({by}): sie läuft von selbst weiter, sobald diese Anfrage gelaufen ist, spätestens nach {limit} s",
+          "resumedClass": "[capacity] die Zusage {operation} läuft nach {seconds} s Pause weiter (SIGCONT): {reason}",
+          "queueWaited": "[capacity] {operation} wartete {seconds} s in der Maschinenwarteschlange auf Speicher, bevor es begann; diese Zeit gehört nicht zur folgenden Arbeit",
           "nestedLease": "[capacity] {operation} läuft in der Zusage von {holder}: {reserved} MB von deren {granted} MB, {jobs} Job(s); der Speicher des Rechners wird nicht erneut belastet"
         }
       }

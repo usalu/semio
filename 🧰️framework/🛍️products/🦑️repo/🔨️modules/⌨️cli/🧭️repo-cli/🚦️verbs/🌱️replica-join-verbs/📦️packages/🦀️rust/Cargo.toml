@@ -4,7 +4,7 @@ name = "semio-framework-replica-join-verbs"
 version = "0.1.0"
 edition = "2021"
 rust-version.workspace = true
-description = "Native repo replica verbs seed and join, with the loss-free adoption of an existing repository"
+description = "Native repo replica verbs seed and join; a fresh worktree that differs from the store joins receive-only"
 
 [package.metadata.semio]
 role = "library"
@@ -25,8 +25,6 @@ path = "../../🦀️.rs"
 semio-framework-repo-cli-replica-verbs = { path = "../../../🔁️replica-verbs/📦️packages/🦀️rust" }
 semio-framework-repo-cli-command-framework = { path = "../../../../🎮️command-framework/📦️packages/🦀️rust" }
 semio-framework-replica-engine = { path = "../../../../../../🤝️shared-worktree/🔁️replica/⚙️engine/📦️packages/🦀️rust" }
-semio-framework-replica-lock = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust" }
-semio-framework-replica-boundary = { path = "../../../../../../🤝️shared-worktree/🚧️boundary/📦️packages/🦀️rust" }
-semio-framework-replica-git = { path = "../../../../../../🤝️shared-worktree/🌿️git/📦️packages/🦀️rust" }
+semio-framework-replica-engine-base = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🧱️engine-base/📦️packages/🦀️rust" }
 semio-framework-replica-journal = { path = "../../../../../../🤝️shared-worktree/📒️journal/📦️packages/🦀️rust" }
 serde_json = { workspace = true }

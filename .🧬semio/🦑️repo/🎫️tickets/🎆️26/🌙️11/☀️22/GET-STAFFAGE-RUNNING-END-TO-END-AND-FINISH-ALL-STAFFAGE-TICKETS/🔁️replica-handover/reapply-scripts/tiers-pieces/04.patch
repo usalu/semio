@@ -1,0 +1,24 @@
+--- /Volumes/semio-store/v1/blobs/ad/adf4ef939711307933362496726e5570969edbb634e35f36a8a72a77c42a3f85	2026-12-14 12:34:04
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs	2026-12-14 12:39:33
+@@ -336,6 +336,21 @@
+ }
+ 
+ #[test]
++fn an_incoming_put_never_overwrites_a_local_edit_without_keeping_it_by_the_shared_vectors() {
++    for row in fixture()["incomingFates"].as_array().unwrap() {
++        assert_eq!(incoming_fate(row["differs"].as_bool().unwrap(), row["same"].as_bool().unwrap(), row["base"].as_bool().unwrap(), row["older"].as_bool().unwrap()), row["fate"].as_str().unwrap(), "{}", row["name"]);
++    }
++}
++
++#[test]
++fn an_unproven_revert_to_known_content_is_stale_by_the_shared_vectors() {
++    for row in fixture()["unprovenReverts"].as_array().unwrap() {
++        let register = row["row"].as_object().map(|each| (each["mtimeMs"].as_u64().unwrap(), each["seenMs"].as_u64()));
++        assert_eq!(unproven_revert_is_stale(row["head"].as_str(), row["sha256"].as_str().unwrap(), row["known"].as_bool().unwrap(), register, row["fileMtimeMs"].as_u64().unwrap()), row["stale"].as_bool().unwrap(), "{}", row["name"]);
++    }
++}
++
++#[test]
+ fn probation_puts_and_the_retirement_watch_follow_the_shared_vectors() {
+     for row in fixture()["probationPuts"].as_array().unwrap() {
+         let record = row["retirement"].as_object().map(|each| (each["hlc"].as_str().unwrap(), each["retired"].as_bool().unwrap(), each["probationUntilMs"].as_u64()));

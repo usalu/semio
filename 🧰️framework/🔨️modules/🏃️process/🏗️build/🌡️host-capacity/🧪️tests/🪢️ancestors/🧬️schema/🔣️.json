@@ -67,6 +67,17 @@
           "possibleMegabytes": {
             "type": "number",
             "minimum": 0
+          },
+          "override": {
+            "type": "boolean"
+          },
+          "otherRunning": {
+            "type": "number",
+            "minimum": 0
+          },
+          "waitedMilliseconds": {
+            "type": "number",
+            "minimum": 0
           }
         }
       }

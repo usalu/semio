@@ -1073,23 +1073,25 @@
     "bone": "bass",
     "x": -0.013,
     "y": 0,
-    "kind": "load",
+    "kind": "support",
     "title": {
      "en": "Tail strap button",
      "de": "Hinterer Gurtpin"
-    }
+    },
+    "support": "pin"
    },
    {
     "id": "strap-horn",
     "bone": "bass",
     "x": 0.51506,
     "y": 0,
-    "kind": "load",
+    "kind": "support",
     "title": {
      "en": "Strap button on the horn",
      "de": "Gurtpin am Horn"
     },
-    "z": -0.0799
+    "z": -0.0799,
+    "support": "pin"
    },
    {
     "id": "fretting-hand",
@@ -1206,6 +1208,18 @@
     "title": {
      "en": "Right side handle where the cabinet is pushed",
      "de": "Rechter Seitengriff, an dem die Box geschoben wird"
+    }
+   },
+   {
+    "id": "push-handle-left",
+    "bone": "cabinet",
+    "x": 0.21,
+    "y": 0.44,
+    "z": 0.318,
+    "kind": "load",
+    "title": {
+     "en": "Left side handle where the cabinet is pushed",
+     "de": "Linker Seitengriff, an dem die Box geschoben wird"
     }
    },
    {
@@ -24799,8 +24813,8 @@
      "de": "Box gerollt"
     },
     "description": {
-     "en": "The cabinet with the head on top is pushed 0.6 m forward on its castors by its right side handle (20 N against the rolling resistance); the 75 mm wheels turn 2.5 times; the bass stays in its stand.",
-     "de": "Die Box mit dem Verstärker darauf wird am rechten Seitengriff 0,6 m auf ihren Rollen nach vorn geschoben (20 N gegen den Rollwiderstand); die 75-mm-Räder drehen sich 2,5-mal; der Bass bleibt in seinem Ständer."
+     "en": "The cabinet with the head on top is pushed 0.6 m forward on its castors by its two side handles (10 N each against the rolling resistance); the 75 mm wheels turn 2.5 times; the bass stays in its stand.",
+     "de": "Die Box mit dem Verstärker darauf wird an beiden Seitengriffen 0,6 m auf ihren Rollen nach vorn geschoben (je 10 N gegen den Rollwiderstand); die 75-mm-Räder drehen sich 2,5-mal; der Bass bleibt in seinem Ständer."
     },
     "bones": {
      "cabinet-roll": {
@@ -25001,11 +25015,24 @@
       "id": "push",
       "kind": "live",
       "title": {
-       "en": "Push on the side handle (20 N)",
-       "de": "Schub am Seitengriff (20 N)"
+       "en": "Push on the right side handle (10 N)",
+       "de": "Schub am rechten Seitengriff (10 N)"
       },
       "anchor": "push-handle",
-      "fxN": 20,
+      "fxN": 10,
+      "fyN": 0,
+      "source": "authored-estimate",
+      "reference": "en-12532-1999"
+     },
+     {
+      "id": "push-left",
+      "kind": "live",
+      "title": {
+       "en": "Push on the left side handle (10 N)",
+       "de": "Schub am linken Seitengriff (10 N)"
+      },
+      "anchor": "push-handle-left",
+      "fxN": 10,
       "fyN": 0,
       "source": "authored-estimate",
       "reference": "en-12532-1999"
@@ -25041,7 +25068,9 @@
      "castor-rear-r-contact",
      "stand-foot-l",
      "stand-foot-r",
-     "stand-foot-rear"
+     "stand-foot-rear",
+     "strap-tail",
+     "strap-horn"
     ],
     "thermal": {
      "operating": {
@@ -25142,32 +25171,6 @@
       "fzN": -652.54,
       "source": "authored-estimate",
       "reference": "daddario-tension-chart"
-     },
-     {
-      "id": "strap-tail",
-      "kind": "carried",
-      "title": {
-       "en": "Strap at the tail button",
-       "de": "Gurt am hinteren Gurtpin"
-      },
-      "anchor": "strap-tail",
-      "fxN": 0,
-      "fyN": 9.15,
-      "source": "authored-estimate",
-      "reference": "din-33402-2-2020"
-     },
-     {
-      "id": "strap-horn",
-      "kind": "carried",
-      "title": {
-       "en": "Strap at the horn button",
-       "de": "Gurt am Hornpin"
-      },
-      "anchor": "strap-horn",
-      "fxN": 0,
-      "fyN": 30.16,
-      "source": "authored-estimate",
-      "reference": "din-33402-2-2020"
      },
      {
       "id": "fretting-hand-carry",
@@ -25328,8 +25331,8 @@
      "de": "Gezupfter Groove am Gurt"
     },
     "description": {
-     "en": "Eighth notes at 100 beats per minute: the plucking finger strikes every 0.3 s, the bass sways a degree or two and bobs 6 mm on its strap with the player's body, the head runs at 1/8 power.",
-     "de": "Achtelnoten bei 100 Schlägen pro Minute: der Zupffinger schlägt alle 0,3 s an, der Bass schwingt mit dem Körper des Spielers ein bis zwei Grad und federt 6 mm am Gurt, der Verstärker läuft mit 1/8 Leistung."
+     "en": "Eighth notes at 100 beats per minute: the plucking finger strikes every 0.3 s, the bass rolls a degree or two about its neck and bobs 6 mm on its strap with the player's body, the head runs at 1/8 power.",
+     "de": "Achtelnoten bei 100 Schlägen pro Minute: der Zupffinger schlägt alle 0,3 s an, der Bass rollt mit dem Körper des Spielers ein bis zwei Grad um den Hals und federt 6 mm am Gurt, der Verstärker läuft mit 1/8 Leistung."
     },
     "durationS": 2.4,
     "fps": 25,
@@ -25350,8 +25353,7 @@
         "dy": 0.7341
        },
        "bass": {
-        "abductionDeg": 63.5,
-        "angleDeg": 1.2
+        "twistDeg": 1.2
        }
       }
      },
@@ -25369,8 +25371,7 @@
         "dy": 0.7241
        },
        "bass": {
-        "abductionDeg": 66.5,
-        "angleDeg": -1
+        "twistDeg": -1
        }
       }
      },
@@ -26036,8 +26037,8 @@
      "de": "Abgestellt liegt der Bass auf den zwei Schaumarmen der Auflage und lehnt reibungsfrei an der Schaumgabel; diese Kontaktkräfte wirken gleich und entgegengesetzt auf Bass und Ständer, sodass die Rohre des Ständers den Bass zum Boden tragen. Gespielt tragen Gurt und Greifhand das Gewicht, Finger und Bauch des Spielers drücken im Gleichgewicht auf den Bass; die Saiten ziehen in jeder Pose 0,72 kN zwischen Reitern und Sattel."
     },
     {
-     "en": "Rolled, a 20 N push at the right side handle overcomes the rolling resistance of the four 75 mm polyurethane castors (about 0.04 of the 48 kg it rolls, EN 12532 class).",
-     "de": "Gerollt überwindet ein Schub von 20 N am rechten Seitengriff den Rollwiderstand der vier 75-mm-Polyurethanrollen (etwa 0,04 der gerollten 48 kg, Klasse nach EN 12532)."
+     "en": "Rolled, a push of 10 N at each of the two side handles overcomes the rolling resistance of the four 75 mm polyurethane castors (about 0.04 of the 48 kg it rolls, EN 12532 class).",
+     "de": "Gerollt überwindet ein Schub von je 10 N an den beiden Seitengriffen den Rollwiderstand der vier 75-mm-Polyurethanrollen (etwa 0,04 der gerollten 48 kg, Klasse nach EN 12532)."
     }
    ],
    "clinical": false

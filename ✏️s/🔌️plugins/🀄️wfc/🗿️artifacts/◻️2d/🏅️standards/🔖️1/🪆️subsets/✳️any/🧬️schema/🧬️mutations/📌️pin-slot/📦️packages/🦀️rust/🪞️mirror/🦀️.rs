@@ -73,6 +73,36 @@ pub mod standards {
                             #[path = "../../../../🎨️change-tile-media/↩️inverse/🦀️.rs"]
                             pub mod inverse;
                         }
+                        #[path = "."]
+                        pub mod change_tile_label {
+                            #[path = "../../../../📛️change-tile-label/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../📛️change-tile-label/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../📛️change-tile-label/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod change_rule {
+                            #[path = "../../../../🔀️change-rule/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🔀️change-rule/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🔀️change-rule/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod change_edge_relation {
+                            #[path = "../../../../🧷️change-edge-relation/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🧷️change-edge-relation/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🧷️change-edge-relation/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
                     }
                 }
             }

@@ -1,0 +1,9 @@
+{
+  "description": "Language-agnostic scenario of the retired-origin guard: an origin retired by the server runs receive-only without a rebaseline marker. Its mesh head of `path` has the time T0, its disk holds other bytes whose modification time lies `diskOffsetSeconds` after T0. A disk file older than the head is a stale copy: the head is applied and the old bytes go to `lost/`. A disk file written after the head is a local edit: it stays, nothing goes to `lost/`, nothing is published.",
+  "path": "src/gate.rs",
+  "head": "head bytes of the mesh",
+  "cases": [
+    {"name": "a disk file older than the head is replaced and kept under lost", "disk": "stale bytes of a bootstrap", "diskOffsetSeconds": -3600, "expect": {"disk": "head bytes of the mesh", "lostCopies": 1}},
+    {"name": "a disk file written after the head stays and nothing goes to lost", "disk": "a local edit after the head", "diskOffsetSeconds": 3600, "expect": {"disk": "a local edit after the head", "lostCopies": 0}}
+  ]
+}

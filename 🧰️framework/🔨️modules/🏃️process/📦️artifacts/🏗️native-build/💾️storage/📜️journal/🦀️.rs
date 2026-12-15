@@ -33,6 +33,11 @@ pub struct Allocation {
 #[serde(deny_unknown_fields)]
 pub struct State { pub version: u8, pub sequence: u64, pub allocations: Vec<Allocation> }
 
+/// 🕊️ The exact committed childless persistent State charge that left the volume, with the digest of the destination backing that took it over.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Release { pub expected_sequence: u64, pub allocation: Allocation, pub destination_sha256: String }
+
 /// 📨️ One custody event.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "kebab-case")]
@@ -44,6 +49,7 @@ pub enum Event {
     Checkpoint { state: State },
     #[serde(rename_all = "camelCase")] Rebudgeted { expected_sequence: u64, allocation: Allocation, bytes: u64 },
     #[serde(rename_all = "camelCase")] Regrown { expected_sequence: u64, allocation: Allocation, bytes: u64 },
+    PersistentStateReleased(Release),
     #[serde(rename_all = "camelCase")] FundingReserved { expected_sequence: u64, allocation: Allocation },
     #[serde(rename_all = "camelCase")] FundingSettled { expected_sequence: u64, allocation: Allocation },
     #[serde(rename_all = "camelCase")] FundingAborted { expected_sequence: u64, allocation: Allocation },
@@ -110,10 +116,11 @@ pub fn apply(state: &State, event: &Event, capacity: u64) -> Result<State, Strin
     match event {
         Event::Reserved { allocation } if allocation.funding.is_some() => return Err("Only the native replacement issuer creates funding associations".to_owned()),
         Event::Rebudgeted { allocation, .. } | Event::Regrown { allocation, .. } if allocation.funding.is_some() || lookup(&allocation.id).is_some_and(|row| row.funding.is_some()) => return Err("Only the native replacement issuer creates funding associations".to_owned()),
+        Event::PersistentStateReleased(release) if release.allocation.funding.is_some() || lookup(&release.allocation.id).is_some_and(|row| row.funding.is_some()) => return Err("Only the native replacement issuer creates funding associations".to_owned()),
         Event::Committed { id } if lookup(id).is_some_and(|row| row.funding.is_some()) => return Err("Only the native replacement issuer creates funding associations".to_owned()),
         _ => {}
     }
-    let named: Vec<&Allocation> = match event { Event::Reserved { allocation } | Event::Rebudgeted { allocation, .. } | Event::Regrown { allocation, .. } => vec![allocation], Event::Checkpoint { state } => state.allocations.iter().collect(), _ => Vec::new() };
+    let named: Vec<&Allocation> = match event { Event::Reserved { allocation } | Event::Rebudgeted { allocation, .. } | Event::Regrown { allocation, .. } => vec![allocation], Event::PersistentStateReleased(release) => vec![&release.allocation], Event::Checkpoint { state } => state.allocations.iter().collect(), _ => Vec::new() };
     for row in state.allocations.iter().chain(named) {
         closed(row)?;
         if row.child.as_ref().is_some_and(|child| row.kind != "compiler-state" || child.allocation != row.id || child.maximum_physical_bytes >= row.bytes) { return Err("Exact child funding allocation association required".to_owned()); }
@@ -151,6 +158,11 @@ pub fn apply(state: &State, event: &Event, capacity: u64) -> Result<State, Strin
             let index = predecessor(allocation).filter(|index| { let row = &allocations[*index]; state.sequence == *expected_sequence && row.phase == "committed" && row.kind == "artifact-publication" && same(row, allocation) && if grow { *bytes > row.bytes && *bytes - row.bytes <= free } else { *bytes < row.bytes } }).ok_or(if grow { "Exact committed native regrow predecessor within capacity required" } else { "Exact committed native rebudget predecessor required" })?;
             allocations[index].bytes = *bytes;
         }
+        Event::PersistentStateReleased(release) => {
+            let digest = release.destination_sha256.len() == 64 && release.destination_sha256.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+            let index = predecessor(&release.allocation).filter(|index| { let row = &allocations[*index]; digest && state.sequence == release.expected_sequence && row.phase == "committed" && row.kind == "persistent-state" && row.child.is_none() && row.funding.is_none() && same(row, &release.allocation) }).ok_or("Exact committed childless persistent State release predecessor required")?;
+            allocations.remove(index);
+        }
         Event::Committed { id } | Event::Retiring { id } | Event::Retired { id } => {
             let index = allocations.iter().position(|row| &row.id == id).ok_or("Native storage allocation not held")?;
             let row = &allocations[index];
@@ -165,7 +177,7 @@ pub fn apply(state: &State, event: &Event, capacity: u64) -> Result<State, Strin
         Event::Checkpoint { .. } => return Err("Closed native storage transition required".to_owned()),
     }
     require_funding_state(&allocations)?;
-    Ok(State { version: 1, sequence: state.sequence.checked_add(1).ok_or("Native storage sequence overflow")?, allocations })
+    Ok(State { version: 1, sequence: state.sequence.checked_add(1).filter(|next| *next <= 9_007_199_254_740_991).ok_or("Native storage sequence overflow")?, allocations })
 }
 
 #[cfg(test)]

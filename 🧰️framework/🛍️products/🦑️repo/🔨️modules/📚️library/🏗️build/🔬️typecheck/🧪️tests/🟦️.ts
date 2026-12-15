@@ -1,12 +1,14 @@
 import {typecheckSelectionPathsV1,typecheckSelectionV1} from "../🔏️configuration/🟦️.ts";
 import {readUsedRecordV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
-import {expect,test} from "bun:test";
+import {beforeAll,expect,test} from "bun:test";
 import observations from "../🏭️generated-inputs/📊️observations/🔣️.json" with {type:"json"};
 import observationVectors from "../🏭️generated-inputs/📊️observations/🧪️tests/vectors.json" with {type:"json"};
 import wasmProducers from "../🏭️generated-inputs/📊️observations/🧪️tests/wasm.json" with {type:"json"};
 import Ajv from "ajv";
 import ts from "typescript";
-import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {listIndexedFilesV1} from "../📇️listing/🟦️.ts";
 import {spawn,spawnSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {dirname,join,relative,resolve} from "node:path";
@@ -29,7 +31,9 @@ import {cargoGeneratorSourcesV1,typecheckProgramOutputsV1,readAskedOwnersV1,type
 const root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
 const refusal=(run:()=>unknown):string|undefined=>{try{run();return undefined;}catch(error){return String((error as {key?:string}).key).replace(/^typecheck\./u,"");}};
-const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-tc-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
+const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=realpathSync(mkdtempSync(join(tmpdir(),"semio-tc-")));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
+/** 🧪️ A scratch directory run without the declared machine state, so the managed products of the directory lie below it as they do on a machine that declares none. */
+const isolated=(run:(directory:string)=>void|Promise<void>)=>scratch(async directory=>{const saved=process.env.SEMIO_MACHINE_STATE_DIRECTORY;delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;try{await run(directory);}finally{if(saved!==undefined)process.env.SEMIO_MACHINE_STATE_DIRECTORY=saved;}});
 const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
 const miniPolicy=(overrides:Record<string,unknown>={})=>({...policy,projects:[{id:"mini",roots:["lib"],tsconfig:"tsconfig.json"}],scanRoots:["lib"],...overrides}) as typeof policy;
 
@@ -59,7 +63,7 @@ test("the policy satisfies its closed schema under the in-repo validator and und
  expect(check(policy),JSON.stringify(check.errors?.[0])).toBe(true);
  expect(validateTypecheckDocumentV1("Policy",policy)).toEqual([]);
  expect(readTypecheckPolicyV1()).toBe(policy as never);
- const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},noProjects:value=>{delete value.projects;},badProject:value=>{value.projects[0].id="Nope";},noRoots:value=>{value.projects[0].roots=[];},badLimit:value=>{value.limits.maximumFiles=0;},badBudget:value=>{value.budgetMs=5;},missingWorkflowBudget:value=>{delete value.workflowBudgetMs;},badWorkflowBudget:value=>{value.workflowBudgetMs=5;},badVariable:value=>{value.cache.variable="lower";},badExtension:value=>{value.checkExtensions=["ts"];}};
+ const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},noProjects:value=>{delete value.projects;},badProject:value=>{value.projects[0].id="Nope";},noRoots:value=>{value.projects[0].roots=[];},badLimit:value=>{value.limits.maximumFiles=0;},badBudget:value=>{value.budgetMs=5;},missingWorkflowBudget:value=>{delete value.workflowBudgetMs;},badWorkflowBudget:value=>{value.workflowBudgetMs=5;},missingStaleRefresh:value=>{delete value.staleRefreshMs;},badStaleRefresh:value=>{value.staleRefreshMs=5;},badVariable:value=>{value.cache.variable="lower";},badExtension:value=>{value.checkExtensions=["ts"];}};
  for(const [name,mutate] of Object.entries(mutations)){
   const copy=JSON.parse(JSON.stringify(policy));
   mutate(copy);
@@ -227,7 +231,16 @@ const typeScriptExports=(text:string,file:string):Map<string,string>=>{
  }
  return new Map([...table].map(([name,values])=>[name,[...new Set([...values].map(value=>value.startsWith("fn:")?"fn":value))].sort().join(",")+"/"+[...new Set([...values].filter(value=>value.startsWith("fn:")).flatMap(value=>value.slice(3).split("|")))].sort().join("|")]));
 };
-const sources=(directory:string):string[]=>readdirSync(join(root,directory),{withFileTypes:true}).flatMap(entry=>policy.skipDirectories.includes(entry.name)?[]:entry.isDirectory()?sources(join(directory,entry.name)):entry.name.endsWith(".mjs")||entry.name.endsWith(".d.mts")?[join(directory,entry.name)]:[]);
+const listingDirectory=join(tmpdir(),"semio-typecheck-listing-v1");
+const scanned:{pairs:ReturnType<typeof typecheckAllPairsV1>;sources:string[]}={pairs:[],sources:[]};
+/** 🧪️ The one walk of the library, shared by the declaration tests and the product: built in the setup (cancellable by its signal, progress on stderr), so the timed tests only read the stored listing. */
+beforeAll(()=>{
+ const signal=AbortSignal.timeout(600000);let last=0;
+ const progress=(directories:number)=>{if(directories-last>=4000){last=directories;process.stderr.write(`[typecheck-listing] ${directories} directories listed\n`);}};
+ scanned.pairs=typecheckAllPairsV1(root,policy,listingDirectory,{signal,progress});
+ scanned.sources=listIndexedFilesV1(policy.scanRoots.map(scan=>join(root,scan)),{skipDirectories:policy.skipDirectories,accepts:path=>path.endsWith(".mjs")||path.endsWith(".d.mts")},join(listingDirectory,"sources.json"),{},{signal,progress}).map(path=>relative(root,path));
+},600000);
+const sources=(directory:string):string[]=>scanned.sources.filter(file=>file.startsWith(directory+"/")||file.startsWith(directory+"\\"));
 const ours=(table:ReturnType<typeof scriptExportsV1>):Map<string,string>=>{
  const rows=new Map<string,string>();
  for(const [name,row] of table.names)rows.set(name,[...new Set(row.kinds.map(kind=>kind==="function"?"fn":kind))].sort().join(",")+"/"+[...new Set(row.arities.map(arity=>arity.count+(arity.rest?"+":"")))].sort().join("|"));
@@ -235,26 +248,41 @@ const ours=(table:ReturnType<typeof scriptExportsV1>):Map<string,string>=>{
  return rows;
 };
 
+const indexFile=join(tmpdir(),"semio-typecheck-declaration-index-v1.json");
+const digestOf=(...parts:readonly string[]):string=>createHash("sha256").update(parts.join("\u0000")).digest("hex");
+const indexVersion=digestOf(typeScriptExports.toString(),ours.toString(),readFileSync(new URL("../🧾️declarations/🟦️.ts",import.meta.url),"utf8"));
+const indexed=(table:Record<string,unknown>,key:string,compute:()=>unknown):unknown=>{const full=indexVersion+key;return full in table?table[full]:(table[full]=compute());};
+const openIndex=():Record<string,unknown>=>{try{return JSON.parse(readFileSync(indexFile,"utf8")) as Record<string,unknown>;}catch{return{};}};
+const saveIndex=(table:Record<string,unknown>)=>{const keep=Object.fromEntries(Object.entries(table).filter(([key])=>key.startsWith(indexVersion)));writeFileSync(indexFile+"."+process.pid,JSON.stringify(keep));renameSync(indexFile+"."+process.pid,indexFile);};
+
+/** 🧪️ The scanner is compared with the TypeScript parser once per file content: the verdict of a file is stored under the digest of its text and of both scanners, so an unchanged file is never parsed again (a changed file or a changed scanner is). */
 test("the declaration scanner reads every script and declaration of the build library and the process module exactly as the TypeScript parser does (names, kinds, parameter counts)",()=>{
- let files=0;
+ const table=openIndex();let files=0;
  const failures:string[]=[];
  for(const scan of policy.scanRoots)for(const file of sources(scan)){
-  const text=readFileSync(join(root,file),"utf8"),declaration=file.endsWith(".d.mts"),expected=typeScriptExports(text,file),found=ours(declaration?declarationExportsV1(text):scriptExportsV1(text));
+  const text=readFileSync(join(root,file),"utf8"),declaration=file.endsWith(".d.mts");
   files++;
-  for(const name of new Set([...expected.keys(),...found.keys()])){
-   const left=expected.get(name),right=found.get(name);
-   if(left===undefined&&right==="type/"||left==="type/"&&right===undefined)continue;
-   if(left!==right)failures.push(`${file}: ${name}: ${left} != ${right}`);
-  }
+  failures.push(...indexed(table,digestOf("scan",file,text),()=>{
+   const rows:string[]=[],expected=typeScriptExports(text,file),found=ours(declaration?declarationExportsV1(text):scriptExportsV1(text));
+   for(const name of new Set([...expected.keys(),...found.keys()])){
+    const left=expected.get(name),right=found.get(name);
+    if(left===undefined&&right==="type/"||left==="type/"&&right===undefined)continue;
+    if(left!==right)rows.push(`${file}: ${name}: ${left} != ${right}`);
+   }
+   return rows;
+  }) as string[]);
  }
+ saveIndex(table);
  expect(failures).toEqual([]);
  expect(files).toBeGreaterThan(200);
 });
 
+/** 🧪️ Every pair is judged once per content of its script and its declaration, by the product function itself. */
 test("DECLARATION DRIFT LAW: every hand-written .d.mts of the library declares every export of its .mjs, no function, constant or class the script lacks, with the same parameter count",()=>{
- const pairs=typecheckAllPairsV1(root);
+ const pairs=scanned.pairs,table=openIndex();
  expect(pairs.length).toBeGreaterThan(200);
- const rows=typecheckDriftV1(root,pairs).map(row=>`${row.declaration}: ${row.kind} ${row.name}${row.expected===undefined?"":" "+row.found+"!="+row.expected}`);
+ const rows=pairs.flatMap(pair=>indexed(table,digestOf("drift",pair.script,readFileSync(resolve(root,pair.script),"utf8"),readFileSync(resolve(root,pair.declaration),"utf8")),()=>typecheckDriftV1(root,[pair]).map(row=>`${row.declaration}: ${row.kind} ${row.name}${row.expected===undefined?"":" "+row.found+"!="+row.expected}`)) as string[]);
+ saveIndex(table);
  expect(rows).toEqual([]);
 });
 
@@ -341,7 +369,25 @@ test("the command: dry run prints the plan, a missing compiler is refused with e
  expect(await run([])).toBe(2);
 }));
 
-test("one real run: the compiler checks a file with a type error and a clean file in the machine cache, the second call reuses the build state, and nothing in the checkout is written",scratch(async directory=>{
+test("one real run without the machine queue: the compiler checks a file with a type error and a clean file in the machine cache, the second call reuses the build state, and nothing in the checkout is written",scratch(async directory=>{
+ const gated:TypecheckCompileV1=async request=>{const r=await typecheckCompileV1({...request,capacity:(async(_options:unknown,body:(handle:{environment:Record<string,string>;preempted:undefined})=>Promise<unknown>)=>body({environment:{},preempted:undefined})) as never});return r;};
+ write(directory,"MODULE.bazel","");
+ write(directory,"tsconfig.json",JSON.stringify({compilerOptions:{strict:true,noEmit:true,target:"ESNext",module:"ESNext",moduleResolution:"bundler",allowImportingTsExtensions:true,types:[]}}));
+ write(directory,"lib/ok/🟦️.ts","export const ok:number=1;");
+ write(directory,"lib/bad/🟦️.ts","import {ok} from \"../ok/🟦️.ts\";export const bad:string=ok;");
+ const compiler=join(root,policy.compiler.script),limits=miniPolicy({compiler:{...policy.compiler,script:relative(directory,compiler),typeRoots:"types"}}),cache=join(directory,"cache"),options=typecheckArgumentsV1(["lib/ok/🟦️.ts"],limits);
+ const first=await runTypecheckV1(directory,{check:["lib/ok/🟦️.ts"],pairs:[]},options,"en",{cacheDirectory:cache,compile:gated},limits);
+ expect(first.status).toBe("failed");
+ expect(first.diagnostics.map(row=>[row.file,row.code])).toEqual([["lib/bad/🟦️.ts","TS2322"]]);
+ const project=limits.projects[0]!,selection=typecheckSelectionV1(project,["lib/bad/🟦️.ts","lib/ok/🟦️.ts"],limits.compiler.typeRoots);
+ expect(existsSync(typecheckSelectionPathsV1(cache,project.id,selection).incremental)).toBe(true);
+ const second=await runTypecheckV1(directory,{check:["lib/ok/🟦️.ts"],pairs:[]},{...options,noImporters:true},"en",{cacheDirectory:cache,compile:gated},limits);
+ expect(second.status).toBe("passed");
+ expect(existsSync(resolve(directory,"lib","ok","🟦️.js"))).toBe(false);
+ expect(readFileSync(join(directory,"lib/ok/🟦️.ts"),"utf8")).toBe("export const ok:number=1;");
+}),60000);
+test("SMOKE with the real machine queue: one small real check passes within the measured bound of the declared check budget",scratch(async directory=>{
+ const began=Date.now();
  write(directory,"MODULE.bazel","");
  write(directory,"tsconfig.json",JSON.stringify({compilerOptions:{strict:true,noEmit:true,target:"ESNext",module:"ESNext",moduleResolution:"bundler",allowImportingTsExtensions:true,types:[]}}));
  write(directory,"lib/ok/🟦️.ts","export const ok:number=1;");
@@ -352,11 +398,8 @@ test("one real run: the compiler checks a file with a type error and a clean fil
  expect(first.diagnostics.map(row=>[row.file,row.code])).toEqual([["lib/bad/🟦️.ts","TS2322"]]);
  const project=limits.projects[0]!,selection=typecheckSelectionV1(project,["lib/bad/🟦️.ts","lib/ok/🟦️.ts"],limits.compiler.typeRoots);
  expect(existsSync(typecheckSelectionPathsV1(cache,project.id,selection).incremental)).toBe(true);
- const second=await runTypecheckV1(directory,{check:["lib/ok/🟦️.ts"],pairs:[]},{...options,noImporters:true},"en",{cacheDirectory:cache},limits);
- expect(second.status).toBe("passed");
- expect(existsSync(resolve(directory,"lib","ok","🟦️.js"))).toBe(false);
- expect(readFileSync(join(directory,"lib/ok/🟦️.ts"),"utf8")).toBe("export const ok:number=1;");
-}));
+ expect(Date.now()-began,"seconds the real check took, queue included").toBeLessThan(limits.budgetMs);
+}),policy.budgetMs+60000);
 test("the compiler heap follows the declared budget: share of the host, between the declared minimum and maximum",()=>{
  const heap=policy.compiler.heap;
  expect(typecheckHeapMegabytesV1(policy,1_000_000)).toBe(heap.maximumMegabytes);
@@ -439,7 +482,7 @@ test("GENERATED INPUTS: an unresolved import of a generated file names the owner
  expect(JSON.parse(typecheckConfigurationV1(directory,{id:"mini",tsconfig:"tsconfig.json"},["lib/a/🟦️.ts"],join(directory,"cache"),miniPolicy(),(await typecheckResolveDeclarationsV1(directory,owned)).paths)).compilerOptions.paths).toEqual({"@x/wasm-rs":[join(directory,"lib/wasm/bindings/x.d.ts")]});
  expect(JSON.parse(typecheckConfigurationV1(directory,{id:"mini",tsconfig:"tsconfig.json"},["lib/a/🟦️.ts"],join(directory,"cache"),miniPolicy())).compilerOptions.paths).toBeUndefined();
 }));
-test("GENERATED INPUTS: a managed Wasm declaration requires its current owner and exact sealed package",scratch(async temporary=>{
+test("GENERATED INPUTS: a managed Wasm declaration requires its current owner and exact sealed package",isolated(async temporary=>{
  const directory=realpathSync(temporary);
  const {createHash}=await import("node:crypto");
  const {encodeStoreReceiptV1,observeStoreContentV1}=await import("../../🧾️store-receipt/🟨️.mjs");
@@ -491,6 +534,8 @@ test("GENERATED INPUTS: a compile that misses a generated input has it produced 
  produced.length=0;
  const failed=await runTypecheckV1(directory,touched,options,"en",ports({produceInputs:async()=>{throw Error("typegen exploded");}}),limits).catch(error=>error) as {key:string;code:string};
  expect([failed.key,failed.code]).toEqual(["typecheck.generate.failed","failed"]);
+ const quick={...limits,staleRefreshMs:1000},hung=await runTypecheckV1(directory,touched,options,"en",ports({produceInputs:(_targets:readonly string[],signal?:AbortSignal)=>new Promise<void>((_accept,reject)=>{signal?.addEventListener("abort",()=>reject(Error("stopped")));})}),quick).catch(error=>error) as {key:string;code:string;values:{reason:string}};
+ expect([hung.key,hung.code,hung.values.reason]).toEqual(["typecheck.generate.failed","failed","no answer within 1 s"]);
 }));
 
 test("GENERATED INPUTS: a failing source that imports a generated output has its owner asked; a run that regenerated the output is compiled once more, one that left it alone is not",scratch(async directory=>{
@@ -509,7 +554,9 @@ test("GENERATED INPUTS: a failing source that imports a generated output has its
  expect([unchanged.status,unchanged.errors,compiles,asked]).toEqual(["failed",1,1,[["@x/gen:generate"]]]);
  const healed=await run(async()=>{regenerated=true;write(directory,"lib/gen/🟦️.ts","export const x=0;export const w=2;");},"de");
  expect([healed.status,healed.errors,compiles]).toEqual(["passed",0,3]);
- expect(lines.some(line=>line.includes("veraltet")&&line.includes("@x/gen:generate"))).toBe(true);
+ expect(lines.some(line=>line.includes("veraltet")&&line.includes("@x/gen:generate"))).toBe(true); regenerated=false;
+ const broken=await run(async()=>{throw Error("graph service stalled");});
+ expect([broken.status,broken.errors,broken.unrefreshed,compiles]).toEqual(["failed",1,["@x/gen:generate"],4]);
 }));
 
 test("the neutral WASM project discovery vectors match the TypeScript registry and Ajv",scratch(async directory=>{
@@ -589,7 +636,6 @@ test("STALENESS: a stale output is asked before the compile, once, and the compi
  expect(order).toEqual(["ask","compile"]);expect(asked).toEqual([["@x/gen:generate"]]);expect(lines.some(line=>line.includes("older than their inputs"))).toBe(true);
  await run();expect(asked).toHaveLength(1);
  rmSync(cache,{recursive:true,force:true});utimesSync(join(directory,"gen/🟦️.ts"),old,old);
- const beforeFailure=order.length;
  const compile:TypecheckCompileV1=async request=>{
   if(request.listOnly===true)return{status:0,output:join(directory,"gen/🟦️.ts")};
   order.push("compile");
@@ -600,15 +646,16 @@ test("STALENESS: a stale output is asked before the compile, once, and the compi
   produceInputs:async()=>{throw Error("graph service timeout");},
  };
  const broken=await runTypecheckV1(directory,touched,options,"en",producerFailure,limits).catch(error=>error);
- expect(broken).toMatchObject({key:"typecheck.generate.failed",code:"failed"});
+ expect(broken).toMatchObject({status:"passed",errors:0,unrefreshed:["@x/gen:generate"]});
  const output:string[]=[],stderr:string[]=[];
  const command=(produceInputs:(targets:readonly string[],signal?:AbortSignal)=>Promise<void>)=>
   runTypecheckCliV1(directory,["--local","--json","lib/a/🟦️.ts"],{SEMIO_LANGUAGE:"en"},
    line=>output.push(line),{directory,notice:line=>stderr.push(line),run:{...producerFailure,produceInputs}});
- expect(await command(producerFailure.produceInputs)).toBe(2);
- expect(output).toEqual([]);
+ expect(await command(producerFailure.produceInputs)).toBe(0);
+ expect(JSON.parse(output.join("\n"))).toMatchObject({status:"passed",errors:0,unrefreshed:["@x/gen:generate"]});
  expect(stderr.join("\n")).toContain("graph service timeout");
 
+ output.length=0;const beforeCancel=order.length;
  const termListeners=process.listeners("SIGTERM");
  expect(await command(async (_targets,signal)=>{
   expect(signal).toBeDefined();
@@ -620,7 +667,7 @@ test("STALENESS: a stale output is asked before the compile, once, and the compi
  expect(output).toEqual([]);
  expect(stderr.at(-1)).toContain("cancelled");
  expect(process.listeners("SIGTERM")).toEqual(termListeners);
- expect(order).toHaveLength(beforeFailure);
+ expect(order).toHaveLength(beforeCancel);
  expect(readAskedOwnersV1(cache)).toEqual({});
 }));
 test("STALENESS: settled owner survives a later failed or cancelled producer",scratch(async directory=>{
@@ -629,14 +676,32 @@ test("STALENESS: settled owner survives a later failed or cancelled producer",sc
  const limits=miniPolicy({compiler:{...policy.compiler,script:"node_modules/typescript/lib/tsc.js",typeRoots:"node_modules/@types"}}),touched={check:["lib/a/🟦️.ts"],pairs:[]},options=typecheckArgumentsV1(["lib/a/🟦️.ts"],limits),cache=join(directory,"cache"),index={contracts,wasm:new Map<string,never>(),sourcesOf:async()=>[join(directory,"src/🦀️.rs")]},asked:string[][]=[];
  const compile:TypecheckCompileV1=async request=>({status:0,output:request.listOnly?contracts.map(row=>join(directory,row.roots[0]!,"🟦️.ts")).join("\n"):""});
  const run=(produce:NonNullable<TypecheckPortsV1["produceInputs"]>,signal?:AbortSignal)=>runTypecheckV1(directory,touched,options,"en",{cacheDirectory:cache,compile,producerIndex:index,produceInputs:produce,signal},limits);
- await expect(run(async (selected,_signal,settled)=>{asked.push([...selected]);settled?.(selected[0]!);throw Error("second owner failed");})).rejects.toMatchObject({key:"typecheck.generate.failed"});
+ await expect(run(async (selected,_signal,settled)=>{asked.push([...selected]);settled?.(selected[0]!);throw Error("second owner failed");})).resolves.toMatchObject({status:"passed",errors:0,unrefreshed:targets.slice(1)});
  expect(Object.keys(readAskedOwnersV1(cache))).toEqual([targets[0]]);
  await expect(run(async (selected,_signal,settled)=>{asked.push([...selected]);for(const target of selected)settled?.(target);})).resolves.toMatchObject({status:"passed"});
  expect(asked).toEqual([targets,targets.slice(1)]);
  rmSync(cache,{recursive:true,force:true});const stop=new AbortController();
  await expect(run(async (selected,_signal,settled)=>{settled?.(selected[0]!);stop.abort();},stop.signal)).rejects.toMatchObject({key:"typecheck.cancelled"});
  expect(Object.keys(readAskedOwnersV1(cache))).toEqual([targets[0]]);
- rmSync(cache,{recursive:true,force:true});await expect(run(async()=>{})).rejects.toMatchObject({key:"typecheck.generate.failed"});expect(readAskedOwnersV1(cache)).toEqual({});
+ rmSync(cache,{recursive:true,force:true});await expect(run(async()=>{})).resolves.toMatchObject({status:"passed",errors:0,unrefreshed:targets});expect(readAskedOwnersV1(cache)).toEqual({});
+}));
+test("STALENESS: a refresh of stale outputs that outlives its bound is cancelled and the compile counts against the outputs that exist, reported as not refreshed",scratch(async directory=>{
+ write(directory,"lib/a/🟦️.ts","export const a:number=\"x\";");write(directory,"node_modules/typescript/lib/tsc.js","");write(directory,"tsconfig.json","{}");write(directory,"gen/🟦️.ts","export {};");write(directory,"src/🦀️.rs","");
+ const old=new Date(Date.now()-60_000);utimesSync(join(directory,"gen/🟦️.ts"),old,old);
+ const limits=miniPolicy({staleRefreshMs:50,compiler:{...policy.compiler,script:"node_modules/typescript/lib/tsc.js",typeRoots:"node_modules/@types"}}),touched={check:["lib/a/🟦️.ts"],pairs:[]},options=typecheckArgumentsV1(["lib/a/🟦️.ts"],limits),cache=join(directory,"cache"),lines:string[]=[],compiled:string[]=[];
+ const index={contracts:[{target:"@x/gen:generate",roots:["gen"]}],wasm:new Map<string,never>(),sourcesOf:async()=>[join(directory,"src/🦀️.rs")]};
+ const compile:TypecheckCompileV1=async request=>{if(request.listOnly===true)return{status:0,output:join(directory,"gen/🟦️.ts")+"\n"+join(directory,"lib/a/🟦️.ts")+"\n"};compiled.push("compile");return{status:2,output:"lib/a/🟦️.ts(1,24): error TS2322: Type 'string' is not assignable to type 'number'.\n"};};
+ let cancelled=false;
+ const hang:NonNullable<TypecheckPortsV1["produceInputs"]>=(_targets,signal)=>new Promise((_accept,reject)=>{signal?.addEventListener("abort",()=>{cancelled=true;reject(Error("stopped"));});});
+ const started=Date.now(),result=await runTypecheckV1(directory,touched,options,"de",{cacheDirectory:cache,compile,notice:line=>lines.push(line),producerIndex:index,produceInputs:hang},limits);
+ expect(Date.now()-started).toBeLessThan(5000);
+ expect([result.status,result.errors,result.unrefreshed,cancelled,compiled]).toEqual(["failed",1,["@x/gen:generate"],true,["compile"]]);
+ expect(lines.some(line=>line.includes("nicht aktualisiert")&&line.includes("@x/gen:generate"))).toBe(true);
+ expect(readAskedOwnersV1(cache)).toEqual({});
+ const text=renderTypecheckResultV1(result,"en");
+ expect(text).toContain("@x/gen:generate");
+ const user=new AbortController();
+ await expect(runTypecheckV1(directory,touched,options,"en",{cacheDirectory:cache,compile,producerIndex:index,produceInputs:async()=>{user.abort();},signal:user.signal},limits)).rejects.toMatchObject({key:"typecheck.cancelled"});
 }));
 test("the public producer starts the owners in the live checkout, one child for all of them, and settles each",scratch(async directory=>{
  const child=join(directory,"producer.mjs"),receipt=join(directory,"calls.jsonl");
@@ -783,3 +848,28 @@ test("an unavailable settlement cache leaves the owner eligible for another obse
  expect(readAskedOwnersV1(parent)).toEqual({});
  expect(readFileSync(parent,"utf8")).toBe("source");
 }));
+
+test("STALE OUTPUTS: a check that used stale generated outputs as they are passes, names them and says so in both languages",()=>{
+ const result={version:1 as const,status:"passed" as const,seconds:1,files:3,importers:1,truncated:false,errors:0,elsewhere:2,drift:[],diagnostics:[],unrefreshed:["@x/gen:generate","@y/gen:typegen"]};
+ const en=renderTypecheckResultV1(result,"en"),de=renderTypecheckResultV1(result,"de");
+ expect(en).toContain("@x/gen:generate");expect(en).toContain("2 stale generated outputs were used as they are");
+ expect(de).toContain("@y/gen:typegen");expect(de).toContain("2 veraltete generierte Ausgaben wurden unverändert verwendet");
+ expect(renderTypecheckResultV1({...result,unrefreshed:[]},"en")).not.toContain("stale");
+});
+
+test("a producer that prints no progress for the declared stall bound is stopped and named, in both languages, and the declared bound is in the policy",scratch(async directory=>{
+ const child=join(directory,"silent.mjs");
+ writeFileSync(child,"setInterval(()=>{},1000);");
+ const stalled:string[]=[],unknown=()=>new Map<string,ReadonlySet<string>>();
+ const failure=await produceTypecheckInputsV1(directory,{...process.env},["a:generate"],undefined,target=>stalled.push(target),[process.execPath,child] as const,undefined,unknown,300).then(()=>undefined,error=>error);
+ expect(failure.key).toMatch(/typecheck\.producer-stalled$/u);
+ expect(failure.values.target).toBe("a:generate");expect(failure.values.seconds).toBe("0");
+ expect(stalled).toEqual([]);
+ const texts=JSON.parse(readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️texts/🔣️.json"),"utf8")) as {messages:Record<string,{en:string;de:string}>};
+ const row=texts.messages["typecheck.producer-stalled"];
+ expect(row).toBeDefined();
+ for(const language of ["en","de"] as const)for(const name of ["target","seconds","last","folder"])expect(row![language],language+" "+name).toContain("{"+name+"}");
+ expect(Number.isInteger(policy.producerStallMs)&&policy.producerStallMs>=1000).toBe(true);
+ const schemaText=readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/🧬️schema/🔣️.json"),"utf8");
+ expect(schemaText).toContain("producerStallMs");
+}),30000);

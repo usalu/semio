@@ -161,9 +161,10 @@ export function readVanishableTextV1(path){
  try{return readFileSync(path,"utf8");}catch(error){if(error?.code==="ENOENT"||error?.code==="ENOTDIR")return undefined;throw error;}
 }
 
-/** 🦉️ Projects native catalog manifest candidates from canonical owner identities. */
-export async function catalogNativeManifestCandidatesV1(workspaceRoot,registry,accept,context){
- askOwnerRegistryV1(workspaceRoot,registry,["candidates"]);
+/** 🦉️ Projects native catalog manifest candidates from canonical owner identities. What it asks of the registry is only the candidates under `roots` (the package roots `accept` admits), so an owner added or removed anywhere else moves no row of the owners that read it.
+ * @see ../../🧾️registry-reads/🧬️schema/🔣️.json `candidates-under` */
+export async function catalogNativeManifestCandidatesV1(workspaceRoot,registry,accept,context,roots){
+ askOwnerRegistryV1(workspaceRoot,registry,["candidates-under",[...new Set(roots)].sort()]);
  const manifest=root=>root==="."?"Cargo.toml":root+"/Cargo.toml",declared=new Set(registry.owners.flatMap(owner=>[...(owner.manifest.endsWith("Cargo.toml")?[owner.manifest]:[]),...(owner.nativeRoots??[]).map(manifest)])),candidates=[...new Set([...declared,...registry.owners.map(owner=>manifest(owner.root))])].filter(accept).sort(),result=[];let index=0;
  for(const path of candidates){
   await yieldInferenceV1(context,"build:catalog-manifests",++index);
@@ -209,7 +210,7 @@ export async function sharedCatalogV1(workspaceRoot,registry,providers,context){
  const key=JSON.stringify([workspaceRoot,providers.map(({ownerRoot,sourcePath})=>[ownerRoot,sourcePath])]),checkpoint=force=>yieldInferenceV1(context,"build:catalog-manifests",0,force===true);let computed=false;
  try{
   const contributions=await memoizedObservedAsyncComputationV1(cache,"contributions\0"+key,()=>{computed=true;return catalogBuildContributionsV1(workspaceRoot,providers.map(({ownerRoot,sourcePath})=>({ownerRoot,sourcePath})));},checkpoint);
-  const files=contributions.length?await memoizedObservedAsyncComputationV1(cache,"candidates\0"+key,()=>{computed=true;return catalogNativeManifestCandidatesV1(workspaceRoot,registry,path=>catalogBuildContributionForManifestV1(contributions,path),context);},checkpoint):[];
+  const files=contributions.length?await memoizedObservedAsyncComputationV1(cache,"candidates\0"+key,()=>{computed=true;return catalogNativeManifestCandidatesV1(workspaceRoot,registry,path=>catalogBuildContributionForManifestV1(contributions,path),context,contributions.flatMap(contribution=>contribution.publication.contributions.flatMap(owner=>owner.packageRoots)));},checkpoint):[];
   return {contributions,files};
  }finally{catalogStatsV1[computed?"computed":"reused"]++;}
 }
@@ -393,13 +394,28 @@ function registryComponentRootsV1(registry,workspaceRoot){
 const PLAIN_NAMED_INPUTS_V1=Object.freeze(["artifactCommandSources","artifactSources","cargoToolchain","default","nativeInterface","nativeSources","nativeTestSources","ownerPrivate","production"]);
 
 /** 🚪️ The input half of an owner question names no target work: its `requested` is false and every list is empty. */
+export const EMPTY_COMMAND_RESOURCES_V1=Object.freeze({resources:Object.freeze({}),generated:Object.freeze({}),closures:Object.freeze({})});
+
+/** 🧮️ What the target half needs of the command halves: for each target the closure entries its command reads as resources (closure entries that are no compiled module), which select the compile modules, and the generated tasks its command imports, which the target depends on. A module that joins the closure changes none of it.
+ * @see ../../🧬️schema/🚪️admission.json `commandResources` */
+export function commandResourcesOfV1(halves){
+ const resources={},generated={},closures={},byName=table=>Object.fromEntries(Object.entries(table).sort(([a],[b])=>a<b?-1:a>b?1:0));
+ for(const half of halves){Object.assign(resources,half.commandEffects.resources);Object.assign(generated,half.commandEffects.generated);Object.assign(closures,half.commandEffects.closures);}
+ return {resources:byName(resources),generated:byName(generated),closures:byName(closures)};
+}
+
 export const EMPTY_OWNER_INPUT_EFFECTS_V1=Object.freeze({requested:false,names:Object.freeze([]),carets:Object.freeze([]),projects:Object.freeze([]),entries:Object.freeze([])});
 
 /** 🚪️ Observes one canonical owner and only its selected executable source closures. The `split` mode (the default) answers it from its two halves; `inputs` answers what the requested input sets of the closure add (their effects on the target half and the files their patterns match), `targets` answers everything the selected targets and the `effects` need, and `whole` answers both in one pass (the reference the two halves are proven against).
  * @see ../../🧬️schema/🚪️admission.json `ownerInputEffects` */
-export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,inputNames=[],mode="split",effects){
- if(mode==="split"){const input=inputNames.length>0?await discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,inputNames,"inputs"):undefined;return mergeOwnerAdmissionFactsV1(await discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,[],"targets",input?.inputEffects),input);}
- if(mode==="targets"){effects??=EMPTY_OWNER_INPUT_EFFECTS_V1;inputNames=effects.names;}
+export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,inputNames=[],mode="split",effects,commands){
+ if(mode==="split"){
+  const input=inputNames.length>0?await discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,inputNames,"inputs"):undefined,command=[];
+  for(const target of targets)command.push(await discoverBuildOwnerAdmissionFactsV1(owner,[target],registry,context,[],"commands"));
+  return mergeOwnerAdmissionFactsV1(await discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,[],"targets",input?.inputEffects,commandResourcesOfV1(command)),input,command);
+ }
+ if(mode==="targets"){effects??=EMPTY_OWNER_INPUT_EFFECTS_V1;inputNames=effects.names;commands??=EMPTY_COMMAND_RESOURCES_V1;}
+ const commandsHalf=mode==="commands",declarations=[];
  await libraryBootstrap;const {workspaceRoot}=context,requestedAny=mode==="targets"?effects.requested:inputNames.length>0,nativeCache=context.nativeCache??new Map(),nativeClosures=context.nativeClosures??new Map();
  if(context.invocation){requireIssuedResourceControlInvocationV1(context.phaseControl,context.invocation);checkResourceLeaseControl(context.phaseControl);checkScriptInvocation(context.invocation);}
  const stage=async phase=>{context.onOwnerDiscoveryPhase?.(phase);await yieldInferenceV1(context,"build:selected-"+phase,0);};
@@ -425,16 +441,21 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
  const {byName,byPackage,byRoot,relativeProject}=observedOwnerRegistryViewV1(workspaceRoot,registry);
  const addFile=path=>files.add(path),addDependency=path=>{const name=relativeProject(path);if(name&&name!==json.name)dependencies.add(name);},addInput=(project,input)=>{if(!byName.has(project)||typeof input!=="string"||!input)throw Error("Canonical named input owner required");const selected=dependencyInputs.get(project)??new Set();selected.add(input);dependencyInputs.set(project,selected);};
  for(const provider of providers)addFile(provider.sourcePath);for(const file of catalogFiles){readPhysicalSource(join(workspaceRoot,file));observedFiles.add(file);}for(const contribution of catalogContributions){for(const input of contribution.inputs)addFile(input);addFile(contribution.projectRoot+"/"+PROJECT_BASENAME);if(contribution.project!==json.name)catalogProducers.add(contribution.project);}
- const commandTargets=mode==="inputs"?{}:selected;
+ const commandTargets=mode==="inputs"||mode==="targets"?{}:selected,commandAbsolute=path=>join(workspaceRoot,path.slice("{workspaceRoot}/".length)),commandEffects={resources:{},generated:{},closures:{}};
+ if(commandsHalf){files.clear();observedFiles.clear();catalogProducers.clear();}
  await stage("command-sources");
  const commandModules=new Map(),commandResources=new Map();
+ if(mode==="targets")for(const [name,list] of Object.entries(commands.resources))commandResources.set(name,new Set(list.map(commandAbsolute)));
+ const generatedNativeRoot=json.metadata?.nativeRoot??owner.root,generatedNative=existsSync(join(workspaceRoot,generatedNativeRoot,"Cargo.toml"))?loaded.cargoManifestInputV1(generatedNativeRoot):undefined;
  for(const [name,target] of Object.entries(commandTargets)){
   const sources=await targetScriptSources(target,workspaceRoot,scripts,owner.root,owner.manifest.endsWith("Cargo.toml")?owner.manifest:json.metadata?.nativeRoot?buildPath(join(json.metadata.nativeRoot,"Cargo.toml")):undefined);
-  const compiled=scripts.compiledNames.get(sources.closure)??new Set(),absolute=path=>join(workspaceRoot,path.slice("{workspaceRoot}/".length));commandModules.set(name,new Set([...compiled].map(absolute)));commandResources.set(name,new Set((sources.closure??[]).filter(path=>typeof path==="string"&&!compiled.has(path)).map(absolute)));
+  const compiled=scripts.compiledNames.get(sources.closure)??new Set(),absolute=path=>join(workspaceRoot,path.slice("{workspaceRoot}/".length));commandModules.set(name,new Set([...compiled].map(absolute)));commandResources.set(name,new Set((sources.closure??[]).filter(path=>typeof path==="string"&&!compiled.has(path)).map(absolute)));if(commandsHalf){const inherited=typeof target.options?.cwd==="string"?{...target,options:{...target.options,cwd:target.options.cwd.replaceAll("{projectRoot}",owner.root).replaceAll("{workspaceRoot}",workspaceRoot)}}:target;commandEffects.generated[name]=[...(await targetScriptSources(inherited,workspaceRoot,scripts,owner.root,generatedNative)).generatedDependencies??[]];}
+  if(commandsHalf)commandEffects.resources[name]=[...new Set((sources.closure??[]).filter(path=>typeof path==="string"&&!compiled.has(path)))].sort();
   for(const input of sources.closure??[]){if(typeof input==="string"){if(input.startsWith("{workspaceRoot}/"))addFile(input.slice("{workspaceRoot}/".length));}else if(input!==null&&typeof input==="object"&&!Array.isArray(input)&&Object.keys(input).length===2&&typeof input.input==="string"&&Array.isArray(input.projects)&&input.projects.length>0)for(const project of input.projects)addInput(project,input.input);else throw refuseBuildV1("invalid","graph.command-closure-reference-required",{input:JSON.stringify(input).slice(0,256)});}
 
  }
- const packageFile=join(workspaceRoot,owner.root,"package.json"),packageText=mode==="inputs"?undefined:readVanishableTextV1(packageFile);
+ if(commandsHalf&&targets.length)await projectWithDefaults({...json,targets:{...json.targets,...selected}},owner.root,join(workspaceRoot,owner.root),workspaceRoot,contracts,new Map(),undefined,scripts,undefined,"source",targets,[],undefined,{record:commandEffects.closures});
+ const packageFile=join(workspaceRoot,owner.root,"package.json"),packageText=mode==="inputs"||commandsHalf?undefined:readVanishableTextV1(packageFile);
  if(packageText!==undefined){
   addFile(buildPath(relative(workspaceRoot,packageFile)));
   const packageNames=authored&&authored.packageText===packageText?authored.facts.packages:(()=>{const manifest=JSON.parse(packageText);return Object.keys({...manifest.dependencies,...manifest.peerDependencies,...manifest.optionalDependencies});})();
@@ -442,10 +463,10 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
  }
  const nativeRoot=json.metadata?.nativeRoot??owner.root,nativeManifest=join(workspaceRoot,nativeRoot,"Cargo.toml"),nativeTargets=Object.entries(selected).filter(([,target])=>target.metadata?.semio?.execution?.kind!=="source"),nativeObservation=()=>buildNativeSourceObservationV1({selectedSource:Object.values(selected).some(target=>target.metadata?.semio?.execution?.kind==="source"),selectedNative:nativeTargets.length>0,requestedInputs:requestedAny,dependencyInputs:caretInputs.size>0,inputRole});let nativeObserved=false;
  const observeNative=()=>{if(nativeObserved)return;nativeObserved=true;if(existsSync(nativeManifest))for(const root of nativeDependencyRoots(nativeRoot,workspaceRoot,true,nativeCache,nativeClosures)){addFile(root+"/Cargo.toml");const dependency=byRoot.get(root);if(!dependency)throw Object.assign(Error("Canonical native dependency owner required: "+root),{code:"BUILD_SOURCE_AUTHORITY"});if(dependency!==json.name)dependencies.add(dependency);}};
- await stage("native-closure");if(mode!=="inputs"&&nativeObservation()!=="none")observeNative();
+ await stage("native-closure");if(mode!=="inputs"&&!commandsHalf&&nativeObservation()!=="none")observeNative();
  const declaredCompileEntries=new Map(),compileModules=new Map();
- if(targets.length||requestedAny){
-  await stage("normalization");const normalized=await projectWithDefaults({...json,targets:{...json.targets,...selected}},owner.root,join(workspaceRoot,owner.root),workspaceRoot,contracts,new Map(),undefined,scripts,undefined,"source",targets,inputNames);await stage("native-preparation");if(nativeTargets.length){const preparing={...normalized,targets:Object.fromEntries(nativeTargets.map(([name])=>[name,normalized.targets[name]]))};withNativePreparation(preparing,workspaceRoot,contracts,nativeCache,byRoot,nativeClosures);normalized.targets={...normalized.targets,...preparing.targets};if(preparing.metadata!==undefined)json.metadata=normalized.metadata=preparing.metadata;for(const[name,target]of Object.entries(preparing.targets))if(!Object.hasOwn(json.targets,name))json.targets[name]=target;}
+ if((targets.length||requestedAny)&&!commandsHalf){
+  await stage("normalization");const normalized=await projectWithDefaults({...json,targets:{...json.targets,...selected}},owner.root,join(workspaceRoot,owner.root),workspaceRoot,contracts,new Map(),undefined,scripts,undefined,"source",targets,inputNames,mode==="targets"?commands.generated:undefined,mode==="targets"?{replay:commands.closures}:undefined);await stage("native-preparation");if(nativeTargets.length){const preparing={...normalized,targets:Object.fromEntries(nativeTargets.map(([name])=>[name,normalized.targets[name]]))};withNativePreparation(preparing,workspaceRoot,contracts,nativeCache,byRoot,nativeClosures);normalized.targets={...normalized.targets,...preparing.targets};if(preparing.metadata!==undefined)json.metadata=normalized.metadata=preparing.metadata;for(const[name,target]of Object.entries(preparing.targets))if(!Object.hasOwn(json.targets,name))json.targets[name]=target;}
   const pipelineTargets=Object.entries(normalized.targets).filter(([name,target])=>targets.includes(name)&&target.metadata?.semio?.release);if(pipelineTargets.length){const preparing={...normalized,targets:Object.fromEntries(pipelineTargets)};withReleasePipelinePreparation(preparing,workspaceRoot,contracts,registryComponentRootsV1(registry,workspaceRoot),nativeCache,nativeClosures);normalized.targets={...normalized.targets,...preparing.targets};}
   const named={...WORKSPACE_POLICY.namedInputs,...normalized.namedInputs},scans=[],active=new Set();
   const expand=(values,patterns,target)=>{for(const value of values){if(typeof value!=="string"){
@@ -496,7 +517,7 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
    const relativeImport=specifier.startsWith(".");if(!relativeImport){const name=specifier.startsWith("@")?specifier.split("/").slice(0,2).join("/"):specifier.split("/")[0],dependency=byPackage.get(name);if(!dependency)continue;if(dependency!==json.name)dependencies.add(dependency);}
    const resource=buildImportResourceV1(absolute,specifier),producer=relativeImport?scripts.generatedOutput(resource.specifier,{importer:path,specifier}):undefined;if(producer){generated(producer,absolute,phase,target);continue;}const modes=[...runtime.imports.includes(specifier)?[compiler.ModuleKind.ESNext]:[],...runtime.requires.includes(specifier)?[compiler.ModuleKind.CommonJS]:[]];
    for(const mode of modes.length?modes:[compiler.ModuleKind.ESNext]){let resolved=workspacePackageModuleV1(absolute,resource.specifier,workspaceRoot,compiler,host,mode,phase===roles.compileInput&&modes.length===0,(request)=>scripts.generatedOutput?.(request,{target,phase}));try{resolved??=observedRequireResolve(absolute,resource.specifier);}catch(error){if(error.code!=="MODULE_NOT_FOUND")throw error;resolved=compiler.resolveModuleName(resource.specifier,absolute,{moduleResolution:compiler.ModuleResolutionKind.Bundler,allowJs:true,resolveJsonModule:true},host,undefined,undefined,mode).resolvedModule?.resolvedFileName;if(!resolved||phase===roles.command&&resource.source&&/\.d\.[cm]?ts$/u.test(resolved))throw Error("Selected compile source import missing: "+path+" -> "+specifier,{cause:error});}
-    if(phase===roles.command&&resource.source&&/\.d\.[cm]?ts$/u.test(resolved))throw Error("Runtime source cannot be a declaration: "+path+" -> "+specifier);
+    if(phase===roles.command&&resource.source&&/\.d\.[cm]?ts$/u.test(resolved)){if(!commandsHalf)throw Error("Runtime source cannot be a declaration: "+path+" -> "+specifier);declarations.push([path,specifier]);}
     const typed=phase===roles.compileInput&&resource.source?(workspacePackageModuleV1(absolute,resource.specifier,workspaceRoot,compiler,host,mode,true,(request)=>scripts.generatedOutput?.(request,{target,phase}))??compiler.resolveModuleName(resource.specifier,absolute,{moduleResolution:compiler.ModuleResolutionKind.Bundler,allowJs:true,resolveJsonModule:true},host,undefined,undefined,mode).resolvedModule?.resolvedFileName):undefined;
     for(const file of new Set([resolved,...typed?[typed]:[]])){await yieldInferenceV1(context,"build:selected-compile-imports",++index);const local=buildPath(relative(workspaceRoot,file));if(local===".."||local.startsWith("../")||isAbsolute(local))throw Error("Selected compile source escapes workspace: "+local);const produced=scripts.generatedOutput(file,{importer:path,specifier});if(produced){generated(produced,absolute,phase,target);continue;}requirePhysicalSourceV1(file);addFile(local);if(resource.source&&/\.[cm]?[jt]sx?$/u.test(local)){addDependency(local);enqueue(target,file,phase);}}
    }
@@ -504,18 +525,40 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
  }
  for(const dependency of dependencies)for(const input of caretInputs)addInput(dependency,input);
  for(const producer of catalogProducers)dependencies.add(producer);
- return {project:json,files:[...files].sort(),...(observedFiles.size?{observedFiles:[...observedFiles].filter(file=>!files.has(file)).sort()}:{}),dependencies:[...dependencies].sort(),...(Object.keys(generatedDependencies).length?{generatedDependencies}:{}),dependencyInputs:Object.fromEntries([...dependencyInputs].sort(([a],[b])=>a.localeCompare(b)).map(([name,inputs])=>[name,[...inputs].sort()]))};
+ const inputsOwned=ownerInputsV1(dependencyInputs);
+ if(commandsHalf)return {project:{name:json.name,targets:{}},files:[...files].sort(),dependencies:[...dependencies].sort(),...(Object.keys(generatedDependencies).length?{generatedDependencies:sortedGeneratedV1(generatedDependencies)}:{}),dependencyInputs:inputsOwned,commandEffects:{resources:commandEffects.resources,generated:commandEffects.generated,closures:commandEffects.closures,declarations}};
+ return {project:json,files:[...files].sort(),...(observedFiles.size?{observedFiles:[...observedFiles].filter(file=>!files.has(file)).sort()}:{}),dependencies:[...dependencies].sort(),...(Object.keys(generatedDependencies).length?{generatedDependencies:sortedGeneratedV1(generatedDependencies)}:{}),dependencyInputs:inputsOwned,...(mode==="targets"?{crossing:{carets:[...caretInputs].sort()}}:{})};
 }
+
+/** 🗂️ The named inputs of the dependencies of an owner as the facts carry them: owners and inputs in code point order. */
+export function ownerInputsV1(dependencyInputs){return Object.fromEntries([...dependencyInputs].sort(([a],[b])=>a.localeCompare(b)).map(([name,inputs])=>[name,[...inputs].sort()]));}
+
+/** 🗂️ The generated task dependencies of an owner with the targets and the producers of each in code point order, so the order of the walk never shows in the facts. */
+export function sortedGeneratedV1(generated){return Object.fromEntries(Object.entries(generated).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([name,rows])=>[name,[...rows].sort()]));}
 
 /** 🧪️ Derives the facts of an owner in one pass, the reference the split derivation is proven equal to. */
 export function discoverBuildOwnerAdmissionFactsUnsplitV1(owner,targets,registry,context,inputNames=[]){return discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,inputNames,"whole");}
 
-/** 🧬️ Joins the target half with the files the input half matched: the files of the target half are never also observed files. */
-export function mergeOwnerAdmissionFactsV1(base,input){
- if(input===undefined)return base;
- const files=new Set(base.files),matched=base.observedFiles!==undefined||input.observedFiles!==undefined?[...new Set([...base.observedFiles??[],...input.observedFiles??[]])].filter(file=>!files.has(file)).sort():undefined;
- return {project:base.project,files:base.files,...matched===undefined?{}:{observedFiles:matched},dependencies:base.dependencies,...base.generatedDependencies===undefined?{}:{generatedDependencies:base.generatedDependencies},dependencyInputs:base.dependencyInputs};
+/** 🧬️ Joins the target half with the files the input half matched and the command halves: the files of the target half are never also observed files, the dependencies of the commands take the caret inputs of the targets as the dependencies of the targets do, and a command that imports a declaration is refused unless the compile of the targets reads that module (it is then no runtime source alone).
+ * @see ../../🧬️schema/🚪️admission.json `ownerCrossing` */
+export function mergeOwnerAdmissionFactsV1(base,input,commands=[]){
+ if(input===undefined&&commands.length===0)return stripHalfV1(base);
+ const read=new Set([...base.files,...base.observedFiles??[]]);
+ for(const half of commands)for(const [importer,specifier] of half.commandEffects.declarations)if(!read.has(importer))throw Error("Runtime source cannot be a declaration: "+importer+" -> "+specifier);
+ const files=new Set([...base.files,...commands.flatMap(half=>half.files)]),matched=base.observedFiles!==undefined||input?.observedFiles!==undefined?[...new Set([...base.observedFiles??[],...input?.observedFiles??[]])].filter(file=>!files.has(file)).sort():undefined;
+ const dependencies=new Set([...base.dependencies,...commands.flatMap(half=>half.dependencies)]),inputs=new Map(Object.entries(base.dependencyInputs).map(([name,list])=>[name,new Set(list)])),add=(name,list)=>{const held=inputs.get(name)??new Set();for(const each of list)held.add(each);inputs.set(name,held);};
+ const generated={};
+ for(const [name,rows] of Object.entries(base.generatedDependencies??{}))generated[name]=[...rows];
+ for(const half of commands){
+  for(const [name,list] of Object.entries(half.dependencyInputs))add(name,list);
+  for(const dependency of half.dependencies)add(dependency,base.crossing?.carets??[]);
+  for(const [name,rows] of Object.entries(half.generatedDependencies??{}))generated[name]=[...new Set([...generated[name]??[],...rows])];
+ }
+ for(const [name,list] of [...inputs])if(list.size===0)inputs.delete(name);
+ return {project:base.project,files:[...files].sort(),...matched===undefined?{}:{observedFiles:matched},dependencies:[...dependencies].sort(),...Object.keys(generated).length?{generatedDependencies:sortedGeneratedV1(generated)}:{},dependencyInputs:ownerInputsV1(inputs)};
 }
+
+const stripHalfV1=({crossing,...facts})=>facts;
 
 /** 📜️ Reads the workspace's canonical owner declaration through original physical Source ancestry. */
 /** 🧾️ Reads the pinned registry for inference, or the current physical registry when checking a native owner failure. */

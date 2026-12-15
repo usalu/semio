@@ -138,6 +138,7 @@ pub(super) fn charged(memory:&Value,grant:&Value,now:Number)->Number{
     settled(memory,grant,now).min(elastic(memory,grant,now).unwrap_or_else(||reserved(grant)))
         .min(idle(memory,grant,now).unwrap_or_else(||reserved(grant)))
         .min(unobserved(memory,grant,now).unwrap_or_else(||reserved(grant)))
+        .min(super::ladder::serving_in(memory,grant,now).unwrap_or_else(||reserved(grant)))
         .max(unit_peak(memory,grant))
 }
 

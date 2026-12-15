@@ -118,6 +118,11 @@ fn prepare(parsed: &Arguments<'_>, args: &[String], root: &Path, env: version::E
         || (Some(program) == executable.as_deref() && known["id"] != runtime_name) {
         return deny("programRefused", &resolution.path, requested);
     }
+    if known["id"] == "cargo" {
+        let toolchain = program.parent().or_else(|| deny("programRefused", program, requested))?;
+        let path = path_with_runtime(toolchain, runtime_directory, ambient.get("PATH").map(|value| value.as_os_str()));
+        ambient.insert("PATH".into(), path);
+    }
     let mut command = Command::new(program);
     command.current_dir(cwd).env_clear().envs(environment(registry, known, ambient, root, windows));
     if let Some(guard) = &guarded {

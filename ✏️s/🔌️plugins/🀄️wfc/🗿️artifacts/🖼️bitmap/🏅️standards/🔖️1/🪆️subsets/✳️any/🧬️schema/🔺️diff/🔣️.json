@@ -7,6 +7,7 @@
   "required": [
     "schema",
     "seed",
+    "solver",
     "input",
     "palette",
     "output",
@@ -29,6 +30,88 @@
         {
           "type": "integer",
           "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "solver": {
+      "anyOf": [
+        {
+          "title": "BitmapSolver",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "heuristic",
+            "restart",
+            "maxAttempts"
+          ],
+          "properties": {
+            "heuristic": {
+              "type": "string",
+              "enum": [
+                "weighted-entropy",
+                "mrv",
+                "scanline"
+              ]
+            },
+            "maxBacktracks": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "restart": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "never",
+                    "fixed",
+                    "geometric",
+                    "luby"
+                  ]
+                },
+                "base": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "factor": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "maxAttempts": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         },
         {
           "type": "null"

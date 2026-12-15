@@ -33,7 +33,7 @@ const play=(row:Scenario)=>{
 test("the delay test equals the independent Python oracle on every unit case, and its facts and verdict follow the schema",()=>{
  fixture.unit.forEach((row,index)=>{
   expect(validateJsonSchemaSubset({definitions:horizonSchema.definitions,$ref:"#/definitions/Facts"},row.facts),row.name).toEqual([]);
-  const verdict=hostBackfillV1(rule,row.facts as HostBackfillFactsV1);
+  const {assumedDurationMilliseconds:_assumed,unlearnedElapsedBasisPoints:_elapsed,coldDelayMilliseconds:_cold,...cool}=rule,verdict=hostBackfillV1((row as {withoutCold?:boolean}).withoutCold===true?cool:rule,row.facts as HostBackfillFactsV1);
   expect(verdict,row.name).toEqual(expected.unit[index]!);
   expect(validateJsonSchemaSubset({definitions:horizonSchema.definitions,$ref:"#/definitions/Verdict"},verdict),row.name).toEqual([]);
  });

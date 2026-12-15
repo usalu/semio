@@ -1,0 +1,15 @@
+[
+ {"name":"phases in order with the peak of each","steps":[
+  {"op":"mark","at":0,"rss":100000000,"phase":"declaration"},
+  {"op":"sample","at":500,"rss":300000000},
+  {"op":"mark","at":1000,"rss":200000000,"phase":"command-sources"},
+  {"op":"sample","at":1500,"rss":900000000},
+  {"op":"sample","at":2000,"rss":400000000},
+  {"op":"finish","at":4000,"rss":350000000}]},
+ {"name":"a repeated phase is merged: time summed, peak maximal","steps":[
+  {"op":"mark","at":0,"rss":10485760,"phase":"normalization"},
+  {"op":"mark","at":100,"rss":20971520,"phase":"source-inputs"},
+  {"op":"mark","at":250,"rss":52428800,"phase":"normalization"},
+  {"op":"finish","at":300,"rss":10485760}]},
+ {"name":"nothing marked is nothing reported","steps":[{"op":"finish","at":50,"rss":1}]}
+]

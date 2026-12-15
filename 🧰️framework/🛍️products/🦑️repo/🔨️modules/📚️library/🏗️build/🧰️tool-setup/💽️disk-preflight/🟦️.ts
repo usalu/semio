@@ -18,9 +18,13 @@ export function toolDiskNeedV1(tool:string):Readonly<{peak:number;reserve:number
 /** 🚫️ The typed refusal of a volume too short for a tool: names the tool and the megabytes needed and free, in English and German, rendered by the CLI boundary as itself (class `tool-disk-short`). */
 export class ToolDiskShortV1 extends Error{
  readonly texts:Readonly<{en:string;de:string}>;
- constructor(readonly tool:string,readonly neededMegabytes:number,readonly availableMegabytes:number,readonly path:string){
+ readonly tool: string;
+ readonly neededMegabytes: number;
+ readonly availableMegabytes: number;
+ readonly path: string;
+ constructor(tool:string,neededMegabytes:number,availableMegabytes:number,path:string){
   const need=toolDiskNeedV1(tool),build=(language:"en"|"de"):string=>fill(texts.short[language],{tool,needed:neededMegabytes,peak:need.peak,reserve:need.reserve,available:availableMegabytes,path});
-  super(build("en"));this.name="ToolDiskShort";
+  super(build("en")); this.tool=tool;this.neededMegabytes=neededMegabytes;this.availableMegabytes=availableMegabytes;this.path=path;this.name="ToolDiskShort";
   this.texts=Object.freeze({en:build("en"),de:build("de")});
  }
 }

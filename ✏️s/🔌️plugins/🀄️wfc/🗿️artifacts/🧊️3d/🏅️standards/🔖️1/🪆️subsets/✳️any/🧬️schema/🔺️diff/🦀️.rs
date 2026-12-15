@@ -1,7 +1,7 @@
 //! 🔺️ `Wfc3dDiff` — a field-sparse, id-keyed delta over `Wfc3dSnapshot`: scalars are optional absolute values, every list carries removed identities, added rows
 //! (landing at their canonical position) and per-row field patches — never a whole row or list copy. `absorb` coalesces per id and per field, `inverse` restores exact base values.
 
-use crate::schema::snapshot::{GraphRule, Slot3d, SlotEdge, Tile, TileMedia3d, Wfc3dSnapshot};
+use crate::schema::snapshot::{GraphRule, Slot3d, SlotEdge, Tile, TileMedia3d, Wfc3dSnapshot, Wfc3dSolver};
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -123,6 +123,8 @@ pub struct Wfc3dDiff {
     #[state(artifact)]
     pub seed: Option<u64>,
     #[state(artifact)]
+    pub solver: Option<Wfc3dSolver>,
+    #[state(artifact)]
     pub slots: Wfc3dSlotsDelta,
     #[state(artifact)]
     pub edges: Wfc3dEdgesDelta,
@@ -144,6 +146,9 @@ impl protocol::ColdMutationDiff<Wfc3dSnapshot> for Wfc3dDiff {
         if later.seed.is_some() {
             self.seed = later.seed;
         }
+        if later.solver.is_some() {
+            self.solver = later.solver;
+        }
         self.slots.absorb(later.slots);
         self.edges.absorb(later.edges);
         self.tiles.absorb(later.tiles);
@@ -151,19 +156,23 @@ impl protocol::ColdMutationDiff<Wfc3dSnapshot> for Wfc3dDiff {
     }
 
     fn apply(&self, unpublished: &mut Wfc3dSnapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
-        let base = &*unpublished;
-        let mut next = base.clone();
+        let slots = self.slots.commit_onto(&unpublished.slots, capability).map_err(|error| error.under(["slots"]))?;
+        let edges = self.edges.commit_onto(&unpublished.edges, capability).map_err(|error| error.under(["edges"]))?;
+        let tiles = self.tiles.commit_onto(&unpublished.tiles, capability).map_err(|error| error.under(["tiles"]))?;
+        let rules = self.rules.commit_onto(&unpublished.rules, capability).map_err(|error| error.under(["rules"]))?;
         if let Some(schema) = &self.schema {
-            next.schema.clone_from(schema);
+            unpublished.schema.clone_from(schema);
         }
         if let Some(seed) = self.seed {
-            next.seed = seed;
+            unpublished.seed = seed;
         }
-        next.slots = self.slots.commit_onto(&base.slots, capability).map_err(|error| error.under(["slots"]))?;
-        next.edges = self.edges.commit_onto(&base.edges, capability).map_err(|error| error.under(["edges"]))?;
-        next.tiles = self.tiles.commit_onto(&base.tiles, capability).map_err(|error| error.under(["tiles"]))?;
-        next.rules = self.rules.commit_onto(&base.rules, capability).map_err(|error| error.under(["rules"]))?;
-        *unpublished = next;
+        if let Some(solver) = self.solver {
+            unpublished.solver = solver;
+        }
+        unpublished.slots = slots;
+        unpublished.edges = edges;
+        unpublished.tiles = tiles;
+        unpublished.rules = rules;
         Ok(())
     }
 }
@@ -172,6 +181,7 @@ impl protocol::DiffAlgebra<Wfc3dSnapshot> for Wfc3dDiff {
     fn is_empty(&self) -> bool {
         self.schema.is_none()
             && self.seed.is_none()
+            && self.solver.is_none()
             && self.slots.is_empty()
             && self.edges.is_empty()
             && self.tiles.is_empty()
@@ -184,6 +194,7 @@ impl protocol::ColdDiffAlgebra<Wfc3dSnapshot> for Wfc3dDiff {
         Self {
             schema: self.schema.as_ref().map(|_| base.schema.clone()),
             seed: self.seed.map(|_| base.seed),
+            solver: self.solver.map(|_| base.solver),
             slots: self.slots.inverse(&base.slots),
             edges: self.edges.inverse(&base.edges),
             tiles: self.tiles.inverse(&base.tiles),

@@ -64,8 +64,7 @@ impl<I:SourceOwner,T:SourceReceived<I>,O:NativeSourceOrigin<I>>NativeSourceRecei
  /// ⏱️ Quotes the exact selected Work through the original native child's frontier.
  pub fn selected_work_demand(&self,input:&Option<FieldValue>,body:usize)->Result<u64,ValueError>{
   match self.select_advance(input,body,u64::MAX)?{
-   OwnedAdvanceSelection::Local{work}=>Ok(work),
-   OwnedAdvanceSelection::Nested=>self.receiver_ref()?.selected_advance_work_demand(body),
+   OwnedAdvanceSelection::Local{work}|OwnedAdvanceSelection::Nested{work,..}=>Ok(work),
   }
  }
  fn taking(&self)->bool{self.admission.as_ref().is_some_and(|admission|!admission.terminal_is_empty())}
@@ -125,7 +124,11 @@ impl<I:SourceOwner,T:SourceReceived<I>,O:NativeSourceOrigin<I>>OwnedFieldReceivi
   11 if !self.receiver.terminal_is_empty()||self.retired.is_some()=>self.receiver_close_demand(body),
   12 if !self.record.terminal_is_empty()=>self.record.close_demands(body),13=>Ok(Default::default()),_=>Ok(metadata::<()>())}}
  fn select_advance(&self,_:&Option<FieldValue>,body:usize,_:u64)->Result<OwnedAdvanceSelection,ValueError>{if self.closing||self.failed{return Err(invariant())}let local=|work:u64|Ok(OwnedAdvanceSelection::Local{work});match self.phase{
-  8 if !self.receiver_ref()?.output_ready()=>Ok(OwnedAdvanceSelection::Nested),
+  8 if !self.receiver_ref()?.output_ready()=>{
+    let receiver=self.receiver_ref()?;
+    let work=receiver.selected_advance_work_demand(body)?;
+    Ok(OwnedAdvanceSelection::Nested{work,items:receiver.minimum_advance_items(body,work)?})
+   },
   3 if self.admission.as_ref().is_some_and(|a|a.phase()!="ready")=>local(self.admission_quote()?.1),
   6 if !self.receiver.reserved()=>local(self.receiver.reserve_work_demand()),7 if !self.receiver.initialized()=>local(self.receiver.seed_work_demand()),
   4 if self.taking()=>local(self.admission.as_ref().ok_or_else(||ValueError::invariant("admission absent"))?.take_output_work_demand()),

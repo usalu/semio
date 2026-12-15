@@ -5,8 +5,8 @@ This file imports nothing from this repository. It re-implements, from
 `../../🧬️schema/📸️snapshot/🔣️.json`, `../../🧬️schema/🧬️mutations/🔣️.json` and each
 `../../🧬️schema/🧬️mutations/<kind>/🧬️schema/🔣️.json`:
 
-  * the document shape (schema/seed/slots/edges/tiles/rules),
-  * all seventeen typed mutations, each with its own guard order
+  * the document shape (schema/seed/solver/slots/edges/tiles/rules),
+  * all twenty-one typed mutations, each with its own guard order
     (target-missing → invariant → no-op → apply),
   * both cascades — `delete-slot` drops every edge incident to the slot, and `delete-tile` drops
     every rule naming the tile AND releases every pin on it,
@@ -54,7 +54,7 @@ def rows(removed=None, added=None, patched=None):
     return {"removed": removed or [], "added": added or [], "patched": patched or []}
 
 
-EMPTY_DIFF = {"schema": None, "seed": None, "slots": rows(), "edges": rows(), "tiles": rows(), "rules": rows()}
+EMPTY_DIFF = {"schema": None, "seed": None, "solver": None, "slots": rows(), "edges": rows(), "tiles": rows(), "rules": rows()}
 
 
 def patch(collection, identifier, **fields):
@@ -97,6 +97,55 @@ def diff_change_seed(document, payload):
         return empty_diff(), [("warning", "mutation.no-op")]
     delta = empty_diff()
     delta["seed"] = payload["seed"]
+    return delta, []
+
+
+DEFAULT_SOLVER = {"heuristic": "weighted-entropy", "restart": {"kind": "never"}, "maxAttempts": 1}
+HEURISTICS = ("weighted-entropy", "mrv", "scanline")
+RESTART_KINDS = ("never", "fixed", "geometric", "luby")
+SOLVER_KEYS = ("heuristic", "maxBacktracks", "restart", "maxAttempts")
+RESTART_KEYS = ("kind", "base", "factor")
+U64, U32 = 18446744073709551615, 4294967295
+
+
+def whole(value, minimum, maximum):
+    """🔢️ A JSON integer within `[minimum, maximum]`; booleans and floats are no integers."""
+    return isinstance(value, int) and not isinstance(value, bool) and minimum <= value <= maximum
+
+
+def solver_of(document):
+    """⚙️ The document's solver settings; an absent field is the default."""
+    return document.get("solver", DEFAULT_SOLVER)
+
+
+def solver_valid(solver):
+    """✅️ The closed solver settings: known keys, a known heuristic, unlimited-or-u64 backtracks, one attempt at least, and the restart parts its kind needs."""
+    if set(solver) - set(SOLVER_KEYS) or any(key not in solver for key in ("heuristic", "restart", "maxAttempts")):
+        return False
+    restart = solver["restart"]
+    if solver["heuristic"] not in HEURISTICS or not isinstance(restart, dict) or set(restart) - set(RESTART_KEYS) or restart.get("kind") not in RESTART_KINDS:
+        return False
+    if "maxBacktracks" in solver and not whole(solver["maxBacktracks"], 0, U64):
+        return False
+    if not whole(solver["maxAttempts"], 1, U32):
+        return False
+    kind, base, factor = restart["kind"], restart.get("base"), restart.get("factor")
+    if kind == "never":
+        return "base" not in restart and "factor" not in restart
+    if not whole(base, 1, U64):
+        return False
+    if kind == "geometric":
+        return isinstance(factor, (int, float)) and not isinstance(factor, bool) and math.isfinite(factor) and factor > 1
+    return "factor" not in restart
+
+
+def diff_change_solver(document, payload):
+    if not solver_valid(payload["solver"]):
+        return empty_diff(), [("fatal", "mutation.invariant")]
+    if solver_of(document) == payload["solver"]:
+        return empty_diff(), [("warning", "mutation.no-op")]
+    delta = empty_diff()
+    delta["solver"] = payload["solver"]
     return delta, []
 
 
@@ -274,6 +323,51 @@ def diff_delete_rule(document, payload):
     return delta, []
 
 
+def diff_change_tile_label(document, payload):
+    index, tile = find(document["tiles"], payload["id"])
+    if index is None:
+        return empty_diff(), [("error", "mutation.target-missing")]
+    label = payload.get("label")
+    if tile.get("label") == label:
+        return empty_diff(), [("warning", "mutation.no-op")]
+    delta = empty_diff()
+    delta["tiles"]["patched"] = [patch("tiles", tile["id"], label=label)]
+    return delta, []
+
+
+def diff_change_rule(document, payload):
+    index, rule = find(document["rules"], payload["id"])
+    if index is None:
+        return empty_diff(), [("error", "mutation.target-missing")]
+    relation = payload.get("relation")
+    changes = {}
+    if rule["allowed"] != payload["allowed"]:
+        changes["allowed"] = payload["allowed"]
+    if rule.get("relation") != relation:
+        changes["relation"] = relation
+    if not changes:
+        return empty_diff(), [("warning", "mutation.no-op")]
+    delta = empty_diff()
+    delta["rules"]["patched"] = [patch("rules", rule["id"], **changes)]
+    return delta, []
+
+
+def diff_change_edge(document, payload):
+    index, edge = find(document["edges"], payload["id"])
+    if index is None:
+        return empty_diff(), [("error", "mutation.target-missing")]
+    if find(document["slots"], payload["fromSlotId"])[1] is None or find(document["slots"], payload["toSlotId"])[1] is None:
+        return empty_diff(), [("error", "mutation.target-missing")]
+    if payload["fromSlotId"] == payload["toSlotId"]:
+        return empty_diff(), [("fatal", "mutation.invariant")]
+    changes = {name: payload[name] for name in ("fromSlotId", "toSlotId", "relation") if edge[name] != payload[name]}
+    if not changes:
+        return empty_diff(), [("warning", "mutation.no-op")]
+    delta = empty_diff()
+    delta["edges"]["patched"] = [patch("edges", edge["id"], **changes)]
+    return delta, []
+
+
 def distinct(identifiers):
     """🛂️ At least one id, and none twice."""
     return len(identifiers) > 0 and len(set(identifiers)) == len(identifiers)
@@ -340,6 +434,10 @@ DIFF_BUILDERS = {
     "DeleteRule": diff_delete_rule,
     "DragSlots": diff_drag_slots,
     "SetSlotPositions": diff_set_slot_positions,
+    "ChangeTileLabel": diff_change_tile_label,
+    "ChangeRule": diff_change_rule,
+    "ChangeEdge": diff_change_edge,
+    "ChangeSolver": diff_change_solver,
 }
 
 
@@ -405,6 +503,11 @@ def apply_diff(document, delta):
         result["schema"] = delta["schema"]
     if delta.get("seed") is not None:
         result["seed"] = delta["seed"]
+    if delta.get("solver") is not None:
+        if delta["solver"] == DEFAULT_SOLVER:
+            result.pop("solver", None)
+        else:
+            result["solver"] = delta["solver"]
     for field in COLLECTIONS:
         result[field] = apply_collection(result[field], delta[field], field)
     return result
@@ -468,6 +571,19 @@ def inverse(document, variant, payload):
     if variant == "ChangeTileMedia":
         _, tile = find(document["tiles"], payload["id"])
         return [] if tile is None else [{"ChangeTileMedia": {"id": tile["id"], "media": tile["media"]}}]
+    if variant == "ChangeTileLabel":
+        _, tile = find(document["tiles"], payload["id"])
+        return [] if tile is None else [{"ChangeTileLabel": {"id": tile["id"], **({"label": tile["label"]} if tile.get("label") is not None else {})}}]
+    if variant == "ChangeRule":
+        _, rule = find(document["rules"], payload["id"])
+        if rule is None:
+            return []
+        return [{"ChangeRule": {"id": rule["id"], **({"relation": rule["relation"]} if rule.get("relation") is not None else {}), "allowed": rule["allowed"]}}]
+    if variant == "ChangeEdge":
+        _, edge = find(document["edges"], payload["id"])
+        return [] if edge is None else [{"ChangeEdge": {"id": edge["id"], "fromSlotId": edge["fromSlotId"], "toSlotId": edge["toSlotId"], "relation": edge["relation"]}}]
+    if variant == "ChangeSolver":
+        return [{"ChangeSolver": {"solver": solver_of(document)}}]
     if variant == "CreateRule":
         return [{"DeleteRule": {"id": payload["rule"]["id"]}}]
     if variant == "DeleteRule":
@@ -535,8 +651,8 @@ def adapter():
         declared = [(row["level"], row["code"]) for row in leaves["outcome"].get("messages", [])]
         if list(messages) != declared:
             raise AssertionError("mutate-%s: raised diagnostics %r are not the committed %r" % (kind, messages, declared))
-        if produced == leaves["before"] and ("warning", "mutation.no-op") not in declared:
-            raise AssertionError("mutate-%s: the vector does not move the document and its outcome declares no no-op" % kind)
+        if produced == leaves["before"] and not declared:
+            raise AssertionError("mutate-%s: the vector does not move the document and its outcome declares no refusal or no-op" % kind)
         return answer(produced)
 
     def inverse_oracle(ctx):

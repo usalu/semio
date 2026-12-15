@@ -1,3 +1,4 @@
+import{detachTestMountV1}from"../../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 import {afterAll,beforeAll,expect,test} from "bun:test";
 import {chmodSync,copyFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
@@ -44,7 +45,7 @@ const attachPartition=(worktree:string,id:string):void=>{
  mkdirSync(mount,{recursive:true});
  const image=`${mount}.test-partition.sparseimage`;
  if(spawnSync("hdiutil",["create","-type","SPARSE","-size","8g","-fs","APFS","-volname","semio-test","-ov",image]).status!==0||spawnSync("hdiutil",["attach",image,"-mountpoint",mount,"-nobrowse","-noverify"]).status!==0)throw Error("the test partition could not be attached");
- detachers.push(()=>{spawnSync("hdiutil",["detach",mount,"-force"]);});
+ detachers.push(()=>{detachTestMountV1(mount);});
 };
 const idle=join(scratch,"idle-host.json");
 let ports:number[]=[],cache:RemoteCacheServerV1|undefined,cacheUrl="";

@@ -11,7 +11,8 @@ export class DwgReader{
   private completed=0;
   private scanned=0;
   private sealed=false;
-  private constructor(private readonly tables:ReadonlyMap<string,readonly SqliteRow[]>,readonly options:ArtifactSqliteOptions,private readonly total:number){}
+  private readonly tables:ReadonlyMap<string,readonly SqliteRow[]>;readonly options:ArtifactSqliteOptions;private readonly total:number;
+  private constructor(tables:ReadonlyMap<string,readonly SqliteRow[]>,options:ArtifactSqliteOptions,total:number){this.tables=tables;this.options=options;this.total=total;}
   static async create(database:SqliteDatabase,sql:string,options:ArtifactSqliteOptions={}):Promise<DwgReader>{
     await artifactSqliteCheckpoint(options,"reconstructSnapshot",0,0);
     await artifactSqliteTables(database,sql,options);

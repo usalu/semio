@@ -68,7 +68,7 @@ export async function pruneLaneUnitsV1(root:string,id:string,options:CargoGcCont
    if(options.dryRun===true){removed++;freedBytes+=bytes;continue;}
    const taken=lock(join(path,units.lockName));
    if(taken==="held"||unitUsedMsV1(path)>(used.get(path)??0)){if(typeof taken==="object")taken.release();held++;continue;}
-   try{await removeCargoGcTreeV1(path,options);removed++;freedBytes+=bytes;crates.add(dirname(path));}finally{if(typeof taken==="object")taken.release();}
+   try{await removeCargoGcTreeV1(path,options,root);removed++;freedBytes+=bytes;crates.add(dirname(path));}finally{if(typeof taken==="object")taken.release();}
    if(plan.pressure===true){try{const now=measure(paths.base);reached=laneFillPercentV1(now.usedBytes,now.capacityBytes);}catch{}}
    await options.progress?.(++done,plan.superseded.length,"remove",path);
   }

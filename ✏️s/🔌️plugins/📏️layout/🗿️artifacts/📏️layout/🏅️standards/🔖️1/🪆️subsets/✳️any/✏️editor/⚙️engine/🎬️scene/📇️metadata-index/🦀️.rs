@@ -14,6 +14,14 @@ pub struct MetadataIndex{buckets:NumericIndex<u32,usize>,entries:NumericIndex<us
 fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
 fn mix(hash:u32,byte:u8)->u32{(hash^u32::from(byte)).wrapping_mul(16777619)}
 fn seed(domain:u8,scope:usize)->u32{let mut hash=mix(2166136261,domain);for byte in (scope as u64).to_le_bytes(){hash=mix(hash,byte)}hash}
+fn claim_text_batch(remaining: usize, effect: &mut RetainedAllocationEffect<'_>) -> Result<usize, ValueError> {
+    let count = remaining.min(effect.remaining_work_units()?.min(16) as usize);
+    if count == 0 || !effect.performed(count as u64)? {
+        return Ok(0);
+    }
+    Ok(count)
+}
+
 impl MetadataIndex{
  pub fn new()->Self{Self{buckets:NumericIndex::new(),entries:NumericIndex::new(),task:None,source:None,cancelled:false,last:Default::default()}}
  pub fn active(&self)->bool{self.task.is_some()}
@@ -24,8 +32,46 @@ impl MetadataIndex{
   let grant=effect.grant();
   self.last=Default::default();if self.cancelled{return Err(ValueError::literal(ValueRefusalKind::Canceled,"layout metadata index is cancelled"));}let demand=self.next_demand()?;if grant.maximum_items==0||grant.maximum_depth<demand.depth||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes{return Ok(MetadataLookup::Pending);}if self.source.is_some_and(|identity|identity!=source.identity()){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"layout metadata source changed"));}self.source=Some(source.identity());
   let mut task=self.task.take().unwrap_or(Task{key,domain,scope,insert,hash:seed(domain,scope),at:0,phase:0,candidate:None,compared:0});if task.key!=key||task.domain!=domain||task.scope!=scope||task.insert!=insert{self.task=Some(task);return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"layout metadata query changed"));}self.last.copied_items=1;let value=source.text(task.key).map_err(invalid)?;
-  if task.phase==0{if let Some(point)=value[task.at..].chars().next(){let mut bytes=[0;4];for byte in point.encode_utf8(&mut bytes).as_bytes(){task.hash=mix(task.hash,*byte)}task.at+=point.len_utf8();}else{task.candidate=self.buckets.get(&task.hash).copied();task.phase=1;}self.task=Some(task);return Ok(MetadataLookup::Pending);}
-  if let Some(at)=task.candidate{let entry=*self.entries.get(&at).ok_or_else(||invalid("layout metadata entry is missing"))?;let candidate=source.text(entry.key).map_err(invalid)?;if entry.domain!=domain||entry.scope!=scope||candidate.len()!=value.len(){task.candidate=entry.next;task.compared=0;}else if let Some(point)=value[task.compared..].chars().next(){if candidate[task.compared..].chars().next()!=Some(point){task.candidate=entry.next;task.compared=0;}else{task.compared+=point.len_utf8();}}else{if insert.is_some(){return Err(invalid("layout metadata identifier is duplicated"));}return Ok(MetadataLookup::Ready(Some(entry.value)));}self.task=Some(task);return Ok(MetadataLookup::Pending);}
+  if task.phase == 0 {
+      let remaining = value.as_bytes().get(task.at..).ok_or_else(|| invalid("layout metadata source extent changed"))?;
+      if remaining.is_empty() {
+          task.candidate = self.buckets.get(&task.hash).copied();
+          task.phase = 1;
+      } else {
+          let count = claim_text_batch(remaining.len(), effect)?;
+          if count == 0 { self.last = Default::default(); }
+          for &byte in &remaining[..count] { task.hash = mix(task.hash, byte); }
+          task.at += count;
+      }
+      self.task = Some(task);
+      return Ok(MetadataLookup::Pending);
+  }
+  if let Some(at) = task.candidate {
+      let entry = *self.entries.get(&at).ok_or_else(|| invalid("layout metadata entry is missing"))?;
+      let candidate = source.text(entry.key).map_err(invalid)?;
+      if entry.domain != domain || entry.scope != scope || candidate.len() != value.len() {
+          task.candidate = entry.next;
+          task.compared = 0;
+      } else {
+          let remaining = value.len().checked_sub(task.compared).ok_or_else(|| invalid("layout metadata source extent changed"))?;
+          if remaining == 0 {
+              if insert.is_some() { return Err(invalid("layout metadata identifier is duplicated")); }
+              return Ok(MetadataLookup::Ready(Some(entry.value)));
+          }
+          let count = claim_text_batch(remaining, effect)?;
+          let range = task.compared..task.compared + count;
+          if count == 0 {
+              self.last = Default::default();
+          } else if candidate.as_bytes()[range.clone()] == value.as_bytes()[range] {
+              task.compared += count;
+          } else {
+              task.candidate = entry.next;
+              task.compared = 0;
+          }
+      }
+      self.task = Some(task);
+      return Ok(MetadataLookup::Pending);
+  }
   let Some(value)=insert else{return Ok(MetadataLookup::Ready(None))};
   let entry=self.entries.next_reserve_demand()?.depth;let bucket=if self.buckets.get(&task.hash).is_none(){self.buckets.next_reserve_demand()?.depth}else{0};if entry>0||bucket>0{let result=if entry>0{self.entries.reserve_one_funded(effect)}else{self.buckets.reserve_one_funded(effect)};self.task=Some(task);self.last=Default::default();post_reservation(result.result,&mut self.last)?;return Ok(MetadataLookup::Pending);}
   if grant.maximum_copy_bytes<Self::insertion_bytes(){self.task=Some(task);return Ok(MetadataLookup::Pending);}let at=self.entries.stored_keys();self.entries.insert_reserved(at,Entry{key:task.key,domain,scope,value,next:self.buckets.get(&task.hash).copied()}).map_err(|_|invalid("layout metadata entry reservation failed"))?;self.buckets.insert_reserved(task.hash,at).map_err(|_|invalid("layout metadata bucket reservation failed"))?;self.last.copied_bytes=Self::insertion_bytes();Ok(MetadataLookup::Ready(Some(value)))
@@ -64,7 +110,7 @@ pub fn post_reservation(result:Result<PagedListReservationOutcome<RetainedCloneP
     }
 }
 
-pub(super) fn post_release(result:Result<PagedListReleaseOutcome,PagedListReleaseFailure>,copy:usize)->Result<RetainedCloneProgress,ValueError>{
+pub fn post_release(result:Result<PagedListReleaseOutcome,PagedListReleaseFailure>,copy:usize)->Result<RetainedCloneProgress,ValueError>{
     match result{
         Ok(PagedListReleaseOutcome::Ready(progress))=>Ok(RetainedCloneProgress{
             copied_items:usize::from(progress.progressed),
@@ -77,6 +123,10 @@ pub(super) fn post_release(result:Result<PagedListReleaseOutcome,PagedListReleas
         Err(PagedListReleaseFailure::Release(error))=>Err(error.into()),
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
 
 /// ⏱️ Records one bounded CPU step when a nested owner did not already report work for it.
 pub fn record_native_step(effect:&mut RetainedAllocationEffect<'_>)->Result<(),ValueError>{

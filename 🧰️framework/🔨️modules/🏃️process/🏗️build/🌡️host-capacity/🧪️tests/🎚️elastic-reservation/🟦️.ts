@@ -102,7 +102,7 @@ test("the reader merges the sidecar of a grant into its row, and a row without a
 });
 
 test("the 2026-12-05 live graph plan (6062 MB reserved, 1928 MB held, peak 3639, 100 observations, resumed 1004 s ago) is charged 3385 MB: the status line names its reservation, the ledger charges its settled residency",()=>{
- const live={id:"UBnQ2Z01ITM32J3f2yBkvg",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:6062,observedMegabytes:1928,admittedAtMs:now-1100000,resumedAtMs:now-1004000,pid:1,startMs:1,bootAtMs:0,retainReservation:true,peakMegabytes:3639,deviationMegabytes:739,observations:100,label:"graph-plan"} as never;
+ const live={id:"UBnQ2Z01ITM32J3f2yBkvg",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:6062,observedMegabytes:1928,admittedAtMs:now-1100000,resumedAtMs:now-1004000,priority:"interactive",pid:1,startMs:1,bootAtMs:0,retainReservation:true,peakMegabytes:3639,deviationMegabytes:739,observations:100,label:"graph-plan"} as never;
  expect(elasticHostMegabytesV1(policy,live,now)).toBe(3385);
  expect(chargedHostMegabytesV1(policy,live,now)).toBe(3385);
  expect(chargedHostMegabytesV1(policy,{...(live as object),resumedAtMs:now-1000} as never,now),"a resumed plan is charged in full while it warms up again").toBe(6062);

@@ -17,8 +17,9 @@ export const isScriptProcessInterruptedV1 = (error: unknown): boolean =>
 /** 🛑️ The typed cancellation of a script process by SIGTERM or SIGHUP that no owned execution is recorded to have sent: a stop, never a fault; it is recognised by its code and carries the exit status of its signal. */
 export class ScriptProcessTerminatedV1 extends Error {
   readonly code = "SCRIPT_PROCESS_TERMINATED";
-  constructor(readonly exitCode: 129 | 143) {
-    super("Original Script process terminated");
+  readonly exitCode: 129 | 143;
+  constructor(exitCode: 129 | 143) {
+    super("Original Script process terminated"); this.exitCode=exitCode;
     this.name = "ScriptProcessTerminatedV1";
   }
 }

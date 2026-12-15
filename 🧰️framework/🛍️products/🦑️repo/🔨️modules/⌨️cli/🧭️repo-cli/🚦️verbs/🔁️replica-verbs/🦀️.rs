@@ -28,8 +28,7 @@ pub mod intend;
 
 pub const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 pub const REPLICA_SCHEMA: &str = include_str!("../../../../🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json");
-const CATALOGUES: [&str; 7] = [
-    include_str!("../../../../🤝️shared-worktree/🔁️replica/🧲️adopt/📖️texts/🔣️.json"),
+const CATALOGUES: [&str; 6] = [
     include_str!("../../../../🤝️shared-worktree/🔁️replica/📣️conflicts/📖️texts/🔣️.json"),
     include_str!("../../../../🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json"),
     include_str!("../../../../🤝️shared-worktree/🔁️replica/🧯️delete-breaker/📖️texts/🔣️.json"),

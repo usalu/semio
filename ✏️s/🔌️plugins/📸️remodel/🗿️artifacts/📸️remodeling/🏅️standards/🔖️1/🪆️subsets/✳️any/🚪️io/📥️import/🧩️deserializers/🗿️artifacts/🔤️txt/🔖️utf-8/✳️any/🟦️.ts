@@ -8,11 +8,13 @@ import {base64StandardDecode} from "@semio-tech/framework/io/base64";
 
 /** 🚫 A DSL refusal carrying the 1-based line it was raised on. */
 export class RemodelingDslError extends Error {
+  readonly line: number;
   constructor(
-    readonly line: number,
+    line: number,
     message: string,
   ) {
     super(`line ${line}: ${message}`);
+    this.line = line;
     this.name = "RemodelingDslError";
   }
 }
@@ -100,7 +102,8 @@ const emptyNode = (line: number): DslNode => ({ scalars: new Map(), blocks: new 
 
 class Cursor {
   index = 0;
-  constructor(readonly tokens: Token[]) {}
+  readonly tokens: Token[];
+  constructor(tokens: Token[]) {this.tokens=tokens;}
   peek(offset = 0): Token | undefined {
     return this.tokens[this.index + offset];
   }

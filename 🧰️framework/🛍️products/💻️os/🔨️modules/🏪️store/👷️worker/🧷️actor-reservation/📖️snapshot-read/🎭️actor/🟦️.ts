@@ -14,7 +14,8 @@ declare module "../../🧩️hub/🟦️.ts" {
 
 export class ReservationSnapshotReads {
  private sequence = BigInt(Number.MAX_SAFE_INTEGER);
- constructor(private readonly hub: ReservationHub) {}
+ private readonly hub: ReservationHub;
+ constructor(hub: ReservationHub) {this.hub=hub;}
  private command(make: (seq: bigint) => AppCommandValue): Promise<AppFrameValue> {
   return this.hub.lanes.enqueueTurn(async () => {
    const session = this.hub.session;

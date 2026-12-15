@@ -193,7 +193,7 @@ test("the sealed client bounds ciphertext before opening a chunked reply",async(
   pull(controller){if(++pulled>20)controller.close();else controller.enqueue(block);},
   cancel(){cancelled=true;},
  }));
- const call=createSealedFetchV1({group:"g1",serverKey:()=>server.publicKey,maximumBytes:limit,fetch:fetch as typeof globalThis.fetch});
+ const call=createSealedFetchV1({group:"g1",serverKey:()=>server.publicKey,maximumBytes:limit,fetch:fetch as unknown as typeof globalThis.fetch});
  const response=await call("https://127.0.0.1/status");
  expect(response.status).toBe(413);
  expect(cancelled).toBe(true);

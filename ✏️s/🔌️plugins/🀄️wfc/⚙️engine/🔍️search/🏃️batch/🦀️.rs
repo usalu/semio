@@ -49,7 +49,7 @@ pub(super) fn drive_batch_job<T:Topology+Clone+Send+'static>(model:&CompiledMode
     if config.mode==SearchMode::RestartOnly||config.nogood.enabled {return Ok(solve_inner(model,topo,config,seed,init_domains,fixed,cancel,None));}
     let start=std::time::Instant::now();
     let operation=Operation::new(allocate_operation_id(),RevisionId(0),Generation(0),seed);
-    let job_config=WfcJobConfig {sampler:match config.sampler {ValueSampler::WeightedRoulette=>WfcSampler::WeightedRoulette,ValueSampler::Uniform=>WfcSampler::Uniform}};
+    let job_config=WfcJobConfig {sampler:config.sampler,..WfcJobConfig::default()};
     let job=SearchJob {inner:WfcJob::new(operation,model.clone(),topo.clone(),job_config,init_domains.map(<[PatternSet]>::to_vec),fixed.to_vec()),yield_next:false};
     let site=HeadlessSite {site:"wfc.search.batch",label:"wfc-search-batch",stage:InteractiveStage::UserVisibleSimStep,fuel_per_step:4096,step_budget_us:5_000,retained_stock:RetainedCloneGrant {maximum_items:16_777_216,maximum_copy_bytes:1_073_741_824,maximum_capacity_bytes:1_073_741_824,maximum_release_bytes:1_073_741_824,maximum_depth:256},lifetime_fuel:100_000_000,lifetime_budget_us:60_000_000};
     run_headless_supervised(job,operation,semio_framework_job::default_now_us,site,|job|{
@@ -68,8 +68,14 @@ pub(super) fn drive_batch_job<T:Topology+Clone+Send+'static>(model:&CompiledMode
                 SolveOutcome::Solved(Solution {assignment:commit.assignment.into_iter().map(PatternId).collect(),report:report(&job.inner,model,config,seed,start,Event::Solved)})
             },
             HeadlessOutcome::Fault(detail)=>{
-                let report=report(&job.inner,model,config,seed,start,Event::Contradiction {node:NodeId(0)});
-                if detail==b"wfc-unsatisfiable" {SolveOutcome::Unsatisfiable(UnsatReport {proven:true,report})} else {SolveOutcome::Contradiction(ContradictionReport {node:NodeId(0),report})}
+                let failure=job.inner.failure();
+                let node=NodeId(failure.and_then(|failure|failure.node).unwrap_or(0));
+                let kind=crate::job::WfcFailureKind::from_code(detail);
+                match kind {
+                    Some(crate::job::WfcFailureKind::Unsatisfiable)=>SolveOutcome::Unsatisfiable(UnsatReport {proven:true,report:report(&job.inner,model,config,seed,start,Event::Contradiction {node})}),
+                    Some(_)=>SolveOutcome::BudgetExceeded {partial:partial_from_job(&job.inner),report:report(&job.inner,model,config,seed,start,Event::BudgetExceeded)},
+                    None=>SolveOutcome::Contradiction(ContradictionReport {node,report:report(&job.inner,model,config,seed,start,Event::Contradiction {node})})
+                }
             },
             HeadlessOutcome::Cancelled=>SolveOutcome::Cancelled {partial:partial_from_job(&job.inner),report:report(&job.inner,model,config,seed,start,Event::BudgetExceeded)}
         })

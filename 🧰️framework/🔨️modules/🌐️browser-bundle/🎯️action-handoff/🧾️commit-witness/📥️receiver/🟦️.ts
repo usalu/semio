@@ -7,7 +7,8 @@ export class CommitWitnessReceiversV1 {
  private readonly entries=new Map<number,Entry>();
  private closed=false;
  private lastSequence=0;
- constructor(private readonly hash:CommitWitnessHashV1,private readonly capacity=8,private readonly timeoutMs=30000,private readonly retired?:(request:BrowserActorActionRequestV1,complete:boolean)=>void){if(!Number.isSafeInteger(capacity)||capacity<1||capacity>32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>300000)throw Error("commit receiver: invalid bounds");}
+ private readonly hash:CommitWitnessHashV1;private readonly capacity: number;private readonly timeoutMs: number;private readonly retired?:(request:BrowserActorActionRequestV1,complete:boolean)=>void;
+ constructor(hash:CommitWitnessHashV1,capacity=8,timeoutMs=30000,retired?:(request:BrowserActorActionRequestV1,complete:boolean)=>void){this.hash=hash;this.capacity=capacity;this.timeoutMs=timeoutMs;this.retired=retired;if(!Number.isSafeInteger(capacity)||capacity<1||capacity>32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>300000)throw Error("commit receiver: invalid bounds");}
  reserve(raw:BrowserActorActionRequestV1):{result:Promise<CommitWitnessV1>;cancel:()=>void}{
   const request=parseBrowserActorActionRequestV1(raw);
   if(this.closed||request.payload.kind!=="app-command"||request.actionSequence<=this.lastSequence||this.entries.size>=this.capacity)throw Error("commit receiver: admission refused");

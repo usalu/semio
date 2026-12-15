@@ -1,0 +1,2 @@
+import {pinHostFreeBytesForSizingV1,repositoryCacheBudgetV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
+pinHostFreeBytesForSizingV1(200*1073741824);const h=repositoryCacheBudgetV1("/workspace").partitions as any;for(const k of Object.keys(h))console.log(k,h[k].directory,h[k].capacityBytes,h[k].filesystemBytes);

@@ -1,0 +1,86 @@
+[
+ {
+  "file": "🧪️tests/👥️agents.test.ts",
+  "old": "admittedAtMs:900_000,observedMegabytes,pid:1000+owner",
+  "new": "admittedAtMs:900_000,observedMegabytes,priority:\"batch\",pid:1000+owner",
+  "count": 1
+ },
+ {
+  "file": "🧪️tests/👥️agents.test.ts",
+  "old": "observedMegabytes:200,pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),quiet:true",
+  "new": "observedMegabytes:200,priority:\"batch\",pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),quiet:true",
+  "count": 1
+ },
+ {
+  "file": "🧪️tests/👥️agents.test.ts",
+  "old": "admittedAtMs:now,observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().s",
+  "new": "admittedAtMs:now,observedMegabytes:null,priority:\"batch\",pid:process.pid,startMs:ownProcessIdentityV1().s",
+  "count": 1
+ },
+ {
+  "file": "🧪️tests/🎚️elastic-reservation/🟦️.ts",
+  "old": "observedMegabytes:1557,admittedAtMs:now-600000,pid:1,",
+  "new": "observedMegabytes:1557,admittedAtMs:now-600000,priority:\"batch\",pid:1,",
+  "count": 1
+ },
+ {
+  "file": "🧪️tests/🪁️backfill-horizon/🟦️.ts",
+  "old": "observedMegabytes:each.observed,pid:1,",
+  "new": "observedMegabytes:each.observed,priority:\"batch\",pid:1,",
+  "count": 1
+ },
+ {
+  "file": "🧪️tests/🪁️backfill-horizon/🟦️.ts",
+  "old": "observedMegabytes:null,pid:1,startMs:1,bootAtMs:0,durationMilliseconds:60000}",
+  "new": "observedMegabytes:null,priority:\"batch\",pid:1,startMs:1,bootAtMs:0,durationMilliseconds:60000}",
+  "count": 1
+ },
+ {
+  "file": "🧪️tests/🟦️.ts",
+  "old": "observedMegabytes:observed,pid:200,startMs:1,bootAtMs:0});",
+  "new": "observedMegabytes:observed,priority:\"batch\",pid:200,startMs:1,bootAtMs:0});",
+  "count": 1
+ },
+ {
+  "file": "🧪️tests/🧬️rule-enum/🟦️.ts",
+  "old": "observedMegabytes:grant.reservedMegabytes,pid:1,startMs:1,bootAtMs:0}));",
+  "new": "observedMegabytes:grant.reservedMegabytes,priority:\"batch\",pid:1,startMs:1,bootAtMs:0}));",
+  "count": 1
+ },
+ {
+  "file": "🧪️tests/🧬️rule-enum/🟦️.ts",
+  "old": "admittedAtMs:now,observedMegabytes:null,pid:1,startMs:1,bootAtMs:0,admission:",
+  "new": "admittedAtMs:now,observedMegabytes:null,priority:\"batch\",pid:1,startMs:1,bootAtMs:0,admission:",
+  "count": 1
+ },
+ {
+  "file": "🧪️tests/🧾️blockers.test.ts",
+  "old": "observedMegabytes:400,pid,startMs:ownProcessIdentityV1().startMs,bootAtMs,rampMilliseconds:600_000});",
+  "new": "observedMegabytes:400,priority:\"batch\",pid,startMs:ownProcessIdentityV1().startMs,bootAtMs,rampMilliseconds:600_000});",
+  "count": 1
+ },
+ {
+  "file": "🧪️tests/🎚️elastic-reservation/🟦️.ts",
+  "old": "admittedAtMs:at-600000,observedMegabytes:1557,pid:process.pid,",
+  "new": "admittedAtMs:at-600000,observedMegabytes:1557,priority:\"batch\",pid:process.pid,",
+  "count": 1
+ },
+ {
+  "file": "🎫️gate/🌱️growth-worker/🧪️tests/🟦️.test.ts",
+  "old": "jobs:1,cpu:1,startMs:1,bootAtMs:1,admittedAtMs:2,observedMegabytes:null};",
+  "new": "jobs:1,cpu:1,startMs:1,bootAtMs:1,admittedAtMs:2,observedMegabytes:null,priority:\"batch\"};",
+  "count": 1
+ },
+ {
+  "file": "🎫️gate/🌱️growth-worker/🧪️tests/🟦️.test.ts",
+  "old": "bootAtMs:1,admittedAtMs:2,observedMegabytes:null,plan}));",
+  "new": "bootAtMs:1,admittedAtMs:2,observedMegabytes:null,priority:\"batch\",plan}));",
+  "count": 1
+ },
+ {
+  "file": "🧪️tests/🔮️sqlite/🟦️.ts",
+  "old": "admittedAtMs:900_000,observedMegabytes:pick([null,0,Math.floor(reserved/2),reserved]),pid:1,",
+  "new": "admittedAtMs:900_000,observedMegabytes:pick([null,0,Math.floor(reserved/2),reserved]),priority:\"interactive\",pid:1,",
+  "count": 1
+ }
+]

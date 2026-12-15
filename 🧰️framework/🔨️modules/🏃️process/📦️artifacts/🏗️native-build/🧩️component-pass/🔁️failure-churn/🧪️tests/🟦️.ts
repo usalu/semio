@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {basename,join,resolve} from "node:path";
@@ -46,7 +47,7 @@ for (const row of fixture.earlyDrift) test(row.name, async () => {
 });
 
 test("admitted source watcher retires an active attempt after a proved byte change",async()=>{
-  const root=await mkdtemp(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!),"drift-"));
+  const root=await mkdtemp(join(resolve(hermeticScratchRootV1("native-build")!),"drift-"));
   const path=join(root,"source.rs"), hash=(text:string)=>Buffer.from(sha256(utf8(text))).toString("hex");
   const controller=new AbortController(), deadline=AbortSignal.timeout(4000);
   const child=spawn(process.execPath,["-e","console.log('ready'); setTimeout(() => process.exit(0), 4000);"],{detached:process.platform!=="win32",stdio:["ignore","pipe","pipe"]});
@@ -74,7 +75,7 @@ test("admitted source watcher retires an active attempt after a proved byte chan
 },5000);
 
 for (const mode of ["warm","standalone"] as const) test(`${mode} source watcher closes only on its accepted mismatch`,async()=>{
-  const root=await mkdtemp(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!),"drift-"));
+  const root=await mkdtemp(join(resolve(hermeticScratchRootV1("native-build")!),"drift-"));
   const row=fixture.watchLifecycle;
   const [first,second,third]=row.changes.map(file=>join(root,file));
   const expected=Buffer.from(sha256(utf8(fixture.consumed))).toString("hex");

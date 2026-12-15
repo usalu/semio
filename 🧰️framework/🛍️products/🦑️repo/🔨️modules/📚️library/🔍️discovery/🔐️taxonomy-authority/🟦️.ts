@@ -472,6 +472,17 @@ export function registryCatalogInputView(repoRoot: string, taxonomy: Taxonomy = 
     if (normalized !== path || pathIsExcluded(repoRoot, absolute, taxonomy)) throw new Error(`Registry catalog input is outside its nonopaque owner: ${path}`);
     return absolute;
   };
+  const observed = (absolute: string, path: string): "file" | "directory" | "symlink" | null => {
+    try {
+      const stat = retryOnEintr(() => lstatSync(absolute));
+      const value = stat.isSymbolicLink() ? "symlink" : stat.isDirectory() ? "directory" : stat.isFile() ? "file" : null;
+      if (value === null) throw new Error(`Registry catalog input is not a regular node: ${path}`);
+      return value;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      return null;
+    }
+  };
   const kind = (path: string): "file" | "directory" | "symlink" | null => {
     if (kinds.has(path)) return kinds.get(path)!;
     const absolute = checked(path);
@@ -481,15 +492,7 @@ export function registryCatalogInputView(repoRoot: string, taxonomy: Taxonomy = 
       if (parentKind === "symlink") throw new Error(`Registry catalog ancestor is a symlink: ${parent}`);
       if (parentKind !== "directory") return null;
     }
-    let value: "file" | "directory" | "symlink" | null;
-    try {
-      const stat = retryOnEintr(() => lstatSync(absolute));
-      value = stat.isSymbolicLink() ? "symlink" : stat.isDirectory() ? "directory" : stat.isFile() ? "file" : null;
-      if (value === null) throw new Error(`Registry catalog input is not a regular node: ${path}`);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      value = null;
-    }
+    const value = observed(absolute, path);
     kinds.set(path, value);
     return value;
   };
@@ -502,7 +505,8 @@ export function registryCatalogInputView(repoRoot: string, taxonomy: Taxonomy = 
       if (nodeKind !== "directory") throw new Error(`Registry catalog directory is ${nodeKind}: ${path}`);
       if (gitlinkBoundaries.has(path.normalize("NFC"))) return [];
       return readdirVanishing(absolute).filter((name) => !isDiscoverySkipDirectory(name) && !pathIsExcluded(repoRoot, join(absolute, name), taxonomy)).flatMap((name) => {
-        const childPath = relative(repoRoot, join(absolute, name)).replaceAll("\\", "/"), childKind = kind(childPath);
+        const childPath = relative(repoRoot, join(absolute, name)).replaceAll("\\", "/"), known = kinds.get(childPath), childKind = known !== undefined ? known : observed(join(absolute, name), childPath);
+        if (known === undefined && childKind !== "file") kinds.set(childPath, childKind);
         return childKind === null ? [] : [{ name, nodeKind: childKind }];
       });
     },

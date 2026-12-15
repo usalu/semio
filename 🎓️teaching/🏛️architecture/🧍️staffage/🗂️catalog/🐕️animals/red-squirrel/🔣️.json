@@ -973,12 +973,12 @@
         "bone": "foot-n",
         "x": 0.052,
         "y": -0.002,
-        "kind": "contact",
+        "kind": "support",
         "title": {
           "en": "Near hind claws in the bark",
           "de": "Hinterkrallen (nahe) in der Rinde"
         },
-        "support": "contact",
+        "support": "pin",
         "normalDeg": 100,
         "footprintLengthM": 0.014,
         "footprintWidthM": 0.012,
@@ -989,12 +989,12 @@
         "bone": "hand-n",
         "x": 0.027,
         "y": -0.0015,
-        "kind": "contact",
+        "kind": "support",
         "title": {
           "en": "Near fore claws in the bark",
           "de": "Vorderkrallen (nahe) in der Rinde"
         },
-        "support": "contact",
+        "support": "pin",
         "normalDeg": 100,
         "footprintLengthM": 0.01,
         "footprintWidthM": 0.009,
@@ -1037,12 +1037,12 @@
         "bone": "foot-f",
         "x": 0.052,
         "y": -0.002,
-        "kind": "contact",
+        "kind": "support",
         "title": {
           "en": "Far hind claws in the bark",
           "de": "Hinterkrallen (ferne) in der Rinde"
         },
-        "support": "contact",
+        "support": "pin",
         "normalDeg": 100,
         "footprintLengthM": 0.014,
         "footprintWidthM": 0.012,
@@ -1053,12 +1053,12 @@
         "bone": "hand-f",
         "x": 0.027,
         "y": -0.0015,
-        "kind": "contact",
+        "kind": "support",
         "title": {
           "en": "Far fore claws in the bark",
           "de": "Vorderkrallen (ferne) in der Rinde"
         },
-        "support": "contact",
+        "support": "pin",
         "normalDeg": 100,
         "footprintLengthM": 0.01,
         "footprintWidthM": 0.009,

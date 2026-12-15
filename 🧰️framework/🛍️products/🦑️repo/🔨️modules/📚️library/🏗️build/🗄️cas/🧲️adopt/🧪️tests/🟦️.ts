@@ -37,7 +37,7 @@ test("a preview never changes a file and counts progress while it walks",async()
 });
 
 test("a copy-on-write place is cloned once: a later run leaves every clone's inode and change time alone, and an excluded subtree is never entered",async()=>{
- const workspace=join(scratch,"clones"),root=join(scratch,"store-clones"),old=new Date(clones.clock-86_400_000),policy={...clones.policy,places:[clones.place]},paths=clones.files.map(file=>join(workspace,clones.place.path,file.path));
+ const workspace=join(scratch,"clones"),root=join(scratch,"store-clones"),old=new Date(clones.clock-86_400_000),policy={...clones.policy,places:[{...clones.place,mode:clones.place.mode as "hardlink"|"reflink"}]},paths=clones.files.map(file=>join(workspace,clones.place.path,file.path));
  clones.files.forEach((file,index)=>{mkdirSync(join(paths[index]!,".."),{recursive:true});writeFileSync(paths[index]!,Buffer.alloc(file.size,file.fill));utimesSync(paths[index]!,old,old);});
  const before=paths.map(path=>statSync(path,{bigint:true})),run=()=>adoptCasV1({root,policy,places:casPlacesOfWorkspaceV1(workspace,policy.places),now:()=>clones.clock});
  const first=await run();if(first.skipped.clone>0)return;

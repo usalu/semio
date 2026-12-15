@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://repo.build/HostCapacityStarvationVectorsV1",
+  "title": "Vectors of the capacity starvation defects: an unreachable request that holds nothing back, a growth that takes its minimum and a growth that is refused when only services block it",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["totalMegabytes", "memory", "wait", "vectors", "deadlines", "serviceGrant", "otherGrants"],
+  "properties": {
+    "totalMegabytes": {"type": "integer", "minimum": 1},
+    "memory": {"type": "object"},
+    "wait": {"type": "object"},
+    "vectors": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Vector"}},
+    "deadlines": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Deadline"}},
+    "serviceGrant": {"$ref": "#/definitions/Grant"},
+    "otherGrants": {"type": "array", "items": {"$ref": "#/definitions/Grant"}}
+  },
+  "definitions": {
+    "Grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "operation", "reservedMegabytes", "observedMegabytes"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "operation": {"type": "string"},
+        "reservedMegabytes": {"type": "integer", "minimum": 1},
+        "observedMegabytes": {"type": "integer", "minimum": 0},
+        "retainReservation": {"type": "boolean"}
+      }
+    },
+    "Waiter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "operation", "priority", "fixedMegabytes", "perJobMegabytes", "minimumJobs", "preferredJobs", "waitedSeconds"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "operation": {"type": "string"},
+        "priority": {"enum": ["batch", "interactive"]},
+        "fixedMegabytes": {"type": "integer", "minimum": 0},
+        "perJobMegabytes": {"type": "integer", "minimum": 0},
+        "minimumJobs": {"type": "integer", "minimum": 1},
+        "preferredJobs": {"type": "integer", "minimum": 1},
+        "minimumMegabytes": {"type": "integer", "minimum": 1},
+        "waitedSeconds": {"type": "integer", "minimum": 0},
+        "upgrade": {"type": "boolean"}
+      }
+    },
+    "Vector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "defect", "availableMegabytes", "grants", "waiters", "expect"],
+      "properties": {
+        "name": {"type": "string"},
+        "defect": {"enum": ["A", "B", "C"]},
+        "availableMegabytes": {"type": "integer", "minimum": 0},
+        "grants": {"type": "array", "items": {"$ref": "#/definitions/Grant"}},
+        "waiters": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Waiter"}},
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cargoUnreachable", "cargoVerdict", "admitted"],
+          "properties": {
+            "cargoUnreachable": {"type": "boolean"},
+            "cargoVerdict": {"enum": ["wait", "admit"]},
+            "admitted": {"type": "array", "items": {"type": "string"}},
+            "reservedMegabytes": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    },
+    "Deadline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "availableMegabytes", "minimumMegabytes", "waitedSeconds", "priority", "expect", "possibleMegabytes", "serviceMegabytes"],
+      "properties": {
+        "name": {"type": "string"},
+        "availableMegabytes": {"type": "integer", "minimum": 0},
+        "minimumMegabytes": {"type": "integer", "minimum": 1},
+        "waitedSeconds": {"type": "integer", "minimum": 0},
+        "priority": {"enum": ["batch", "interactive"]},
+        "expect": {"enum": ["wait", "refuse"]},
+        "possibleMegabytes": {"type": "integer", "minimum": 0},
+        "serviceMegabytes": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

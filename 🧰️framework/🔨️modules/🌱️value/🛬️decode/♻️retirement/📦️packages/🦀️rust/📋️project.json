@@ -1,0 +1,7 @@
+{
+  "name": "@semio-tech/value-native-decoding-retirement-rs",
+  "tags": [
+    "scope:framework",
+    "language:rust"
+  ]
+}

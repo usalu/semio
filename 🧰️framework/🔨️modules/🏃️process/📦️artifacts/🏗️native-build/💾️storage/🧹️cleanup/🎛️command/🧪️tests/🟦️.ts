@@ -56,19 +56,80 @@ test("the first unrelated attached image reaps the images of dead test sandboxes
  expect(await api.reapDeadSandboxImagesV1(()=>{calls++;})).toBe(false);expect(calls).toBe(1);
 });
 
-test("a stable foreign mount is refused at once in both languages, naming mount, image, device and owner; the classification agrees with an independent Python replay",async()=>{
+test("an unfunded child is classified live, orphan, foreign or other; a stable foreign mount is refused at once in both languages, naming mount, image, device and owner; the classification agrees with an independent Python replay",async()=>{
  const api=await import("../🟦️.ts"),rows=corpus.foreignMount,pattern=(await import("../../📥️receiver/🧬️schema/🔣️.json")).default.definitions.Protocol.const.concurrentChangePatterns.at(-1)!;
  const model=`import json,re,sys
 pattern,rows=sys.argv[1],json.loads(sys.argv[2])
 def decide(r):
-    if not (r["attached"] and re.search(pattern,r["message"])): return "other"
-    return "live" if r["live"] else "foreign"
+    if not re.search(pattern,r["message"]): return "other"
+    if r["live"]: return "live" if r["attached"] else "other"
+    if "no funded child" in r["message"]: return "orphan" if (r["attached"] or r["final"]) else "other"
+    return "foreign" if r["attached"] else "other"
 print(json.dumps({r["id"]:decide(r) for r in rows}))`,run=Bun.spawnSync(["python3","-I","-c",model,pattern,JSON.stringify(rows)]);
  expect(run.exitCode,run.stderr.toString()).toBe(0);const independent=JSON.parse(run.stdout.toString());
- for(const row of rows){expect(api.foreignChildMountV1(Error(row.message),row.attached),row.id).toBe(row.foreign);expect(String(api.unfundedChildDecisionV1(Error(row.message),row.attached,()=>row.live)),row.id).toBe(row.decision);expect(independent[row.id],row.id).toBe(row.decision);}
+ for(const row of rows){expect(api.foreignChildMountV1(Error(row.message),row.attached),row.id).toBe(row.foreign);expect(String(api.unfundedChildDecisionV1(Error(row.message),row.attached,()=>row.live,row.final)),row.id).toBe(row.decision);expect(independent[row.id],row.id).toBe(row.decision);}
  const refusal=api.foreignChildMountRefusalV1({root:"/c/p/m/tmp/st/d/1/a/i/m",image:"/c/p/m/tmp/st/d/1/a/i/fixed.dmg",device:"/dev/disk23s1"});
  const [en,de]=refusal.message.split("\n");
  for(const text of[en,de]){expect(text).toContain("/c/p/m/tmp/st/d/1/a/i/m");expect(text).toContain("/c/p/m/tmp/st/d/1/a/i/fixed.dmg");expect(text).toContain("/dev/disk23s1");expect(text).not.toContain("{");}
  expect(en).toContain("Foreign native image");expect(de).toContain("Fremdes natives Image");
  expect(api.concurrentChildChangeV1(refusal)).toBe(false);
+});
+
+test("an orphaned funded child is detached and removed, never wedging planning; anything still attached or outside the parent is refused",async()=>{
+ const api=await import("../🟦️.ts"),{mkdtempSync,mkdirSync,writeFileSync,existsSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path");
+ const base=mkdtempSync(join(tmpdir(),"orphan-child-")),parent=join(base,"n","m"),child=join(base,"n-"+"a".repeat(40));
+ try{
+  mkdirSync(join(child,"m"),{recursive:true});writeFileSync(join(child,"fixed.dmg"),"x");writeFileSync(join(child,"image.json"),"{}");mkdirSync(parent,{recursive:true});
+  const mounted=new Set([join(child,"m")]),detached:string[]=[],port={mountPoints:()=>[...mounted],detach:(point:string)=>{detached.push(point);mounted.delete(point);}};
+  const row={root:join(child,"m"),image:join(child,"fixed.dmg"),device:"/dev/disk99s1"};
+  expect(api.retireOrphanChildV1(parent,row,port)).toBe(child);
+  expect(detached).toEqual([join(child,"m")]);expect(existsSync(child)).toBe(false);
+  mkdirSync(join(child,"m"),{recursive:true});mounted.add(join(child,"m"));
+  expect(()=>api.retireOrphanChildV1(parent,row,{mountPoints:()=>[...mounted],detach:()=>{}})).toThrow();expect(existsSync(child)).toBe(true);
+  const outside={root:join(tmpdir(),"elsewhere","m"),image:join(tmpdir(),"elsewhere","fixed.dmg"),device:"/dev/disk98s1"};
+  expect(()=>api.retireOrphanChildV1(parent,outside,port)).toThrow();
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("a leftover sibling directory the journal no longer funds is swept once it is old, unmounted and unleased; funded, mounted, young, leased and foreign directories stay",async()=>{
+ const api=await import("../🟦️.ts"),{mkdtempSync,mkdirSync,existsSync,rmSync,utimesSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path");
+ const base=mkdtempSync(join(tmpdir(),"sweep-sibling-")),root=join(base,"n","m"),name=(digit:string)=>join(base,"n-"+digit.repeat(40)),now=Date.now(),hour=3600000;
+ try{
+  mkdirSync(root,{recursive:true});
+  const rows={old:name("a"),funded:name("b"),mounted:name("c"),young:name("d"),leased:name("e")};
+  for(const directory of Object.values(rows))mkdirSync(join(directory,"m"),{recursive:true});
+  mkdirSync(join(base,"other-"+"f".repeat(40)),{recursive:true});mkdirSync(join(base,"n-notahash"),{recursive:true});
+  for(const key of["old","funded","mounted","leased"] as const)utimesSync(rows[key],new Date(now-3*hour),new Date(now-3*hour));
+  const removed=api.sweepOrphanSiblingDirectoriesV1({parentRoot:root,funded:new Set([rows.funded]),mounts:[join(rows.mounted,"m")],now,minimumAgeMilliseconds:hour,live:directory=>directory===rows.leased});
+  expect(removed).toEqual([rows.old]);
+  expect([rows.old,rows.funded,rows.mounted,rows.young,rows.leased,join(base,"other-"+"f".repeat(40)),join(base,"n-notahash")].map(path=>existsSync(path))).toEqual([false,true,true,true,true,true,true]);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("the verify loop itself: a funded child is bound, a live child is tolerated, an attached orphan is retired, an unattached orphan waits and is retired on the last attempt, and a second pass finds nothing changed",async()=>{
+ const api=await import("../🟦️.ts"),texts=(await import("../../📥️receiver/🧬️schema/🔣️.json")).default.definitions.Protocol.const;
+ const base="/c/b",directory=(name:string)=>join(base,"n-"+name.repeat(40)),row=(name:string)=>({root:join(directory(name),"m"),image:join(directory(name),"fixed.dmg"),device:"/dev/disk"+name.charCodeAt(0)});
+ const rows={funded:row("a"),live:row("b"),attached:row("c"),detached:row("d")};
+ const refusal=(name:string)=>Error("Exact original parent child allocation required: no funded child at "+directory(name)+" below "+join(base,"n","m"));
+ const run=async(final:boolean,live:string[]=[rows.live.root],attachedRoots:string[]=[rows.funded.root,rows.live.root,rows.attached.root],only:(keyof typeof rows)[]=["funded","live","attached","detached"])=>{
+  const events:string[]=[],changes:unknown[]=[],tolerated=new Set<string>(),observations=new Map<string,unknown>(),selected=only.map(key=>rows[key]);
+  let reads=0;
+  await api.verifyChildRowsV1({before:selected,final,changes,tolerated,observations,texts:texts as never,isShard:()=>false,reap:async()=>undefined,write:line=>{events.push("write:"+line.split("\n")[0]!.slice(0,30));},isDescendant:async()=>false,
+   read:async target=>{reads++;if(target.root===rows.funded.root)return {root:rows.funded.root,image:rows.funded.image};throw refusal(target.root.includes("n-"+"b".repeat(40))?"b":target.root.includes("n-"+"c".repeat(40))?"c":"d");},
+   attached:target=>attachedRoots.includes(target.root),live:target=>live.includes(target.root),retire:target=>{events.push("retire:"+target.root);return dirname(target.root);},bind:async(target,_observed,next)=>{events.push("bind:"+target.root);await next();},settled:async()=>selected});
+  return {events:events.filter(event=>!event.startsWith("write:")),changes:changes.map(error=>(error as Error).message),tolerated:[...tolerated].sort(),reads};
+ };
+ const {dirname}=await import("node:path");
+ const first=await run(false);
+ expect(first.events).toEqual(["bind:"+rows.funded.root,"retire:"+rows.attached.root]);
+ expect(first.changes.length).toBe(1);expect(first.changes[0]).toContain("no funded child");
+ expect(first.tolerated).toEqual([rows.attached.root,rows.live.root].sort());
+ const last=await run(true);
+ expect(last.events).toEqual(["bind:"+rows.funded.root,"retire:"+rows.attached.root,"retire:"+rows.detached.root]);
+ expect(last.changes).toEqual([]);
+ expect(last.tolerated).toEqual([rows.attached.root,rows.detached.root,rows.live.root].sort());
+ const unattachedLive=await run(true,[rows.detached.root],[],["detached"]);
+ expect(unattachedLive.events).toEqual([]);expect(unattachedLive.changes.length).toBe(1);
+ const foreign=await run(true,[],[rows.attached.root],["attached"]);
+ expect(foreign.events).toEqual(["retire:"+rows.attached.root]);
 });

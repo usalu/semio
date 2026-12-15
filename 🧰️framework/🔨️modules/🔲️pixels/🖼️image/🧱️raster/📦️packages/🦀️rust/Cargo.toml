@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-pixels-raster"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Owned raster image contract, resampling, orientation and read leases"
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-raster"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-persistent = { path = "../../../../../🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+

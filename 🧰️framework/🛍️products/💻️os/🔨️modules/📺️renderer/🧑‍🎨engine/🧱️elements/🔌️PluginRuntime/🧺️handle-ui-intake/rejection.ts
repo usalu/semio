@@ -50,8 +50,10 @@ export class PluginUiIntakeRejectedError extends Error {
   readonly code = PLUGIN_UI_INTAKE_REJECTED_CODE;
   readonly origin: string;
   readonly notice: PluginUiIntakeNoticeV1;
-  constructor(readonly rejection: PluginUiIntakeRejectionV1, options?: ErrorOptions) {
+  readonly rejection: PluginUiIntakeRejectionV1;
+  constructor(rejection: PluginUiIntakeRejectionV1, options?: ErrorOptions) {
     super(`${PLUGIN_UI_INTAKE_REJECTED_CODE}:${rejection.phase}:${rejection.failure} surface=${rejection.surfaceId}`, options);
+    this.rejection = rejection;
     this.name = "PluginUiIntakeRejectedError";
     this.origin = rejection.surfaceId;
     this.notice = pluginUiIntakeRejectionNoticeV1(rejection);

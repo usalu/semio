@@ -70,7 +70,7 @@ pub enum Operation { Put { sha256: [u8; 32], bytes: f64, executable: bool }, Del
 
 /// 📜️ A value of a local table: the manifest entry with the times the tree was seen with it.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Entry { pub hlc: String, pub operation: Operation, pub mtime_ms: Option<f64>, pub seen_ms: Option<f64> }
+pub struct Entry { pub hlc: String, pub operation: Operation, pub mtime_ms: Option<f64>, pub seen_ms: Option<f64>, pub unverified: bool }
 
 /// 📜️ One log record: the entry of a path (`None` removes it) or an opaque named memo (`None` removes it).
 #[derive(Clone, Debug, PartialEq)]
@@ -92,7 +92,7 @@ pub fn encode(out: &mut Vec<u8>, record: &Record) {
             text(out, path, false);
             out.push(match entry.operation { Operation::Put { .. } => 1, Operation::Delete => 2, Operation::Link { .. } => 3 });
             let executable = matches!(entry.operation, Operation::Put { executable: true, .. });
-            out.push(u8::from(executable) | if entry.seen_ms.is_some() { 2 } else { 0 } | if entry.mtime_ms.is_some() { 4 } else { 0 });
+            out.push(u8::from(executable) | if entry.seen_ms.is_some() { 2 } else { 0 } | if entry.mtime_ms.is_some() { 4 } else { 0 } | if entry.unverified { 0 } else { 8 });
             out.push(entry.hlc.len() as u8);
             out.extend_from_slice(entry.hlc.as_bytes());
             let bytes = if let Operation::Put { bytes, .. } = entry.operation { bytes } else { 0.0 };
@@ -139,7 +139,7 @@ pub fn decode(payload: &[u8]) -> Result<Vec<Record>, Error> {
             3 => Operation::Link { target: read_text(&mut position, true)? },
             _ => Operation::Delete,
         };
-        records.push(Record::Path { family, path: name, entry: Some(Entry { hlc, operation, mtime_ms: (flags & 4 != 0).then_some(mtime), seen_ms: (flags & 2 != 0).then_some(seen) }) });
+        records.push(Record::Path { family, path: name, entry: Some(Entry { hlc, operation, mtime_ms: (flags & 4 != 0).then_some(mtime), seen_ms: (flags & 2 != 0).then_some(seen), unverified: flags & 8 == 0 }) });
     }
     Ok(records)
 }

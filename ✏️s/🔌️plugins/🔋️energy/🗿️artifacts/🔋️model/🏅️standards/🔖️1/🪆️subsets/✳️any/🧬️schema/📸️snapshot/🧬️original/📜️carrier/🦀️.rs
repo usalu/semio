@@ -90,6 +90,7 @@ impl ArtifactPack for EnergyModelSnapshot{
   if !envelope.matches_identity(Self::envelope_id(),Component::Pack,1){return Err(PackError::from(ValueError::new(ValueRefusalKind::InvalidValue,format!("pack envelope mismatch: expected {}.pack v1, got {}",Self::envelope_id(),envelope.binary_token()))));}
   EnergyModelDocument::receive(&pack_rt::decode_document(&inner,&EnergyModelDocument::__dsl_spec(),options)?.0).map_err(PackError::from)
  }
+ fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &PackDecodeOptions) -> Result<Self, PackError> { Self::decode_pack_from_source_owned(source, options) }
  fn record_spec()->Option<RecordSpec>{Some(EnergyModelDocument::__dsl_spec())}
 }
 

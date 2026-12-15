@@ -3,8 +3,9 @@ import{afterAll,expect,test}from"bun:test";
 import{mkdtempSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
+import{readFileSync}from"node:fs";
 import{spawnSync}from"node:child_process";
-import{READY_POLICY_V1 as P,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyDiskNeedV1,readyDiskShortV1,readyMemoryFloorMegabytesV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1}from"../../🟦️.ts";
+import{READY_POLICY_V1 as P,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyDiskNeedV1,readyDiskShortV1,readyMemoryFloorMegabytesV1,readyVmCountersV1,readyVmSignalsV1,readyMemorySignalsNowV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1}from"../../🟦️.ts";
 import{requireTestToolV1}from"../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -38,9 +39,25 @@ function world(options:Readonly<{memory?:()=>{availableMegabytes:number|null;ok:
 
 test("the memory a stage needs to start is a share of the machine, capped by the declared floor, and equals an independent model",()=>{
  const hosts=[0,1024,2048,4096,8192,16384,32768,65536];
- expect(hosts.map(readyMemoryFloorMegabytesV1)).toEqual(model("memory",String(P.memoryFloorMegabytes),String(P.memoryFloorShareBasisPoints),String(P.memoryFloorMinimumMegabytes),JSON.stringify(hosts)) as number[]);
+ expect(hosts.map(host=>readyMemoryFloorMegabytesV1(host))).toEqual(model("memory",String(P.memoryFloorMegabytes),String(P.memoryFloorShareBasisPoints),String(P.memoryFloorMinimumMegabytes),JSON.stringify(hosts)) as number[]);
  expect(readyMemoryFloorMegabytesV1(16384)).toBeLessThan(1377);
- expect(readyMemoryFloorMegabytesV1(65536)).toBe(P.memoryFloorMegabytes);
+ expect(readyMemoryFloorMegabytesV1(65536)).toBe(Math.floor(65536*P.memoryFloorShareBasisPoints/10000));
+ expect(readyMemoryFloorMegabytesV1(262144)).toBe(P.memoryFloorMegabytes);
+});
+
+test("the floor is raised only while pressure signals show, and equals an independent model on a 16 GB worker",()=>{
+ const rows:[number,{pressure?:"normal"|"warn"|"critical";swapOut?:boolean;compressorGrowth?:boolean}][]=[[16384,{}],[16384,{pressure:"normal"}],[16384,{pressure:"warn"}],[16384,{pressure:"critical"}],[16384,{swapOut:true}],[16384,{compressorGrowth:true}],[16384,{pressure:"warn",swapOut:true,compressorGrowth:true}],[8192,{pressure:"critical"}],[0,{pressure:"critical"}]];
+ const code="import json,sys\nr=json.loads(sys.argv[1]);p=json.loads(sys.argv[2])\nout=[]\nfor total,s in r:\n if total<=0:\n  out.append(p['memoryFloorMegabytes']);continue\n base=min(p['memoryFloorMegabytes'],max(p['memoryFloorMinimumMegabytes'],total*p['memoryFloorShareBasisPoints']//10000))\n pr=p['memoryFloorPressure']\n points=(pr['criticalBasisPoints'] if s.get('pressure')=='critical' else pr['warnBasisPoints'] if s.get('pressure')=='warn' else 0)+(pr['swapOutBasisPoints'] if s.get('swapOut') else 0)+(pr['compressorBasisPoints'] if s.get('compressorGrowth') else 0)\n out.append(base+total*points//10000)\nprint(json.dumps(out))";
+ const python=spawnSync("python3",["-I","-c",code,JSON.stringify(rows),JSON.stringify(P)],{encoding:"utf8"});
+ expect(JSON.parse(python.stdout)).toEqual(rows.map(([total,signals])=>readyMemoryFloorMegabytesV1(total,signals)));
+ expect(readyMemoryFloorMegabytesV1(16384)).toBe(1024);
+ expect(readyMemoryFloorMegabytesV1(16384,{pressure:"critical"})).toBeGreaterThan(readyMemoryFloorMegabytesV1(16384,{pressure:"warn"}));
+});
+
+test("on the per-worker dump of the fleet the measured floor makes 13 of 16 workers eligible where the old 45 percent ceiling made 6",()=>{
+ const available=[7053,6790,9754,8672,8190,6848,7042,3449,6935,7057,7556,6834,3822,7981,3074,7839],ceiling=Math.floor(16384*P.stageNeedShareBasisPoints/10000);
+ expect(available.filter(free=>free>=ceiling).length).toBe(13);
+ expect(available.filter(free=>free>=7373).length).toBe(6);
 });
 
 test("the inodes a stage needs never exceed a share of the inode table and equal an independent model",()=>{
@@ -112,4 +129,19 @@ test("inode sweep preserves bounded recent outcomes when the next collector star
  expect(tails.at(-1)?.slice(-2)).toEqual([`collector ${P.tailLines+3} completed: ${P.tailLines+3} -> ${P.tailLines+4}`,"Starting collector next."]);
  const refusal=w.updates.filter(update=>update.refusal?.code==="disk-short").at(-1);
  expect(refusal?.tail?.slice(-2)).toEqual([`collector ${P.tailLines+3} completed: ${P.tailLines+3} -> ${P.tailLines+4}`,"Starting collector next."]);
+});
+
+test("swap-out and compressor growth between two vm_stat samples raise the signals, measured on a real macOS sample, and equal an independent model",()=>{
+ const text=readFileSync(new URL("./🧫️fixtures/vm_stat.txt",import.meta.url),"utf8"),first=readyVmCountersV1(text);
+ expect(first).toEqual({swapouts:44,compressorMegabytes:Math.floor(465475*16384/1048576)});
+ const more=text.replace(/^Swapouts:\s+\d+\./mu,"Swapouts:                                         45.").replace(/^Pages occupied by compressor:\s+\d+\./mu,"Pages occupied by compressor:                 "+(465475+Math.ceil(P.memoryFloorPressure.compressorGrowthMegabytes*1048576/16384))+".");
+ const small=text.replace(/^Pages occupied by compressor:\s+\d+\./mu,"Pages occupied by compressor:                 "+(465475+1)+".");
+ expect(readyVmSignalsV1(first,readyVmCountersV1(more))).toEqual({swapOut:true,compressorGrowth:true});
+ expect(readyVmSignalsV1(first,readyVmCountersV1(small))).toEqual({});
+ expect(readyVmSignalsV1(undefined,first)).toEqual({});
+ const python=spawnSync("python3",["-I","-c","import json,sys\nb,a,g=json.loads(sys.argv[1])\nprint(json.dumps({**({'swapOut':True} if a[0]>b[0] else {}),**({'compressorGrowth':True} if a[1]-b[1]>=g else {})}))",JSON.stringify([[44,first!.compressorMegabytes],[45,readyVmCountersV1(more)!.compressorMegabytes],P.memoryFloorPressure.compressorGrowthMegabytes])],{encoding:"utf8"});
+ expect(JSON.parse(python.stdout)).toEqual(readyVmSignalsV1(first,readyVmCountersV1(more)));
+ const lines:string[]=[];let calls=0;
+ const read=(command:string,args:readonly string[]):string=>{lines.push(command);return command==="vm_stat"?(calls++===0?text:more):"2\n";};
+ expect(readyMemorySignalsNowV1(read)).toEqual(process.platform==="darwin"?{pressure:"warn"}:{});
 });

@@ -17,7 +17,8 @@ declare module "../🧩️hub/🟦️.ts" {
 /** 🖼️ Renders and refreshes the verified windows, panels and sections of the child and publishes the mounted state. */
 export class ReservationSurfaceRendering {
   private readonly session: ReservationSession;
-  constructor(private readonly hub: ReservationHub) { this.session = hub.session; }
+  private readonly hub: ReservationHub;
+  constructor(hub: ReservationHub) {this.hub=hub; this.session = hub.session; }
 
   publishMountedIfReady(): void {
     if (!this.session.renderedUiPatch || this.session.renderedUiRevision < 1 || this.session.acknowledgedUiRevision !== this.session.renderedUiRevision || this.session.mountedUiRevision !== 0 || this.session.documentBinding === null || !this.session.documentBackboneReady) return;

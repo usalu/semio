@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "s.wfc.engine.job.solver-settings.v1",
+  "title": "WFC job solver settings and failure",
+  "definitions": {
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sampler": { "enum": ["weighted-roulette", "uniform"], "description": "Zero-weight patterns are never sampled by weighted-roulette unless the domain holds only zero-weight patterns (then uniform) or propagation or a pin forces them." },
+        "heuristic": { "enum": ["weighted-entropy", "mrv", "scanline"], "description": "Which unresolved cell is observed next; ties break by ascending node id." },
+        "maxBacktracks": { "type": "integer", "minimum": 0, "description": "Total backtracks over all attempts before the job fails with backtrack-budget-exhausted; absent means unbounded." },
+        "restart": {
+          "oneOf": [
+            { "const": "never" },
+            { "type": "object", "required": ["fixed"], "additionalProperties": false, "properties": { "fixed": { "type": "integer", "minimum": 0 } } },
+            { "type": "object", "required": ["luby"], "additionalProperties": false, "properties": { "luby": { "type": "integer", "minimum": 0 } } },
+            { "type": "object", "required": ["geometric"], "additionalProperties": false, "properties": { "geometric": { "type": "object", "required": ["base", "factor"], "additionalProperties": false, "properties": { "base": { "type": "integer", "minimum": 0 }, "factor": { "type": "number", "minimum": 1 } } } } }
+          ],
+          "description": "Per-attempt backtrack budget; an exhausted attempt restarts from the root with a reseeded random stream while attempts remain."
+        },
+        "maxAttempts": { "type": "integer", "minimum": 1, "description": "Attempts including the first; defaults to 1." }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "required": ["kind", "attempts", "backtracks"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["unsatisfiable", "backtrack-budget-exhausted", "attempts-exhausted"] },
+        "node": { "type": ["integer", "null"], "minimum": 0, "description": "The cell whose domain wiped out last." },
+        "attempts": { "type": "integer", "minimum": 1 },
+        "backtracks": { "type": "integer", "minimum": 0 },
+        "observations": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

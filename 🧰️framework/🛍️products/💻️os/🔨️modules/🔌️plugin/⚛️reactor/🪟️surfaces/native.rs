@@ -94,7 +94,7 @@ impl Drop for OriginalSurfaceRefresh{fn drop(&mut self){assert!(std::thread::pan
 pub const SURFACE_RETIREMENT_UNITS_PER_STEP: usize = 4_096;
 impl SurfaceContexts{
  /// 🩺️ One line naming the capture lease and the displaced projections, for stall reports.
- pub fn close_census(&self)->String{format!("capture={:?} source={} captured_slot={:?} slots={} view={} displaced={} retiring={} retirement_empty={} closing_slot={}",self.cached_capture,self.cached_source.is_some(),self.captured_slot,self.slots.iter().filter(|slot|slot.is_some()).count(),self.view_state.is_some(),self.displaced.len(),self.retiring.is_some(),self.retirement.is_empty(),self.closing_slot)}
+ pub fn close_census(&self)->String{format!("capture={:?} source={} captured_slot={:?} slots={} view={} cache={} displaced={} retiring={} retirement_empty={} closing_slot={}",self.cached_capture,self.cached_source.is_some(),self.captured_slot,self.slots.iter().filter(|slot|slot.is_some()).count(),self.view_state.is_some(),self.view_cache.is_some(),self.displaced.len(),self.retiring.is_some(),self.retirement.is_empty(),self.closing_slot)}
  /// 🗑️ Replaced, removed and refused projections retire unit by unit for as long as the caller's grant funds them, at most [`SURFACE_RETIREMENT_UNITS_PER_STEP`] units; `true` once none is pending. One unit per host turn left a refreshing pane displacing views faster than they retired, so the backlog grew without bound and a close waited thousands of turns for it.
  pub fn retire_displaced_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   for _ in 0..SURFACE_RETIREMENT_UNITS_PER_STEP{if cx.should_yield(){return Ok(false)}let before=cx.retained_progress();if self.retire_displaced_unit(cx)?{return Ok(true)}if cx.retained_progress()==before{return Ok(false)}}Ok(false)
@@ -116,6 +116,7 @@ impl SurfaceContexts{
   let body=cx.retained_grant().maximum_copy_bytes;
   if !self.retirement.is_empty(){let d=self.retirement.demands(body)?;retired_poll(cx,d,|effect|self.retirement.step_granted(body,effect))?;return Ok(false)}
   if self.retiring.is_some()||!self.displaced.is_empty(){self.retire_displaced_unit(cx)?;return Ok(false)}
+  if self.view_cache.is_some(){read::retire_metadata(cx,demand::<Option<([u8;32],std::sync::Arc<ViewModel>)>>(),||self.displaced.extend(self.view_cache.take().and_then(|(_,view)|std::sync::Arc::try_unwrap(view).ok()).map(super::Displaced::View)))?;return Ok(false)}
   if self.closing_slot<self.slots.len(){
    let slot=&mut self.slots[self.closing_slot];
    if slot.is_some(){
@@ -130,7 +131,7 @@ impl SurfaceContexts{
   }Ok(true)
  }
 
- pub fn original_terminal_is_empty(&self)->bool{self.displaced.is_empty()&&self.retiring.is_none()&&self.slots.iter().all(Option::is_none)&&self.view_state.is_none()&&self.retirement.is_empty()&&self.cached_source.is_none()&&self.cached_capture.is_none()&&self.captured_slot.is_none()}
+ pub fn original_terminal_is_empty(&self)->bool{self.displaced.is_empty()&&self.retiring.is_none()&&self.slots.iter().all(Option::is_none)&&self.view_state.is_none()&&self.view_cache.is_none()&&self.retirement.is_empty()&&self.cached_source.is_none()&&self.cached_capture.is_none()&&self.captured_slot.is_none()}
  /// 🧪️ Source-only fixture setup creates all authored surface roles before receipt observation.
  #[cfg(feature="original-surface-testing")]
  pub fn original_refresh_fixture(view:&ViewModel)->Self{let mut result=Self::default();for(index,(surface,role))in [("window",SurfaceRole::Window("energy-window".into())),("panel",SurfaceRole::Panel),("section",SurfaceRole::Section),("closed",SurfaceRole::Window("closed-window".into()))].into_iter().enumerate(){let mut old=view.clone();old.panel_json=Some("original section".into());result.slots[index]=Some(SurfaceBinding{surface:surface.into(),body_key:surface.into(),role,view_state:Some(old),version:0});}result}

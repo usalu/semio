@@ -12,7 +12,11 @@ const POLICY_PATH:&str="🧰️framework/🛍️products/🦑️repo/🔨️modu
 const SCHEMA_PATH:&str="🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json";
 
 static COMPILED:LazyLock<Option<Value>>=LazyLock::new(||host_capacity::schema_contract(&host_capacity::SCHEMA));
-static EMBEDDED:LazyLock<Arc<Value>>=LazyLock::new(||Arc::new(serde_json::from_str::<Value>(POLICY_SOURCE).expect("authored build policy")["hostCapacity"].clone()));
+static EMBEDDED:LazyLock<Arc<Value>>=LazyLock::new(||Arc::new(merged(&serde_json::from_str::<Value>(POLICY_SOURCE).expect("authored build policy")).expect("authored host capacity policy")));
+
+/// 🧗️ The host capacity policy of a build policy document: its `hostCapacity` section, which carries the priority ladder rules (`memory.serving`, `wait.heavyBasisPoints`, `wait.classPreempt`) itself.
+/// @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts `readHostCapacityPolicyV1`
+pub(crate) fn merged(document:&Value)->Option<Value>{document.get("hostCapacity").cloned()}
 
 fn kind(value:&Value)->u8{match value{Value::Null=>0,Value::Bool(_)=>1,Value::Number(_)=>2,Value::String(_)=>3,Value::Array(_)=>4,Value::Object(_)=>5}}
 
@@ -36,8 +40,8 @@ fn admitted(policy:&Value)->bool{GatePolicy::from_document(policy.clone()).is_ok
 /// 📐️ The validated host capacity policy of `root`; `None` when its schema changed the ledger contract or the policy no longer fits the compiled readers.
 pub(crate) fn of(root:&Path)->Option<Arc<Value>>{
     if !snapshot::matches_document(&root.join(SCHEMA_PATH),host_capacity::SCHEMA_SOURCE.as_bytes(),schema_holds){return None;}
-    let policy=snapshot::document(&root.join(POLICY_PATH))?;
-    let policy=policy.get("hostCapacity")?;
+    let policy=merged(&snapshot::document(&root.join(POLICY_PATH))?)?;
+    let policy=&policy;
     if *policy==**EMBEDDED{return Some(EMBEDDED.clone());}
     (conforms(&EMBEDDED,policy)&&admitted(policy)).then(||Arc::new(policy.clone()))
 }
@@ -50,7 +54,7 @@ pub(crate) fn stale(root:&Path)->bool{of(root).is_none()}
 
 pub(crate) fn definitive_mismatch(root:&Path)->bool{
     semio_framework_capacity_run_admission::stable_contract_mismatch(&root.join(SCHEMA_PATH),&root.join(POLICY_PATH),|schema,policy|{
-        !schema_holds(schema)||policy.get("hostCapacity").is_none_or(|policy|!conforms(&EMBEDDED,policy)||!admitted(policy))
+        !schema_holds(schema)||merged(policy).is_none_or(|policy|!conforms(&EMBEDDED,&policy)||!admitted(&policy))
     })
 }
 
@@ -66,3 +70,12 @@ pub fn bound()->Option<Arc<Value>>{
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[test]
+fn the_embedded_policy_carries_the_ladder_rules_of_the_shipped_policy(){
+    let shipped:Value=serde_json::from_str(POLICY_SOURCE).unwrap();
+    assert_eq!(EMBEDDED["wait"]["classPreempt"],shipped["hostCapacity"]["wait"]["classPreempt"]);
+    assert!(EMBEDDED["memory"]["serving"]["keepMegabytes"].as_u64().is_some_and(|megabytes|megabytes>0));
+    assert!(admitted(&EMBEDDED));
+}

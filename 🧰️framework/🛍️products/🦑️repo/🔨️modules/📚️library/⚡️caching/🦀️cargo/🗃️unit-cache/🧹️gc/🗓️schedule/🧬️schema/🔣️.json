@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Build cache reclaim: how much the host gives back through the product's cache gc once the partition nears the CAS hard reserve",
+  "targetAboveReserveBytes": 42949672960,
+  "minimumBytes": 5368709120,
+  "maximumBytes": 161061273600,
+  "cooldownMilliseconds": 3600000,
+  "texts": {
+    "reclaimStarted": {
+      "en": "Build cache reclaim started: {freeGib} GiB free, reserve {reserveGib} GiB, asking cache gc for {wantGib} GiB",
+      "de": "Rückgewinnung der Build-Caches gestartet: {freeGib} GiB frei, Reserve {reserveGib} GiB, cache gc soll {wantGib} GiB liefern"
+    },
+    "reclaimFailed": {
+      "en": "Build cache reclaim failed: {error}",
+      "de": "Rückgewinnung der Build-Caches fehlgeschlagen: {error}"
+    }
+  }
+}

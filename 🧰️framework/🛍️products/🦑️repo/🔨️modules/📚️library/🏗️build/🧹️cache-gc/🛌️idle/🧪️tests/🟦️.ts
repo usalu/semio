@@ -16,7 +16,7 @@ test("background selected collections do not queue image retirement",async()=>{
  expect(oracle.status,oracle.stderr).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(retirementModes.map(row=>row.mode));
  for(const row of retirementModes){
   const mode=cacheImageRetirementModeV1(row.idle,row.background??undefined),waits:number[]=[];
-  expect(mode).toBe(row.mode);
+  expect(mode).toBe(row.mode as typeof mode);
   await retireOversizeImagesV1({partitions:["rust"],mode,ports:{oversize:()=>true,pressureDrain:()=>180000,dismantle:async(_partition,wait)=>{waits.push(wait);return"done";},regrow:async(_partition,wait)=>{waits.push(wait);return"retired";}}});
   expect(waits).toEqual(mode==="idle"?[0,0]:[180000,180000]);
  }

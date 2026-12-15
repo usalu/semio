@@ -26,7 +26,8 @@ import { writeFbxViews } from "../🎬️fbx/🟦️.ts";
 import { isEntry, watchParent } from "../🎭️cast/🟦️.ts";
 import { writeGlbDetailed } from "../🧊️glb/🟦️.ts";
 import { type FileKind, type PlannedFile, MEMBER_FOLDER, plannedFiles, writeModel } from "../🗿️model/🟦️.ts";
-import { writeZipFile, type ZipEntry } from "../🗜️zip/🟦️.ts";
+import { type ZipEntry } from "../🗜️zip/🟦️.ts";
+import { writeZipFile } from "../🗜️zip/💾️file/🟦️.ts";
 import { producerDigest } from "./🔏️producer/🟦️.ts";
 
 export { plannedFiles, MEMBER_FOLDER, type PlannedFile } from "../🗿️model/🟦️.ts";
@@ -90,8 +91,10 @@ export type BatchSummary = { readonly assets: number; readonly files: number; re
 
 /** 🚫️ Thrown for a malformed command line: the message carries English then German, `reason` both. */
 export class BatchUsageError extends Error {
-  constructor(readonly reason: Text) {
+  readonly reason: Text;
+  constructor(reason: Text) {
     super(`${reason.en}\n${reason.de}`);
+    this.reason = reason;
     this.name = "BatchUsageError";
   }
 }

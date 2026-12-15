@@ -80,20 +80,27 @@ pub struct WindowedEditableTableCell {
     pub label: String,
     pub action: Option<(String, UiValue)>,
     pub publication_revision: Option<UiPublicationRevision>,
+    pub presentation: Option<String>,
 }
 
 impl WindowedEditableTableCell {
     pub fn new(value: impl Into<String>, label: impl Into<String>, action_id: impl Into<String>, arguments: UiValue) -> Self {
-        Self { value: value.into(), label: label.into(), action: Some((action_id.into(), arguments)), publication_revision: None }
+        Self { value: value.into(), label: label.into(), action: Some((action_id.into(), arguments)), publication_revision: None, presentation: None }
     }
 
     pub fn read_only(value: impl Into<String>, label: impl Into<String>) -> Self {
-        Self { value: value.into(), label: label.into(), action: None, publication_revision: None }
+        Self { value: value.into(), label: label.into(), action: None, publication_revision: None, presentation: None }
     }
 
     /// 🧾️ Pins this cell's retained input to the native document revision that authored it.
     pub fn publication_revision(mut self, publication_revision: UiPublicationRevision) -> Self {
         self.publication_revision = Some(publication_revision);
+        self
+    }
+
+    /// 🪞️ Paints this formatted text while idle; editing still starts from the canonical `value`.
+    pub fn presentation(mut self, text: impl Into<String>) -> Self {
+        self.presentation = Some(text.into());
         self
     }
 }
@@ -380,7 +387,8 @@ pub fn editable_table_window_row_picking(
     let mut children = Vec::new();
     for (index, cell) in cells.into_iter().enumerate() {
         let logical_column = column_offset + index;
-        let preview = UiText::try_from_str(&cell.value).unwrap_or_else(|| UiText::try_from_str("…").expect("static table overflow marker fits"));
+        let shown = cell.presentation.as_deref().and_then(UiText::try_from_str);
+        let preview = shown.clone().or_else(|| UiText::try_from_str(&cell.value)).unwrap_or_else(|| UiText::try_from_str("…").expect("static table overflow marker fits"));
         row_cells.try_push(preview).map_err(|_| ui_assembly_error("table-window.editable-row-cells"))?;
         let child_id = format!("cell-{logical_column}");
         let child = if let Some((action_id, arguments)) = cell.action {
@@ -397,6 +405,9 @@ pub fn editable_table_window_row_picking(
                     .map_err(|_| ui_assembly_error("table-window.editable-row-id"))?;
                 if let Some(publication_revision) = cell.publication_revision {
                     builder = builder.publication_revision(publication_revision);
+                }
+                if let Some(shown) = shown {
+                    builder = builder.presentation(shown);
                 }
                 builder.try_on_with(Trigger::Commit, action, arguments).map_err(|_| ui_assembly_error("table-window.editable-row-binding"))?.try_build().map_err(|_| ui_assembly_error("table-window.editable-row-input"))?
             } else {
@@ -429,7 +440,7 @@ pub fn editable_table_window_row_picking(
                     column_label: column_label.into(),
                 }, locale)?
             }
-        } else if let Some(value) = UiText::try_from_str(&cell.value) {
+        } else if let Some(value) = shown.or_else(|| UiText::try_from_str(&cell.value)) {
             text(Label::try_from(value.as_str()).map_err(|_| ui_assembly_error("table-window.read-only-cell-label"))?)
                 .try_id(&child_id)
                 .map_err(|_| ui_assembly_error("table-window.read-only-cell-id"))?

@@ -11,7 +11,8 @@ const empty=():QuestionEqualityProgress=>({copiedItems:0,copiedBytes:0,retainedC
 const admits=(g:QuestionEqualityGrant,d:QuestionEqualityDemand)=>g.maximumItems>0&&g.maximumCopyBytes>=d.copyBytes&&g.maximumCapacityBytes>=d.capacityBytes&&g.maximumReleaseBytes>=d.releaseBytes&&g.maximumDepth>=d.depth;
 /** 🧳️ Logical TS frontier pages mirror the native original-bound physical paged traversal without materializing a comparison tree. */
 export class BorrowedQuestionEquality<T>{private left:QuestionEqualitySource<T>|undefined;private right:QuestionEqualitySource<T>|undefined;private frames:Frame[]=[];private pending:Frame|undefined;private started=false;private answer:boolean|undefined;private closing=false;private rebinding=false;private pages=0;private fixed=256;private frameBytes=96;private pageSlots=32;
- constructor(private readonly role:'dictionary'|'value'){}
+ private readonly role:'dictionary'|'value';
+ constructor(role:'dictionary'|'value'){this.role=role;}
  result(){return this.answer}
  private same(original:QuestionEqualitySource<T>|undefined,incoming:QuestionEqualitySource<T>){if(original!==undefined&&(original.value!==incoming.value||original.identity!==incoming.identity||original.projection!==incoming.projection))throw Error('Question equality original source or projected path changed')}
  verify(left:QuestionEqualitySource<T>,right:QuestionEqualitySource<T>){this.same(this.left,left);this.same(this.right,right)}

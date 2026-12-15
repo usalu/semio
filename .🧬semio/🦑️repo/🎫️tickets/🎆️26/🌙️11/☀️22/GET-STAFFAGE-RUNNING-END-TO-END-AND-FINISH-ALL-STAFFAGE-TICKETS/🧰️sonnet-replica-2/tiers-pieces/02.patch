@@ -1,0 +1,23 @@
+--- /Volumes/semio-store/v1/blobs/45/45d86b8d6edbe504166f1271f47342e8605a8df2d4cd087351d939f982ead5d7	2026-12-14 12:34:04
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts	2026-12-14 12:39:33
+@@ -517,6 +517,20 @@
+ export function heldReleaseVerdictV1(ring:readonly string[],head:string|null,sha256:string,base:string|null):"release"|"hold"{
+  if(head===null)return "release";
+  return base===head&&sha256!==head&&!olderThanHeadV1(ring,head)(sha256)?"release":"hold";
++}
++
++
++/** 🧷️ Whether a local file whose content differs from the head of its path is a stale copy and no edit: the content is already in the store (`known`) and the register `row` does not prove that the file was written after its last sync (a row verified against the bytes, `mtimeMs` above zero and `seenMs` set, and a file written after it).
++ * @see ./🧬️schema/🔣️.json `UnprovenRevertCase` */
++export function unprovenRevertIsStaleV1(head:string|null,sha256:string,known:boolean,row:Readonly<{mtimeMs:number;seenMs:number|null}>|null,fileMtimeMs:number):boolean{
++ return head!==null&&head!==sha256&&known&&!(row!==null&&row.mtimeMs>0&&row.seenMs!==null&&fileMtimeMs>row.mtimeMs);
++}
++
++
++/** 🛬️ What an incoming put does to the file of its path: `keep` for the same content, `apply` over bytes that equal the register row or a known base, `lost-apply` over an older copy (its bytes kept under `lost/`), else `merge-or-hold`: a local edit, retired origin or not, is merged or held and its bytes are kept.
++ * @see ./🧬️schema/🔣️.json `IncomingFateCase` */
++export function incomingFateV1(differs:boolean,same:boolean,base:boolean,older:boolean):"keep"|"apply"|"lost-apply"|"merge-or-hold"{
++ return same?"keep":!differs||base?"apply":older?"lost-apply":"merge-or-hold";
+ }
+ 
+ /** 🧳️ The sender rule after a snapshot jump: a file written before the jump (`mtimeMs` < `jumpMs`) is a leftover of the old tree and never published; `publish` for any later write or without a jump. Pure; the Rust twin and the Python oracle read the same vectors.

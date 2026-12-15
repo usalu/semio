@@ -39,6 +39,7 @@ function indexOf(registry){
 }
 
 const manifestOf=root=>root===WORKSPACE_ROOT?"Cargo.toml":root+"/Cargo.toml";
+const declaredManifests=registry=>new Set(registry.owners.flatMap(owner=>[...owner.manifest.endsWith("Cargo.toml")?[owner.manifest]:[],...(owner.nativeRoots??[]).map(manifestOf)]));
 const core={
  row:(registry,[name])=>{const owner=indexOf(registry).byName.get(name);return owner===undefined?null:ownerRowDigestV1(owner);},
  package:(registry,[name])=>indexOf(registry).byPackage.get(name)??null,
@@ -46,6 +47,7 @@ const core={
  within:(registry,[directory])=>{const{within}=indexOf(registry);for(let end=directory.length;end>0;end=directory.lastIndexOf("/",end-1)){const hit=within.get(end===directory.length?directory:directory.slice(0,end));if(hit!==undefined)return hit;}return null;},
  providers:(registry,[ownerRoot,hasTargets,inputNames])=>sha(registry.catalogProviders.filter(provider=>hasTargets&&provider.consumerRoots.some(root=>owned(ownerRoot,root))||inputNames.includes("{workspaceRoot}/"+provider.sourcePath)).map(provider=>[provider.ownerRoot,provider.sourcePath])),
  candidates:registry=>sha(sorted(new Set([...registry.owners.flatMap(owner=>[...owner.manifest.endsWith("Cargo.toml")?[owner.manifest]:[],...(owner.nativeRoots??[]).map(manifestOf)]),...registry.owners.map(owner=>manifestOf(owner.root))]))),
+ "candidates-under":(registry,[roots])=>{const declared=declaredManifests(registry),all=new Set([...declared,...registry.owners.map(owner=>manifestOf(owner.root))]);return sha(sorted([...all].filter(path=>roots.some(root=>path.startsWith(root+"/")))).map(path=>[path,declared.has(path)?1:0]));},
  digest:registry=>ownerRegistryDigestV1(registry),
 };
 

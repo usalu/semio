@@ -123,7 +123,7 @@ func TestTicketContextsKeepIndependentLifecycles(t *testing.T) {
  data,err:=os.ReadFile(sandbox.OriginPath("..","..","🧪️tests","🌿️tickets","📁️scope","🔣️.json"));if err!=nil {t.Fatal(err)}
  var vectors ticketScopeVectors;if err=json.Unmarshal(data,&vectors);err!=nil {t.Fatal(err)}
  parent:=os.Getenv("SEMIO_TEST_ARTIFACT_DIR")
- if !filepath.IsAbs(parent)||len(utf16.Encode([]rune(filepath.Join(parent,"tkt-"+strings.Repeat("x",32),"a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️21/RENAMED-TICKET/📌️important/📝️.md"))))>256 {t.Fatal("bounded owned ticket artifact directory required")}
+ if !filepath.IsAbs(parent)||len(utf16.Encode([]rune(filepath.Join(parent,"tkt-"+strings.Repeat("x",32),"a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️21/RENAMED-TICKET/🎫️ticket.json"))))>256 {t.Fatal("bounded owned ticket artifact directory required")}
  base,err:=os.MkdirTemp(parent,"tkt-");if err!=nil {t.Fatal(err)};defer os.RemoveAll(base)
  ambient:=workspace.GetRootDir();cwd,err:=os.Stat(".");if err!=nil {t.Fatal(err)}
  contexts:=make([]*RepoContext,len(vectors.Roots));opened:=make([]*model.Ticket,len(vectors.Roots))

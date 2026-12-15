@@ -12,7 +12,8 @@ declare module "../../🧩️hub/🟦️.ts" { interface ReservationCollaborator
 export class ReservationWitnessControlTransport {
  private readonly session:ReservationSession;
  private ackControl:WorkerWitnessAckControlV1|null=null;
- constructor(private readonly hub:ReservationHub){this.session=hub.session;this.session.abort.signal.addEventListener("abort",()=>this.ackControl?.close(),{once:true});}
+ private readonly hub:ReservationHub;
+ constructor(hub:ReservationHub){this.hub=hub;this.session=hub.session;this.session.abort.signal.addEventListener("abort",()=>this.ackControl?.close(),{once:true});}
  private current(child:DocumentBrowserActorChild,client:string):boolean{if(this.session.closed||this.session.abort.signal.aborted||this.session.child!==child||this.session.artifact.openClientInstanceId!==client)return false;try{this.session.lease.assertBrowserActorCurrent();this.hub.backbone.assertDocumentOwnerCurrent();return this.session.lease.browserActorCommitWitnessNegotiated(child);}catch{return false;}}
  async step(owner:BrowserActorActionOwnerV1,child:DocumentBrowserActorChild,action:WitnessAbandonAction){
   const client=this.session.artifact.openClientInstanceId;if(!this.current(child,client)||!this.session.witnessRetirementIdentity(owner,child))return null;

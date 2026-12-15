@@ -30,6 +30,7 @@
   "logFile": "reinstall.log",
   "recordFile": "reinstall-last.json",
   "failureBackoffSeconds": 900,
+  "automaticMinimumIntervalSeconds": 900,
   "quietWindowSeconds": 20,
   "quietPollSeconds": 5,
   "quietMaximumSeconds": 30,

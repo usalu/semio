@@ -9,7 +9,7 @@ const EVERY_MILLISECONDS: u64 = 1000;
 
 /// 🛑️ The pulse the daemon loop gives: the turn counter and the time of its last turn.
 #[derive(Clone, Default)]
-pub struct Pulse { turns: Arc<AtomicU64>, last: Arc<AtomicU64>, stop: Arc<AtomicBool>, running: Arc<AtomicBool>, step: Arc<std::sync::Mutex<&'static str>>, done: Arc<AtomicU64>, total: Arc<AtomicU64> }
+pub struct Pulse { turns: Arc<AtomicU64>, last: Arc<AtomicU64>, stop: Arc<AtomicBool>, running: Arc<AtomicBool>, step: Arc<std::sync::Mutex<&'static str>>, done: Arc<AtomicU64>, total: Arc<AtomicU64>, writes: Arc<AtomicU64> }
 
 impl Pulse {
     /// 🛑️ Marks one turn of the loop at `now`.
@@ -20,6 +20,9 @@ impl Pulse {
 
     /// 📈️ Sets the progress counters of the step that runs now.
     pub fn progress(&self, done: u64, total: u64) { self.done.store(done, Ordering::Relaxed); self.total.store(total, Ordering::Relaxed); }
+
+    /// 🔢️ How many times the writer wrote `beat.json`: a count of writes, so a test waits for the next record and not for seconds.
+    pub fn written(&self) -> u64 { self.writes.load(Ordering::Relaxed) }
 }
 
 /// 💓️ The running writer.
@@ -49,11 +52,15 @@ impl Beat {
                 let lag = now.saturating_sub(view.last.load(Ordering::Relaxed));
                 let record = json!({"version": 1, "pid": own, "startMs": start, "bootMs": boot_ms(), "parent": parent_pid(), "startedMs": started, "wallMs": now, "phase": if view.running.load(Ordering::Relaxed) { "run" } else { "open" }, "base": base, "source": source, "lagMs": lag, "activity": "idle", "turns": view.turns.load(Ordering::Relaxed), "step": view.step.lock().map_or("", |held| *held), "done": view.done.load(Ordering::Relaxed), "total": view.total.load(Ordering::Relaxed)});
                 write_atomic(&file, &record.to_string());
+                view.writes.fetch_add(1, Ordering::Relaxed);
                 thread::sleep(Duration::from_millis(EVERY_MILLISECONDS));
             }
         });
         Some(Self { pulse, directory, handle: Some(handle) })
     }
+
+    /// 💓️ Whether the writer thread still runs.
+    pub fn alive(&self) -> bool { self.handle.as_ref().is_some_and(|handle| !handle.is_finished()) }
 
     /// 🛑️ The pulse the loop calls once per turn.
     pub fn pulse(&self) -> Pulse { self.pulse.clone() }

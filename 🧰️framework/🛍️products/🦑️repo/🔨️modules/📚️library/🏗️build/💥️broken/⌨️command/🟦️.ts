@@ -21,7 +21,7 @@ export async function runBrokenCliV1(root:string,args:readonly string[],environm
  const abort=():void=>control.abort();
  process.on("SIGINT",abort);process.on("SIGTERM",abort);
  const snapshot:BrokenSweepPortsV1["snapshot"]=async live=>{
-  const [{snapshotAcquireV1},{snapshotBaseV1},{snapshotHeldViewV1}]=await Promise.all([import("../../📸️snapshot/⏩️advance/🟦️.ts"),import("../../📸️snapshot/🟦️.ts"),import("../../📸️snapshot/🧷️origin/🟨️.mjs")]),base=await snapshotBaseV1(live,environment);
+  const [{snapshotAcquireV1},{snapshotBaseV1},{snapshotHeldViewV1}]=await Promise.all([import("../../📸️snapshot/⏩️advance/🟦️.ts"),import("../../📸️snapshot/🪨️lane-store/🟦️.ts"),import("../../📸️snapshot/🧷️origin/🟨️.mjs")]),base=await snapshotBaseV1(live,environment);
   const receipt=await snapshotAcquireV1({root:live,lane:"broken-sweep",mode:"root",base,build:true},{store:machine.store});
   return snapshotHeldViewV1(receipt!,base,"broken-sweep",environment);
  };

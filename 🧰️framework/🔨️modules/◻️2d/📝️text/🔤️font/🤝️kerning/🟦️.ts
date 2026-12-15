@@ -6,7 +6,12 @@ import {RetainedWorkRetirement,type RetainedWorkRetirementCursor,retireRetainedW
 
 export class FontIndexCursor{
  private format:number;private low=0;private high=0;private value:number;private done=false;
- constructor(private r:FontReader,private at:number,private glyph:number,private classDef=false){
+ private r:FontReader;private at:number;private glyph:number;private classDef: boolean;
+ constructor(r:FontReader,at:number,glyph:number,classDef=false){
+  this.r=r;
+  this.at=at;
+  this.glyph=glyph;
+  this.classDef=classDef;
   this.format=r.u16(at);this.value=classDef?0:-1;
   if(!classDef&&this.format===1){this.high=r.u16(at+2);r.range(at+4,this.high*2);}
   else if(this.format===2){this.high=r.u16(at+2);r.range(at+4,this.high*6);}
@@ -30,7 +35,12 @@ const pairValue=(r:FontReader,at:number,format:number):number=>{if(format&0xff00
 export class FontKerningJob{
  private producer=new RetainedWorkProducerRuntime();private pendingIndex=0;private searchAt=0;private sortProbe=0;private sortLeft=0;private sortRight=0;private probeReady=false;
  private phase="start";private reader:FontReader|null=null;private kernReader:FontReader|null=null;private scripts=0;private features=0;private lookups=0;private count=0;private at=0;private script=0;private fallback=0;private lang=0;private record=0;private recordCount=0;private recordAt=0;private selected=new RetainedWorkBuffer<number>(8);private selectedAt=0;private lookup=0;private lookupKind=0;private subCount=0;private subAt=0;private sub=0;private format=0;private leftSize=0;private rightSize=0;private leftFormat=0;private rightFormat=0;private probe:FontIndexCursor|null=null;private cls=0;private low=0;private high=0;private set=0;private flags=0;private total=0;private output=0;private work=0;private aborted=false;private transferred=false;private failure:unknown=null;
- constructor(private face:FontFace,private left:number,private right:number,private maxWork:number){
+ private face:FontFace;private left:number;private right:number;private maxWork:number;
+ constructor(face:FontFace,left:number,right:number,maxWork:number){
+  this.face=face;
+  this.left=left;
+  this.right=right;
+  this.maxWork=maxWork;
   if(!Number.isInteger(left)||!Number.isInteger(right)||left<0||right<0||left>=face.glyphs||right>=face.glyphs||!Number.isSafeInteger(maxWork)||maxWork<1||maxWork>1e9)this.failure=Error("Invalid font kerning authority");
   else{if(face.gpos)this.reader=new FontReader(face.bytes,face.gpos.offset,face.gpos.offset+face.gpos.length);if(face.kern)this.kernReader=new FontReader(face.bytes,face.kern.offset,face.kern.offset+face.kern.length);}
  }

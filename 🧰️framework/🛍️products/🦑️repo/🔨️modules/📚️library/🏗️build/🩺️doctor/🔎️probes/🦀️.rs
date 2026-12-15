@@ -54,6 +54,23 @@ pub fn repairs() -> Vec<Repair> {
 
 // 🔧️ tools
 
+/// 💽️ The worktree root and the file system type of the volume that holds it; `None` when the platform cannot tell.
+fn worktree_volume(root: &Path, cancel: &(dyn Fn() -> bool + Sync)) -> Option<Json> {
+    let platform = ports::platform();
+    let path = root.to_string_lossy().into_owned();
+    let text = match platform {
+        "darwin" => ports::run("mount", &[], Duration::from_secs(5), cancel).ok()?,
+        "linux" => fs::read_to_string("/proc/self/mountinfo").ok()?,
+        _ => {
+            let letter = path.chars().next().filter(char::is_ascii_alphabetic)?;
+            let command = format!("(Get-Volume -DriveLetter {letter}).FileSystem");
+            ports::run("powershell", &["-NoProfile", "-Command", command.as_str()], Duration::from_secs(10), cancel).ok()?
+        }
+    };
+    let volume = ports::volume_of_mounts(platform, &text, &path)?;
+    Some(Json::obj().with("path", Json::Str(path)).with("volume", Json::Str(volume)))
+}
+
 fn tools_probe(ctx: &Ctx, input: &Input) -> Read {
     let Some(entries) = tools::doctor_tools(&ctx.root, ports::platform()) else { return Ok(Outcome::Unavailable("The tool registry is not installed in this checkout".into())) };
     let parallelism = semio_framework_repo_doctor::POLICY.g("probe").g("toolParallelism").n().max(1.0) as usize;
@@ -96,6 +113,7 @@ fn tools_probe(ctx: &Ctx, input: &Input) -> Read {
     if !locks.is_empty() { tools_facts.set("wasmLocks", Json::Arr(locks)); }
     let shadows = path_shadows(&ctx.root, &entries, ctx.cancelled.as_ref(), deadline);
     if !shadows.is_empty() { tools_facts.set("pathShadows", Json::Arr(shadows)); }
+    if let Some(volume) = worktree_volume(&ctx.root, ctx.cancelled.as_ref()) { tools_facts.set("worktreeVolume", volume); }
     Ok(Outcome::Sections(vec![("tools", tools_facts)]))
 }
 
@@ -250,7 +268,7 @@ fn repair_images(ctx: &Ctx, dry: bool) -> Result<RepairRun, String> {
             let inventory = ctx.images.inventory(&stop)?;
             if let Some((mounts, device)) = ports::attached(&inventory, &image.to_string_lossy()) {
                 if mounts.iter().any(|at| *at == mount.to_string_lossy()) { return Ok("settled"); }
-                ctx.images.detach(&device, &stop)?;
+                ctx.images.detach(&image.to_string_lossy(), &device, false, &stop)?;
             }
             let (inner, outer) = (fs::symlink_metadata(&mount).map_err(|error| error.to_string())?, fs::symlink_metadata(&real).map_err(|error| error.to_string())?);
             if !inner.is_dir() || device(&inner) != device(&outer) { return Err(format!("The mount point {} is not a plain, unmounted directory / Der Einhängepunkt {} ist kein gewöhnliches, nicht eingehängtes Verzeichnis", mount.display(), mount.display())); }
@@ -433,7 +451,7 @@ fn repair_leaked_images(ctx: &Ctx, dry: bool) -> Result<RepairRun, String> {
     if leaked.is_empty() { return Ok(RepairRun { removed: 0, bytes: 0, status: Some("nothing"), reason: None }); }
     if dry { return Ok(RepairRun { removed: leaked.len() as u64, bytes: 0, status: None, reason: None }); }
     let mut detached = 0;
-    for (_, device) in &leaked { if stop() { return Err("cancelled".into()); } if ctx.images.detach(device, &stop).is_ok() { detached += 1; } }
+    for (path, device) in &leaked { if stop() { return Err("cancelled".into()); } if ctx.images.detach(path, device, false, &stop).is_ok() { detached += 1; } }
     Ok(if detached == 0 { RepairRun { removed: 0, bytes: 0, status: Some("nothing"), reason: None } } else { RepairRun { removed: detached, bytes: 0, status: None, reason: None } })
 }
 

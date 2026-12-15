@@ -3,10 +3,11 @@ import{nxAuthorizerWorkspaceCandidateV1,nxAuthorizerWorkspaceIndexV1,nxAuthorize
 import authorizerSchema from "./🧬️schema/🔣️.json" with { type: "json" };
 import kernelSchema from "../../../../🏗️build/⌨️command/🧭️selection/🧬️schema/🔣️.json" with { type: "json" };
 import {closureEntrySitesV1,closureLiteralSitesV1,closureRefusalV1,closurePackageNameV1,closureSpecifierKindV1,closureTargetSchemesV1,closureAbsentVersionV1} from "./🧭️sites/🟦️.ts";
-import{constants}from"node:fs";
+import{constants,readFileSync}from"node:fs";
+import{runtimeKeyV1}from"../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import{currentNxAuthorizerReadSessionV1,nxAuthorizerKindOfV1}from"./🔒️read-session/🟦️.ts";
 import {createHash} from "node:crypto";
-import {lstat,open,opendir,readFile,realpath} from "node:fs/promises";
+import {lstat,mkdir,open,opendir,readFile,realpath,rename,rm,writeFile} from "node:fs/promises";
 import{nxAuthorizerMemoDirectoriesV1,nxAuthorizerMemoImplementationV1,readNxAuthorizerMemoV1,replayNxAuthorizerMemoPartialV1,replayNxAuthorizerMemoV1,writeNxAuthorizerMemoV1,type NxAuthorizerObservationV1}from"./🧊️memo/🟦️.ts";
 import {dirname,extname,isAbsolute,join,posix,relative,resolve,sep} from "node:path";
 import { runtimeResolveV1 } from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
@@ -69,10 +70,61 @@ export function requireNxAuthorizerEntrySitesDeclaredV1(files:ReadonlyMap<string
  if(found.length>0)throw closureRefusalV1("entry-site",{importer:found.slice(0,8).join(", ")+(found.length>8?" and "+(found.length-8)+" more":""),detail:String(found.length)+" file(s)"},environment);
 }
 /** 🔎️ Reads the literal sites a capture follows: scanner imports and relative createRequire calls, plus, when third-party packages are derived, every literal require, resolve and package site. */
-function scannedImportRowsV1(path:string,source:string,installed:boolean):readonly {path:string;lenient:boolean;dynamic:boolean}[]{
+function derivedImportRowsV1(path:string,source:string,installed:boolean):readonly {path:string;lenient:boolean;dynamic:boolean}[]{
  const rows=closureLiteralSitesV1(path,source).filter(row=>installed||row.scanned||row.kind==="create-require"&&row.specifier.startsWith(".")).map(row=>({path:row.specifier,lenient:row.lenient,dynamic:row.kind==="dynamic"})),named=new Set(rows.map(row=>row.path));
  for(const site of closureEntrySitesV1(path,source))if(site.specifier!==null&&!named.has(site.specifier)&&!sealedEntries.has(posix.join(posix.dirname(path),site.specifier))){named.add(site.specifier);rows.push({path:site.specifier,lenient:true,dynamic:true});}
  return rows;
+}
+
+const siteStoreV1=authorizerSchema.$defs.SiteRowStorePolicy.const;
+type SiteRowV1=Readonly<{path:string;lenient:boolean;dynamic:boolean}>;
+const siteRows=new Map<string,readonly SiteRowV1[]>(),siteStats={hits:0,misses:0},siteState:{loaded:string|undefined;dirty:boolean;implementation:string|undefined}={loaded:undefined,dirty:false,implementation:undefined};
+const siteRowOkV1=(row:unknown):row is SiteRowV1=>typeof row==="object"&&row!==null&&Object.keys(row).sort().join(",")==="dynamic,lenient,path"&&typeof (row as SiteRowV1).path==="string"&&typeof (row as SiteRowV1).lenient==="boolean"&&typeof (row as SiteRowV1).dynamic==="boolean";
+/** 🧬️ Names the code that decides the import sites of a file (the site reader, the module-reference scanner, the row derivation below and the runtime), so a store is never read by code other than the code that wrote it. */
+function siteImplementationV1():string{
+ if(siteState.implementation===undefined){
+  const digest=createHash("sha256").update(runtimeKeyV1()+"\0"+derivedImportRowsV1.toString()+"\0");
+  digest.update("./🧭️sites/🟦️.ts\0").update(readFileSync(new URL("./🧭️sites/🟦️.ts",import.meta.url)));
+  digest.update("./🧭️sites/🧬️schema/🔣️.json\0").update(readFileSync(new URL("./🧭️sites/🧬️schema/🔣️.json",import.meta.url)));
+  digest.update("../../../../🏗️build/🧮️task-model/🔎️module-references/🟦️.ts\0").update(readFileSync(new URL("../../../../🏗️build/🧮️task-model/🔎️module-references/🟦️.ts",import.meta.url)));
+  siteState.implementation=digest.digest("hex");
+ }
+ return siteState.implementation;
+}
+/** 🔢️ How many import sites a capture read back from the store and how many it derived since the last reset. */
+export const nxAuthorizerSiteRowsStatsV1=():Readonly<{hits:number;misses:number}>=>({...siteStats});
+/** 🧹️ Forgets the rows held in this process and the counters, as a new process starts. */
+export function resetNxAuthorizerSiteRowsV1():void{siteRows.clear();siteStats.hits=0;siteStats.misses=0;siteState.loaded=undefined;siteState.dirty=false;}
+/** 🗂️ Loads the site row store of a workspace once per process; a missing, torn, oversized or foreign store is no store. Each row is only ever used under the key `sha256(bytes) path installed`, so a row is proven by the bytes in hand, never trusted by name. */
+async function loadSiteRowsV1(file:string):Promise<void>{
+ if(siteState.loaded===file)return;
+ siteState.loaded=file;
+ try{
+  const facts=await lstat(file);if(!facts.isFile()||facts.size>siteStoreV1.maximumBytes)return;
+  const value=JSON.parse(await readFile(file,"utf8")) as{version?:unknown;implementation?:unknown;rows?:unknown};
+  if(value.version!==1||value.implementation!==siteImplementationV1()||!Array.isArray(value.rows))return;
+  for(const row of value.rows as unknown[]){if(!Array.isArray(row)||row.length!==2||typeof row[0]!=="string"||!/^[0-9a-f]{64}\x00/u.test(row[0])||!Array.isArray(row[1])||!row[1].every(siteRowOkV1))continue;if(!siteRows.has(row[0]))siteRows.set(row[0],row[1] as readonly SiteRowV1[]);}
+ }catch{}
+}
+/** 💾️ Stores the rows of this process beside those another process stored meanwhile, atomically and bounded (oldest rows first out); a failure costs the next process only the derivation. */
+async function saveSiteRowsV1(file:string):Promise<void>{
+ if(!siteState.dirty)return;
+ siteState.dirty=false;
+ const merged=new Map<string,readonly SiteRowV1[]>();
+ try{const value=JSON.parse(await readFile(file,"utf8")) as{version?:unknown;implementation?:unknown;rows?:unknown};if(value.version===1&&value.implementation===siteImplementationV1()&&Array.isArray(value.rows))for(const row of value.rows as unknown[])if(Array.isArray(row)&&row.length===2&&typeof row[0]==="string"&&Array.isArray(row[1])&&row[1].every(siteRowOkV1))merged.set(row[0],row[1] as readonly SiteRowV1[]);}catch{}
+ for(const[key,rows] of siteRows){merged.delete(key);merged.set(key,rows);}
+ const kept=[...merged].slice(-siteStoreV1.maximumEntries),temporary=file+"."+process.pid+"."+Date.now()+".tmp";
+ try{
+  const text=JSON.stringify({version:1,implementation:siteImplementationV1(),rows:kept});
+  if(Buffer.byteLength(text)>siteStoreV1.maximumBytes)return;
+  await mkdir(dirname(file),{recursive:true,mode:0o700});await writeFile(temporary,text,{mode:0o600});await rename(temporary,file);
+ }catch{try{await rm(temporary,{force:true});}catch{}}
+}
+/** 🔎️ The import sites of one file, derived once per content: the key is the sha-256 of the bytes in hand, the path and the mode, so the row of another content is never served. */
+function scannedImportRowsV1(path:string,source:string,installed:boolean):readonly SiteRowV1[]{
+ const key=createHash("sha256").update(source).digest("hex")+"\0"+path+"\0"+(installed?"1":"0"),held=siteRows.get(key);
+ if(held!==undefined){siteStats.hits++;return held;}
+ siteStats.misses++;const rows=derivedImportRowsV1(path,source,installed);siteRows.set(key,rows);siteState.dirty=true;return rows;
 }
 function sourcePath(root:string,path:string):string{
  if(!path||isAbsolute(path)||/[:\\\0]/u.test(path)||path.split("/").some(part=>!part||part==="."||part===".."))throw Error("Closed authorizer relative source path required: "+JSON.stringify(String(path).slice(0,256)));
@@ -151,6 +203,11 @@ async function installedDirectoryV1(root:string,from:string,candidate:string,act
  }
 }
 /** 🎉️ Pins one installed third-party package by name and installed version, the declared dependency image a command closure resolves natively. */
+/** 🔁️ Whether a failed package resolution is a passing condition of the host (descriptors, memory, I/O, a busy file), not proof that the package is absent: such a failure must stop the capture, never be memoised as an absent package that the drift guard later refuses. */
+export function nxAuthorizerTransientResolutionV1(error:unknown):boolean{
+ for(let value=error,depth=0;value!==null&&typeof value==="object"&&depth<4;value=(value as{cause?:unknown}).cause,depth++)if(["EMFILE","ENFILE","EAGAIN","EBUSY","EINTR","EIO","ENOMEM","ETIMEDOUT"].includes(String((value as{code?:unknown}).code)))return true;
+ return false;
+}
 async function installedMarkV1(root:string,from:string,candidate:string,actual:string,specifier:string,versions:Map<string,string>,signal:AbortSignal):Promise<string|undefined>{
  const name=closurePackageNameV1(specifier),directory=await installedDirectoryV1(root,from,candidate,actual,name,signal);
  if(directory===undefined)return undefined;
@@ -238,8 +295,11 @@ const membershipRetryV1=authorizerSchema.$defs.SourceMembershipRetry.const;
 export function membershipChangeV1(error:unknown):boolean{if(typeof error!=="object"||error===null)return false;const row=error as{code?:unknown;key?:unknown;message?:unknown};return row.code==="ENOENT"||row.code==="ENOTDIR"||row.key==="tools.authorizer-ancestry-changed"||row.message==="Authorizer source changed during capture"||row.message==="Authorizer DATA directory changed"||(typeof row.message==="string"&&row.message.includes("original-authorizer-descriptor-required"));}
 async function traverseNxAuthorizerSourcesV1(workspace:string,entry:string,signal:AbortSignal,options:NxAuthorizerCaptureOptionsV1,progress?:((files:number,phase:"capture"|"projection")=>void)):Promise<NxAuthorizerSourcesV1|NxAuthorizerCensusV1>{
  let attempted=0;
+ const siteFile=options.memo===undefined?undefined:join(dirname(options.memo.file),siteStoreV1.file);
+ if(siteFile!==undefined)await loadSiteRowsV1(siteFile);
  try{return await retryOnConcurrentEditV1("read",async attempt=>{attempted=attempt;try{return await walkNxAuthorizerSourcesV1(workspace,entry,signal,options,progress,attempt);}catch(error){signal.throwIfAborted();if(!membershipChangeV1(error))throw error;const fault=snapshotFaultOfV1(process.env,(error as {path?:string}).path??entry);if(fault!==undefined)throw new SnapshotFaultErrorV1(fault);throw Object.assign(concurrentEditV1("vanished",(error as {path?:string}).path??entry,String((error as Error)?.message??error)),{membership:error});}},{signal,retryable:()=>attempted<membershipRetryV1.attempts,onRetry:event=>options.report?.("sources moved while they were read, walking the tool closure again ("+event.attempt+" of "+membershipRetryV1.attempts+") / Quellen änderten sich beim Lesen, der Werkzeugabschluss wird erneut durchlaufen ("+event.attempt+" von "+membershipRetryV1.attempts+")")});}
  catch(error){const held=error as {membership?:unknown;cause?:{membership?:unknown}};throw held.membership??held.cause?.membership??error;}
+ finally{if(siteFile!==undefined){options.report?.(siteStoreV1.report.replaceAll("{hits}",String(siteStats.hits)).replaceAll("{misses}",String(siteStats.misses)));await saveSiteRowsV1(siteFile);}}
 }
 async function walkNxAuthorizerSourcesV1(workspace:string,entry:string,signal:AbortSignal,options:NxAuthorizerCaptureOptionsV1,progress:((files:number,phase:"capture"|"projection")=>void)|undefined,attempt:number):Promise<NxAuthorizerSourcesV1|NxAuthorizerCensusV1>{
  if(options.workspaceSources&&options.memo)throw refuseCachingV1("invalid","bootstrap.workspace-source-admission-cannot-use-an-ordinary");
@@ -273,7 +333,7 @@ async function walkNxAuthorizerSourcesV1(workspace:string,entry:string,signal:Ab
      const mark=installed?await installedMarkV1(root,dirname(path),candidate,actual,specifier,versions,signal):undefined;
      if(mark!==undefined){marks.set(specifier,mark);observed.push({kind:"package",specifier,from:dirname(path),candidate,mark});continue;}
      sourcePath(root,candidate);const manifest=nxAuthorizerWorkspaceCandidateV1(rootBytes,candidate);rememberOrigin(manifest,{kind:"workspace-manifest",importer:path,specifier});await capture(manifest);signal.throwIfAborted();child=resolveNxAuthorizerWorkspaceV1(nxAuthorizerWorkspaceIndexV1(contents),specifier);if(child!==candidate)throw refuseCachingV1("invalid","bootstrap.located-package-differs-from-its-captured-exact");resolutions.set(specifier,child);observed.push({kind:"package",specifier,from:dirname(path),candidate:child,mark:null});
-    }catch(error){signal.throwIfAborted();if(row.lenient){observed.push({kind:"package",specifier,from:dirname(path),candidate:null,mark:null});continue;}const refusal=error instanceof Error?new Error(error.message+" (importer chain "+viaChainV1(viaV1,path)+", specifier "+specifier+")",{cause:error}):error;if(installed&&refusal instanceof Error&&closureSpecifierKindV1(specifier)==="package"){misses.push({path,specifier,dynamic:row.dynamic,error:refusal});observed.push({kind:"package",specifier,from:dirname(path),candidate:null,mark:null});continue;}throw refusal;}
+    }catch(error){signal.throwIfAborted();if(row.lenient){observed.push({kind:"package",specifier,from:dirname(path),candidate:null,mark:null});continue;}const refusal=error instanceof Error?new Error(error.message+" (importer chain "+viaChainV1(viaV1,path)+", specifier "+specifier+")",{cause:error}):error;if(nxAuthorizerTransientResolutionV1(error))throw error;if(installed&&refusal instanceof Error&&closureSpecifierKindV1(specifier)==="package"){misses.push({path,specifier,dynamic:row.dynamic,error:refusal});observed.push({kind:"package",specifier,from:dirname(path),candidate:null,mark:null});continue;}throw refusal;}
    }}
    sourcePath(root,child);if(!viaV1.has(child))viaV1.set(child,path);rememberOrigin(child,{kind:"import",importer:path,specifier});edge(child,path,row.dynamic);pending.push(child);if(!files.has(child))ahead(child);
   }

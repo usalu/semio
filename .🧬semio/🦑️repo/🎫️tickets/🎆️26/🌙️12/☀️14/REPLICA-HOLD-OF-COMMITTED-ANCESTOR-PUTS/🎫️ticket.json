@@ -1,0 +1,88 @@
+{
+  "title": "Replica Hold of Committed-Ancestor Puts",
+  "emoji": "🧬",
+  "status": "closed",
+  "description": "Implement the replica committed-ancestry guard designed in 26/11/22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/replica-committed-ancestry-guard-1214.md: AncestryPolicy + AncestryCase fixtures in the tiers schema, pure ancestorPutVerdictV1 (TS + Rust twin), git blob ids, PathAncestryV1 git-history interface (lazy, cached until main moves), held-ancestor event (en/de) and held row in materialise instead of overwriting; Python oracle with git hash-object; replica test replaying the three 2026-12-14 blobs (snapshot 01324745f808, base64 4061a9d158ad, interaction c2477fa4da59).",
+  "summary": "Implemented the committed-ancestry guard of the replica. Added AncestryPolicy, AncestryCase and GitBlobCase (schema plus fixtures from the real incident blobs). Added the pure ancestorPutVerdictV1 with gitBlobIdV1 and gitBlobIdOfFileV1 next to ringVerdictV1, the PathAncestryV1 interface, and gitPathAncestryV1 (one git log --raw per path, cached until the resolved ref moves, refs main then HEAD). In materialise, heldAncestorV1 traces the base chain and holds a committed ancestor arriving over other content: it writes a held-ancestor row, says held-ancestor (en/de), keeps the file and republishes it. Added the Rust twin (ancestry_policy, git_blob_id with the in-house objectsum SHA-1, ancestor_put_holds) and a Python oracle using git hash-object. The replica test replays the three 2026-12-14 blobs and asserts they are held and that the fleet converges back. Tests: tiers 351 pass, 2 Rust pass, 132 oracle vectors, held-ancestor 2 pass, 238 replica regression tests pass, typecheck shows 0 errors in the touched files. Details in summary.md.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-14 17:49:38",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Implement the replica committed-ancestry guard designed in 26/11/22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/replica-committed-ancestry-guard-1214.md: AncestryPolicy + AncestryCase fixtures in the tiers schema, pure ancestorPutVerdictV1 (TS + Rust twin), git blob ids, PathAncestryV1 git-history interface (lazy, cached until main moves), held-ancestor event (en/de) and held row in materialise instead of overwriting; Python oracle with git hash-object; replica test replaying the three 2026-12-14 blobs (snapshot 01324745f808, base64 4061a9d158ad, interaction c2477fa4da59).",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-14 18:30:38",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "summary": "Implemented the committed-ancestry guard of the replica. Added AncestryPolicy, AncestryCase and GitBlobCase (schema plus fixtures from the real incident blobs). Added the pure ancestorPutVerdictV1 with gitBlobIdV1 and gitBlobIdOfFileV1 next to ringVerdictV1, the PathAncestryV1 interface, and gitPathAncestryV1 (one git log --raw per path, cached until the resolved ref moves, refs main then HEAD). In materialise, heldAncestorV1 traces the base chain and holds a committed ancestor arriving over other content: it writes a held-ancestor row, says held-ancestor (en/de), keeps the file and republishes it. Added the Rust twin (ancestry_policy, git_blob_id with the in-house objectsum SHA-1, ancestor_put_holds) and a Python oracle using git hash-object. The replica test replays the three 2026-12-14 blobs and asserts they are held and that the fleet converges back. Tests: tiers 351 pass, 2 Rust pass, 132 oracle vectors, held-ancestor 2 pass, 238 replica regression tests pass, typecheck shows 0 errors in the touched files. Details in summary.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️14/REPLICA-HOLD-OF-COMMITTED-ANCESTOR-PUTS/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️14/REPLICA-HOLD-OF-COMMITTED-ANCESTOR-PUTS/edit-tiers-schema.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️14/REPLICA-HOLD-OF-COMMITTED-ANCESTOR-PUTS/edit-tiers-fixture.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚖️clash/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧬️held-ancestor.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🧾️objectsum/🦀️.rs"
+        }
+      ]
+    }
+  ]
+}

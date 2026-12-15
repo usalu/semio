@@ -68,6 +68,31 @@ type UnmaskCell {
   z: Int!
 }
 
+type ChangeRule {
+  id: String!
+  tileAId: String!
+  tileBId: String!
+  direction: Grid3dDirection!
+  allowed: Boolean!
+}
+
+type ChangeTileLabel {
+  id: String!
+  label: String
+}
+
+type RenameTile {
+  id: String!
+  newId: String!
+}
+
+type ChangeSolver {
+  heuristic: Grid3dHeuristic!
+  maxBacktracks: Int
+  restart: Grid3dRestart!
+  maxAttempts: Int!
+}
+
 union Grid3dMutation =
     ChangeSeed
   | ResizeGrid
@@ -83,3 +108,7 @@ union Grid3dMutation =
   | UnpinCell
   | MaskCell
   | UnmaskCell
+  | ChangeRule
+  | ChangeTileLabel
+  | RenameTile
+  | ChangeSolver

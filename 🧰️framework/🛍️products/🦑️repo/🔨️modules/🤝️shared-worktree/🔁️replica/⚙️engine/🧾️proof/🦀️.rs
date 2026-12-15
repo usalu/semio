@@ -1,5 +1,5 @@
 //! 🧾️ The proof of the manifest of a replica: a save carries what it claims (rows and digest of the live shared paths it covers), a load compares them with the manifest it rebuilt, and a disagreement is proven against the journals (a sliced, read-only fold into a compact table at the cursors of the load) before anything is dropped; only a proven loss refolds the manifest, once, with the register and the files kept.
-//! @see ../💽️persist/🦀️.rs
+//! @see ../../💽️engine-persist/🦀️.rs
 
 use super::{absolute, faults, list_origins, never, seed, wall, Error, Replica};
 use semio_framework_replica_manifest_proof::digest::{self, after, mix, Ledger, Naming, EXAMPLES, NAMED_LIMIT, REFOLD_ATTEMPTS, STAGGER_MILLISECONDS, TABLE_SAVE_MILLISECONDS};
@@ -37,6 +37,12 @@ impl Replica {
         self.faults.note(faults::Fault { kind: "manifest-gap", origin: self.settings.origin.clone(), path: Some(first), segment: None, byte: None, event: None, reason: format!("{count} heads were in neither the register nor the queue"), since_ms: now, last_ms: now, count: 0 }, now);
         count
     }
+
+    /// 🔎️ The number of remembered row verdicts of `manifest_rows` (test accessor: a pass judges only the rows it does not remember).
+    pub fn verdict_count(&self) -> usize { self.verdicts.borrow().1.len() }
+
+    /// 🧪️ Overwrites the remembered verdict of a row (test accessor: proves that a later pass reads the memory and does not judge the row again).
+    pub fn remember_verdict(&self, path: &str, verdict: bool) { self.verdicts.borrow_mut().1.insert(path.to_owned(), verdict); }
 
     /// 🧮️ The number and the digest of the live shared paths of the manifest (what the attestation carries as `manifestRows` and `manifestDigest`): two replicas at the same cursors hold the same live paths, so a smaller number names a manifest that lost rows. Kept until the next fold; the verdict "shared" of a path (a function of the path and the ignore digest, since no row below `.git/objects/` is judged) is remembered per ignore digest, so a fold costs the changed paths and a pass over the table, not a policy judgement of every row.
     pub fn manifest_rows(&self) -> (u64, String) {
@@ -138,7 +144,7 @@ impl Replica {
 
     /// 🔁️ How far the proof or the refold is: the segments read of all origins against the segments they hold (a coarse, steadily growing figure for the progress of the beat), and `(0, 0)` while none runs.
     pub fn refold_progress(&self) -> (u64, u64) {
-        if let Some(seed) = &self.seed { return (seed.rows, seed.rows.max(1_100_000)); }
+        if let Some(seed) = &self.seed { let read = seed.progress(); return (read, read.max(1_100_000)); }
         if let Some(pass) = &self.proving {
             let (done, total) = pass.target.iter().fold((0u64, 0u64), |(done, total), (origin, target)| (done + pass.at.get(origin).map_or(0, |cursor| cursor.segment.min(target.segment)), total + target.segment));
             return (done, total.max(1));

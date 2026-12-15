@@ -54,9 +54,11 @@ fn every_bundled_example_renders_one_cell_layer_per_cell() {
 #[test]
 fn a_cell_states_whether_it_is_open_pinned_or_masked() {
     let document = crate::examples::grid2d::pipes::document();
-    assert_eq!(cell_kind(&document, 0, 0), "pinned");
-    assert_eq!(cell_kind(&document, 5, 5), "masked");
-    assert_eq!(cell_kind(&document, 3, 3), "open");
+    let pinned: std::collections::HashMap<(u32, u32), &str> = document.pinned.iter().map(|cell| ((cell.x, cell.y), cell.tile_id.as_str())).collect();
+    let masked: std::collections::HashSet<(u32, u32)> = document.masked.iter().map(|cell| (cell.x, cell.y)).collect();
+    assert_eq!(cell_kind(&pinned, &masked, 0, 0), "pinned");
+    assert_eq!(cell_kind(&pinned, &masked, 5, 5), "masked");
+    assert_eq!(cell_kind(&pinned, &masked, 3, 3), "open");
     assert_ne!(cell_color("pinned"), cell_color("masked"));
     assert_ne!(cell_color("open"), cell_color("pinned"));
 }
@@ -109,4 +111,24 @@ fn the_rendered_surface_is_non_empty_for_every_example() {
         assert!(published.layers_json.len() > 64, "{}: the canvas carries no cells", source.id());
         assert!(published.layers_json.contains("cell-0-0"), "{}: the canvas carries no addressed cell", source.id());
     }
+}
+
+/// ⚡️ The indexed layer builder agrees with the naive list scan on every cell of every bundled example, and a large grid renders every cell exactly once.
+#[test]
+fn the_indexed_layers_match_a_naive_scan_of_the_pins_and_masks() {
+    for source in crate::examples::grid2d::sources() {
+        let document = <Grid2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document()).expect("example parses");
+        let rendered = layers(&document);
+        for y in 0..document.height {
+            for x in 0..document.width {
+                let layer = rendered.iter().find(|layer| layer["id"] == format!("cell-{x}-{y}")).expect("every cell has a layer");
+                let kind = if document.masked.iter().any(|cell| (cell.x, cell.y) == (x, y)) { "masked" } else if document.pinned.iter().any(|cell| (cell.x, cell.y) == (x, y)) { "pinned" } else { "open" };
+                assert_eq!(layer["color"], cell_color(kind), "{} ({x}, {y})", source.id());
+            }
+        }
+    }
+    let mut large = crate::examples::grid2d::pipes::document();
+    large.width = 200;
+    large.height = 200;
+    assert_eq!(layers(&large).len(), 200 * 200);
 }

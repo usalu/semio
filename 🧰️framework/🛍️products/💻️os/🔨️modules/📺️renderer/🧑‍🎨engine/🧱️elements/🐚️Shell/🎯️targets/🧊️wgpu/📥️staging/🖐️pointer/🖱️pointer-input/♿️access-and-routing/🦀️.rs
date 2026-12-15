@@ -124,6 +124,7 @@ impl<'ctx> PointerCtx<'ctx> {
                     self.input.accessibility_focused_control_id = Some(target.node_key.clone());
                     self.input.reveal_panel_tab_row(anchor, &target.node_key, &self.dock);
                     self.select_panel_tab(anchor, &target.node_key).await?;
+                    self.arm_tool_for_panel_tab(&self.dock.anchor_state(anchor).path.clone()).await?;
                 }
                 ui_render::AccessibilityEvent::Value(_) => return Ok(false),
             }

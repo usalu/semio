@@ -1,6 +1,6 @@
 //! 🪝️ Runs the hooks of the lane lifecycle around the native Cargo child: generated sources, lock check, host guard, lane retention, capacity verdict and the retries of a full disk.
 
-use super::{place, Placed, STORE};
+use super::{place, store_of, Placed};
 use semio_framework_repo_cargo_capture::CapacityObserver;
 use semio_framework_repo_cargo_generated_sources as generated;
 use semio_framework_repo_cargo_image_shards as shards;
@@ -46,7 +46,18 @@ struct Run { code: i32, full: bool }
 impl shards::Execution for Run { fn full(&self) -> bool { self.full } }
 
 #[derive(Default)]
-struct Watch { capacity: CapacityObserver, full: bool, tempfail: bool, foreign: bool }
+struct Watch { capacity: CapacityObserver, full: bool, tempfail: bool, foreign: bool, started: u32 }
+
+/// 🔁️ What one run tells the retry loop: whether it ended only on units that waited too long, and how many units it started.
+#[derive(Default)]
+struct Round { tempfail: std::sync::atomic::AtomicBool, started: std::sync::atomic::AtomicU32 }
+
+/// 🧱️ Whether a Cargo line announces the start of a unit.
+fn unit_start(text: &str) -> bool { let text = text.trim_start(); text.starts_with("Compiling ") || text.starts_with("Checking ") }
+
+/// ⏳️ The instant (milliseconds since the first run) the retry budget counts from: a round that started more units than the round before, and more than the one refused unit, made progress and starts the budget anew; any other round keeps the start of the first run.
+/// @see ./../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🥇️keep-place/🔣️.json
+fn retry_budget_start(began: u64, now: u64, started_before: u32, started: u32) -> u64 { if started > started_before && started > 1 { now } else { began } }
 
 /// ⏱️ The bounds of the compiler admission (`Policy.bounds`): the tag a waiting wrapper leaves, the pauses between the runs and the budget of all of them.
 /// @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
@@ -59,7 +70,9 @@ fn bound(name: &str) -> u64 { admission_bounds()[name].as_u64().expect("admissio
 
 /// 🔎️ What one output line of Cargo says about the failure: `Some(true)` a compiler wrapper that ended `EX_TEMPFAIL` after waiting for admission, `Some(false)` any other failed unit (a process that exited with another status, a compiler error), `None` nothing about it.
 fn failure_line(text: &str) -> Option<bool> {
-    if text.contains(admission_bounds()["tempfailTag"].as_str().expect("tempfail tag").trim_end()) { return Some(true); }
+    let tag = |name: &str| admission_bounds()[name].as_str().expect("admission tag").trim_end().to_owned();
+    if text.contains(&tag("parentMemoryFinalTag")) { return Some(false); }
+    if text.contains(&tag("tempfailTag")) || text.contains(&tag("parentMemoryTag")) { return Some(true); }
     let other = (text.contains("process didn't exit successfully") && !text.contains("(exit status: 75)")) || text.starts_with("error[") || (text.starts_with("error: could not compile") && text.contains("previous error"));
     other.then_some(false)
 }
@@ -69,9 +82,9 @@ fn tempfail_pause(round: u32) -> std::time::Duration {
     std::time::Duration::from_millis(bound("tempfailPauseMilliseconds").saturating_mul(1u64 << round.saturating_sub(1).min(16)).min(bound("tempfailPauseMaximumMilliseconds")))
 }
 
-/// 🔁️ Whether another run is due: the failed run ended only on waiting units and the budget (`queueMilliseconds`, from the first run) holds the pause.
-fn tempfail_again(only_tempfail: bool, spent: std::time::Duration, pause: std::time::Duration) -> bool {
-    only_tempfail && spent + pause < std::time::Duration::from_millis(bound("queueMilliseconds"))
+/// 🔁️ Whether the queue budget from the first run still covers the retry pause.
+fn tempfail_again(spent: std::time::Duration, pause: std::time::Duration) -> bool {
+    spent + pause < std::time::Duration::from_millis(bound("queueMilliseconds"))
 }
 
 fn observer(watch: Arc<Mutex<Watch>>) -> crate::repo_cli::owned_child::OutputObserver {
@@ -85,6 +98,7 @@ fn observer(watch: Arc<Mutex<Watch>>) -> crate::repo_cli::owned_child::OutputObs
             let mut seen = watch.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             seen.capacity.line(text);
             if !seen.full && shards::disk_full_text(text) { seen.full = true; }
+            if unit_start(text) { seen.started += 1; }
             match failure_line(text) { Some(true) => seen.tempfail = true, Some(false) => seen.foreign = true, None => {} }
         }
         if pending.len() > 1 << 20 { pending.clear(); }
@@ -286,7 +300,7 @@ fn capacity_fault(cache: &Path, id: &str, placed: &Placed, store: &Path) -> i32 
 }
 
 /// ▶️ Runs the Cargo child once in a held lane: the lock check, the child, the capacity verdict; the lane outputs are retained before the lane is released.
-fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option<i32> + Sync), remaining: bool, tempfail: &std::sync::atomic::AtomicBool) -> Run {
+fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option<i32> + Sync), remaining: bool, round: &Round) -> Run {
     let retire = Cell::new(false);
     let held = if context.shared { place(store, context.root, context.words, context.fresh, context.configuration, context.stop) } else { None };
     if held.is_none() && (context.shared || (context.stop)()) { return Run { code: if (context.stop)() { 130 } else { 75 }, full: false }; }
@@ -302,7 +316,8 @@ fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option
             let seen = watch.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             let (code, notice) = seen.capacity.settle(code, context.words.first().map_or("cargo", String::as_str));
             if let Some(notice) = notice { eprintln!("{notice}"); }
-            tempfail.store(code != 0 && seen.tempfail && !seen.foreign, std::sync::atomic::Ordering::Relaxed);
+            round.tempfail.store(code != 0 && seen.tempfail && !seen.foreign, std::sync::atomic::Ordering::Relaxed);
+            round.started.store(seen.started, std::sync::atomic::Ordering::Relaxed);
             Run { code, full: code != 0 && seen.full }
         };
         let result = shards::retry_when_full(run, |failed| {
@@ -347,24 +362,39 @@ fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option
 
 /// 🪝️ Runs the whole Cargo launch with its hooks and answers the exit status: `invocation` starts the registered Cargo child and answers its status.
 pub(in super::super) fn drive(context: &Context<'_>, invocation: &(dyn Fn() -> Option<i32> + Sync)) -> i32 {
-    let store = context.root.join(STORE);
+    let store = store_of(context.root);
     if context.compile {
         install_incremental(context.words.first().map(String::as_str));
         if let Err(code) = generated_sources(context, &store) { return code; }
         if let Err(code) = host_guard(context, &store) { return code; }
     }
     let attempts = shards::relief()["attempts"].as_i64().unwrap_or(0);
-    let (tempfail, began, mut round) = (std::sync::atomic::AtomicBool::new(false), std::time::Instant::now(), 0u32);
+    let (round_state, origin, mut began, mut started_before, mut round) = (Round::default(), std::time::Instant::now(), 0u64, 0u32, 0u32);
     loop {
-        tempfail.store(false, std::sync::atomic::Ordering::Relaxed);
-        let code = shards::retry_lane_growth(attempts, |run| run(), |remaining| attempt(context, &store, invocation, remaining, &tempfail)).code;
+        round_state.tempfail.store(false, std::sync::atomic::Ordering::Relaxed);
+        let code = shards::retry_lane_growth(attempts, |run| run(), |remaining| attempt(context, &store, invocation, remaining, &round_state)).code;
+        if code == 0 || (context.stop)() || !round_state.tempfail.load(std::sync::atomic::Ordering::Relaxed) { return code; }
+        let (now, started) = (origin.elapsed().as_millis() as u64, round_state.started.load(std::sync::atomic::Ordering::Relaxed));
+        began = retry_budget_start(began, now, started_before, started);
+        started_before = started;
         round += 1;
         let pause = tempfail_pause(round);
-        if code == 0 || (context.stop)() || !tempfail_again(tempfail.load(std::sync::atomic::Ordering::Relaxed), began.elapsed(), pause) { return code; }
+        if !tempfail_again(std::time::Duration::from_millis(now - began), pause) { return code; }
         eprintln!("{}", message("tempfailRetry", &[("round", round.to_string()), ("seconds", pause.as_secs().to_string())]));
         let until = std::time::Instant::now() + pause;
         while std::time::Instant::now() < until { if (context.stop)() { return 130; } std::thread::sleep(std::time::Duration::from_millis(250)); }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn the_retry_budget_counts_from_the_last_progress_like_the_shared_vectors() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/retry-budget.json")).unwrap();
+    for row in rows["budget"].as_array().unwrap() {
+        let number = |key: &str| row[key].as_u64().unwrap();
+        assert_eq!(retry_budget_start(number("beganMs"), number("nowMs"), number("startedBefore") as u32, number("started") as u32), number("expectedBeganMs"), "{}", row["name"]);
+    }
+    assert!(unit_start("   Compiling a v0.1.0") && unit_start("Checking b v0.1.0") && !unit_start("warning: unused"));
 }
 
 #[cfg(test)]
@@ -449,8 +479,6 @@ fn a_run_that_failed_only_on_waiting_units_is_run_again_within_the_budget() {
     }
     for row in cases["pauses"].as_array().unwrap() { assert_eq!(tempfail_pause(row["round"].as_u64().unwrap() as u32).as_millis() as u64, row["milliseconds"].as_u64().unwrap()); }
     let budget = bound("queueMilliseconds");
-    assert!(tempfail_again(true, std::time::Duration::from_millis(budget / 2), tempfail_pause(1)));
-    assert!(!tempfail_again(true, std::time::Duration::from_millis(budget), tempfail_pause(1)), "the budget ends the runs");
-    assert!(!tempfail_again(false, std::time::Duration::ZERO, tempfail_pause(1)), "another failure is never run again");
-    assert!(bound("tempfailMilliseconds") < cases["growthWaitMilliseconds"].as_u64().unwrap() && bound("tempfailMilliseconds") < budget);
+    assert!(tempfail_again(std::time::Duration::from_millis(budget / 2), tempfail_pause(1)));
+    assert!(!tempfail_again(std::time::Duration::from_millis(budget), tempfail_pause(1)), "the budget ends the runs");
 }

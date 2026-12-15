@@ -49,7 +49,8 @@ export function lowpolyMeshRows(mesh:LowpolyMeshState):number{
 }
 /** 📥️ Consume every concrete relation once and refuse shared, cyclic or orphan ownership. */
 export class LowpolyMeshRows{
- private constructor(private readonly index:ArtifactSqliteRowIndex,private readonly tables:Map<string,Map<bigint,SqliteRow>>,private readonly operation:SqliteOperation){}
+ private readonly index:ArtifactSqliteRowIndex;private readonly tables:Map<string,Map<bigint,SqliteRow>>;private readonly operation:SqliteOperation;
+ private constructor(index:ArtifactSqliteRowIndex,tables:Map<string,Map<bigint,SqliteRow>>,operation:SqliteOperation){this.index=index;this.tables=tables;this.operation=operation;}
  static async create(tables:readonly SqliteTable[],operation:SqliteOperation):Promise<LowpolyMeshRows>{const maps=new Map<string,Map<bigint,SqliteRow>>();for(const table of tables){const rows=new Map<bigint,SqliteRow>();for(const row of table.rows){if(integer(row,0)!==row.rowid||rows.has(row.rowid))throw Error("Lowpoly managed entity identity");rows.set(row.rowid,row);}maps.set(table.name,rows);}return new LowpolyMeshRows(await ArtifactSqliteRowIndex.create(tables,operation),maps,operation);}
  private async take(name:string,id:bigint):Promise<SqliteRow>{const row=this.tables.get(name)?.get(id);if(!row)throw Error("Lowpoly managed relation is missing");await this.index.take(row);return row;}
  private async list(name:string,parent:bigint):Promise<SqliteRow[]>{const rows=await this.index.grouped(name,parent);for(const row of rows)await this.index.take(row);return rows;}

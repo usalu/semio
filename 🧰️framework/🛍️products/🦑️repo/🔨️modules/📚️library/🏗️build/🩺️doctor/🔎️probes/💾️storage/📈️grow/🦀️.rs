@@ -82,9 +82,9 @@ impl GrowPort for Darwin<'_> {
     }
     fn detach(&self, device: &str, cleanup: bool) -> Result<(), String> {
         let result = if cleanup {
-            self.ctx.images.detach(device, &|| false).or_else(|error| ports::run(HDIUTIL, &["detach", "-force", device], COMMAND, &|| false).map(|_| ()).or(Err(error)))
+            self.ctx.images.detach(&self.image.to_string_lossy(), device, true, &|| false)
         } else {
-            self.ctx.images.detach(device, &|| (self.ctx.cancelled)())
+            self.ctx.images.detach(&self.image.to_string_lossy(), device, false, &|| (self.ctx.cancelled)())
         };
         guard_mount(&self.mount);
         result

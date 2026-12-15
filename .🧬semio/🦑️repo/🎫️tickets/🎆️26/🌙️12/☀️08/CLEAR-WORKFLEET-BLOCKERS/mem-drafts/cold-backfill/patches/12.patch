@@ -1,0 +1,61 @@
+--- 🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪂️horizon/🧬️schema/🔣️.json
++++ 🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪂️horizon/🧬️schema/🔣️.json
+@@ -2,7 +2,7 @@
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "semio:host-capacity:backfill-horizon",
+   "title": "Backfill horizon of host memory admission",
+-  "description": "Language-agnostic contract of the delay test that lets a later request run ahead of a head of the line that does not fit yet: the request must fit the spare memory (decided by the gate), must end before the head could start anyway (learned run times of the running grants and of the request's class), and the memory running ahead of the head stays bounded. The policy is `wait.backfill` of the host capacity schema.",
++  "description": "Language-agnostic contract of the delay test that lets a later request run ahead of a head of the line that does not fit yet: the request must fit the spare memory (decided by the gate), must end before the head could start anyway (learned run times of the running grants and of the request's class), and the memory running ahead of the head stays bounded. The policy is `wait.backfill` of the host capacity schema. Cold start: a candidate without a learned duration takes the most specific learned figure of its operation, else the assumed duration of the policy, and a running grant without one is expected to run max(assumed duration, its age times `unlearnedElapsedBasisPoints`); the delay such candidates add to the head is capped by `coldDelayMilliseconds` per head wait.",
+   "definitions": {
+     "Running": {
+       "type": "object",
+@@ -71,6 +71,16 @@
+           "items": {
+             "$ref": "#/definitions/Running"
+           }
++        },
++        "candidatePriorMilliseconds": {
++          "type": "integer",
++          "minimum": 0,
++          "description": "Optional, cold start: the most specific learned figure of the candidate's operation (from a class above its own or from the fleet's records), used when the candidate itself has no learned duration."
++        },
++        "coldAhead": {
++          "type": "integer",
++          "minimum": 0,
++          "description": "Optional, default 0: how many requests without a learned duration were admitted since the head arrived and still run, plus those this decision admitted; each is charged against `coldDelayMilliseconds` as the candidate would be."
+         }
+       }
+     },
+@@ -80,7 +90,8 @@
+       "required": [
+         "admit",
+         "reason",
+-        "headStartMilliseconds"
++        "headStartMilliseconds",
++        "coldChargeMilliseconds"
+       ],
+       "properties": {
+         "admit": {
+@@ -93,7 +104,9 @@
+             "bound",
+             "unknown-duration",
+             "unknown-head",
+-            "overlap"
++            "overlap",
++            "cold",
++            "cold-limit"
+           ]
+         },
+         "headStartMilliseconds": {
+@@ -102,6 +115,11 @@
+             "null"
+           ],
+           "description": "The time until the running grants have freed what the head lacks; null when the grants that carry a learned duration never free it."
++        },
++        "coldChargeMilliseconds": {
++          "type": "integer",
++          "minimum": 0,
++          "description": "What the candidate may add to the wait of the head: how long it outlasts the head's predicted start; 0 unless the reason is `cold`."
+         }
+       }
+     }

@@ -1,6 +1,7 @@
 {
   "schema": null,
   "seed": 99,
+  "solver": null,
   "slots": {
     "removed": [],
     "inserted": [],

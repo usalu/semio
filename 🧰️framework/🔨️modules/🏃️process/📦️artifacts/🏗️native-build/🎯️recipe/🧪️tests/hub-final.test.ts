@@ -13,7 +13,7 @@ import {privateRepositoryWorkspaceV1} from "../../../../../../🛍️products/�
 test("final-only no LTO links and reuses release dependencies",async()=>{
  const repository=await privateRepositoryWorkspaceV1();
  await withBuildTestInvocationV1(original=>withIssuedLawStorageV1(original,new AbortController().signal,async(law,admission)=>{
-  const control=requestedCompilerAdmissionControlV1(admission,180000),root=mkdtempSync(join(law.root,"hf-")),manifest=join(root,"Cargo.toml"),leaseDirectory=join(repository.root,".cache/b/l/m/data"),policy={version:1 as const,mode:"release" as const,cwd:root,compilerConfiguration:lawCompilerConfigurationV1(root),buildDirectory:join(root,"b"),captureDirectory:join(root,"c"),leaseDirectory,budgetMs:180000},environment=scriptInvocationEnvironment(original,{...process.env,...law.environment,SEMIO_TEST_ARTIFACT_DIR:undefined});
+  const control=requestedCompilerAdmissionControlV1(admission,180000),root=mkdtempSync(join(law.root,"hf-")),manifest=join(root,"Cargo.toml"),leaseDirectory=(mkdirSync(join(root,"l")),join(root,"l")),policy={version:1 as const,mode:"release" as const,cwd:root,compilerConfiguration:lawCompilerConfigurationV1(root),buildDirectory:join(root,"b"),captureDirectory:join(root,"c"),leaseDirectory,budgetMs:180000},environment=scriptInvocationEnvironment(original,{...process.env,...law.environment,SEMIO_TEST_ARTIFACT_DIR:undefined});
   try {
    mkdirSync(join(root,"dep"));
    writeFileSync(manifest,'[workspace]\n[package]\nname="hf"\nversion="0.0.0"\nedition="2021"\n[dependencies]\ndep={path="dep"}\n[[bin]]\nname="hf"\npath="main.rs"\n');

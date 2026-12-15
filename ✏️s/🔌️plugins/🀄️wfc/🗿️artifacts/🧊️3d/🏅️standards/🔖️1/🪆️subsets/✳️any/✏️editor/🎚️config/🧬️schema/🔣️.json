@@ -9,7 +9,13 @@
     "cameraX",
     "cameraY",
     "cameraZoom",
-    "activeTileId"
+    "activeTileId",
+    "orbitTargetX",
+    "orbitTargetY",
+    "orbitTargetZ",
+    "orbitYaw",
+    "orbitPitch",
+    "orbitDistance"
   ],
   "properties": {
     "cameraX": {
@@ -29,6 +35,36 @@
     },
     "activeTileId": {
       "type": "string",
+      "x-semio-state": "config"
+    },
+    "orbitTargetX": {
+      "type": "number",
+      "format": "double",
+      "x-semio-state": "config"
+    },
+    "orbitTargetY": {
+      "type": "number",
+      "format": "double",
+      "x-semio-state": "config"
+    },
+    "orbitTargetZ": {
+      "type": "number",
+      "format": "double",
+      "x-semio-state": "config"
+    },
+    "orbitYaw": {
+      "type": "number",
+      "format": "double",
+      "x-semio-state": "config"
+    },
+    "orbitPitch": {
+      "type": "number",
+      "format": "double",
+      "x-semio-state": "config"
+    },
+    "orbitDistance": {
+      "type": "number",
+      "format": "double",
       "x-semio-state": "config"
     }
   }

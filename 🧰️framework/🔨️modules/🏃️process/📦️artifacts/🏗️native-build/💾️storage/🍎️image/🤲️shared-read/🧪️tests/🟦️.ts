@@ -21,7 +21,7 @@ const fake=()=>{
  }};
  const after=(milliseconds:number,run:()=>void)=>{const row={at:clock.now+milliseconds,run,live:true};clock.timers.push(row);return()=>{row.live=false;};};
  const advance=(to:number)=>{for(;;){const due=clock.timers.filter(row=>row.live&&row.at<=to).sort((left,right)=>left.at-right.at)[0];if(due===undefined)break;due.live=false;clock.now=due.at;due.run();}clock.now=to;};
- const reader=(extra:object={})=>createNativeImageSharedReaderV1({leaseDirectory:"/leases",imageDirectory:"/ws/.cache/b/g",signal:none,port,now:()=>clock.now,after,...extra});
+ const reader=(extra:object={})=>createNativeImageSharedReaderV1({leaseDirectory:"/leases",imageDirectory:"/ws/store/b/g",signal:none,port,now:()=>clock.now,after,...extra});
  return{log,clock,advance,reader};
 };
 const settle=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
@@ -30,7 +30,7 @@ test("the policy and texts are closed, bilingual and bounded",()=>{
  expect(policy.idleReleaseMilliseconds).toBeLessThan(policy.maximumHoldMilliseconds);expect(policy.sampleWaitMilliseconds).toBeGreaterThan(0);
  for(const row of Object.values(schema.definitions.Texts.const))expect(Object.keys(row).sort()).toEqual(["de","en"]);
  expect(validateJsonSchemaSubset({type:"object",required:["Policy","Texts"]},schema.definitions)).toEqual([]);
- expect(nativeImageSharedReadResourceV1("/ws/.cache/b/g")).toBe("native-fixed-image:/ws/.cache/b/g");
+ expect(nativeImageSharedReadResourceV1("/ws/store/b/g")).toBe("native-fixed-image:/ws/store/b/g");
 });
 for(const row of corpus.timelines)test(`the leases taken for the timeline "${row.name}" equal the independent simulation`,async()=>{
  const rig=fake(),reader=rig.reader({maximumHoldMilliseconds:row.maximum,idleReleaseMilliseconds:row.idle});
@@ -49,7 +49,7 @@ for(const row of corpus.timelines)test(`the leases taken for the timeline "${row
 test("concurrent operations share one lease and the lease names the image resource",async()=>{
  const rig=fake(),reader=rig.reader();
  expect(await Promise.all([1,2,3,4].map(n=>reader.run(async()=>{await settle();return n*2;})))).toEqual([2,4,6,8]);
- expect(rig.log.acquires.length).toBe(1);expect(rig.log.requests[0]!.resource).toBe("native-fixed-image:/ws/.cache/b/g");expect(rig.log.releases).toBe(0);
+ expect(rig.log.acquires.length).toBe(1);expect(rig.log.requests[0]!.resource).toBe("native-fixed-image:/ws/store/b/g");expect(rig.log.releases).toBe(0);
  rig.advance(250);expect(rig.log.releases).toBe(1);await reader.close();expect(rig.log.releases).toBe(1);
 });
 test("an operation started inside a running operation of the same reader runs inside it, also past the maximum hold, instead of waiting for itself",async()=>{

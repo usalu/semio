@@ -205,7 +205,7 @@ export function solveFrame(input: FrameInput): FrameSolution | null {
 /** 🧮️ Row-reduces the constraint rows to reduced echelon form with pivoting; a row that depends on the earlier ones is skipped (`kept` lists the others). */
 function reduce(rows: number[][], columns: number): { pivots: number[]; kept: number[]; free: number[]; echelon: number[][] } {
   const m = rows.map((row) => [...row]);
-  const scale = Math.max(1, ...m.flatMap((row) => row.map(Math.abs)));
+  const scale = m.reduce((top, row) => row.reduce((most, x) => Math.max(most, Math.abs(x)), top), 1);
   const pivots: number[] = [];
   const kept: number[] = [];
   for (let r = 0; r < m.length; r++) {

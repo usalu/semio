@@ -17,7 +17,8 @@ declare module "../🧩️hub/🟦️.ts" {
 /** 📤️ Routes the WIT effects of one guest turn to the backbone port, the typed-operation and publication decoders and the job driver. */
 export class ReservationTurnEffects {
   private readonly session: ReservationSession;
-  constructor(private readonly hub: ReservationHub) { this.session = hub.session; }
+  private readonly hub: ReservationHub;
+  constructor(hub: ReservationHub) {this.hub=hub; this.session = hub.session; }
 
   /** 🧭️ Routes one guest turn's WIT effects: backbone messages to the hub port, Shell messages to the typed-operation and
    * publication decoders, spawned jobs to the job driver, and only the closed host-intent set to the Shell. A

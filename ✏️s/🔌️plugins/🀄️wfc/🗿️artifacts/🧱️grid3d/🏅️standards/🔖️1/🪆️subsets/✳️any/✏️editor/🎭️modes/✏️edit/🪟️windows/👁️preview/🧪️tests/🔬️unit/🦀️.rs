@@ -149,15 +149,16 @@ fn a_live_preview_cannot_cross_run_or_document_revisions() {
     let payload=Grid3dFillPayload{source_revision:vec![7;32],assignments:vec![Grid3dFillCell{x:0,y:0,z:0,tile_id:Some("air".into())}],..Default::default()};
     run.payload=Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(payload.encode()));
     let empty=Grid3dTransient::default();
-    assert_eq!(paint_assignments(&empty,Some(&run),Some(&[7;32])).0,vec![row(0,0,0,"air")]);
-    assert!(paint_assignments(&empty,Some(&run),Some(&[8;32])).0.is_empty());
+    let paint = |run: &semio_plugin::ToolRunView, revision: &[u8;32]| { let payload = run.payload.as_deref().and_then(|bytes| select_fill_payload(&run.tool_id,run.state,&run.identity.base_revision,std::io::Cursor::new(bytes),Some(revision))); paint_assignments_from_payload(&empty,payload,Some(revision)).0 };
+    assert_eq!(paint(&run,&[7;32]),vec![row(0,0,0,"air")]);
+    assert!(paint(&run,&[8;32]).is_empty());
     run.identity.base_revision=[8;32];
-    assert!(paint_assignments(&empty,Some(&run),Some(&[7;32])).0.is_empty());
+    assert!(paint(&run,&[7;32]).is_empty());
     run.identity=identity;
     retire_payload(&mut run);
     run.payload=Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(Grid3dFillPayload{source_revision:vec![8;32],..payload}.encode()));
-    assert!(paint_assignments(&empty,Some(&run),Some(&[7;32])).0.is_empty());
+    assert!(paint(&run,&[7;32]).is_empty());
     run.state=ToolRunState::Aborted;
-    assert!(paint_assignments(&empty,Some(&run),Some(&[7;32])).0.is_empty());
+    assert!(paint(&run,&[7;32]).is_empty());
     retire_run(run);
 }

@@ -230,6 +230,26 @@ fn a_grant_that_shrank_is_grown_again_for_the_next_unit() {
 }
 
 #[test]
+fn a_waiter_whose_shared_growth_is_returned_is_refused_and_can_rebook() {
+    let rig = start("shrink-waiter", Fake::new(Mode::Grant, Some(vec![])), Some(GIB), 3 * GIB, quick(), true);
+    let mut first = connect(&rig);
+    assert_eq!(first.answer(10).map(|row| row["admitted"].clone()), Some(Value::Bool(true)));
+    let mut waiting = connect(&rig);
+    assert!(until(|| rig.broker.stats().waiting == 1));
+    assert_eq!(rig.fake.asks.lock().unwrap().len(), 1);
+    writeln!(first.stream, r#"{{"v":1,"op":"done","exit":0,"peakRssBytes":3221225472,"userMs":1,"sysMs":1,"startMs":1,"endMs":2,"rmetaMs":null}}"#).unwrap();
+    let refusal = waiting.answer(5).expect("waiting unit must be refused after its shared grant shrinks");
+    assert_eq!((refusal["op"].as_str(), refusal["reason"].as_str(), refusal["allowanceBytes"].as_u64(), refusal["retryable"].as_bool()), (Some("refused"), Some("parent-memory"), Some(GIB), None));
+    assert!(until(|| rig.fake.released.load(Ordering::Acquire) == 1));
+    assert!(until(|| rig.broker.stats().waiting == 0));
+    let mut retry = connect(&rig);
+    assert_eq!(retry.answer(10).map(|row| row["admitted"].clone()), Some(Value::Bool(true)));
+    assert_eq!(rig.fake.asks.lock().unwrap().len(), 2);
+    writeln!(retry.stream, r#"{{"v":1,"op":"done","exit":0,"peakRssBytes":3221225472,"userMs":1,"sysMs":1,"startMs":1,"endMs":2,"rmetaMs":null}}"#).unwrap();
+    assert!(until(|| rig.fake.released.load(Ordering::Acquire) == 2));
+}
+
+#[test]
 fn a_revoked_booking_reaches_the_custody_callback() {
     let rig = start("revoked", Fake::new(Mode::Grant, Some(vec![])), Some(GIB), 3 * GIB, quick(), true);
     let unit = connect(&rig);

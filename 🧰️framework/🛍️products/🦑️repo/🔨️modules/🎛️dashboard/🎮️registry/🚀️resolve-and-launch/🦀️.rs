@@ -9,8 +9,16 @@ impl Registry {
         let policy = RunPolicy::default();
         let launch = self.resolve_with(id, request, policy)?;
         let reuses = |launch: &Launch| launch.processes.iter().any(|process| !process.long_running && invokes_build(&process.cmd));
-        if !(reuses(&launch) || launch.requires.iter().any(reuses)) || !self.graph_is_current() { return Ok(launch); }
-        self.resolve_with(id, request, RunPolicy { reuse_published_graph: true })
+        if !(reuses(&launch) || launch.requires.iter().any(reuses)) || !self.graph_is_current() { return Ok(self.gated(launch)); }
+        Ok(self.gated(self.resolve_with(id, request, RunPolicy { reuse_published_graph: true })?))
+    }
+
+    /// 🛫️ Requires the pre-launch check of the Rust closure a launch builds or runs before anything of the launch starts.
+    fn gated(&self, launch: Launch) -> Launch {
+        match dashboard_launch::prelaunch::check_of(&self.root, &launch) {
+            Some(check) => dashboard_launch::prelaunch::gated(launch, check),
+            None => launch,
+        }
     }
 
     /// 🧪️ Resolves a command under an explicit run policy: a pure function of the registry.

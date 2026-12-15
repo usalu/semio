@@ -1,0 +1,20 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "DirModes",
+ "definitions": {
+  "DirModesPolicy": {
+   "const": {"requiredOwnerBits": 320, "sampleMaximum": 5, "directoryMaximum": 20000, "refreshMilliseconds": 300000, "skip": [".git", ".cache", "node_modules"]},
+   "description": "EN: A worktree directory is a finding when its mode lacks any bit of `requiredOwnerBits` (0o500: owner read and search); a directory that took a file mode such as 0o666 loses its search bit and every child of it then fails with EACCES. The audit walks at most `directoryMaximum` directories, never enters a link or a `skip` name and reports the count with the first `sampleMaximum` paths in code point order, and the daemon repeats it at most every `refreshMilliseconds`. DE: Ein Verzeichnis des Arbeitsverzeichnisses ist ein Befund, wenn seinem Modus ein Bit aus `requiredOwnerBits` (0o500: Besitzer lesen und durchsuchen) fehlt; ein Verzeichnis, das einen Dateimodus wie 0o666 bekam, verliert sein Suchbit und jedes Kind scheitert mit EACCES. Die Prüfung durchläuft höchstens `directoryMaximum` Verzeichnisse, betritt nie einen Link oder einen `skip`-Namen und meldet die Anzahl mit den ersten `sampleMaximum` Pfaden in Codepunktreihenfolge; der Daemon wiederholt sie höchstens alle `refreshMilliseconds`."
+  },
+  "DirModes": {
+   "type": "object", "additionalProperties": false, "required": ["count", "sample"],
+   "properties": {"count": {"type": "integer", "minimum": 0}, "sample": {"type": "array", "maxItems": 5, "items": {"type": "string"}}}
+  },
+  "Texts": {
+   "const": {
+    "en": {"dirModes": "{count} worktree directories lack the owner search bit, so their files fail with EACCES (first: {sample}); repair them with chmod u+rx"},
+    "de": {"dirModes": "{count} Verzeichnisse des Arbeitsverzeichnisses haben kein Such-Bit des Besitzers, ihre Dateien scheitern mit EACCES (zuerst: {sample}); mit chmod u+rx reparieren"}
+   }
+  }
+ }
+}

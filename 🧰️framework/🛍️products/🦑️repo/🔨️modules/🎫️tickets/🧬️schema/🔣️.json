@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/repo/tickets/schema.json",
   "title": "🎫️ semio repo tickets",
-  "description": "The wire shapes of the ticket domain: the persisted 🎫️ticket.json document, the ticket identity, the open/close/reopen/change requests and their outcomes, the important-document transaction journal, the plan attachment and the file scope of a close. Objects are deliberately open: neither implementation refuses an unknown member — a document may carry members such as `note`, `closedAt`, `files` or `contributors`, and the codec reads and then DROPS them.",
+  "description": "The wire shapes of the ticket domain: the persisted 🎫️ticket.json document, the ticket identity, the open/close/reopen/change requests and their outcomes, the plan attachment and the file scope of a close. Objects are deliberately open: neither implementation refuses an unknown member — a document may carry members such as `note`, `closedAt`, `files` or `contributors`, and the codec reads and then DROPS them.",
   "$defs": {
     "TicketStatus": {
       "description": "🔖️ The closed lifecycle vocabulary. A document without an explicit status is refused rather than defaulted.",
@@ -383,103 +383,6 @@
         "id"
       ]
     },
-    "JournalStep": {
-      "description": "📓️ One step of an important-document transaction, in the order it was attempted.",
-      "type": "object",
-      "properties": {
-        "op": {
-          "type": "string",
-          "enum": [
-            "inspect",
-            "restore",
-            "remove-file",
-            "remove-dir",
-            "ensure",
-            "ensure-dir",
-            "rollback-file",
-            "rollback-dir",
-            "create-important",
-            "rename",
-            "save"
-          ]
-        },
-        "path": {
-          "type": "string"
-        },
-        "outcome": {
-          "type": "string",
-          "enum": [
-            "ok",
-            "failed",
-            "created",
-            "preserved"
-          ]
-        }
-      },
-      "required": [
-        "op",
-        "path",
-        "outcome"
-      ]
-    },
-    "TransactionJournal": {
-      "type": "object",
-      "properties": {
-        "steps": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/JournalStep"
-          }
-        }
-      },
-      "required": [
-        "steps"
-      ]
-    },
-    "ImportantPreimage": {
-      "description": "🖼️ The exact empty-document bundle a close must find. The document must be a regular file, empty, and the only child of its directory.",
-      "type": "object",
-      "properties": {
-        "path": {
-          "type": "string"
-        },
-        "dir": {
-          "type": "string"
-        },
-        "mode": {
-          "type": "integer"
-        }
-      },
-      "required": [
-        "path",
-        "dir",
-        "mode"
-      ]
-    },
-    "ImportantCreation": {
-      "description": "✨️ What a reopen created, so a failed save removes exactly that and nothing else.",
-      "type": "object",
-      "properties": {
-        "path": {
-          "type": "string"
-        },
-        "dir": {
-          "type": "string"
-        },
-        "file_created": {
-          "type": "boolean"
-        },
-        "dir_created": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "path",
-        "dir",
-        "file_created",
-        "dir_created"
-      ]
-    },
     "TicketOutcome": {
       "type": "object",
       "properties": {
@@ -494,9 +397,6 @@
         },
         "document": {
           "type": "string"
-        },
-        "journal": {
-          "$ref": "#/$defs/TransactionJournal"
         },
         "warnings": {
           "type": "array",

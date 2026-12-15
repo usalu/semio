@@ -43,6 +43,8 @@ pub struct BitmapApply {
 /// 🏁️ The phase at which every field is prepared and the central writes may begin.
 const PREPARED: u8 = 26;
 
+fn allocate<T>(count:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Vec<T>,ValueError>{let bytes=semio_framework_value::retained_clone::allocation::backing::exact_vector_bytes::<T>(count)?;if bytes>0{if effect.actual().is_some(){return Err(invalid());}*effect.actual()=Some(0);}let rows=semio_framework_value::retained_clone::allocation::backing::allocate_exact_vector::<T>(count)?;if bytes>0{*effect.actual()=Some(bytes);}Ok(rows)}
+
 fn invalid() -> ValueError { ValueError::literal(ValueRefusalKind::InvariantViolated, "bitmap retained apply frontier is invalid") }
 fn quote(copy_bytes: usize, capacity_bytes: usize) -> RetirementDemand { RetirementDemand { copy_bytes, capacity_bytes, depth: 1, ..Default::default() } }
 fn receipt(d: RetirementDemand) -> RetainedCloneProgress { RetainedCloneProgress { copied_items: 1, copied_bytes: d.copy_bytes, ..Default::default() } }
@@ -78,6 +80,7 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
         if maximum_work_units==0 || self.phase==PREPARED { return Ok(Default::default()); }
         let inner=body.saturating_sub(Self::fixed());
         let mut q=match self.phase {
+            0 if self.candidate.is_some()=>if self.snapshot.close_started() { self.snapshot.close_consumed_source_quote(post,inner)?.0 } else { self.snapshot.begin_close_demand() },
             0=>if self.snapshot.value().is_some() { exchange(&self.snapshot)? } else { self.snapshot.demand(post,inner,maximum_work_units)? },
             1 if d.get().schema.is_some()=>if self.schema.value().is_some() { exchange(&self.schema)? } else { self.schema.demand(d.project(0,|d|d.schema.as_ref().unwrap()),inner,maximum_work_units)? },
             3..=8=>quote(0,self.allocation()?),
@@ -92,6 +95,7 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
         let inner=body.saturating_sub(Self::fixed());
         match self.phase{
             _ if maximum_work_units==0 || self.phase==PREPARED=>Ok(0),
+            0 if self.candidate.is_some()=>if self.snapshot.close_started(){Ok(self.snapshot.close_consumed_source_quote(post,inner)?.1)}else{Ok(self.snapshot.begin_close_work_demand())},
             0 if self.snapshot.value().is_none()=>self.snapshot.advance_work_demand(post,inner,maximum_work_units),
             1 if d.get().schema.is_some()&&self.schema.value().is_none()=>self.schema.advance_work_demand(d.project(0,|d|d.schema.as_ref().unwrap()),inner,maximum_work_units),
             _=>Ok(1),
@@ -107,31 +111,35 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
             if self.phase==PREPARED{return Ok(RetainedDiffPreflightAdvance::Ready(Default::default(),self.valid));}
             let q=self.preflight_demand(d,original,post,body,maximum_work_units)?;
             if self.preflight_work_demand(d,original,post,body,maximum_work_units)?==0 || !protocol::retained_mutation_demand_fits(q,grant) { return Ok(RetainedDiffPreflightAdvance::Progress(Default::default())); }
-            match self.phase { 0 if self.snapshot.value().is_none()=>1, 1 if diff.schema.is_some()&&self.schema.value().is_none()=>2, _=>0 }
+            match self.phase { 0 if self.candidate.is_some()=>if self.snapshot.close_started(){3}else{0}, 0 if self.snapshot.value().is_none()=>1, 1 if diff.schema.is_some()&&self.schema.value().is_none()=>2, _=>0 }
         };
         let mut p=RetainedCloneProgress::default();
         if route!=0 {
             let before=work;
             let step=if route==1 {
                 retained_routed!(self.flight,effect,recover,1,body,maximum_work_units,None,work,|r| self.snapshot.advance_into(post,inner,maximum_work_units,&mut effect.nested(Self::child(grant)),r),self.snapshot.recover_advance_into(post,inner,maximum_work_units,&mut effect.nested(Self::child(grant)),r))
-            } else {
+            } else if route==2 {
                 retained_routed!(self.flight,effect,recover,2,body,maximum_work_units,None,work,|r| self.schema.advance_into(d.project(0,|d|d.schema.as_ref().unwrap()),inner,maximum_work_units,&mut effect.nested(Self::child(grant)),r),self.schema.recover_advance_into(d.project(0,|d|d.schema.as_ref().unwrap()),inner,maximum_work_units,&mut effect.nested(Self::child(grant)),r))
+            } else {
+                retained_routed!(self.flight,effect,recover,3,body,maximum_work_units,None,work,|r| self.snapshot.close_consumed_source_into(post,inner,&mut effect.nested(Self::child(grant)),r,false),self.snapshot.close_consumed_source_into(post,inner,&mut effect.nested(Self::child(grant)),r,true))
             };
             p=Self::add(step.map_err(|error|tagged(error,work!=before))?.progress());
+            if route==3&&self.snapshot.terminal_is_empty(){self.next();}
         } else {
         let q=self.preflight_demand(d,original,post,body,maximum_work_units)?;
         p=receipt(q);work=1;
         if !self.dirty_phase() {
-            if self.phase==22 && diff.output.is_some() && self.index<self.candidate.as_ref().unwrap().pinned.len() {
-                self.valid=self.position(self.candidate.as_ref().unwrap().pinned[self.index]).is_some();self.index+=1;
+            if self.phase==22 && diff.output.is_some() && self.index<self.candidate.as_ref().ok_or_else(invalid)?.pinned.len() {
+                self.valid=self.position(self.candidate.as_ref().ok_or_else(invalid)?.pinned[self.index]).is_some();self.index+=1;
             } else { self.next(); }
             return Ok(if self.valid {RetainedDiffPreflightAdvance::Progress(p)} else {RetainedDiffPreflightAdvance::Ready(p,false)});
         }
         match self.phase {
-            0=>{ let slot=RetainedCloneGrant{maximum_copy_bytes:Self::child(grant).maximum_copy_bytes.saturating_sub(size_of::<Option<BitmapSnapshot>>()),..grant}; work=0; let step=native_child(effect,&mut work,|e,r| self.snapshot.take_into(&mut self.candidate,&mut e.nested(slot),r))??; p=Self::add(step.progress()); p.copied_bytes+=size_of::<Option<BitmapSnapshot>>(); if self.candidate.is_some(){self.next();} },
-            1=>{ if diff.schema.is_some() { let slot=RetainedCloneGrant{maximum_copy_bytes:Self::child(grant).maximum_copy_bytes.saturating_sub(size_of::<Option<String>>()),..grant}; work=0; let step=native_child(effect,&mut work,|e,r| self.schema.take_into(&mut self.new_schema,&mut e.nested(slot),r))??; p=Self::add(step.progress()); p.copied_bytes+=size_of::<Option<String>>(); if let Some(v)=self.new_schema.take() { *self.old_schema=Some(std::mem::replace(&mut self.candidate.as_mut().unwrap().schema,v)); self.next(); } } else {self.next();} },
+            0 if self.candidate.is_some()=>{ let turn=self.snapshot.begin_close_paid(&mut effect.nested(Self::child(grant))); work=turn.work; p=Self::add(turn.result?); },
+            0=>{ let slot=RetainedCloneGrant{maximum_copy_bytes:Self::child(grant).maximum_copy_bytes.saturating_sub(size_of::<Option<BitmapSnapshot>>()),..grant}; work=0; let step=native_child(effect,&mut work,|e,r| self.snapshot.take_into(&mut self.candidate,&mut e.nested(slot),r))??; p=Self::add(step.progress()); p.copied_bytes+=size_of::<Option<BitmapSnapshot>>(); },
+            1=>{ if diff.schema.is_some() { let slot=RetainedCloneGrant{maximum_copy_bytes:Self::child(grant).maximum_copy_bytes.saturating_sub(size_of::<Option<String>>()),..grant}; work=0; let step=native_child(effect,&mut work,|e,r| self.schema.take_into(&mut self.new_schema,&mut e.nested(slot),r))??; p=Self::add(step.progress()); p.copied_bytes+=size_of::<Option<String>>(); if let Some(v)=self.new_schema.take() { *self.old_schema=Some(std::mem::replace(&mut self.candidate.as_mut().ok_or_else(invalid)?.schema,v)); self.next(); } } else {self.next();} },
             2=>{
-                let base=self.candidate.as_ref().unwrap();
+                let base=self.candidate.as_ref().ok_or_else(invalid)?;
                 (self.width,self.height)=diff.input.size.map_or((base.input.width,base.input.height),|s|(s.width,s.height));
                 self.output=diff.output.unwrap_or(base.output);
                 self.pixels_dirty=diff.input.size.is_some() || !diff.input.writes.is_empty();self.palette_dirty=!diff.palette.is_empty();self.pins_dirty=!diff.pinned.is_empty();
@@ -140,39 +148,39 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
                 self.valid=self.width>0 && self.height>0 && self.width<=512 && self.height<=512 && self.output.width>0 && self.output.height>0 && self.output.width<=512 && self.output.height<=512 && base.input.width>0 && base.input.height>0 && base.input.width<=512 && base.input.height<=512 && base.input.pixels.len()==base.input.width as usize*base.input.height as usize && self.palette_len>0 && self.palette_len<=256 && base.input.palette.len()<=256 && self.pin_len<=self.output.width as usize*self.output.height as usize;
                 self.next();
             },
-            3=>{let v=Vec::with_capacity(self.width as usize*self.height as usize);p.retained_capacity_bytes=v.capacity();*self.pixels=Some(v);self.next();},
-            4=>{let v=Vec::with_capacity(self.palette_len);p.retained_capacity_bytes=v.capacity()*size_of::<BitmapColor>();*self.palette=Some(v);self.next();},
-            5=>{let v=Vec::with_capacity(self.pin_len);p.retained_capacity_bytes=v.capacity()*size_of::<Option<BitmapPinnedPixel>>();*self.slots=Some(v);self.next();},
-            6=>{let v=Vec::with_capacity(self.candidate.as_ref().unwrap().pinned.len());p.retained_capacity_bytes=v.capacity();*self.taken=Some(v);self.next();},
-            7=>{let v=Vec::with_capacity(self.output.width as usize*self.output.height as usize);p.retained_capacity_bytes=v.capacity()*size_of::<Option<usize>>();*self.positions=Some(v);self.next();},
-            8=>{let v=Vec::with_capacity(self.pin_len);p.retained_capacity_bytes=v.capacity()*size_of::<BitmapPinnedPixel>();*self.pins=Some(v);self.next();},
+            3=>{let v=allocate(self.width as usize*self.height as usize,effect)?;p.retained_capacity_bytes=v.capacity();*self.pixels=Some(v);self.next();},
+            4=>{let v=allocate(self.palette_len,effect)?;p.retained_capacity_bytes=v.capacity()*size_of::<BitmapColor>();*self.palette=Some(v);self.next();},
+            5=>{let v=allocate(self.pin_len,effect)?;p.retained_capacity_bytes=v.capacity()*size_of::<Option<BitmapPinnedPixel>>();*self.slots=Some(v);self.next();},
+            6=>{let v=allocate(self.candidate.as_ref().ok_or_else(invalid)?.pinned.len(),effect)?;p.retained_capacity_bytes=v.capacity();*self.taken=Some(v);self.next();},
+            7=>{let v=allocate(self.output.width as usize*self.output.height as usize,effect)?;p.retained_capacity_bytes=v.capacity()*size_of::<Option<usize>>();*self.positions=Some(v);self.next();},
+            8=>{let v=allocate(self.pin_len,effect)?;p.retained_capacity_bytes=v.capacity()*size_of::<BitmapPinnedPixel>();*self.pins=Some(v);self.next();},
             9=>{
-                if self.index<self.width as usize*self.height as usize { let b=&self.candidate.as_ref().unwrap().input;let x=self.index%self.width as usize;let y=self.index/self.width as usize;let value=if x<b.width as usize && y<b.height as usize {b.pixels[y*b.width as usize+x]}else{0};self.pixels.as_mut().unwrap().push(value);self.index+=1; } else {self.next();}
+                if self.index<self.width as usize*self.height as usize { let b=&self.candidate.as_ref().ok_or_else(invalid)?.input;let x=self.index%self.width as usize;let y=self.index/self.width as usize;let value=if x<b.width as usize && y<b.height as usize {b.pixels[y*b.width as usize+x]}else{0};self.pixels.as_mut().ok_or_else(invalid)?.push(value);self.index+=1; } else {self.next();}
             },
-            10=>{if let Some(i)=diff.palette.removed.get(self.index){let i=*i as usize;if i>=self.candidate.as_ref().unwrap().input.palette.len() || self.removed_colors[i]{self.valid=false;}else{self.removed_colors[i]=true;}self.index+=1;}else{self.next();}},
-            11=>{if let Some(row)=diff.palette.recolored.get(self.index){let i=row.index as usize;if i>=self.candidate.as_ref().unwrap().input.palette.len() || self.removed_colors[i] || self.recolored[i].is_some(){self.valid=false;}else{self.recolored[i]=Some(row.color);}self.index+=1;}else{self.next();}},
+            10=>{if let Some(i)=diff.palette.removed.get(self.index){let i=*i as usize;if i>=self.candidate.as_ref().ok_or_else(invalid)?.input.palette.len() || self.removed_colors[i]{self.valid=false;}else{self.removed_colors[i]=true;}self.index+=1;}else{self.next();}},
+            11=>{if let Some(row)=diff.palette.recolored.get(self.index){let i=row.index as usize;if i>=self.candidate.as_ref().ok_or_else(invalid)?.input.palette.len() || self.removed_colors[i] || self.recolored[i].is_some(){self.valid=false;}else{self.recolored[i]=Some(row.color);}self.index+=1;}else{self.next();}},
             12=>{if let Some(row)=diff.palette.inserted.get(self.index){let i=row.index as usize;if i>=self.palette_len || self.inserted_colors[i].is_some(){self.valid=false;}else{self.inserted_colors[i]=Some(row.color);}self.index+=1;}else{self.next();}},
-            13=>{if self.index==self.palette_len{self.next();self.survivor=0;}else if let Some(color)=self.inserted_colors[self.index]{self.palette.as_mut().unwrap().push(color);self.index+=1;}else if self.survivor<self.candidate.as_ref().unwrap().input.palette.len(){let i=self.survivor;self.survivor+=1;if !self.removed_colors[i]{let c=self.recolored[i].unwrap_or(self.candidate.as_ref().unwrap().input.palette[i]);self.palette.as_mut().unwrap().push(c);self.index+=1;}}else{self.valid=false;}},
-            14=>{if self.index<self.pin_len{self.slots.as_mut().unwrap().push(None);self.index+=1;}else{self.next();}},
-            15=>{if self.index<self.candidate.as_ref().unwrap().pinned.len(){self.taken.as_mut().unwrap().push(false);self.index+=1;}else{self.next();}},
-            16=>{if self.index<self.output.width as usize*self.output.height as usize{self.positions.as_mut().unwrap().push(None);self.index+=1;}else{self.next();}},
-            17=>{if let Some(row)=diff.pinned.removed.get(self.index){if self.candidate.as_ref().unwrap().pinned.get(row.index).is_none_or(|pin|!key_matches(&row.id,*pin)) || self.taken.as_ref().unwrap().get(row.index).copied().unwrap_or(true){self.valid=false;}else{self.taken.as_mut().unwrap()[row.index]=true;}self.index+=1;}else{self.next();}},
-            18=>{if let Some(row)=diff.pinned.moved.get(self.index){if self.candidate.as_ref().unwrap().pinned.get(row.from).is_none_or(|pin|!key_matches(&row.id,*pin)) || self.taken.as_ref().unwrap().get(row.from).copied().unwrap_or(true){self.valid=false;}else{self.taken.as_mut().unwrap()[row.from]=true;}self.index+=1;}else{self.next();}},
-            19=>{if let Some(row)=diff.pinned.inserted.get(self.index){if let Some(slot)=self.slots.as_mut().unwrap().get_mut(row.index){if slot.is_some(){self.valid=false;}else{*slot=Some(row.row);}}else{self.valid=false;}self.index+=1;}else{self.next();}},
-            20=>{if let Some(row)=diff.pinned.moved.get(self.index){if let Some(slot)=self.slots.as_mut().unwrap().get_mut(row.to){if slot.is_some(){self.valid=false;}else{*slot=Some(self.candidate.as_ref().unwrap().pinned[row.from]);}}else{self.valid=false;}self.index+=1;}else{self.next();}},
-            21=>{if self.index==self.pin_len{self.next();}else if self.slots.as_ref().unwrap()[self.index].is_some(){self.index+=1;}else if self.survivor<self.candidate.as_ref().unwrap().pinned.len(){let i=self.survivor;self.survivor+=1;if !self.taken.as_ref().unwrap()[i]{self.slots.as_mut().unwrap()[self.index]=Some(self.candidate.as_ref().unwrap().pinned[i]);self.index+=1;}}else{self.valid=false;}},
-            22=>{if self.index==self.pin_len{self.next();}else if let Some(pin)=self.slots.as_ref().unwrap()[self.index]{if let Some(at)=self.position(pin){if self.positions.as_ref().unwrap()[at].is_some(){self.valid=false;}else{self.positions.as_mut().unwrap()[at]=Some(self.index);self.pins.as_mut().unwrap().push(pin);}}else{self.valid=false;}self.index+=1;}else{self.valid=false;}},
-            23=>{if let Some(row)=diff.pinned.modified.get(self.index){let at=key_coordinates(&row.id).and_then(|(x,y)|self.position(BitmapPinnedPixel{x,y,color:0})).and_then(|i|self.positions.as_ref().unwrap()[i]);if let Some(at)=at{if let Some(color)=row.patch.color{self.pins.as_mut().unwrap()[at].color=color;}}else{self.valid=false;}self.index+=1;}else{self.next();}},
+            13=>{if self.index==self.palette_len{self.next();self.survivor=0;}else if let Some(color)=self.inserted_colors[self.index]{self.palette.as_mut().ok_or_else(invalid)?.push(color);self.index+=1;}else if self.survivor<self.candidate.as_ref().ok_or_else(invalid)?.input.palette.len(){let i=self.survivor;self.survivor+=1;if !self.removed_colors[i]{let c=self.recolored[i].unwrap_or(self.candidate.as_ref().ok_or_else(invalid)?.input.palette[i]);self.palette.as_mut().ok_or_else(invalid)?.push(c);self.index+=1;}}else{self.valid=false;}},
+            14=>{if self.index<self.pin_len{self.slots.as_mut().ok_or_else(invalid)?.push(None);self.index+=1;}else{self.next();}},
+            15=>{if self.index<self.candidate.as_ref().ok_or_else(invalid)?.pinned.len(){self.taken.as_mut().ok_or_else(invalid)?.push(false);self.index+=1;}else{self.next();}},
+            16=>{if self.index<self.output.width as usize*self.output.height as usize{self.positions.as_mut().ok_or_else(invalid)?.push(None);self.index+=1;}else{self.next();}},
+            17=>{if let Some(row)=diff.pinned.removed.get(self.index){if self.candidate.as_ref().ok_or_else(invalid)?.pinned.get(row.index).is_none_or(|pin|!key_matches(&row.id,*pin)) || self.taken.as_ref().ok_or_else(invalid)?.get(row.index).copied().unwrap_or(true){self.valid=false;}else{self.taken.as_mut().ok_or_else(invalid)?[row.index]=true;}self.index+=1;}else{self.next();}},
+            18=>{if let Some(row)=diff.pinned.moved.get(self.index){if self.candidate.as_ref().ok_or_else(invalid)?.pinned.get(row.from).is_none_or(|pin|!key_matches(&row.id,*pin)) || self.taken.as_ref().ok_or_else(invalid)?.get(row.from).copied().unwrap_or(true){self.valid=false;}else{self.taken.as_mut().ok_or_else(invalid)?[row.from]=true;}self.index+=1;}else{self.next();}},
+            19=>{if let Some(row)=diff.pinned.inserted.get(self.index){if let Some(slot)=self.slots.as_mut().ok_or_else(invalid)?.get_mut(row.index){if slot.is_some(){self.valid=false;}else{*slot=Some(row.row);}}else{self.valid=false;}self.index+=1;}else{self.next();}},
+            20=>{if let Some(row)=diff.pinned.moved.get(self.index){if let Some(slot)=self.slots.as_mut().ok_or_else(invalid)?.get_mut(row.to){if slot.is_some(){self.valid=false;}else{*slot=Some(self.candidate.as_ref().ok_or_else(invalid)?.pinned[row.from]);}}else{self.valid=false;}self.index+=1;}else{self.next();}},
+            21=>{if self.index==self.pin_len{self.next();}else if self.slots.as_ref().ok_or_else(invalid)?[self.index].is_some(){self.index+=1;}else if self.survivor<self.candidate.as_ref().ok_or_else(invalid)?.pinned.len(){let i=self.survivor;self.survivor+=1;if !self.taken.as_ref().ok_or_else(invalid)?[i]{self.slots.as_mut().ok_or_else(invalid)?[self.index]=Some(self.candidate.as_ref().ok_or_else(invalid)?.pinned[i]);self.index+=1;}}else{self.valid=false;}},
+            22=>{if self.index==self.pin_len{self.next();}else if let Some(pin)=self.slots.as_ref().ok_or_else(invalid)?[self.index]{if let Some(at)=self.position(pin){if self.positions.as_ref().ok_or_else(invalid)?[at].is_some(){self.valid=false;}else{self.positions.as_mut().ok_or_else(invalid)?[at]=Some(self.index);self.pins.as_mut().ok_or_else(invalid)?.push(pin);}}else{self.valid=false;}self.index+=1;}else{self.valid=false;}},
+            23=>{if let Some(row)=diff.pinned.modified.get(self.index){let at=match key_coordinates(&row.id).and_then(|(x,y)|self.position(BitmapPinnedPixel{x,y,color:0})){Some(i)=>self.positions.as_ref().ok_or_else(invalid)?[i],None=>None};if let Some(at)=at{if let Some(color)=row.patch.color{self.pins.as_mut().ok_or_else(invalid)?[at].color=color;}}else{self.valid=false;}self.index+=1;}else{self.next();}},
             24=>{
                 if let Some(write)=diff.input.writes.get(self.write){match write{
-                    BitmapInputWrite::Region{region}=>{if region.width==0 || region.height==0 || region.x.checked_add(region.width).is_none_or(|n|n>self.width) || region.y.checked_add(region.height).is_none_or(|n|n>self.height) || region.pixels.len()!=region.width as usize*region.height as usize{self.valid=false;}else if self.index<region.pixels.len(){let x=self.index%region.width as usize+region.x as usize;let y=self.index/region.width as usize+region.y as usize;self.pixels.as_mut().unwrap()[y*self.width as usize+x]=region.pixels[self.index];self.index+=1;}else{self.index=0;self.write+=1;}},
-                    BitmapInputWrite::Cells{cells}=>{if let Some(cell)=cells.get(self.index){if cell.x>=self.width || cell.y>=self.height || cell.value>255{self.valid=false;}else{self.pixels.as_mut().unwrap()[cell.y as usize*self.width as usize+cell.x as usize]=cell.value as u8;}self.index+=1;}else{self.index=0;self.write+=1;}},
+                    BitmapInputWrite::Region{region}=>{if region.width==0 || region.height==0 || region.x.checked_add(region.width).is_none_or(|n|n>self.width) || region.y.checked_add(region.height).is_none_or(|n|n>self.height) || region.pixels.len()!=region.width as usize*region.height as usize{self.valid=false;}else if self.index<region.pixels.len(){let x=self.index%region.width as usize+region.x as usize;let y=self.index/region.width as usize+region.y as usize;self.pixels.as_mut().ok_or_else(invalid)?[y*self.width as usize+x]=region.pixels[self.index];self.index+=1;}else{self.index=0;self.write+=1;}},
+                    BitmapInputWrite::Cells{cells}=>{if let Some(cell)=cells.get(self.index){if cell.x>=self.width || cell.y>=self.height || cell.value>255{self.valid=false;}else{self.pixels.as_mut().ok_or_else(invalid)?[cell.y as usize*self.width as usize+cell.x as usize]=cell.value as u8;}self.index+=1;}else{self.index=0;self.write+=1;}},
                 }}else{self.next();}
             },
             25=>{
-                let candidate=self.candidate.as_mut().unwrap();
-                candidate.seed=diff.seed.unwrap_or(candidate.seed);candidate.output=self.output;candidate.model=diff.model.unwrap_or(candidate.model);candidate.input.width=self.width;candidate.input.height=self.height;
-                if self.pixels_dirty{std::mem::swap(&mut candidate.input.pixels,self.pixels.as_mut().unwrap());}if self.palette_dirty{std::mem::swap(&mut candidate.input.palette,self.palette.as_mut().unwrap());}if self.pins_dirty{std::mem::swap(&mut candidate.pinned,self.pins.as_mut().unwrap());}self.next();
+                let candidate=self.candidate.as_mut().ok_or_else(invalid)?;
+                candidate.seed=diff.seed.unwrap_or(candidate.seed);candidate.solver=diff.solver.unwrap_or(candidate.solver);candidate.output=self.output;candidate.model=diff.model.unwrap_or(candidate.model);candidate.input.width=self.width;candidate.input.height=self.height;
+                if self.pixels_dirty{std::mem::swap(&mut candidate.input.pixels,self.pixels.as_mut().ok_or_else(invalid)?);}if self.palette_dirty{std::mem::swap(&mut candidate.input.palette,self.palette.as_mut().ok_or_else(invalid)?);}if self.pins_dirty{std::mem::swap(&mut candidate.pinned,self.pins.as_mut().ok_or_else(invalid)?);}self.next();
             },
             _=>return Err(invalid().into()),
         }

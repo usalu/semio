@@ -253,7 +253,7 @@
       "failures": {},
       "goneAfter": null,
       "expected": [
-        "detach /dev/d"
+        "detach /dev/disk7"
       ],
       "throws": false
     },
@@ -262,11 +262,11 @@
       "quiescent": false,
       "latched": false,
       "failures": {
-        "detach /dev/d": "Resource busy"
+        "detach /dev/disk7": "Resource busy"
       },
       "goneAfter": null,
       "expected": [
-        "detach /dev/d"
+        "detach /dev/disk7"
       ],
       "throws": true
     },
@@ -275,12 +275,12 @@
       "quiescent": true,
       "latched": false,
       "failures": {
-        "detach /dev/d": "Resource busy"
+        "detach /dev/disk7": "Resource busy"
       },
       "goneAfter": null,
       "expected": [
-        "detach /dev/d",
-        "detach -force /dev/d"
+        "detach /dev/disk7",
+        "detach -force /dev/disk7"
       ],
       "throws": false
     },
@@ -290,11 +290,11 @@
       "latched": false,
       "holders": 1,
       "failures": {
-        "detach /dev/d": "Resource busy"
+        "detach /dev/disk7": "Resource busy"
       },
       "goneAfter": null,
       "expected": [
-        "detach /dev/d"
+        "detach /dev/disk7"
       ],
       "throws": true
     },
@@ -304,11 +304,11 @@
       "latched": true,
       "holders": 3,
       "failures": {
-        "detach /dev/d": "Resource busy"
+        "detach /dev/disk7": "Resource busy"
       },
       "goneAfter": null,
       "expected": [
-        "detach /dev/d"
+        "detach /dev/disk7"
       ],
       "throws": true
     },
@@ -317,15 +317,15 @@
       "quiescent": true,
       "latched": false,
       "failures": {
-        "detach /dev/d": "Resource busy",
-        "detach -force /dev/d#1": "Resource busy"
+        "detach /dev/disk7": "Resource busy",
+        "detach -force /dev/disk7#1": "Resource busy"
       },
       "goneAfter": null,
       "expected": [
-        "detach /dev/d",
-        "detach -force /dev/d",
+        "detach /dev/disk7",
+        "detach -force /dev/disk7",
         "unmount force /m",
-        "detach -force /dev/d"
+        "detach -force /dev/disk7"
       ],
       "throws": false
     },
@@ -334,16 +334,15 @@
       "quiescent": true,
       "latched": false,
       "failures": {
-        "detach /dev/d": "Resource busy",
-        "detach -force /dev/d#1": "Resource busy",
-        "detach -force /dev/d#2": "No such device"
+        "detach /dev/disk7": "Resource busy",
+        "detach -force /dev/disk7#1": "Resource busy",
+        "detach -force /dev/disk7#2": "No such device"
       },
       "goneAfter": "unmount force /m",
       "expected": [
-        "detach /dev/d",
-        "detach -force /dev/d",
-        "unmount force /m",
-        "detach -force /dev/d"
+        "detach /dev/disk7",
+        "detach -force /dev/disk7",
+        "unmount force /m"
       ],
       "throws": false
     },
@@ -352,16 +351,16 @@
       "quiescent": true,
       "latched": false,
       "failures": {
-        "detach /dev/d": "Resource busy",
-        "detach -force /dev/d#1": "Resource busy",
-        "detach -force /dev/d#2": "Resource busy"
+        "detach /dev/disk7": "Resource busy",
+        "detach -force /dev/disk7#1": "Resource busy",
+        "detach -force /dev/disk7#2": "Resource busy"
       },
       "goneAfter": null,
       "expected": [
-        "detach /dev/d",
-        "detach -force /dev/d",
+        "detach /dev/disk7",
+        "detach -force /dev/disk7",
         "unmount force /m",
-        "detach -force /dev/d"
+        "detach -force /dev/disk7"
       ],
       "throws": true
     },
@@ -370,11 +369,11 @@
       "quiescent": true,
       "latched": true,
       "failures": {
-        "detach /dev/d": "No such device"
+        "detach /dev/disk7": "No such device"
       },
       "goneAfter": null,
       "expected": [
-        "detach /dev/d"
+        "detach /dev/disk7"
       ],
       "throws": true
     }

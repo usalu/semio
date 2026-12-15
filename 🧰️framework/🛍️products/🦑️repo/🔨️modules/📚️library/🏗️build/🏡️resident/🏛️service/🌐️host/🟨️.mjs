@@ -29,7 +29,7 @@ import {createHostReloadV1} from "../../🔄️reload/🟨️.mjs";
 import {claimHostWardenSubjectV1,releaseHostWardenClaimV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {READY_SLICE_REPORT_POLICY_V1} from "../../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts";
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
-/** 🏃 Whether a build or test run of this service's own checkout (`root`) still holds a live capacity grant (its row is touched by the run's heartbeat and names a working directory inside the checkout): the service hosts the cache endpoint of that run, so a silent run, a long test suite that prints nothing, is not idle time, and the service must outlive it. A run of another checkout of the machine never keeps it: a fleet worker always holds some grant, and counting those kept every idle lane service alive for days. `directory` replaces the grant directory in tests.
+/** 🏃 Whether a build or test run of this service's own checkout (`root`) still holds a live capacity grant (its row is touched by the run's heartbeat and names a working directory inside the checkout): the service hosts the cache endpoint of that run, so a silent run, a long test suite that prints nothing, is not idle time, and the service must outlive it. The grant of a resident service (operation `interactive-service`, the host's own booking included) is no run and never keeps it, or a superseded generation would never end. A run of another checkout of the machine never keeps it: a fleet worker always holds some grant, and counting those kept every idle lane service alive for days. `directory` replaces the grant directory in tests.
  * @see ../../🧪️tests/🏃️run-in-flight/🟦️.ts */
 export async function runInFlightV1(root,{directory,at=Date.now()}={}){
  try{
@@ -38,8 +38,8 @@ export async function runInFlightV1(root,{directory,at=Date.now()}={}){
    if(!name.endsWith(".json"))return false;
    try{
     const path=join(grants,name);if(at-statSync(path).mtimeMs>=120000)return false;
-    const checkout=JSON.parse(readFileSync(path,"utf8"))?.checkout;
-    if(typeof checkout!=="string")return false;
+    const row=JSON.parse(readFileSync(path,"utf8")),checkout=row?.checkout;
+    if(typeof checkout!=="string"||row.operation==="interactive-service")return false;
     const inside=relative(own,resolve(checkout));
     return inside===""||!inside.startsWith("..")&&!isAbsolute(inside);
    }catch{return false;}
@@ -231,10 +231,26 @@ export function standingServiceClaimV1({pids,resident=()=>process.memoryUsage().
  });
 }
 
+/** 🛎️ Wraps the planner of the graph service host so that every plan runs between `rebuild` (the grant takes its build memory back, waiting in the fair queue) and `serve` (the grant only serves again, also when the plan failed): the ledger charges the host what it measurably holds while it idles. A refusing capacity port never blocks a plan; without a port the planner is returned unchanged.
+ * @see ../../../../🌡️host-capacity/🟦️.ts `reserveRootCommandCapacityV1` */
+export function withServiceCapacityV1(planner,capacity){
+ if(capacity===undefined)return planner;
+ return Object.freeze({...planner,plan:async input=>{
+  await capacity.rebuild(input?.signal).catch(()=>false);
+  try{return await planner.plan(input);}finally{await capacity.serve().catch(()=>false);}
+ }});
+}
+
+/** 🛎️ Marks the grant of the graph service host as serving once it is admitted (the start of the host is its build); a grant that is never admitted leaves the host as it is.
+ * @see ../../../../🌡️host-capacity/🟦️.ts `withRootCommandCapacityV1` */
+export async function startServiceCapacityV1(capacity){
+ try{await capacity.ready;await capacity.serve();}catch{}
+}
+
 export function createHostServiceV1(options){
  const{runtime,ports,implementation,log=()=>{},now=()=>Date.now(),requireCapability=true,onExit=()=>{},environment=process.env}=options;
  const policy=Object.freeze({...HOST_POLICY_V1,...(options.policy??{}),reload:Object.freeze({...HOST_POLICY_V1.reload,...(options.policy?.reload??{})})});
- const failureStreak={cause:"",count:0};
+ const failureStreak={cause:"",count:0},planner=withServiceCapacityV1(ports.planner,ports.serviceCapacity);
  const posix=process.platform!=="win32",instance=randomBytes(8).toString("hex"),startedAt=now();
  const route=serviceRouteV1(environment),idleLimit=route==="direct"?Math.min(policy.implicitIdleShutdownMilliseconds??policy.idleShutdownMilliseconds,policy.idleShutdownMilliseconds):policy.idleShutdownMilliseconds,owner={route,pid:process.ppid,idleSeconds:Math.ceil(idleLimit/1000)};
  const governor=ports.admission??createGovernorV1({maximumInFlight:policy.maximumInFlight,maximumQueued:policy.maximumQueued});
@@ -453,7 +469,7 @@ export function createHostServiceV1(options){
       }
       return progress("slice",milliseconds,0,detail===undefined?"host-slice":detail.step===true?(detail.done>detail.total?"host-slice-step-over":"host-slice-step"):"host-slice-detail",{seconds:detail?.step===true?detail.done:Math.round(milliseconds/1000),...detail?{bound:detail.total,phase:detail.phase,done:detail.done,total:detail.total,...detail.reservation===undefined?{}:{reservation:detail.reservation},...detail.leaseWait===undefined?{}:{leaseWait:detail.leaseWait},...detail.running===undefined?{}:{running:detail.running,...detail.decision===undefined?{}:{decision:detail.decision}}}:{},...job.quietNotice!==undefined?{notice:job.quietNotice}:detail?.decision===undefined&&job.notice!==undefined&&Date.now()-job.notice.atMs<NOTICE_MILLISECONDS_V1?{notice:job.notice.decision}:{}},observed);
      };
-     const answer=await ports.planner.plan({index:workspace.handle,targets:frame.targets,revision:frame.revision,parent:frame.parent,dirty:frame.dirty,cursor,agent:frame.agent,priority:frame.priority,workspace:workspace.id,root:workspace.root,arguments:frame.arguments,tool:frame.tool,graphPolicy:frame.graphPolicy,grant:frame.grant,owner:frame.owner,snapshot:frame.snapshot,batch:frame.batch,signal:job.controller.signal,progress:reportProgress,wantsReport:()=>subscribers().length>0});
+     const answer=await planner.plan({index:workspace.handle,targets:frame.targets,revision:frame.revision,parent:frame.parent,dirty:frame.dirty,cursor,agent:frame.agent,priority:frame.priority,workspace:workspace.id,root:workspace.root,arguments:frame.arguments,tool:frame.tool,graphPolicy:frame.graphPolicy,grant:frame.grant,owner:frame.owner,snapshot:frame.snapshot,batch:frame.batch,signal:job.controller.signal,progress:reportProgress,wantsReport:()=>subscribers().length>0});
     if(answer.stats?.seal?.line)log("plan-seal",answer.stats.seal.line);
     planned.computed++;planned.lastMilliseconds=Math.round(performance.now()-started);planned.milliseconds+=planned.lastMilliseconds;planned.captureFiles=answer.stats?.captureFiles??0;planned.captureProbes=answer.stats?.captureProbes??0;planned.unstaged=answer.stats?.unstaged??0;planned.load=answer.stats?.load;
     plan={revision:answer.revision,tasks:answer.tasks,...answer.slice?{slice:spill(answer.slice).ref}:{},...answer.manifest?{manifest:answer.manifest}:{},...answer.pin?{pin:answer.pin}:{}};
@@ -632,6 +648,7 @@ export function createHostServiceV1(options){
    rootKey=openServiceKeyV1(runtime.key);
    keeper=keepRootKeyV1({path:runtime.key,key:rootKey,touch:[runtime.descriptor],refreshMilliseconds:policy.keyRefreshMilliseconds,now});
    await listen();writeDescriptor();
+   if(ports.serviceCapacity!==undefined)void startServiceCapacityV1(ports.serviceCapacity);
    standing=ports.standingClaim===false?undefined:standingServiceClaimV1({pids:[process.pid,process.ppid],...ports.standingClaim??{}});standing?.tick();standingTimer=setInterval(()=>standing?.tick(),Math.max(50,policy.serviceStandingGrant.refreshMilliseconds));standingTimer.unref?.();
    sweepPlans();sweepTimer=setInterval(sweepPlans,Math.max(50,policy.planSweepMilliseconds));sweepTimer.unref?.();
    idleTimer=setInterval(()=>{if(connections.size===0&&governor.inFlight===0&&now()-lastActivity>idleLimit)void (ports.runInFlight??(()=>runInFlightV1(options.access?.root??process.cwd())))().then(running=>{if(running)lastActivity=now();else if(connections.size===0&&governor.inFlight===0)void drainAndExit("idle");});},Math.max(250,Math.min(idleLimit/4,30000)));idleTimer.unref?.();

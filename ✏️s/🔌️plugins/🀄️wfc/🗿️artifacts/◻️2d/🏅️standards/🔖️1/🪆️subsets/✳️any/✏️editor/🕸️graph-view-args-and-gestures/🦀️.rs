@@ -65,6 +65,18 @@ pub(super) fn arg_u64(args: Option<&semio_framework_value::DslValue>, key: &str,
     }
 }
 
+/// 🔢 An optional number argument: absent, blank or negative answers `None`, so an empty field means "unlimited" or "unset".
+pub(super) fn arg_optional_u64(args: Option<&semio_framework_value::DslValue>, key: &str) -> Option<u64> {
+    let blank = matches!(arg(args, key), None | Some(semio_framework_value::DslValue::String(_))) && arg_string(args, key).trim().is_empty();
+    (!blank).then(|| arg_f64(args, key, -1.0)).filter(|value| value.is_finite() && *value >= 0.0).map(|value| value as u64)
+}
+
+/// 🔢 An optional real argument: absent or blank answers `None`.
+pub(super) fn arg_optional_f64(args: Option<&semio_framework_value::DslValue>, key: &str) -> Option<f64> {
+    let blank = matches!(arg(args, key), None | Some(semio_framework_value::DslValue::String(_))) && arg_string(args, key).trim().is_empty();
+    (!blank).then(|| arg_f64(args, key, f64::NAN)).filter(|value| value.is_finite())
+}
+
 pub(super) fn arg_bool(args: Option<&semio_framework_value::DslValue>, key: &str, fallback: bool) -> bool {
     match arg(args, key) {
         Some(semio_framework_value::DslValue::Bool(value)) => *value,
@@ -87,12 +99,57 @@ pub(super) fn arg_optional_string(args: Option<&semio_framework_value::DslValue>
     let value = arg_string(args, key);
     (!value.is_empty()).then_some(value)
 }
+
+/// 🆔️ A fresh `{prefix}-{n}` id, the lowest `n` from 1 `taken` does not claim.
+pub(super) fn wfc2d_fresh_id(prefix: &str, taken: impl Fn(&str) -> bool) -> Result<String, Fault> {
+    (1..=u64::MAX).map(|index| format!("{prefix}-{index}")).find(|candidate| !taken(candidate)).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.id.taken"), format!("every {prefix} id is taken")))
+}
+
+/// 🖼️ The media an authoring verb names: a `shape` (`empty`, `square`, `diamond`, `triangle`, `bitmap`) painted in `color` (`#rrggbb` or `#rrggbbaa`).
+/// A blank shape is `empty`; a shape with a blank colour is the neutral slate.
+pub(super) fn wfc2d_authored_media(shape: &str, color: &str) -> Result<Wfc2dTileMedia, Fault> {
+    use crate::schema::snapshot::{Wfc2dBitmapMedia, Wfc2dColor, Wfc2dPathSegment, Wfc2dSegmentTo, Wfc2dVectorMedia, Wfc2dVectorPath};
+    let invalid = |what: &str, value: &str| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.media.invalid"), format!("wfc2d media {what} '{value}' is not valid"));
+    if shape.is_empty() || shape == "empty" {
+        return Ok(Wfc2dTileMedia::Empty);
+    }
+    let digits = color.trim_start_matches('#');
+    let digits = if digits.is_empty() { "94a3b8" } else { digits };
+    let channel = |at: usize| digits.get(at..at + 2).and_then(|pair| u32::from_str_radix(pair, 16).ok());
+    let fill = match digits.len() {
+        6 | 8 if digits.is_ascii() => match (channel(0), channel(2), channel(4), if digits.len() == 8 { channel(6) } else { Some(255) }) {
+            (Some(r), Some(g), Some(b), Some(a)) => Wfc2dColor { r, g, b, a },
+            _ => return Err(invalid("color", color)),
+        },
+        _ => return Err(invalid("color", color)),
+    };
+    let polygon = |points: &[[f64; 2]]| {
+        let mut segments: Vec<Wfc2dPathSegment> = points.iter().enumerate().map(|(index, to)| if index == 0 { Wfc2dPathSegment::Move(Wfc2dSegmentTo { to: *to }) } else { Wfc2dPathSegment::Line(Wfc2dSegmentTo { to: *to }) }).collect();
+        segments.push(Wfc2dPathSegment::Close);
+        Wfc2dTileMedia::Vector(Wfc2dVectorMedia { paths: vec![Wfc2dVectorPath { segments, fill: Some(fill), stroke: None, stroke_width: 0.0 }] })
+    };
+    match shape {
+        "square" => Ok(polygon(&[[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95]])),
+        "diamond" => Ok(polygon(&[[0.5, 0.05], [0.95, 0.5], [0.5, 0.95], [0.05, 0.5]])),
+        "triangle" => Ok(polygon(&[[0.5, 0.05], [0.95, 0.95], [0.05, 0.95]])),
+        "bitmap" => Ok(Wfc2dTileMedia::Bitmap(Wfc2dBitmapMedia { width: 1, height: 1, palette: vec![fill], pixels: "AA==".into() })),
+        other => Err(invalid("shape", other)),
+    }
+}
+
+/// 🪟️ The localized text of a body key no window declares.
+pub(super) fn wfc2d_unknown_body(body_key: &str, locale: semio_ui_locale::Locale) -> String {
+    match locale {
+        semio_ui_locale::Locale::En => format!("Unknown view: {body_key}"),
+        semio_ui_locale::Locale::De => format!("Unbekannte Ansicht: {body_key}"),
+    }
+}
 //#endregion 🔖️Args
 
 //#region 🕹️GraphGestures
 /// 🆔️ A fresh edge id for a wire the canvas just drew — `{from}-{to}`, suffixed until it is free, so
 /// the same gesture repeated twice cannot collide with the edge it already made.
-fn wfc2d_fresh_edge_id(document: &Wfc2dSnapshot, from: &str, to: &str) -> String {
+pub(super) fn wfc2d_fresh_edge_id(document: &Wfc2dSnapshot, from: &str, to: &str) -> String {
     let base = format!("{from}-{to}");
     if !document.edges.iter().any(|edge| edge.id == base) {
         return base;

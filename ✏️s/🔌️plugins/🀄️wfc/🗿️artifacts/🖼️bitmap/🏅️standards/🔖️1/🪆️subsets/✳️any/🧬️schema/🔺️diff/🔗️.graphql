@@ -35,6 +35,7 @@ type BitmapPinnedDelta {
 type BitmapDiff {
   schema: String @state(class: ARTIFACT)
   seed: Float @state(class: ARTIFACT)
+  solver: BitmapSolver @state(class: ARTIFACT)
   input: BitmapInputPatch @state(class: ARTIFACT)
   palette: BitmapPaletteDelta @state(class: ARTIFACT)
   output: BitmapOutputSpec @state(class: ARTIFACT)

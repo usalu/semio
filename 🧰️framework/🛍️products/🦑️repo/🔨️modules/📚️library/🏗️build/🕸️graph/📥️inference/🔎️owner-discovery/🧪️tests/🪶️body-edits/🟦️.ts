@@ -12,39 +12,41 @@ const tree:Record<string,string>={"📋️build-owners.json":JSON.stringify(spec
 
 test("a body edit of a command module keeps the remembered rows of the owner valid, an edit that adds an import does not",async()=>{
  const producer=await import("../../../../📥️inference/🟨️.mjs"),root=await mkdtemp(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??process.env.TMPDIR??"/tmp"),"body-edits-"));
+ const holds=async(rows:readonly unknown[])=>{await producer.prepareOwnerRowsV1(root,rows);return observationsHold(rows as never);};
  try{
   await producer.libraryBootstrap;
   for(const[path,bytes]of Object.entries(tree)){await mkdir(dirname(join(root,path)),{recursive:true});await writeFile(join(root,path),bytes);}
   const discover=()=>{const registry=readBuildOwnerRegistryV1(structuredClone(spec));return captureObservedSourceInputsV1(()=>producer.discoverBuildOwnerAdmissionFactsV1(registry.owners[0]!,["build"],registry,{workspaceRoot:root,selection},[]),undefined,false);};
   const base=await discover(),facts=base.value as {files:string[]};
   expect(facts.files).toEqual(expect.arrayContaining(["apps/app/helper.ts","apps/app/deep.ts"]));
-  expect(await observationsHold(base.observations)).toBe(true);
+  expect(await holds(base.observations)).toBe(true);
   const bodies=["export const deep = () => 41; // edited body\n","export const deep = () => {\n  const value = 7;\n  return value;\n};\n"];
   for(const body of bodies){
    await writeFile(join(root,"apps/app/deep.ts"),body);
-   expect(await observationsHold(base.observations),body).toBe(true);
+   expect(await holds(base.observations),body).toBe(true);
    const again=await discover();expect(again.value).toEqual(base.value);
   }
   await writeFile(join(root,"apps/app/deep.ts"),"import {extra} from \"./extra.ts\";\nexport const deep = () => extra();\n");
-  expect(await observationsHold(base.observations)).toBe(false);
+  expect(await holds(base.observations)).toBe(false);
   const grown=(await discover()).value as {files:string[]};expect(grown.files).toContain("apps/app/extra.ts");expect(grown.files).not.toEqual(facts.files);
  }finally{await rm(root,{recursive:true,force:true});}
 },180_000);
 
 test("a body edit of a compile-role source keeps the remembered rows of the owner valid, an edit that adds an import does not",async()=>{
  const producer=await import("../../../../📥️inference/🟨️.mjs"),root=await mkdtemp(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??process.env.TMPDIR??"/tmp"),"body-edits-compile-"));
+ const holds=async(rows:readonly unknown[])=>{await producer.prepareOwnerRowsV1(root,rows);return observationsHold(rows as never);};
  try{
   await producer.libraryBootstrap;
   for(const[path,bytes]of Object.entries(tree)){await mkdir(dirname(join(root,path)),{recursive:true});await writeFile(join(root,path),bytes);}
   const compiled={...selection,targets:["compiled"]},discover=()=>{const registry=readBuildOwnerRegistryV1(structuredClone(spec));return captureObservedSourceInputsV1(()=>producer.discoverBuildOwnerAdmissionFactsV1(registry.owners[0]!,["compiled"],registry,{workspaceRoot:root,selection:compiled},[]),undefined,false);};
   const base=await discover(),facts=base.value as {files:string[]};
   expect(facts.files).toEqual(expect.arrayContaining(["apps/app/compiled/entry.ts","apps/app/compiled/leaf.ts"]));
-  expect(await observationsHold(base.observations)).toBe(true);
+  expect(await holds(base.observations)).toBe(true);
   await writeFile(join(root,"apps/app/compiled/leaf.ts"),"export const leaf = () => 99; // edited body\n");
-  expect(await observationsHold(base.observations)).toBe(true);
+  expect(await holds(base.observations)).toBe(true);
   expect((await discover()).value).toEqual(base.value);
   await writeFile(join(root,"apps/app/compiled/leaf.ts"),"import {extra} from \"../extra.ts\";\nexport const leaf = () => extra();\n");
-  expect(await observationsHold(base.observations)).toBe(false);
+  expect(await holds(base.observations)).toBe(false);
   expect(((await discover()).value as {files:string[]}).files).toContain("apps/app/extra.ts");
  }finally{await rm(root,{recursive:true,force:true});}
 },180_000);

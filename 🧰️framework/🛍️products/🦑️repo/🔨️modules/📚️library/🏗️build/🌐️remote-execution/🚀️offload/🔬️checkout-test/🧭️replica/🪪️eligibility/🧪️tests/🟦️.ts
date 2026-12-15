@@ -2,10 +2,11 @@
  * @see ../🟦️.ts */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
+import {readFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import policy from "../🔣️.json" with {type:"json"};
-import {checkoutPeerEligibilityV1,peerPollsFromMachinesV1,type PeerEvidenceV1,type PeerExpectationV1,type PeerReasonV1} from "../🟦️.ts";
+import {checkoutPeerEligibilityV1,checkoutPeerWhyV1,peerPollsFromMachinesV1,type PeerWhyRowV1,type PeerEvidenceV1,type PeerExpectationV1,type PeerReasonV1} from "../🟦️.ts";
 
 const here=join(dirname(fileURLToPath(import.meta.url)),"..");
 const mine:PeerExpectationV1={code:"c0aeea5b1a458143",platform:"macos-arm64-312cc5b2932fbb31"};
@@ -56,4 +57,17 @@ test("the polls come out of the rows of the scheduler load table, the own expect
  expect(read.polls.get("g1-m07")).toEqual({ageSeconds:4,code:"aa",platform:"k1"});
  expect(read.polls.get("g1-m10")).toEqual({ageSeconds:2,code:null,platform:"k1"});
  expect(peerPollsFromMachinesV1([],"me").own).toEqual({code:null,platform:null});
+});
+
+test("the reasons a request names for the workers it could not use equal the vectors and an independent Python reading",()=>{
+ const vectors=JSON.parse(readFileSync(join(here,"🧪️why.json"),"utf8")) as {id:string;rows:PeerWhyRowV1[];en:string;de:string}[];
+ const run=spawnSync("python3",["-I",join(here,"🐍️why.py"),join(here,"🔣️.json")],{input:JSON.stringify(vectors.map(vector=>vector.rows)),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const oracle=JSON.parse(run.stdout) as {en:string;de:string}[];
+ vectors.forEach((vector,index)=>{
+  expect(checkoutPeerWhyV1(vector.rows,"en"),vector.id).toBe(vector.en);
+  expect(checkoutPeerWhyV1(vector.rows,"de"),vector.id).toBe(vector.de);
+  expect(oracle[index],vector.id).toEqual({en:vector.en,de:vector.de});
+ });
+ expect(Object.keys(policy.why.en).sort()).toEqual(Object.keys(policy.why.de).sort());
 });

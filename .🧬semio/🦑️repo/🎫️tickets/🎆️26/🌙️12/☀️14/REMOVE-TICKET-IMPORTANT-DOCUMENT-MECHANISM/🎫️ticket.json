@@ -1,0 +1,100 @@
+{
+  "title": "Remove Ticket Important Document Mechanism",
+  "emoji": "📌",
+  "status": "closed",
+  "description": "Get rid of the important file mechanism where it is deleted when the ticket is closed. Remove the fixed mechanism with the important markdown file (📌️important/📝️.md): no creation on open/reopen, no check or deletion on close, no importantPath in models, schemas, fixtures, tests and docs.",
+  "summary": "Removed the ticket important-document mechanism everywhere: open/reopen no longer create 📌️important/📝️.md, close no longer inspects or deletes it. Removed Go (tickets package 💾️important, CLI client helpers) and Rust implementations, the transaction journal and CreateExclusive used only by it, ImportantPath/important_path/importantPath fields in model, GraphQL recording and dashboard journeys, schema types, oracle, the important-document-transaction test, and the library taxonomy kinds, projection rules, authorities, exact-mutation catalog and fixtures. Deleted 792 empty important files/bundles from ticket data; non-empty ones remain ordinary ticket content. Rust tickets lib 28/28 and GraphQL scope 28/28 pass, library targeted suites pass; Go tests and several project targets could not run due to infrastructure (emoji import paths, missing go.mod, graph service format mismatch). AGENTS.md:2511 still lists ticketImportantPath (agents may not edit it). Reports: report-tickets-module.md, report-library.md, report-client-dashboard.md.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2837"
+  },
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY/REPO-MECHANISMS/REPO-TICKET-MECHANISM",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-14 18:17:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Get rid of the important file mechanism where it is deleted when the ticket is closed. Remove the fixed mechanism with the important markdown file (📌️important/📝️.md): no creation on open/reopen, no check or deletion on close, no importantPath in models, schemas, fixtures, tests and docs.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-15 04:15:20",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "summary": "Removed the ticket important-document mechanism everywhere: open/reopen no longer create 📌️important/📝️.md, close no longer inspects or deletes it. Removed Go (tickets package 💾️important, CLI client helpers) and Rust implementations, the transaction journal and CreateExclusive used only by it, ImportantPath/important_path/importantPath fields in model, GraphQL recording and dashboard journeys, schema types, oracle, the important-document-transaction test, and the library taxonomy kinds, projection rules, authorities, exact-mutation catalog and fixtures. Deleted 792 empty important files/bundles from ticket data; non-empty ones remain ordinary ticket content. Rust tickets lib 28/28 and GraphQL scope 28/28 pass, library targeted suites pass; Go tests and several project targets could not run due to infrastructure (emoji import paths, missing go.mod, graph service format mismatch). AGENTS.md:2511 still lists ticketImportantPath (agents may not edit it). Reports: report-tickets-module.md, report-library.md, report-client-dashboard.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli/📍️ticket-lookup/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli/🏁️ticket-finish-reopen/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli/🚀️ticket-open-create/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli/📖️ticket-store/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli/🎟️ticket-model/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli/🧪️tests/⭐️ticket-important/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli/🧪️tests/🗑️ticket-lifecycle-and-generated-purge/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📐️model/🎫️work-aggregates/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📐️model/📦️packages/🐹️go/🎫️ticket/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🧭️journeys/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧭️journeys/🥒️.feature"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🧭️journeys/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🩻️recording-context/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/📦️packages/🐹️go/🎞️recording/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🧪️tests/🌿️tickets/📁️scope/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🧪️tests/📁️ticket-scope/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🪝️hooks/🧪️tests/🎫️track/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🎚️budget/🧪️tests/⏳️literal-deadlines/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets"
+        }
+      ]
+    }
+  ]
+}

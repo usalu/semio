@@ -240,3 +240,18 @@ fn the_size_and_the_peak_of_a_native_lane_are_written_in_the_shape_the_typescrip
     assert_eq!(read(&root.join(super::layout("peaks")))["w1/k1"].as_u64(), Some(100));
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// 🧱️ A claim never creates the cache root above its claim directory: the empty mount point of an unattached image stays empty.
+#[test]
+fn claim_never_creates_the_cache_root() {
+    let mount = scratch("unattached-mount");
+    let root = mount.join("u");
+    assert!(super::try_claim(&root.join("k"), "collector", None).is_none());
+    assert!(!root.exists());
+    assert!(std::fs::read_dir(&mount).unwrap().next().is_none());
+    std::fs::create_dir(&root).unwrap();
+    let claim = super::try_claim(&root.join("k"), "collector", None).expect("claim below an existing root");
+    assert!(root.join("k").is_dir());
+    claim.release();
+    std::fs::remove_dir_all(&mount).unwrap();
+}

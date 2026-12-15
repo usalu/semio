@@ -97,7 +97,7 @@ impl Replica {
         found
     }
 
-    /// 🩹️ One slice of the re-judge, called every turn: when heads are stranded past the bound a pass reads the newest snapshot and then the journals for the entries of those paths, and each path is judged by `rejudge_verdict`; an adopted entry goes through `admit`, the ordinary fold of this replica, and a path without a candidate stays unappliable and is tried again after the pause of the policy.
+    /// 🩹️ One slice of the re-judge, called every turn: when heads are stranded past the bound a pass reads the newest snapshot and then the journals for the entries of those paths, and each path is judged by `rejudge_verdict`; an adopted entry goes through `adopt` (the fold without the verdicts against stale puts, which could only keep the path unappliable for ever), and a path without a candidate stays unappliable and is tried again after the pause of the policy.
     pub fn rejudge_step(&mut self, slice: Duration) {
         let now = wall(&self.settings);
         if self.strand.pass.is_none() {
@@ -173,10 +173,9 @@ impl Replica {
         }
         self.strand.next_ms = now.saturating_add(rejudge_policy("passPauseMilliseconds"));
         for (path, events) in adopted {
-            let origin = super::hlc_origin(&events[0].hlc).to_owned();
             self.strand.settle(&path);
             self.stuck.remove(&path);
-            let _ = self.admit(&origin, events);
+            let _ = self.adopt(events);
         }
     }
 }

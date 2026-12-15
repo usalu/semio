@@ -49,7 +49,8 @@ const DIAGRAM_DESCRIPTOR: InteractiveWorkerDescriptor = {
 export const INTERACTIVE_WORKER_DESCRIPTORS: readonly InteractiveWorkerDescriptor[] = Object.freeze([DIAGRAM_DESCRIPTOR]);
 
 class DiagramInteractiveWorkerJob implements InteractiveWorkerJob {
-  constructor(private readonly job: DiagramLayoutWorkerJob, private readonly generation: number) {}
+  private readonly job: DiagramLayoutWorkerJob;private readonly generation: number;
+  constructor(job: DiagramLayoutWorkerJob, generation: number) {this.job=job;this.generation=generation;}
 
   acceptInput(payload: unknown): boolean {
     return this.job.ingest(payload as DiagramLayoutIngressPage);
@@ -104,14 +105,20 @@ export class InteractiveWorkerScheduler {
   private reservedItems = 0;
   private reservedBytes = 0;
 
+  private readonly lifecycle: number;
+  private readonly descriptors: readonly InteractiveWorkerDescriptor[];
+  private readonly post: (message: InteractiveJobWorkerMessage) => void;
+  private readonly schedule: (callback: () => void) => void;
+  private readonly now: () => number;
+  private readonly fault: (detail: string) => void;
   constructor(
-    private readonly lifecycle: number,
-    private readonly descriptors: readonly InteractiveWorkerDescriptor[],
-    private readonly post: (message: InteractiveJobWorkerMessage) => void,
-    private readonly schedule: (callback: () => void) => void,
-    private readonly now: () => number,
-    private readonly fault: (detail: string) => void,
-  ) {}
+    lifecycle: number,
+    descriptors: readonly InteractiveWorkerDescriptor[],
+    post: (message: InteractiveJobWorkerMessage) => void,
+    schedule: (callback: () => void) => void,
+    now: () => number,
+    fault: (detail: string) => void,
+  ) {this.lifecycle = lifecycle;this.descriptors = descriptors;this.post = post;this.schedule = schedule;this.now = now;this.fault = fault;}
 
   receive(message: InteractiveJobUiMessage): boolean {
     try {

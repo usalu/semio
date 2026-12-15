@@ -588,6 +588,132 @@
    ]
   }
  ],
+ "heldPuts": [
+  {
+   "name": "a held put newer than the head of its path is reasserted (the journal head would differ from the head)",
+   "heldHlc": "1797048704463-000108-g1-m13",
+   "heldSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "headAtHold": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "head": {
+    "hlc": "1797040000000-000000-g1-server",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "verdict": "reassert",
+   "fastForward": true
+  },
+  {
+   "name": "a held put on a base that was not the head is reasserted and is no fast-forward",
+   "heldHlc": "1797048704463-000108-g1-m13",
+   "heldSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "headAtHold": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "head": {
+    "hlc": "1797040000000-000000-g1-server",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "verdict": "reassert",
+   "fastForward": false
+  },
+  {
+   "name": "a held put without a head at the hold (a retired origin row) is reasserted when the head is older",
+   "heldHlc": "1797048704463-000108-g1-m13",
+   "heldSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "headAtHold": null,
+   "head": {
+    "hlc": "1797040000000-000000-g1-server",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "verdict": "reassert",
+   "fastForward": false
+  },
+  {
+   "name": "a held put older than the head is settled (the head already moved past it)",
+   "heldHlc": "1797048704463-000108-g1-m13",
+   "heldSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "headAtHold": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "head": {
+    "hlc": "1797049999999-000000-g1-server",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "verdict": "settled",
+   "fastForward": true
+  },
+  {
+   "name": "a held put on a path without a head is settled",
+   "heldHlc": "1797048704463-000108-g1-m13",
+   "heldSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": null,
+   "headAtHold": null,
+   "head": null,
+   "verdict": "settled",
+   "fastForward": false
+  },
+  {
+   "name": "a held put whose content is the head is settled",
+   "heldHlc": "1797048704463-000108-g1-m13",
+   "heldSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "headAtHold": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "head": {
+    "hlc": "1797040000000-000000-g1-server",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   },
+   "verdict": "settled",
+   "fastForward": true
+  },
+  {
+   "name": "a held put of the same hlc as the head is settled",
+   "heldHlc": "1797048704463-000108-g1-m13",
+   "heldSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "headAtHold": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "head": {
+    "hlc": "1797048704463-000108-g1-m13",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "verdict": "settled",
+   "fastForward": true
+  },
+  {
+   "name": "a held delete newer than the head of its path is reasserted (the journal head would be a delete)",
+   "heldHlc": "1797048704463-000108-g1-m13",
+   "heldSha256": null,
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "headAtHold": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "head": {
+    "hlc": "1797040000000-000000-g1-server",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "verdict": "reassert",
+   "fastForward": true
+  },
+  {
+   "name": "a held delete older than the head is settled",
+   "heldHlc": "1797048704463-000108-g1-m13",
+   "heldSha256": null,
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "headAtHold": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "head": {
+    "hlc": "1797049999999-000000-g1-server",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "verdict": "settled",
+   "fastForward": true
+  },
+  {
+   "name": "a held delete on a path without a head (deleted already or never put) is settled",
+   "heldHlc": "1797048704463-000108-g1-m13",
+   "heldSha256": null,
+   "base": null,
+   "headAtHold": null,
+   "head": null,
+   "verdict": "settled",
+   "fastForward": false
+  }
+ ],
  "hotSets": [
   {
    "name": "newest paths up to the limit, renewal, ttl and bulk notes",
@@ -1421,6 +1547,7 @@
    "name": "no record publishes",
    "record": null,
    "sha256": "aa",
+   "writeMs": 800,
    "nowMs": 5000,
    "windowSeconds": 120,
    "held": false,
@@ -1431,9 +1558,11 @@
    "record": {
     "replacedSha256": "old",
     "appliedSha256": "new",
-    "atMs": 1000
+    "atMs": 1000,
+    "stampMs": 900
    },
    "sha256": "new",
+   "writeMs": 800,
    "nowMs": 2000,
    "windowSeconds": 120,
    "held": false,
@@ -1444,9 +1573,11 @@
    "record": {
     "replacedSha256": "old",
     "appliedSha256": "new",
-    "atMs": 1000
+    "atMs": 1000,
+    "stampMs": 900
    },
    "sha256": "old",
+   "writeMs": 800,
    "nowMs": 61000,
    "windowSeconds": 120,
    "held": false,
@@ -1457,9 +1588,11 @@
    "record": {
     "replacedSha256": "old",
     "appliedSha256": "new",
-    "atMs": 1000
+    "atMs": 1000,
+    "stampMs": 900
    },
    "sha256": "old",
+   "writeMs": 800,
    "nowMs": 121000,
    "windowSeconds": 120,
    "held": true,
@@ -1470,9 +1603,11 @@
    "record": {
     "replacedSha256": "old",
     "appliedSha256": "new",
-    "atMs": 1000
+    "atMs": 1000,
+    "stampMs": 900
    },
    "sha256": "old",
+   "writeMs": 800,
    "nowMs": 120999,
    "windowSeconds": 120,
    "held": true,
@@ -1483,9 +1618,11 @@
    "record": {
     "replacedSha256": "old",
     "appliedSha256": "new",
-    "atMs": 1000
+    "atMs": 1000,
+    "stampMs": 900
    },
    "sha256": "old",
+   "writeMs": 800,
    "nowMs": 130000,
    "windowSeconds": 120,
    "held": false,
@@ -1496,9 +1633,11 @@
    "record": {
     "replacedSha256": "old",
     "appliedSha256": "new",
-    "atMs": 1000
+    "atMs": 1000,
+    "stampMs": 900
    },
    "sha256": "edit",
+   "writeMs": 800,
    "nowMs": 30000,
    "windowSeconds": 120,
    "held": true,
@@ -1509,11 +1648,43 @@
    "record": {
     "replacedSha256": "old",
     "appliedSha256": "new",
-    "atMs": 1000
+    "atMs": 1000,
+    "stampMs": 900
    },
    "sha256": "old",
+   "writeMs": 800,
    "nowMs": 1001,
    "windowSeconds": 0,
+   "held": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "a write with the stamp the apply left is held inside the window",
+   "record": {
+    "replacedSha256": "old",
+    "appliedSha256": "new",
+    "atMs": 1000,
+    "stampMs": 900
+   },
+   "sha256": "old",
+   "writeMs": 900,
+   "nowMs": 61000,
+   "windowSeconds": 120,
+   "held": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "a write with a newer stamp than the apply left is a fresh local edit and publishes",
+   "record": {
+    "replacedSha256": "old",
+    "appliedSha256": "new",
+    "atMs": 1000,
+    "stampMs": 900
+   },
+   "sha256": "old",
+   "writeMs": 901,
+   "nowMs": 61000,
+   "windowSeconds": 120,
    "held": false,
    "verdict": "publish"
   }
@@ -2122,9 +2293,7 @@
    "head": "97694e9f",
    "sha256": "74061bdf",
    "base": "b96b798e",
-   "verdict": "hold",
-   "sawHead": true,
-   "reassert": false
+   "verdict": "hold"
   },
   {
    "name": "g1-m08 sealed schema 12:42 is held",
@@ -2139,9 +2308,7 @@
    "head": "e23f92e7",
    "sha256": "4addc3c8",
    "base": "194f2459",
-   "verdict": "hold",
-   "sawHead": true,
-   "reassert": false
+   "verdict": "hold"
   },
   {
    "name": "g1-m08 sealed json 12:42 is held",
@@ -2154,9 +2321,7 @@
    "head": "00e2b237",
    "sha256": "8c6f5799",
    "base": "8b19913f",
-   "verdict": "hold",
-   "sawHead": true,
-   "reassert": false
+   "verdict": "hold"
   },
   {
    "name": "a put on the head is applied even when its content is old",
@@ -2167,9 +2332,7 @@
    "head": "c",
    "sha256": "a",
    "base": "c",
-   "verdict": "apply",
-   "sawHead": true,
-   "reassert": false
+   "verdict": "apply"
   },
   {
    "name": "a put on an unknown base is applied (an edit of its own)",
@@ -2180,9 +2343,7 @@
    "head": "c",
    "sha256": "a",
    "base": "zzzz",
-   "verdict": "apply",
-   "sawHead": true,
-   "reassert": false
+   "verdict": "apply"
   },
   {
    "name": "a put without base whose content is an older content of the path is held (a copy no state vouches for)",
@@ -2193,9 +2354,7 @@
    "head": "c",
    "sha256": "a",
    "base": null,
-   "verdict": "hold",
-   "sawHead": true,
-   "reassert": false
+   "verdict": "hold"
   },
   {
    "name": "new content on an old base is applied (a merge)",
@@ -2206,9 +2365,7 @@
    "head": "c",
    "sha256": "d",
    "base": "a",
-   "verdict": "apply",
-   "sawHead": true,
-   "reassert": false
+   "verdict": "apply"
   },
   {
    "name": "the head again is applied",
@@ -2219,9 +2376,7 @@
    "head": "c",
    "sha256": "c",
    "base": "a",
-   "verdict": "apply",
-   "sawHead": true,
-   "reassert": false
+   "verdict": "apply"
   },
   {
    "name": "an empty ring applies everything",
@@ -2229,9 +2384,7 @@
    "head": "c",
    "sha256": "a",
    "base": "b",
-   "verdict": "apply",
-   "sawHead": true,
-   "reassert": false
+   "verdict": "apply"
   },
   {
    "name": "content first seen after the head applies although base and content are known",
@@ -2243,9 +2396,7 @@
    "head": "b",
    "sha256": "c",
    "base": "a",
-   "verdict": "apply",
-   "sawHead": true,
-   "reassert": false
+   "verdict": "apply"
   },
   {
    "name": "a put without base with content the path never had is applied (a new file of its own)",
@@ -2256,12 +2407,10 @@
    "head": "c",
    "sha256": "n",
    "base": null,
-   "verdict": "apply",
-   "sawHead": true,
-   "reassert": false
+   "verdict": "apply"
   },
   {
-   "name": "g1-m14 re-puts a content g1-m08 pushed and g1-m03 replaced, on g1-m03's head, without ever having seen that head: held",
+   "name": "a put of an older content on the head applies: its base is the head, so its writer applied the head (the stale tree that never did publishes no base)",
    "ring": [
     "aaaa1111",
     "bbbb2222",
@@ -2270,12 +2419,10 @@
    "head": "dddd4444",
    "sha256": "bbbb2222",
    "base": "dddd4444",
-   "sawHead": false,
-   "verdict": "hold",
-   "reassert": false
+   "verdict": "apply"
   },
   {
-   "name": "the same revert by an origin that authored or built on the head is a deliberate revert: applied",
+   "name": "the same revert by an origin that authored or built on the head applies",
    "ring": [
     "aaaa1111",
     "bbbb2222",
@@ -2284,12 +2431,10 @@
    "head": "dddd4444",
    "sha256": "bbbb2222",
    "base": "dddd4444",
-   "sawHead": true,
-   "verdict": "apply",
-   "reassert": false
+   "verdict": "apply"
   },
   {
-   "name": "a put on the head with new content is applied although the origin never saw the head (an edit of its own)",
+   "name": "a put on the head with new content applies (an edit of its own)",
    "ring": [
     "aaaa1111",
     "bbbb2222"
@@ -2297,36 +2442,30 @@
    "head": "cccc3333",
    "sha256": "eeee5555",
    "base": "cccc3333",
-   "sawHead": false,
-   "verdict": "apply",
-   "reassert": false
-  },
-  {
-   "name": "adversarial: a stale origin blindly re-puts the older content X on the head H that the receiver authored itself is held (the authorship of the receiver is no evidence for the writer)",
-   "ring": [
-    "1111111111111111111111111111111111111111111111111111111111111111"
-   ],
-   "head": "2222222222222222222222222222222222222222222222222222222222222222",
-   "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
-   "base": "2222222222222222222222222222222222222222222222222222222222222222",
-   "sawHead": false,
-   "reassert": false,
-   "verdict": "hold"
-  },
-  {
-   "name": "the republish of a holder of a stale put (explicit marker, base = the held put = the head) applies",
-   "ring": [
-    "1111111111111111111111111111111111111111111111111111111111111111"
-   ],
-   "head": "2222222222222222222222222222222222222222222222222222222222222222",
-   "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
-   "base": "2222222222222222222222222222222222222222222222222222222222222222",
-   "sawHead": false,
-   "reassert": true,
    "verdict": "apply"
   },
   {
-   "name": "the marker does not lift the hold of a put on an older base",
+   "name": "a put of an older content on a head the receiver authored itself applies when its base is that head",
+   "ring": [
+    "1111111111111111111111111111111111111111111111111111111111111111"
+   ],
+   "head": "2222222222222222222222222222222222222222222222222222222222222222",
+   "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+   "base": "2222222222222222222222222222222222222222222222222222222222222222",
+   "verdict": "apply"
+  },
+  {
+   "name": "the republish of a holder of a stale put (base = the held put = the head) applies",
+   "ring": [
+    "1111111111111111111111111111111111111111111111111111111111111111"
+   ],
+   "head": "2222222222222222222222222222222222222222222222222222222222222222",
+   "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+   "base": "2222222222222222222222222222222222222222222222222222222222222222",
+   "verdict": "apply"
+  },
+  {
+   "name": "a put of an older content on an older base is held",
    "ring": [
     "1111111111111111111111111111111111111111111111111111111111111111",
     "2222222222222222222222222222222222222222222222222222222222222222"
@@ -2334,21 +2473,117 @@
    "head": "3333333333333333333333333333333333333333333333333333333333333333",
    "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
    "base": "2222222222222222222222222222222222222222222222222222222222222222",
-   "sawHead": false,
-   "reassert": true,
    "verdict": "hold"
   },
   {
-   "name": "the marker does not lift the hold of a put without a base",
+   "name": "a put without a base whose content is an older content of the path is held",
    "ring": [
     "1111111111111111111111111111111111111111111111111111111111111111"
    ],
    "head": "2222222222222222222222222222222222222222222222222222222222222222",
    "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
    "base": null,
-   "sawHead": false,
-   "reassert": true,
    "verdict": "hold"
+  }
+ ],
+ "rebaselineEdits": [
+  {
+   "name": "fast-forward: applied row is still the head and the file is newer than its stamp",
+   "markerAtMs": null,
+   "mtimeMs": 5000,
+   "applied": {
+    "hlc": "h1",
+    "mtimeMs": 4000
+   },
+   "headHlc": "h1",
+   "verdict": "kept"
+  },
+  {
+   "name": "stale: the head moved past the applied row",
+   "markerAtMs": null,
+   "mtimeMs": 5000,
+   "applied": {
+    "hlc": "h1",
+    "mtimeMs": 4000
+   },
+   "headHlc": "h2",
+   "verdict": "set-back"
+  },
+  {
+   "name": "no edit: the file carries the stamp of the applied row",
+   "markerAtMs": null,
+   "mtimeMs": 4000,
+   "applied": {
+    "hlc": "h1",
+    "mtimeMs": 4000
+   },
+   "headHlc": "h1",
+   "verdict": "set-back"
+  },
+  {
+   "name": "no edit: within one millisecond of the stamp",
+   "markerAtMs": null,
+   "mtimeMs": 4001,
+   "applied": {
+    "hlc": "h1",
+    "mtimeMs": 4000
+   },
+   "headHlc": "h1",
+   "verdict": "set-back"
+  },
+  {
+   "name": "edit after the marker without an applied row",
+   "markerAtMs": 3000,
+   "mtimeMs": 3500,
+   "applied": null,
+   "headHlc": "h1",
+   "verdict": "kept"
+  },
+  {
+   "name": "edit exactly at the marker",
+   "markerAtMs": 3000,
+   "mtimeMs": 3000,
+   "applied": null,
+   "headHlc": null,
+   "verdict": "kept"
+  },
+  {
+   "name": "edit after the marker is kept although the head moved",
+   "markerAtMs": 3000,
+   "mtimeMs": 3500,
+   "applied": {
+    "hlc": "h1",
+    "mtimeMs": 4000
+   },
+   "headHlc": "h2",
+   "verdict": "kept"
+  },
+  {
+   "name": "file before the marker without an applied row",
+   "markerAtMs": 3000,
+   "mtimeMs": 2999,
+   "applied": null,
+   "headHlc": "h1",
+   "verdict": "set-back"
+  },
+  {
+   "name": "missing applied row and no marker",
+   "markerAtMs": null,
+   "mtimeMs": 5000,
+   "applied": null,
+   "headHlc": "h1",
+   "verdict": "set-back"
+  },
+  {
+   "name": "unstamped applied row never proves an edit",
+   "markerAtMs": null,
+   "mtimeMs": 5000,
+   "applied": {
+    "hlc": "h1",
+    "mtimeMs": 0
+   },
+   "headHlc": "h1",
+   "verdict": "set-back"
   }
  ],
  "rebaselineVerdicts": [
@@ -2766,7 +3001,7 @@
  ],
  "probationPuts": [
   {
-   "name": "a put that differs from its head during the probation is refused",
+   "name": "a put that differs from its head on no base (a blind overwrite) is refused during the probation",
    "retirement": {
     "hlc": "1797010464474-000000-g1-server",
     "retired": false,
@@ -2777,7 +3012,9 @@
    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
    "admit": false,
-   "reason": "probation"
+   "reason": "probation",
+   "base": null,
+   "baseHeld": false
   },
   {
    "name": "a put identical to its head is admitted",
@@ -2791,7 +3028,9 @@
    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "admit": true,
-   "reason": "ok"
+   "reason": "ok",
+   "base": null,
+   "baseHeld": false
   },
   {
    "name": "a put of a path without a head is admitted",
@@ -2805,7 +3044,9 @@
    "head": null,
    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
    "admit": true,
-   "reason": "ok"
+   "reason": "ok",
+   "base": null,
+   "baseHeld": false
   },
   {
    "name": "a put after the end of the probation is admitted",
@@ -2819,7 +3060,9 @@
    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
    "admit": true,
-   "reason": "ok"
+   "reason": "ok",
+   "base": null,
+   "baseHeld": false
   },
   {
    "name": "a put at or before the hlc of the record is admitted",
@@ -2833,7 +3076,9 @@
    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
    "admit": true,
-   "reason": "ok"
+   "reason": "ok",
+   "base": null,
+   "baseHeld": false
   },
   {
    "name": "a lifted record without a probation admits every put",
@@ -2847,7 +3092,9 @@
    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
    "admit": true,
-   "reason": "ok"
+   "reason": "ok",
+   "base": null,
+   "baseHeld": false
   },
   {
    "name": "a record that is in force is judged by the retired rule, not by the probation",
@@ -2861,7 +3108,9 @@
    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
    "admit": true,
-   "reason": "ok"
+   "reason": "ok",
+   "base": null,
+   "baseHeld": false
   },
   {
    "name": "an origin without a record is admitted",
@@ -2871,7 +3120,231 @@
    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
    "admit": true,
+   "reason": "ok",
+   "base": null,
+   "baseHeld": false
+  },
+  {
+   "name": "a put on the head as its base (a fast-forward, an ordinary local edit) is admitted",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "admit": true,
+   "reason": "ok",
+   "baseHeld": false
+  },
+  {
+   "name": "a put on a stale base is refused",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "admit": false,
+   "reason": "probation",
+   "baseHeld": false
+  },
+  {
+   "name": "a regressive put (older content on a base that is not the head) is refused",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "admit": false,
+   "reason": "probation",
+   "baseHeld": false
+  },
+  {
+   "name": "a regressive put of the older content without a base is refused",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": null,
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "admit": false,
+   "reason": "probation",
+   "baseHeld": false
+  },
+  {
+   "name": "a delete on the head as its base (a fast-forward) is admitted",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": null,
+   "admit": true,
+   "reason": "ok",
+   "baseHeld": false
+  },
+  {
+   "name": "a delete on a stale base is refused",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": null,
+   "admit": false,
+   "reason": "probation",
+   "baseHeld": false
+  },
+  {
+   "name": "a blind delete of a path with a head is refused",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": null,
+   "sha256": null,
+   "admit": false,
+   "reason": "probation",
+   "baseHeld": false
+  },
+  {
+   "name": "a delete of a path without a head is admitted",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": null,
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": null,
+   "admit": true,
+   "reason": "ok",
+   "baseHeld": false
+  },
+  {
+   "name": "a fast-forward after the end of the probation is judged like any put",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 2000000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "admit": true,
+   "reason": "ok",
+   "baseHeld": false
+  },
+  {
+   "name": "a put on the content of a held fast-forward put (the base is held) is admitted during the probation",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m12",
+   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "admit": true,
+   "reason": "ok",
+   "base": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "baseHeld": true
+  },
+  {
+   "name": "a put on a base that is neither the head nor held is refused during the probation",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m12",
+   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "admit": false,
+   "reason": "probation",
+   "base": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "baseHeld": false
+  },
+  {
+   "name": "a delete on the content of a held fast-forward put is admitted during the probation",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m12",
+   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": null,
+   "admit": true,
+   "reason": "ok",
+   "base": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "baseHeld": true
+  }
+ ],
+ "breachAuthority": [
+  {
+   "name": "a synchronised receiver that is not retired decides",
+   "retired": false,
+   "syncComplete": true,
+   "authority": true,
    "reason": "ok"
+  },
+  {
+   "name": "a retired receiver decides nothing",
+   "retired": true,
+   "syncComplete": true,
+   "authority": false,
+   "reason": "retired"
+  },
+  {
+   "name": "a receiver that has not synchronised decides nothing",
+   "retired": false,
+   "syncComplete": false,
+   "authority": false,
+   "reason": "unsynced"
+  },
+  {
+   "name": "a retired receiver that has not synchronised is retired first",
+   "retired": true,
+   "syncComplete": false,
+   "authority": false,
+   "reason": "retired"
   }
  ],
  "retirementWatch": [
@@ -2887,10 +3360,17 @@
     "wallMs": 1700000,
     "incoming": 200,
     "publishCode": 3,
-    "sync": true
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "lift",
-   "reason": "ok"
+   "reason": "ok",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "an origin that is not retired is kept",
@@ -2904,10 +3384,17 @@
     "wallMs": 1700000,
     "incoming": 200,
     "publishCode": 3,
-    "sync": true
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "keep",
-   "reason": "not-retired"
+   "reason": "not-retired",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "a retirement without autoLift stays until it is undone by hand",
@@ -2921,10 +3408,17 @@
     "wallMs": 1700000,
     "incoming": 200,
     "publishCode": 3,
-    "sync": true
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "keep",
-   "reason": "no-auto-lift"
+   "reason": "no-auto-lift",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "a retirement younger than the minimum is kept",
@@ -2938,10 +3432,17 @@
     "wallMs": 1700000,
     "incoming": 200,
     "publishCode": 3,
-    "sync": true
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "keep",
-   "reason": "cooldown"
+   "reason": "cooldown",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "an origin without an attestation is kept",
@@ -2953,7 +3454,11 @@
    },
    "attestation": null,
    "expect": "keep",
-   "reason": "no-attestation"
+   "reason": "no-attestation",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "a stale attestation is kept",
@@ -2967,10 +3472,17 @@
     "wallMs": 1000000,
     "incoming": 200,
     "publishCode": 3,
-    "sync": true
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "keep",
-   "reason": "stale"
+   "reason": "attest-age",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "an attestation without a publish level is kept",
@@ -2984,10 +3496,17 @@
     "wallMs": 1700000,
     "incoming": 200,
     "publishCode": null,
-    "sync": true
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "keep",
-   "reason": "publish-code"
+   "reason": "publish-code",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "the previous publish level 2 is below the floor of 3 and is kept",
@@ -3001,10 +3520,17 @@
     "wallMs": 1700000,
     "incoming": 200,
     "publishCode": 2,
-    "sync": true
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "keep",
-   "reason": "publish-code"
+   "reason": "publish-code",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "a publish level below the floor is kept",
@@ -3018,10 +3544,17 @@
     "wallMs": 1700000,
     "incoming": 200,
     "publishCode": 1,
-    "sync": true
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "keep",
-   "reason": "publish-code"
+   "reason": "publish-code",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "an origin that has not drained is kept",
@@ -3035,10 +3568,17 @@
     "wallMs": 1700000,
     "incoming": 201,
     "publishCode": 3,
-    "sync": true
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "keep",
-   "reason": "incoming"
+   "reason": "incoming",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "an origin that attests no queue is kept",
@@ -3052,10 +3592,17 @@
     "wallMs": 1700000,
     "incoming": null,
     "publishCode": 3,
-    "sync": true
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "keep",
-   "reason": "incoming"
+   "reason": "incoming",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "an origin whose register is not complete is kept",
@@ -3069,10 +3616,17 @@
     "wallMs": 1700000,
     "incoming": 200,
     "publishCode": 3,
-    "sync": false
+    "sync": false,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "keep",
-   "reason": "sync"
+   "reason": "sync",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
   },
   {
    "name": "an origin that attests no sync state is kept",
@@ -3086,10 +3640,281 @@
     "wallMs": 1700000,
     "incoming": 200,
     "publishCode": 3,
-    "sync": null
+    "sync": null,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
    },
    "expect": "keep",
-   "reason": "sync"
+   "reason": "sync",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
+  },
+  {
+   "name": "an attestation of 61 seconds is older than two beats and is kept",
+   "nowMs": 1750000,
+   "record": {
+    "retired": true,
+    "autoLift": true,
+    "wallMs": 1000000
+   },
+   "attestation": {
+    "wallMs": 1689000,
+    "incoming": 0,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
+   },
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   },
+   "expect": "keep",
+   "reason": "attest-age"
+  },
+  {
+   "name": "an attestation of 60 seconds is within two beats and is lifted",
+   "nowMs": 1750000,
+   "record": {
+    "retired": true,
+    "autoLift": true,
+    "wallMs": 1000000
+   },
+   "attestation": {
+    "wallMs": 1690000,
+    "incoming": 0,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
+   },
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   },
+   "expect": "lift",
+   "reason": "ok"
+  },
+  {
+   "name": "a file count 2.5 times the head, self-consistent in the origin, is kept",
+   "nowMs": 1750000,
+   "record": {
+    "retired": true,
+    "autoLift": true,
+    "wallMs": 1000000
+   },
+   "attestation": {
+    "wallMs": 1740000,
+    "incoming": 0,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 896000,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
+   },
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   },
+   "expect": "keep",
+   "reason": "files-off-head"
+  },
+  {
+   "name": "a file count 11 percent above the head is kept",
+   "nowMs": 1750000,
+   "record": {
+    "retired": true,
+    "autoLift": true,
+    "wallMs": 1000000
+   },
+   "attestation": {
+    "wallMs": 1740000,
+    "incoming": 0,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 396270,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
+   },
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   },
+   "expect": "keep",
+   "reason": "files-off-head"
+  },
+  {
+   "name": "a file count 10 percent below the head is lifted",
+   "nowMs": 1750000,
+   "record": {
+    "retired": true,
+    "autoLift": true,
+    "wallMs": 1000000
+   },
+   "attestation": {
+    "wallMs": 1740000,
+    "incoming": 0,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 321300,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
+   },
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   },
+   "expect": "lift",
+   "reason": "ok"
+  },
+  {
+   "name": "an origin that attests no file count is kept",
+   "nowMs": 1750000,
+   "record": {
+    "retired": true,
+    "autoLift": true,
+    "wallMs": 1000000
+   },
+   "attestation": {
+    "wallMs": 1740000,
+    "incoming": 0,
+    "publishCode": 3,
+    "sync": true,
+    "expected": null,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
+   },
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   },
+   "expect": "keep",
+   "reason": "files-off-head"
+  },
+  {
+   "name": "an origin on another daemon digest is kept",
+   "nowMs": 1750000,
+   "record": {
+    "retired": true,
+    "autoLift": true,
+    "wallMs": 1000000
+   },
+   "attestation": {
+    "wallMs": 1740000,
+    "incoming": 0,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "other",
+    "stage": "pause"
+   },
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   },
+   "expect": "keep",
+   "reason": "daemon"
+  },
+  {
+   "name": "an origin that attests no daemon digest is kept",
+   "nowMs": 1750000,
+   "record": {
+    "retired": true,
+    "autoLift": true,
+    "wallMs": 1000000
+   },
+   "attestation": {
+    "wallMs": 1740000,
+    "incoming": 0,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": null,
+    "stage": "pause"
+   },
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   },
+   "expect": "keep",
+   "reason": "daemon"
+  },
+  {
+   "name": "an origin in the snapshot fold is kept",
+   "nowMs": 1750000,
+   "record": {
+    "retired": true,
+    "autoLift": true,
+    "wallMs": 1000000
+   },
+   "attestation": {
+    "wallMs": 1740000,
+    "incoming": 0,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "refresh-fold"
+   },
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   },
+   "expect": "keep",
+   "reason": "catching-up"
+  },
+  {
+   "name": "an origin in a rebaseline is kept",
+   "nowMs": 1750000,
+   "record": {
+    "retired": true,
+    "autoLift": true,
+    "wallMs": 1000000
+   },
+   "attestation": {
+    "wallMs": 1740000,
+    "incoming": 0,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "rebaseline"
+   },
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   },
+   "expect": "keep",
+   "reason": "catching-up"
+  },
+  {
+   "name": "an origin that attests no stage is kept",
+   "nowMs": 1750000,
+   "record": {
+    "retired": true,
+    "autoLift": true,
+    "wallMs": 1000000
+   },
+   "attestation": {
+    "wallMs": 1740000,
+    "incoming": 0,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": null
+   },
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   },
+   "expect": "keep",
+   "reason": "catching-up"
   }
  ],
  "rejudgeVerdicts": [
@@ -3399,6 +4224,1166 @@
    "extra": 0,
    "files": 10,
    "reason": "register"
+  }
+ ],
+ "gitBlobs": [
+  {
+   "name": "empty",
+   "text": "",
+   "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "name": "one line",
+   "text": "hello\n",
+   "blob": "ce013625030ba8dba906f756967f9e9ca394464a"
+  },
+  {
+   "name": "no newline",
+   "text": "semio",
+   "blob": "7b1a3d551ef595cfed230460314866aae6ddc31f"
+  },
+  {
+   "name": "umlauts and emoji",
+   "text": "Grüße 🧬️\n",
+   "blob": "f213e2a845a2d4141ac2ea4b2bbbbbfce994e6f4"
+  },
+  {
+   "name": "nul byte",
+   "text": "a\u0000b\n",
+   "blob": "1a23e4be731d2f539deeea324686d000ccdfbfcd"
+  },
+  {
+   "name": "crlf lines",
+   "text": "one\r\ntwo\r\n",
+   "blob": "4e349b596c5c9d38a82829fafbaf52281c21e319"
+  }
+ ],
+ "ancestorPuts": [
+  {
+   "name": "the snapshot blob of 01324745f808 replayed over newer content on 2026-12-14 is held",
+   "head": "86294b3344341a2a690e1e3b224f0e313fe722e4fecb9845459557d9d8edc232",
+   "sha256": "87bcd91f780623a031b14c8babe5c41792f0620a4e27af2147b6366756939486",
+   "base": null,
+   "blob": "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+   "ancestors": [
+    "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+    "a2e67e6b1e228ad79f6734079adb8cb3ce75745a",
+    "c7dba7bdf0afda43009aafb89be72a14b2dc6aba",
+    "5d8bd0b1bbfa4bfbbdf7bc8e614e80e152a52bcd",
+    "89c06a6b2c812b39e4e4de0285f88653aa8626a7",
+    "15790aa447e923efb650f72f25beb4d94c6e49ea",
+    "253679c7d660e55e424aeea333d1dda35747e8d4",
+    "32323a1772ee4c343ee5573162c1626e8fccfd28"
+   ],
+   "reassert": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "the base64 blob of 4061a9d158ad replayed over newer content on 2026-12-14 is held",
+   "head": "7f2a7d7efe4cb67ba22380dea3a34739c5249444b1c7038c0d45c0ae9e6c494c",
+   "sha256": "220a0fbd58a7f640b623cf3b6da31590ab1f4ccb521966a7fe068ad7d65c8d97",
+   "base": "ba9d7c8ab5104ad9a75b2c8eeb378143b1677034057216b189e7deab5d67e032",
+   "blob": "7a52048bfd916de8028581343610134d7b1df074",
+   "ancestors": [
+    "7a52048bfd916de8028581343610134d7b1df074",
+    "c9e9960c730aad22da81e51d5034a8b808a19a82",
+    "efc964e1239f023726aa7d2506043ff4599d4120",
+    "b0156e194aa8ac68c0c11b74d14678aef998136f",
+    "5875f36b49e1fb92d1e214939009afd1cb50b22c",
+    "0e875d158d5149fa0b4c7d6c2d6e6e055098f976",
+    "7578ecf156a1826e823490e083a977bb6c91ba54",
+    "3883f05d433be215b2e0ace5e27836906cf7788e",
+    "05d9b1d9f5529796f40cf235254afc97b3c3e206",
+    "605f89628236051a844b3aa197b89ff55324b57f",
+    "9efc7fd4d2f99af7c58517b3684473575a310e4a",
+    "d2b3337511a6188389effbcb88b989e1c8034f97",
+    "825381a6da9adf68f4a63d45caa0511459b12e5d"
+   ],
+   "reassert": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "the interaction blob of c2477fa4da59 replayed over newer content on 2026-12-14 is held",
+   "head": "02b6d3d09401a20e3f35860090487b43b3841d6280efa2af2461fb5b60ddf826",
+   "sha256": "1b896e46c2d07c20add27937c22b7ba3a43f5318331a2a68305049543d190a9e",
+   "base": null,
+   "blob": "848e7b24a4d93030c49854493cd696761bd79905",
+   "ancestors": [
+    "848e7b24a4d93030c49854493cd696761bd79905",
+    "c4ad5e79a548fddc845df28662f8ca3328f2c426",
+    "f5b8547b61171cf9a56b228fb943d49dd06b6129",
+    "c137083f2a465a9d7fe1b843fe3c72c81456864c",
+    "974bd4f55b4b0132b2ced235f46f586e6435ac9c",
+    "6e7bc7d08d0deb12a96752108ff697aef283bf28",
+    "b7e17661c560142223d6726cdf1c60e709e0b5ea"
+   ],
+   "reassert": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "the same committed ancestor restored with an explicit reassert applies",
+   "head": "86294b3344341a2a690e1e3b224f0e313fe722e4fecb9845459557d9d8edc232",
+   "sha256": "87bcd91f780623a031b14c8babe5c41792f0620a4e27af2147b6366756939486",
+   "base": null,
+   "blob": "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+   "ancestors": [
+    "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+    "a2e67e6b1e228ad79f6734079adb8cb3ce75745a",
+    "c7dba7bdf0afda43009aafb89be72a14b2dc6aba",
+    "5d8bd0b1bbfa4bfbbdf7bc8e614e80e152a52bcd",
+    "89c06a6b2c812b39e4e4de0285f88653aa8626a7",
+    "15790aa447e923efb650f72f25beb4d94c6e49ea",
+    "253679c7d660e55e424aeea333d1dda35747e8d4",
+    "32323a1772ee4c343ee5573162c1626e8fccfd28"
+   ],
+   "reassert": true,
+   "verdict": "apply"
+  },
+  {
+   "name": "a committed ancestor written on the head itself (a deliberate revert) applies",
+   "head": "86294b3344341a2a690e1e3b224f0e313fe722e4fecb9845459557d9d8edc232",
+   "sha256": "87bcd91f780623a031b14c8babe5c41792f0620a4e27af2147b6366756939486",
+   "base": "86294b3344341a2a690e1e3b224f0e313fe722e4fecb9845459557d9d8edc232",
+   "blob": "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+   "ancestors": [
+    "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+    "a2e67e6b1e228ad79f6734079adb8cb3ce75745a",
+    "c7dba7bdf0afda43009aafb89be72a14b2dc6aba",
+    "5d8bd0b1bbfa4bfbbdf7bc8e614e80e152a52bcd",
+    "89c06a6b2c812b39e4e4de0285f88653aa8626a7",
+    "15790aa447e923efb650f72f25beb4d94c6e49ea",
+    "253679c7d660e55e424aeea333d1dda35747e8d4",
+    "32323a1772ee4c343ee5573162c1626e8fccfd28"
+   ],
+   "reassert": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a put of the content the replica already holds applies",
+   "head": "86294b3344341a2a690e1e3b224f0e313fe722e4fecb9845459557d9d8edc232",
+   "sha256": "86294b3344341a2a690e1e3b224f0e313fe722e4fecb9845459557d9d8edc232",
+   "base": null,
+   "blob": "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+   "ancestors": [
+    "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+    "a2e67e6b1e228ad79f6734079adb8cb3ce75745a",
+    "c7dba7bdf0afda43009aafb89be72a14b2dc6aba",
+    "5d8bd0b1bbfa4bfbbdf7bc8e614e80e152a52bcd",
+    "89c06a6b2c812b39e4e4de0285f88653aa8626a7",
+    "15790aa447e923efb650f72f25beb4d94c6e49ea",
+    "253679c7d660e55e424aeea333d1dda35747e8d4",
+    "32323a1772ee4c343ee5573162c1626e8fccfd28"
+   ],
+   "reassert": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a put whose blob no scanned commit held (new work) applies",
+   "head": "86294b3344341a2a690e1e3b224f0e313fe722e4fecb9845459557d9d8edc232",
+   "sha256": "87bcd91f780623a031b14c8babe5c41792f0620a4e27af2147b6366756939486",
+   "base": null,
+   "blob": "3e757656cf36eca53338e520d134963a44f793f8",
+   "ancestors": [
+    "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+    "a2e67e6b1e228ad79f6734079adb8cb3ce75745a",
+    "c7dba7bdf0afda43009aafb89be72a14b2dc6aba",
+    "5d8bd0b1bbfa4bfbbdf7bc8e614e80e152a52bcd",
+    "89c06a6b2c812b39e4e4de0285f88653aa8626a7",
+    "15790aa447e923efb650f72f25beb4d94c6e49ea",
+    "253679c7d660e55e424aeea333d1dda35747e8d4",
+    "32323a1772ee4c343ee5573162c1626e8fccfd28"
+   ],
+   "reassert": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a path without committed history applies",
+   "head": "86294b3344341a2a690e1e3b224f0e313fe722e4fecb9845459557d9d8edc232",
+   "sha256": "87bcd91f780623a031b14c8babe5c41792f0620a4e27af2147b6366756939486",
+   "base": null,
+   "blob": "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+   "ancestors": [],
+   "reassert": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a committed ancestor on an unknown base that is not the head is held",
+   "head": "86294b3344341a2a690e1e3b224f0e313fe722e4fecb9845459557d9d8edc232",
+   "sha256": "87bcd91f780623a031b14c8babe5c41792f0620a4e27af2147b6366756939486",
+   "base": "7f51b4fb44dbc72708fac0a474600c2e9d8af4ce3a8b8f1680330454f6a8d68f",
+   "blob": "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+   "ancestors": [
+    "58a2230eeaf40d3110f89d2f943531c300ab12c2",
+    "a2e67e6b1e228ad79f6734079adb8cb3ce75745a",
+    "c7dba7bdf0afda43009aafb89be72a14b2dc6aba",
+    "5d8bd0b1bbfa4bfbbdf7bc8e614e80e152a52bcd",
+    "89c06a6b2c812b39e4e4de0285f88653aa8626a7",
+    "15790aa447e923efb650f72f25beb4d94c6e49ea",
+    "253679c7d660e55e424aeea333d1dda35747e8d4",
+    "32323a1772ee4c343ee5573162c1626e8fccfd28"
+   ],
+   "reassert": false,
+   "verdict": "hold"
+  }
+ ],
+ "baseGuards": [
+  {
+   "name": "the file already holds the incoming content",
+   "operation": "put",
+   "base": "A",
+   "incoming": "S",
+   "local": "S",
+   "applied": "A",
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "same"
+  },
+  {
+   "name": "a path that is new to the machine and to the fleet",
+   "operation": "put",
+   "base": null,
+   "incoming": "S",
+   "local": null,
+   "applied": null,
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a path new to the machine whose base is a version it never saw",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": null,
+   "applied": null,
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "the local file is exactly the base",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "B",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "the machine is behind: it holds an earlier version than the base",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "A",
+   "applied": "A",
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a blind put over a file the fleet published is left to the fold (ring, probation)",
+   "operation": "put",
+   "base": null,
+   "incoming": "S",
+   "local": "A",
+   "applied": "A",
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a local file that no published version matches is a conflict, never unknown",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "X",
+   "applied": "A",
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  },
+  {
+   "name": "a stale writer: the author never saw what the machine holds",
+   "operation": "put",
+   "base": "O",
+   "incoming": "S",
+   "local": "N",
+   "applied": "N",
+   "relation": "ahead",
+   "published": false,
+   "staleTree": false,
+   "verdict": "stale-base"
+  },
+  {
+   "name": "a stale writer is judged even if the local bytes are published",
+   "operation": "put",
+   "base": "O",
+   "incoming": "S",
+   "local": "N",
+   "applied": "N",
+   "relation": "ahead",
+   "published": true,
+   "staleTree": false,
+   "verdict": "stale-base"
+  },
+  {
+   "name": "a stale tree declaration does not excuse a stale writer",
+   "operation": "put",
+   "base": "O",
+   "incoming": "S",
+   "local": "N",
+   "applied": "N",
+   "relation": "ahead",
+   "published": false,
+   "staleTree": true,
+   "verdict": "stale-base"
+  },
+  {
+   "name": "a local edit on the base the author used",
+   "operation": "put",
+   "base": "A",
+   "incoming": "S",
+   "local": "X",
+   "applied": "A",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  },
+  {
+   "name": "a local edit on a base the machine never saw",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "X",
+   "applied": "A",
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  },
+  {
+   "name": "the local file is the base though the register says otherwise",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "B",
+   "applied": "A",
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "an older copy whose bytes the fleet published",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "P",
+   "applied": "B",
+   "relation": "same",
+   "published": true,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "an unpublished edit is never an older copy",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "X",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  },
+  {
+   "name": "a declared stale tree is set back",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "X",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": true,
+   "verdict": "set-back"
+  },
+  {
+   "name": "a declared stale tree restores a file deleted locally",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": null,
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": true,
+   "verdict": "set-back"
+  },
+  {
+   "name": "a local delete of a file the machine applied",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": null,
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "local-deleted"
+  },
+  {
+   "name": "a delete of the base content",
+   "operation": "delete",
+   "base": "B",
+   "incoming": null,
+   "local": "B",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a delete of a file that is already gone",
+   "operation": "delete",
+   "base": "B",
+   "incoming": null,
+   "local": null,
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "same"
+  },
+  {
+   "name": "a delete over a local edit",
+   "operation": "delete",
+   "base": "B",
+   "incoming": null,
+   "local": "X",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  },
+  {
+   "name": "a delete by a stale writer",
+   "operation": "delete",
+   "base": "O",
+   "incoming": null,
+   "local": "N",
+   "applied": "N",
+   "relation": "ahead",
+   "published": false,
+   "staleTree": false,
+   "verdict": "stale-base"
+  },
+  {
+   "name": "a link over an untouched link",
+   "operation": "link",
+   "base": "B",
+   "incoming": "S",
+   "local": "B",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a link over a local edit",
+   "operation": "link",
+   "base": "B",
+   "incoming": "S",
+   "local": "X",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  }
+ ],
+ "setVerdicts": [
+  {
+   "name": "every member is ready",
+   "size": 3,
+   "missing": 0,
+   "ready": 3,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a member is missing, the wait has just begun",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "wait"
+  },
+  {
+   "name": "a member is missing at the wait bound",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 60,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "escalate"
+  },
+  {
+   "name": "a member is missing below the abandon bound",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 299,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "escalate"
+  },
+  {
+   "name": "a member is missing at the abandon bound",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 300,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "abandon"
+  },
+  {
+   "name": "a conflict holds the whole set",
+   "size": 3,
+   "missing": 0,
+   "ready": 2,
+   "conflicts": 1,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "conflict"
+  },
+  {
+   "name": "a conflict never times out into a half-landed set",
+   "size": 3,
+   "missing": 0,
+   "ready": 2,
+   "conflicts": 1,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 3600,
+   "hlcAgeSeconds": 100,
+   "vetoed": false,
+   "verdict": "conflict"
+  },
+  {
+   "name": "a conflict with a missing member is still a conflict",
+   "size": 3,
+   "missing": 1,
+   "ready": 1,
+   "conflicts": 1,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "conflict"
+  },
+  {
+   "name": "a veto holds a complete set",
+   "size": 3,
+   "missing": 0,
+   "ready": 3,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": true,
+   "verdict": "veto"
+  },
+  {
+   "name": "a missing member comes before a veto",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": true,
+   "verdict": "wait"
+  },
+  {
+   "name": "a member superseded by a newer entry drops out",
+   "size": 3,
+   "missing": 0,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 1,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a member of a path that is not shared drops out",
+   "size": 3,
+   "missing": 0,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 1,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "every member superseded leaves nothing to gate",
+   "size": 2,
+   "missing": 0,
+   "ready": 0,
+   "conflicts": 0,
+   "superseded": 2,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "release"
+  },
+  {
+   "name": "a set older than the horizon is not gated",
+   "size": 3,
+   "missing": 2,
+   "ready": 1,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 901,
+   "vetoed": false,
+   "verdict": "release"
+  },
+  {
+   "name": "a set at the horizon is still gated",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 900,
+   "vetoed": false,
+   "verdict": "wait"
+  },
+  {
+   "name": "a superseded member is not missing",
+   "size": 4,
+   "missing": 0,
+   "ready": 3,
+   "conflicts": 0,
+   "superseded": 1,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "apply"
+  }
+ ],
+ "setPlans": [
+  {
+   "name": "one file is never a set",
+   "files": [
+    {
+     "path": "a.ts",
+     "bytes": 10
+    }
+   ],
+   "sets": [],
+   "unmarked": [
+    "a.ts"
+   ]
+  },
+  {
+   "name": "two files form one set",
+   "files": [
+    {
+     "path": "b.ts",
+     "bytes": 10
+    },
+    {
+     "path": "a.ts",
+     "bytes": 10
+    }
+   ],
+   "sets": [
+    [
+     "a.ts",
+     "b.ts"
+    ]
+   ],
+   "unmarked": []
+  },
+  {
+   "name": "the git and cache realms are never members",
+   "files": [
+    {
+     "path": "a.ts",
+     "bytes": 1
+    },
+    {
+     "path": ".git/HEAD",
+     "bytes": 1
+    },
+    {
+     "path": ".cache/f/x",
+     "bytes": 1
+    },
+    {
+     "path": "b.ts",
+     "bytes": 1
+    }
+   ],
+   "sets": [
+    [
+     "a.ts",
+     "b.ts"
+    ]
+   ],
+   "unmarked": [
+    ".cache/f/x",
+    ".git/HEAD"
+   ]
+  },
+  {
+   "name": "a window over maxMembers members is a bulk import and stays unmarked",
+   "files": [
+    {
+     "path": "f5",
+     "bytes": 1
+    },
+    {
+     "path": "f3",
+     "bytes": 1
+    },
+    {
+     "path": "f1",
+     "bytes": 1
+    },
+    {
+     "path": "f2",
+     "bytes": 1
+    },
+    {
+     "path": "f4",
+     "bytes": 1
+    },
+    {
+     "path": "f6",
+     "bytes": 1
+    }
+   ],
+   "sets": [],
+   "unmarked": [
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "f6"
+   ]
+  },
+  {
+   "name": "a window of exactly maxMembers members is one set",
+   "files": [
+    {
+     "path": "f1",
+     "bytes": 1
+    },
+    {
+     "path": "f2",
+     "bytes": 1
+    },
+    {
+     "path": "f3",
+     "bytes": 1
+    },
+    {
+     "path": "f4",
+     "bytes": 1
+    }
+   ],
+   "sets": [
+    [
+     "f1",
+     "f2",
+     "f3",
+     "f4"
+    ]
+   ],
+   "unmarked": []
+  },
+  {
+   "name": "a batch over maxBytes splits",
+   "files": [
+    {
+     "path": "a",
+     "bytes": 60
+    },
+    {
+     "path": "b",
+     "bytes": 60
+    },
+    {
+     "path": "c",
+     "bytes": 30
+    }
+   ],
+   "sets": [
+    [
+     "b",
+     "c"
+    ]
+   ],
+   "unmarked": [
+    "a"
+   ]
+  },
+  {
+   "name": "a file larger than maxBytes is unmarked",
+   "files": [
+    {
+     "path": "a",
+     "bytes": 101
+    },
+    {
+     "path": "b",
+     "bytes": 1
+    },
+    {
+     "path": "c",
+     "bytes": 1
+    }
+   ],
+   "sets": [
+    [
+     "b",
+     "c"
+    ]
+   ],
+   "unmarked": [
+    "a"
+   ]
+  },
+  {
+   "name": "an empty batch has no set",
+   "files": [],
+   "sets": [],
+   "unmarked": []
+  }
+ ],
+ "setLimits": {
+  "waitSeconds": 60,
+  "abandonSeconds": 300,
+  "horizonSeconds": 900,
+  "minMembers": 2,
+  "maxMembers": 4,
+  "maxBytes": 100
+ },
+ "lineageRelations": [
+  {
+   "name": "the applied version is the base",
+   "chain": [
+    "a",
+    "b",
+    "c"
+   ],
+   "applied": "b",
+   "base": "b",
+   "relation": "same"
+  },
+  {
+   "name": "nothing applied and nothing based",
+   "chain": [],
+   "applied": null,
+   "base": null,
+   "relation": "same"
+  },
+  {
+   "name": "the applied version precedes the base",
+   "chain": [
+    "a",
+    "b",
+    "c"
+   ],
+   "applied": "a",
+   "base": "c",
+   "relation": "behind"
+  },
+  {
+   "name": "the applied version follows the base",
+   "chain": [
+    "a",
+    "b",
+    "c"
+   ],
+   "applied": "c",
+   "base": "a",
+   "relation": "ahead"
+  },
+  {
+   "name": "a blind put over an applied version is left to the fold",
+   "chain": [
+    "a",
+    "b"
+   ],
+   "applied": "b",
+   "base": null,
+   "relation": "behind"
+  },
+  {
+   "name": "nothing applied yet",
+   "chain": [
+    "a",
+    "b"
+   ],
+   "applied": null,
+   "base": "b",
+   "relation": "behind"
+  },
+  {
+   "name": "the applied version left the retained chain",
+   "chain": [
+    "c",
+    "d"
+   ],
+   "applied": "a",
+   "base": "d",
+   "relation": "behind"
+  },
+  {
+   "name": "a base the chain never recorded cannot be told from an older one",
+   "chain": [
+    "c",
+    "d"
+   ],
+   "applied": "d",
+   "base": "a",
+   "relation": "behind"
+  },
+  {
+   "name": "neither is in the chain",
+   "chain": [],
+   "applied": "x",
+   "base": "y",
+   "relation": "behind"
+  }
+ ],
+ "incomingFates": [
+  {
+   "name": "a local file that equals the known state is replaced",
+   "differs": false,
+   "same": false,
+   "base": false,
+   "older": false,
+   "fate": "apply"
+  },
+  {
+   "name": "a local file that already holds the incoming bytes needs no copy",
+   "differs": true,
+   "same": true,
+   "base": false,
+   "older": false,
+   "fate": "apply"
+  },
+  {
+   "name": "a local file that holds the base the incoming put was written on is replaced",
+   "differs": true,
+   "same": false,
+   "base": true,
+   "older": false,
+   "fate": "apply"
+  },
+  {
+   "name": "a local file that holds a published fleet version is replaced and kept under lost",
+   "differs": true,
+   "same": false,
+   "base": false,
+   "older": true,
+   "fate": "lost-apply"
+  },
+  {
+   "name": "an unpublished local edit is merged or held back, never overwritten",
+   "differs": true,
+   "same": false,
+   "base": false,
+   "older": false,
+   "fate": "merge-or-hold"
+  },
+  {
+   "name": "identical bytes win over a published older version",
+   "differs": true,
+   "same": true,
+   "base": false,
+   "older": true,
+   "fate": "apply"
+  }
+ ],
+ "unprovenReverts": [
+  {
+   "name": "known earlier content with no write after the last sync is stale",
+   "head": "h1",
+   "sha256": "h0",
+   "known": true,
+   "row": {
+    "mtimeMs": 1000,
+    "seenMs": 2000
+   },
+   "fileMtimeMs": 1500,
+   "stale": true
+  },
+  {
+   "name": "known earlier content written after the last sync is a real revert",
+   "head": "h1",
+   "sha256": "h0",
+   "known": true,
+   "row": {
+    "mtimeMs": 1000,
+    "seenMs": 2000
+   },
+   "fileMtimeMs": 2600,
+   "stale": false
+  },
+  {
+   "name": "content the history never held is new work",
+   "head": "h1",
+   "sha256": "h0",
+   "known": false,
+   "row": {
+    "mtimeMs": 1000,
+    "seenMs": 2000
+   },
+   "fileMtimeMs": 1500,
+   "stale": false
+  },
+  {
+   "name": "the head content itself is never a revert",
+   "head": "h1",
+   "sha256": "h1",
+   "known": true,
+   "row": {
+    "mtimeMs": 1000,
+    "seenMs": 2000
+   },
+   "fileMtimeMs": 1500,
+   "stale": false
+  },
+  {
+   "name": "a path without a head has nothing to revert",
+   "head": null,
+   "sha256": "h0",
+   "known": true,
+   "row": {
+    "mtimeMs": 1000,
+    "seenMs": 2000
+   },
+   "fileMtimeMs": 1500,
+   "stale": false
+  },
+  {
+   "name": "a register row that was never verified (no seen stamp) proves no later write",
+   "head": "h1",
+   "sha256": "h0",
+   "known": true,
+   "row": {
+    "mtimeMs": 1000,
+    "seenMs": null
+   },
+   "fileMtimeMs": 5000,
+   "stale": true
+  },
+  {
+   "name": "a missing register row cannot prove a write",
+   "head": "h1",
+   "sha256": "h0",
+   "known": true,
+   "row": null,
+   "fileMtimeMs": 5000,
+   "stale": true
+  }
+ ],
+ "setGateRecords": [
+  {
+   "name": "no record and not required releases the set",
+   "text": null,
+   "required": false,
+   "verdict": "none"
+  },
+  {
+   "name": "no record but required holds the set",
+   "text": null,
+   "required": true,
+   "verdict": "veto"
+  },
+  {
+   "name": "a pass record releases a required set",
+   "text": "{\"version\":1,\"id\":\"s\",\"verdict\":\"pass\",\"reason\":\"\",\"atMs\":1}",
+   "required": true,
+   "verdict": "pass"
+  },
+  {
+   "name": "a veto record always holds",
+   "text": "{\"version\":1,\"id\":\"s\",\"verdict\":\"veto\",\"reason\":\"does not compile\",\"atMs\":1}",
+   "required": false,
+   "verdict": "veto"
+  },
+  {
+   "name": "an unreadable record holds",
+   "text": "{not json",
+   "required": false,
+   "verdict": "veto"
+  },
+  {
+   "name": "a record of another shape holds",
+   "text": "{\"version\":1,\"id\":\"s\",\"verdict\":\"maybe\",\"reason\":\"\",\"atMs\":1}",
+   "required": false,
+   "verdict": "veto"
   }
  ]
 }

@@ -58,8 +58,8 @@
       "signal": null,
       "stderr": "",
       "stdoutFrames": 2,
-      "failureName": "Error",
-      "message": "Explicit terminal closure frame required",
+      "failureName": "RepoError",
+      "message": "invalid caching.storage.explicit-terminal-closure-frame-required {}",
       "successFrames": 0
     },
     {
@@ -558,19 +558,19 @@
     {
       "id": "aggregate-boundary",
       "unit": "a",
-      "repeat": 16777216,
+      "repeat": 67108864,
       "suffix": "",
       "accepted": true,
-      "bytes": 16777216,
-      "frames": 4
+      "bytes": 67108864,
+      "frames": 16
     },
     {
       "id": "aggregate-over",
       "unit": "a",
-      "repeat": 16777217,
+      "repeat": 67108865,
       "suffix": "",
       "accepted": false,
-      "bytes": 16777217,
+      "bytes": 67108865,
       "frames": null
     },
     {

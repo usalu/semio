@@ -119,7 +119,7 @@ fn a_throwaway_image_grows_in_place_keeps_its_mount_point_and_its_content() {
     let after = ports::free_space(&mount, &|| false).map(|space| space.0);
     let kept = fs::read_to_string(mount.join("keep.txt")).ok();
     let device = port.attached_device(true).unwrap();
-    if let Some(device) = &device { ports::run(HDIUTIL, &["detach", device], COMMAND, &|| false).unwrap(); }
+    if let Some(device) = &device { ctx.images.detach(&image.to_string_lossy(), device, false, &|| false).unwrap(); }
     let _ = fs::remove_dir_all(&directory);
     outcome.expect("the grow cycle");
     assert!(device.is_some(), "the image is attached again at its mount point");

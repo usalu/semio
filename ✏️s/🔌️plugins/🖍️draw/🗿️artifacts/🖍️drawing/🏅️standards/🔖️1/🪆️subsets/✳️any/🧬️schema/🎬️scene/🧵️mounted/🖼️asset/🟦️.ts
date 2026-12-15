@@ -10,7 +10,8 @@ const none=():RetainedWorkDemand=>({copyBytes:0,capacityBytes:0,releaseBytes:0,d
 /** 🧵️ The scene retains the asset while this job borrows it and its private children retain their outputs. */
 export class PreparedRasterSourceWork{
  #png:PngEncodeJob|null;#uri:PngUriWork|null=null;#pending:PngEncodedBytes|null=null;#pngClose:RetainedWorkRetirementCursor|null=null;#result:PreparedRasterSource|null=null;#cancelled=false;#transferred=false;#failure:unknown=null;#work=0;
- constructor(readonly asset:RasterSceneAsset,maximumPngBytes:number,private readonly maximumUriBytes:number){this.#png=new PngEncodeJob(asset.image,maximumPngBytes);}
+ readonly asset:RasterSceneAsset;private readonly maximumUriBytes:number;
+ constructor(asset:RasterSceneAsset,maximumPngBytes:number,maximumUriBytes:number){this.asset=asset;this.maximumUriBytes=maximumUriBytes;this.#png=new PngEncodeJob(asset.image,maximumPngBytes);}
  advance(items:number,ledger:RetainedWorkLedger):{done:boolean;work:number}{
   if(this.#cancelled||this.#transferred)throw Error("prepared raster source inactive");if(this.#failure)throw this.#failure;if(this.#result)return{done:true,work:this.#work};
   if(this.#png){const progress=this.#png.advance(items,ledger);this.#work+=this.#png.lastTurnWork();if(progress.done){const moved=this.#png.intoRetirement();this.#png=null;this.#pngClose=moved.job;if(!moved.output)throw Error("completed PNG owner missing");this.#pending=moved.output;try{this.#uri=new PngUriWork(this.#pending,this.maximumUriBytes);this.#pending=null;}catch(error){this.#failure=error;throw error;}}return{done:false,work:this.#work};}

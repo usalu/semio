@@ -1,0 +1,69 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "kernels",
+    "graph",
+    "capped",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "kernels": {
+      "const": {
+        "preflight": "🩺️preflight/🟦️.ts",
+        "dependencies": "📦️dependencies/🟦️.ts",
+        "runtime": "⚙️runtime/🟦️.ts",
+        "graph-current": "🔎️graph-query/🚪️current/🟦️.ts",
+        "graph-pinned": "🔎️graph-query/🧷️pinned/🟦️.ts",
+        "utility": "🧰️utility/🟦️.ts",
+        "cache": "💾️cache/🟦️.ts",
+        "cache-ledger": "💾️cache/📋️ledger/🟦️.ts",
+        "task": "🏃️task/🟦️.ts"
+      }
+    },
+    "graph": {
+      "description": "EN: The commands that read the project graph and so run under the memory cap of a graph child: every command of the kernels in `kinds`, except the verbs in `freeVerbs`, which never load the graph; help requests, the preflight, dependency and utility commands are never capped by this rule (see `capped`). DE: Die Befehle, die den Projektgraphen lesen und daher unter der Speicherobergrenze eines Graph-Kindprozesses laufen: jeder Befehl der Kerne in `kinds` außer den Verben in `freeVerbs`, die den Graphen nie laden; Hilfeanfragen sowie Preflight-, Abhängigkeits- und Hilfsbefehle werden von dieser Regel nie begrenzt (siehe `capped`).",
+      "const": {"kinds": ["runtime", "task", "graph-current", "graph-pinned"], "freeVerbs": ["tools", "reset", "remote-execution", "leases", "doctor", "capacity", "fleet", "scheduler", "test-file", "typecheck", "land", "limits"]}
+    },
+    "capped": {
+      "description": "EN: The kernels whose process runs under the same collector cap and allocator purge as a graph child although they never load the graph: the cache kernels run the reclaim that keeps a long run alive (measured 0.6 GB uncapped). DE: Die Kerne, deren Prozess unter derselben Speicherobergrenze des Sammlers und derselben Rückgabe freier Seiten läuft wie ein Graph-Kindprozess, obwohl sie den Graphen nie laden: die Cache-Kerne führen die Rückgewinnung aus, die einen langen Lauf am Leben hält (ungedeckelt gemessen 0,6 GB).",
+      "const": {"kinds": ["cache", "cache-ledger"]}
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "args",
+          "kind"
+        ],
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "enum": [
+              "preflight",
+              "dependencies",
+              "runtime",
+              "graph-current",
+              "graph-pinned",
+              "utility",
+              "cache",
+              "cache-ledger",
+              "task"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

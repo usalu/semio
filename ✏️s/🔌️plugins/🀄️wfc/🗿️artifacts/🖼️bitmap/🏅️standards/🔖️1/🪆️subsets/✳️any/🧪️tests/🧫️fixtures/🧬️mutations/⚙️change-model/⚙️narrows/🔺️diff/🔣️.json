@@ -1,0 +1,26 @@
+{
+  "schema": null,
+  "seed": null,
+  "solver": null,
+  "input": {
+    "size": null,
+    "writes": []
+  },
+  "palette": {
+    "removed": [],
+    "inserted": [],
+    "recolored": []
+  },
+  "output": null,
+  "model": {
+    "patternSize": 2,
+    "symmetry": 1,
+    "periodicInput": true
+  },
+  "pinned": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

@@ -1222,9 +1222,9 @@ function withRespiration(asset: Asset, query: EvaluationQuery, sample: Sample): 
   const offsets = { ...sample.offsets };
   for (const id of ids) {
     if (!asset.rig.bones.some((bone) => bone.id === id)) throw new Error(`respiration of asset "${asset.id}" drives unknown bone "${id}"`);
-    const base = offsets[id] ?? { angleDeg: 0, abductionDeg: 0, twistDeg: 0, dx: 0, dy: 0 };
+    const base = offsets[id] ?? { angleDeg: 0, abductionDeg: 0, twistDeg: 0, dx: 0, dy: 0, dz: 0 };
     const add = extra[id]!;
-    offsets[id] = { angleDeg: base.angleDeg + (add.angleDeg ?? 0), abductionDeg: base.abductionDeg + (add.abductionDeg ?? 0), twistDeg: base.twistDeg + (add.twistDeg ?? 0), dx: base.dx + (add.dx ?? 0), dy: base.dy + (add.dy ?? 0) };
+    offsets[id] = { angleDeg: base.angleDeg + (add.angleDeg ?? 0), abductionDeg: base.abductionDeg + (add.abductionDeg ?? 0), twistDeg: base.twistDeg + (add.twistDeg ?? 0), dx: base.dx + (add.dx ?? 0), dy: base.dy + (add.dy ?? 0), dz: base.dz + (add.dz ?? 0) };
   }
   return { sample: { ...sample, offsets }, respiration };
 }

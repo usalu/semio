@@ -1,0 +1,16 @@
+BEFORE hornbeam-hedge 1:500 calm | elevation iou 0.978 h 0.0371 | front iou 0.935 h 0.0532 | plan iou 0.935 h 0.0494 PASS
+BEFORE hornbeam-hedge 1:500 windy | elevation iou 0.974 h 0.0493 | front iou 0.821 h 0.0952 MISS | plan iou 0.910 h 0.0863 MISS FAIL
+BEFORE hornbeam-hedge 1:500 storm | elevation iou 0.978 h 0.0721 | front iou 0.751 h 0.1770 MISS | plan iou 0.811 h 0.1112 MISS FAIL
+BEFORE hornbeam-hedge 1:500 snow | elevation iou 0.978 h 0.0371 | front iou 0.935 h 0.0532 | plan iou 0.935 h 0.0494 PASS
+BEFORE hornbeam-hedge 1:200 calm | elevation iou 0.986 h 0.0375 | front iou 0.974 h 0.0327 | plan iou 0.936 h 0.0375 PASS
+BEFORE hornbeam-hedge 1:200 windy | elevation iou 0.988 h 0.0375 | front iou 0.964 h 0.0427 | plan iou 0.907 h 0.0450 MISS FAIL
+BEFORE hornbeam-hedge 1:200 storm | elevation iou 0.978 h 0.0375 | front iou 0.959 h 0.0470 | plan iou 0.931 h 0.0382 PASS
+BEFORE hornbeam-hedge 1:200 snow | elevation iou 0.986 h 0.0375 | front iou 0.974 h 0.0327 | plan iou 0.936 h 0.0375 PASS
+BEFORE hornbeam-hedge 1:100 calm | elevation iou 0.986 h 0.0262 | front iou 0.982 h 0.0240 | plan iou 0.972 h 0.0262 PASS
+BEFORE hornbeam-hedge 1:100 windy | elevation iou 0.972 h 0.0450 MISS | front iou 0.974 h 0.0346 MISS | plan iou 0.930 h 0.0450 MISS FAIL
+BEFORE hornbeam-hedge 1:100 storm | elevation iou 0.962 h 0.0600 MISS | front iou 0.967 h 0.0354 MISS | plan iou 0.943 h 0.0375 MISS FAIL
+BEFORE hornbeam-hedge 1:100 snow | elevation iou 0.986 h 0.0262 | front iou 0.982 h 0.0240 | plan iou 0.972 h 0.0262 PASS
+BEFORE hornbeam-hedge 1:50 calm | elevation iou 0.997 h 0.0131 | front iou 0.986 h 0.0131 | plan iou 0.992 h 0.0131 PASS
+BEFORE hornbeam-hedge 1:50 windy | elevation iou 0.980 h 0.0300 MISS | front iou 0.980 h 0.0196 MISS | plan iou 0.947 h 0.0450 MISS FAIL
+BEFORE hornbeam-hedge 1:50 storm | elevation iou 0.969 h 0.0469 MISS | front iou 0.972 h 0.0255 MISS | plan iou 0.950 h 0.0396 MISS FAIL
+BEFORE hornbeam-hedge 1:50 snow | elevation iou 0.997 h 0.0131 | front iou 0.986 h 0.0131 | plan iou 0.992 h 0.0131 PASS

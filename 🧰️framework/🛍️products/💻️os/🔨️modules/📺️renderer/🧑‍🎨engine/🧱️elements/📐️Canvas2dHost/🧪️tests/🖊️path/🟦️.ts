@@ -5,7 +5,8 @@ import { buildScenePath } from "../../🎨️paint/🟦️.ts";
 import fixture from "../🧫️fixtures/🖊️path/🔣️.json";
 
 class PathCapture {
-  constructor(readonly svg?: string) {}
+  readonly svg?: string;
+  constructor(svg?: string) {this.svg=svg;}
   moveTo() {}
   lineTo() {}
   quadraticCurveTo() {}

@@ -73,7 +73,7 @@ struct Recording { log: Mutex<Vec<String>>, attach_works: bool }
 impl DiskImages for Recording {
     fn available(&self) -> bool { true }
     fn inventory(&self, _: &(dyn Fn() -> bool + Sync)) -> Result<Json, String> { self.log.lock().unwrap().push("inventory".into()); Json::parse(r#"{"images":[]}"#).ok_or_else(|| "none".into()) }
-    fn detach(&self, device: &str, _: &(dyn Fn() -> bool + Sync)) -> Result<(), String> { self.log.lock().unwrap().push(format!("detach {device}")); Ok(()) }
+    fn detach(&self, _image: &str, device: &str, _force: bool, _: &(dyn Fn() -> bool + Sync)) -> Result<(), String> { self.log.lock().unwrap().push(format!("detach {device}")); Ok(()) }
     fn attach(&self, image: &str, mount: &str, _: &(dyn Fn() -> bool + Sync)) -> Result<(), String> { self.log.lock().unwrap().push(format!("attach {image} {mount}")); if self.attach_works { Ok(()) } else { Ok(()) } }
 }
 

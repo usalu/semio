@@ -1,3 +1,4 @@
+import{detachDiskImageV1}from"../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
 import{freeSpaceSyncV1}from"../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import{MACHINE_STATE_PROTOCOL_V1,machinePathV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {spawn,spawnSync} from "node:child_process";
@@ -198,7 +199,7 @@ export type SliceLabRequestV1=Readonly<{method:string;key:string|null;kind:"ac"|
 export async function startSliceLabFleetV1(work:string,plans:readonly SliceLabPlanV1[],seconds:()=>number):Promise<Readonly<{url:string;requests:SliceLabRequestV1[];stop():Promise<void>}>>{
  const{startRemoteCacheServerV1}=await import("../../🏗️build/🌐️remote-cache/🖥️server/🟦️.ts"),{readRemoteCachePolicyV1}=await import("../../🏗️build/🌐️remote-cache/🟦️.ts"),{createCasStoreV1}=await import("../../🏗️build/🗄️cas/🗃️store/🟦️.ts");
  const all=readRemoteCachePolicyV1(),policy=all.server,controller=new AbortController(),requests:SliceLabRequestV1[]=[];
- const server=await startRemoteCacheServerV1({hostStore:createCasStoreV1({root:join(work,"cas")}),directory:join(work,"cache"),host:"127.0.0.1",port:0,maximumBytes:policy.maximumBytes,maximumEntryBytes:Math.min(policy.maximumEntryBytes,Math.floor(policy.maximumBytes/2)),maximumAgeDays:policy.maximumAgeDays,graceMilliseconds:policy.graceSeconds*1000,defaultInstance:all.defaults.instance,tokens:{},validation:policy.actionResults as "complete",maximumActionResultBytes:policy.maximumActionResultBytes,maintenanceSeconds:policy.maintenanceSeconds,signal:controller.signal});
+ const server=await startRemoteCacheServerV1({hostStore:createCasStoreV1({root:join(work,"cas")}),directory:join(work,"cache"),host:"127.0.0.1",port:0,maximumBytes:policy.sizing.maximumBytes,maximumEntryBytes:Math.min(policy.maximumEntryBytes,Math.floor(policy.sizing.minimumBytes/2)),maximumAgeDays:policy.maximumAgeDays,graceMilliseconds:policy.graceSeconds*1000,defaultInstance:all.defaults.instance,tokens:{},validation:policy.actionResults as "complete",maximumActionResultBytes:policy.maximumActionResultBytes,maintenanceSeconds:policy.maintenanceSeconds,signal:controller.signal});
  const proxyFor=(origin:string)=>Bun.serve({hostname:"127.0.0.1",port:0,async fetch(request){
   const url=new URL(request.url),body=request.method==="GET"||request.method==="HEAD"?undefined:await request.arrayBuffer(),answer=await fetch(server.url+url.pathname+url.search,{method:request.method,headers:request.headers,...body===undefined?{}:{body}});
   const claim=/\/claim\/ac\/([0-9a-f]+)$/u.exec(url.pathname),ac=/\/ac\/([0-9a-f]+)$/u.exec(url.pathname),cas=/\/cas\/([0-9a-f]+)$/u.exec(url.pathname);
@@ -369,7 +370,7 @@ async function runOwnedSliceLabV1(options:SliceLabOptionsV1,io:SliceLabIoV1,{sta
   for(const pid of sliceLabWatcherPidsV1(watcherTable(),work))try{process.kill(pid,"SIGKILL");}catch{}
   await pause(500);
   const images=io.hold===true?[]:attachedImages(work);detachedImages=images.length;
-  for(const image of images)spawnSync("hdiutil",["detach",image.device,"-force"],{encoding:"utf8"});
+  for(const image of images)detachDiskImageV1({image:image.path,device:image.device,deviceAttachedByCaller:true,force:"always"});
   await pause(500);leftoverImages=attachedImages(work).length;
  };
  try{

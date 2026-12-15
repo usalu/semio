@@ -43,6 +43,7 @@ run_one() {
   marker="$dir/.alive.$$"; rm -f "$marker.dead"; : > "$marker"
   "$@" &
   child=$!
+  [ -z "$stopping" ] || kill -TERM "$child" 2>/dev/null
   watch_alive "$child" "$marker" &
   watcher=$!
   wait "$child"
@@ -67,6 +68,7 @@ run_one() {
       poll="${SEMIO_BOOT_HELD_POLL_SECONDS:-5}"
       sleep "$poll" &
       child=$!
+      [ -z "$stopping" ] || kill -TERM "$child" 2>/dev/null
       wait "$child"
       child=
       waited=$(( waited + poll ))
@@ -85,6 +87,7 @@ run_one() {
     note "$1 $2 asked to be started again (75): restarting this entry in $wait_for s / $1 $2 bat um einen Neustart (75): dieser Einstieg startet in $wait_for s neu"
     sleep "$wait_for" &
     child=$!
+    [ -z "$stopping" ] || kill -TERM "$child" 2>/dev/null
     wait "$child"
     child=
     [ -n "$stopping" ] && exit 143
@@ -107,6 +110,7 @@ opener_run() {
   limit_marker="$dir/.attach.$$"; rm -f "$limit_marker.slow"
   "$@" &
   child=$!
+  [ -z "$stopping" ] || kill -TERM "$child" 2>/dev/null
   bound_alive "$child" "$limit_marker" &
   bound=$!
   wait "$child"
@@ -162,6 +166,7 @@ while :; do
   [ -n "$ran" ] || note "no boot program or no runtime (repo, cached bun, bun) found / kein Boot-Programm oder keine Laufzeit (repo, bun im Cache, bun) gefunden"
   sleep "$delay" &
   child=$!
+  [ -z "$stopping" ] || kill -TERM "$child" 2>/dev/null
   wait "$child"
   child=
   [ -n "$stopping" ] && exit 143

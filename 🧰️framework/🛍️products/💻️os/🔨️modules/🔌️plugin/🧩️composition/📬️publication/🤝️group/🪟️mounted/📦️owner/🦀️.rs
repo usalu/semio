@@ -39,6 +39,8 @@ pub struct MountedPrivateChildGroup<M:SpaceMember+MemberFactory> {
     pub parent_batch:ManuallyDrop<Option<store::MemberStoreOwnedBatch>>,
     pub publication:ManuallyDrop<Option<PrivateChildPublicationGroup<M>>>,
     pub receipts:ManuallyDrop<Option<Box<MountedGroupMemberReceipts>>>,
+    pub witness:ManuallyDrop<Option<Box<crate::provisional_witness::ProvisionalCommitWitness>>>,
+    pub witness_cursor:usize,
     pub command:Option<MountedCommandEntry>,
     pub append:Option<CommandAppend>,
     pub output:ManuallyDrop<Option<MountedGroupReceiptOutput>>,
@@ -52,7 +54,7 @@ pub struct MountedPrivateChildGroup<M:SpaceMember+MemberFactory> {
 }
 
 impl<M:SpaceMember+MemberFactory> MountedPrivateChildGroup<M> {
-    pub fn new(captured_millis:i64,expires_at_us:u64)->Self{Self{identity:MountedChildGroupIdentityIssuer::new(),parent_issuer:MountedArtifactHandleIssuer::new(),parent_issuer_closed:false,parent_handle:None,parent_touched:false,group_id:ManuallyDrop::new(None),parent_batch:ManuallyDrop::new(None),publication:ManuallyDrop::new(None),receipts:ManuallyDrop::new(None),command:None,append:None,output:ManuallyDrop::new(None),record:ManuallyDrop::new(None),displaced_shell_redo:ManuallyDrop::new(Vec::new()),record_close_field:0,phase:0,captured_millis,expires_at_us,closing:false}}
+    pub fn new(captured_millis:i64,expires_at_us:u64)->Self{Self{identity:MountedChildGroupIdentityIssuer::new(),parent_issuer:MountedArtifactHandleIssuer::new(),parent_issuer_closed:false,parent_handle:None,parent_touched:false,group_id:ManuallyDrop::new(None),parent_batch:ManuallyDrop::new(None),publication:ManuallyDrop::new(None),receipts:ManuallyDrop::new(None),witness:ManuallyDrop::new(None),witness_cursor:0,command:None,append:None,output:ManuallyDrop::new(None),record:ManuallyDrop::new(None),displaced_shell_redo:ManuallyDrop::new(Vec::new()),record_close_field:0,phase:0,captured_millis,expires_at_us,closing:false}}
     pub fn frame_birth_bytes()->usize{size_of::<Self>()}
     pub fn retirement_demands(&self, maximum_body_bytes: usize) -> Result<RetirementDemand, ValueError> {
         use semio_framework_value::RetirementDemand;
@@ -70,6 +72,7 @@ impl<M:SpaceMember+MemberFactory> MountedPrivateChildGroup<M> {
         }
         if let Some(append) = self.append.as_ref() { return Ok(release(append.next_close_byte_demand(), 2)); }
         if let Some(command) = self.command.as_ref() { return Ok(release(command.next_close_byte_demand(), 2)); }
+        if let Some(witness) = self.witness.as_ref() { return if witness.terminal_is_empty() { Ok(release(size_of::<crate::provisional_witness::ProvisionalCommitWitness>(), 1)) } else { nested(witness.retirement_demands()?, 2) }; }
         if let Some(receipts) = self.receipts.as_ref() { return if receipts.terminal_is_empty() { Ok(release(MountedGroupMemberReceipts::frame_birth_bytes(), 1)) } else { nested(receipts.retirement_demands()?, 2) }; }
         if let Some(group) = self.publication.as_ref() { return nested(group.retirement_demands(maximum_body_bytes)?, 1); }
         if let Some(batch) = self.parent_batch.as_ref() { return nested(batch.next_demands(maximum_body_bytes)?, 1); }
@@ -77,7 +80,7 @@ impl<M:SpaceMember+MemberFactory> MountedPrivateChildGroup<M> {
         if !self.identity.terminal_is_empty() { return Ok(release(self.identity.next_close_byte_demand(), 2)); }
         Ok(release(0, 2))
     }
-    pub fn terminal_is_empty(&self)->bool{self.closing&&self.output.is_none()&&self.record.is_none()&&self.displaced_shell_redo.capacity()==0&&self.append.is_none()&&self.command.is_none()&&self.receipts.is_none()&&self.publication.is_none()&&self.parent_batch.is_none()&&self.group_id.is_none()&&self.identity.terminal_is_empty()&&self.parent_issuer_closed}
+    pub fn terminal_is_empty(&self)->bool{self.closing&&self.output.is_none()&&self.record.is_none()&&self.displaced_shell_redo.capacity()==0&&self.append.is_none()&&self.command.is_none()&&self.witness.is_none()&&self.receipts.is_none()&&self.publication.is_none()&&self.parent_batch.is_none()&&self.group_id.is_none()&&self.identity.terminal_is_empty()&&self.parent_issuer_closed}
     pub fn close_step(&mut self,parent:&mut impl SpaceMember,registry:&mut ChildMemberRegistry<M>,graph:&mut store::os_store::composition_coordinator::CompositionGraph,live:&ChildContentView,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<semio_framework_job::InteractiveJobCloseStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         use semio_framework_value::retained_clone::{RetainedCloneProgress,RetainedCloneStep};
         use semio_framework_job::InteractiveJobCloseStep;
@@ -94,6 +97,7 @@ impl<M:SpaceMember+MemberFactory> MountedPrivateChildGroup<M> {
         if self.displaced_shell_redo.capacity()!=0{drop(std::mem::take(&mut*self.displaced_shell_redo));return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,released_bytes:bytes,..Default::default()}});}
         if let Some(append)=self.append.as_mut(){let step=append.close_step(child_grant);self.append=None;return Ok(pending(step));}
         if let Some(command)=self.command.as_mut(){let step=command.close_step(child_grant);if command.terminal_is_empty(){self.command=None;}return Ok(pending(step));}
+        if let Some(witness)=self.witness.as_mut(){if !witness.terminal_is_empty(){return semio_plugin_ownership::bounded_ownership::plugin_effect_close::<ValueError>(cx,RetainedCloneGrant { maximum_depth: grant.maximum_depth - 2, ..child_grant },|effect|witness.close_step(effect)).map(pending).map_err(Into::into);}drop(self.witness.take());return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,released_bytes:bytes,..Default::default()}});}
         if let Some(receipts)=self.receipts.as_mut(){if !receipts.terminal_is_empty(){return semio_plugin_ownership::bounded_ownership::plugin_effect_close::<ValueError>(cx,RetainedCloneGrant { maximum_depth: grant.maximum_depth - 2, ..child_grant },|effect|receipts.close_step(effect)).map(pending).map_err(Into::into);}drop(self.receipts.take());return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,released_bytes:bytes,..Default::default()}});}
         if let Some(group)=self.publication.as_mut(){let group_grant=if group.requires_native_source_close(){RetainedCloneGrant{maximum_depth:child_grant.maximum_depth,..grant}}else{child_grant};let step=group.close_step(parent,registry,graph,live,cx,group_grant)?;if group.terminal_is_empty(){self.publication.take();}return Ok(pending(step));}
         if let Some(batch)=self.parent_batch.as_mut(){let step=semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,child_grant,|effect|batch.close_granted(effect))?;if batch.terminal_is_empty(){self.parent_batch.take();}return Ok(pending(step));}

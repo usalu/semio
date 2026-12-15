@@ -26,7 +26,7 @@ test("fixed rebuild scope remains fully charged while ramping, low and above boo
  * @see ./curve-keep.py */
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./curve-keep.py",import.meta.url));
 const curved=readHostCapacityPolicyV1({...build.hostCapacity,memory:{...build.hostCapacity.memory,...curve.memory}} as never);
-const cargo=(row:typeof curve.cases[number],at=10000):HostGrantV1=>({id:"cargo-1234",operation:"cargo",jobs:1,cpu:1,reservedMegabytes:row.reserved,observedMegabytes:row.observed,admittedAtMs:at,pid:1,startMs:1,bootAtMs:1,rampMilliseconds:row.rampMilliseconds,...("curve" in row)?{curveMegabytes:(row as {curve:number}).curve}:{},...("peak" in row)?{peakMegabytes:(row as {peak:number}).peak,observations:(row as {observations:number}).observations,riseMegabytes:(row as {rise:number}).rise}:{}} as HostGrantV1);
+const cargo=(row:typeof curve.cases[number],at=10000):HostGrantV1=>({id:"cargo-1234",operation:"cargo",jobs:1,cpu:1,reservedMegabytes:row.reserved,observedMegabytes:row.observed,admittedAtMs:at,priority:"interactive",pid:1,startMs:1,bootAtMs:1,rampMilliseconds:row.rampMilliseconds,...("curve" in row)?{curveMegabytes:(row as {curve:number}).curve}:{},...("peak" in row)?{peakMegabytes:(row as {peak:number}).peak,observations:(row as {observations:number}).observations,riseMegabytes:(row as {rise:number}).rise}:{}} as HostGrantV1);
 
 test("a ramping grant is charged by the measured curve of its class, equal to the oracle and the vectors",()=>{
  const done=Bun.spawnSync([python,"-I",oracle]);

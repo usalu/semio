@@ -1,3 +1,4 @@
+import {TempfailFactsV1,cargoAdmissionTempfailEvidenceV1,recordFinishedUnitsV1} from "../🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
 import{appendCargoProfileConfigurationArgumentsV1}from"../../🏗️build/🎚️mode/⚙️cargo/🟦️.ts";
 import {requireIssuedResourceControlV1,scriptResourceProcessEnvironmentV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1} from "../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from "../🏗️native-build/💾️storage/🟦️.ts";
@@ -113,22 +114,24 @@ const wasmLaneFullFailuresV1=new WeakSet<object>();
 /** 🧾️ A failed compiler child reported a full write in its actual selected lane. */
 class WasmCompilerLaneFullV1 extends Error{
  readonly code="ENOSPC";
- constructor(readonly path:string,cause:unknown){super(`WASM compiler lane is full: ${path}`,{cause});this.name="WasmCompilerLaneFullV1";wasmLaneFullFailuresV1.add(this);}
+ readonly path:string;
+ constructor(path:string,cause:unknown){super(`WASM compiler lane is full: ${path}`,{cause});this.path=path;this.name="WasmCompilerLaneFullV1";wasmLaneFullFailuresV1.add(this);}
 }
 /** 🔐️ Accepts only a failure issued by the actual owned compiler command. */
 export function isWasmCompilerLaneFullV1(error:unknown):boolean{return typeof error==="object"&&error!==null&&wasmLaneFullFailuresV1.has(error);}
 /** 🗣️ Streams compiler diagnostics into the owning process's bounded job log under the original compiler deadline itself: the caller's remaining time is never snapshotted into a fixed child budget, so a renewable progress window keeps renewing for the whole compile. */
 export const runWasmBuildCommandV1:WasmBuildExecutionPortV1["run"]=async(command,args,options)=>{
   const control=requestedCompilerAdmissionControlV1(options.control,0);
-  const env=scriptResourceProcessEnvironmentV1(control,options.environment);
+  const env=scriptResourceProcessEnvironmentV1(control,options.environment),facts=new TempfailFactsV1();
   let full:string|undefined;
   try{
-    await runOwnedCommand(command,[...args],options.cwd,options.label,0,{env,control,signal:control.signal,deadline:control,stdout:"stderr",output:wasmPolicySchema.definitions.CompilerOutput.const,onLine:(line,stream)=>{if(stream==="stderr"&&options.compilerBuildDirectory)full??=wasmLaneFullDiagnosticV1(line,options.compilerBuildDirectory);}});
+    await runOwnedCommand(command,[...args],options.cwd,options.label,0,{env,control,signal:control.signal,deadline:control,stdout:"stderr",output:wasmPolicySchema.definitions.CompilerOutput.const,onLine:(line,stream)=>{facts.line(line);if(stream==="stderr"&&options.compilerBuildDirectory)full??=wasmLaneFullDiagnosticV1(line,options.compilerBuildDirectory);}});
   }catch(error){
     control.signal.throwIfAborted();
     if(full&&options.compilerBuildDirectory&&isOwnedCommandFailureV1(error)&&error.outcome.status!==0&&error.outcome.signal===null&&wasmLaneOwnsFullPathV1(full,options.compilerBuildDirectory))throw new WasmCompilerLaneFullV1(full,error);
+    if(facts.only&&isOwnedCommandFailureV1(error)&&error.outcome.status!==0&&error.outcome.signal===null)throw Error(error.message,{cause:cargoAdmissionTempfailEvidenceV1()});
     throw error;
-  }
+  }finally{recordFinishedUnitsV1(facts.finished);}
 };
 
 /** 👁️ Watches the admitted Rust inputs through one owned compiler command and drains it before propagating proven churn.

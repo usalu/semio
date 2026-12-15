@@ -31,6 +31,7 @@ fn as_json(record: &Record) -> Value {
             }
             if let Some(mtime) = entry.mtime_ms { object.insert("mtimeMs".into(), number(mtime)); }
             if let Some(seen) = entry.seen_ms { object.insert("seenMs".into(), number(seen)); }
+            if entry.unverified { object.insert("unverified".into(), true.into()); }
             json!({"kind": kind, "path": path, "entry": Value::Object(object)})
         }
     }
@@ -125,7 +126,7 @@ fn a_log_appended_in_frames_round_trips_and_a_kill_inside_a_frame_is_torn_not_co
     let directory = scratch("wal");
     let file = directory.join("state.wal");
     let sha = [7u8; 32];
-    let entry = |operation: Operation| Entry { hlc: "1700000000001-000001-b2".into(), operation, mtime_ms: Some(1.25), seen_ms: None };
+    let entry = |operation: Operation| Entry { hlc: "1700000000001-000001-b2".into(), operation, mtime_ms: Some(1.25), seen_ms: None, unverified: false };
     let records = vec![
         Record::Path { family: Family::Files, path: "p/1".into(), entry: Some(entry(Operation::Put { sha256: sha, bytes: 12.0, executable: true })) },
         Record::Path { family: Family::Queue, path: "q/ü".into(), entry: Some(entry(Operation::Link { target: "t✓".into() })) },
@@ -141,4 +142,20 @@ fn a_log_appended_in_frames_round_trips_and_a_kill_inside_a_frame_is_torn_not_co
     assert_eq!(decoded, records);
     for kill in 1..appended { let torn = directory.join("torn.wal"); let _ = fs::remove_file(&torn); let _ = wal::append(&torn, 4, true, &wal::payloads(&records, 1), Some(kill)); let verdict = wal::scan(&fs::read(&torn).unwrap()).verdict; assert!(matches!(verdict, Verdict::Clean | Verdict::Torn), "kill {kill}: {verdict:?}"); }
     assert!(matches!(wal::decode(&[9, 0, 0]), Err(Error::Corrupt(_))));
+}
+
+#[test]
+fn a_log_row_of_an_older_writer_without_the_verified_bit_reads_unverified_and_the_bit_is_what_verifies_it() {
+    let record = |unverified: bool| Record::Path { family: Family::Files, path: "p/old.txt".into(), entry: Some(Entry { hlc: "1700000000001-000001-b2".into(), operation: Operation::Put { sha256: [7u8; 32], bytes: 21.0, executable: false }, mtime_ms: Some(1.25), seen_ms: Some(2.5), unverified }) };
+    let bytes = |unverified: bool| { let mut out = Vec::new(); wal::encode(&mut out, &record(unverified)); out };
+    let flags = "p/old.txt".len() + 4;
+    let (verified, unverified) = (bytes(false), bytes(true));
+    assert_eq!((verified[flags] & 8, unverified[flags] & 8), (8, 0));
+    let mut older = verified.clone();
+    older[flags] &= !8;
+    assert_eq!(older, unverified, "a row of an older writer is the row without the bit");
+    for (payload, want) in [(&verified, false), (&unverified, true), (&older, true)] {
+        let records = wal::decode(payload).unwrap();
+        assert!(matches!(&records[..], [Record::Path { entry: Some(found), .. }] if found.unverified == want), "{records:?}");
+    }
 }

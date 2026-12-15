@@ -48,8 +48,18 @@ pub fn sample_of(parsed: &Arguments) -> Result<usize, String> {
 
 pub fn state_exists(worktree: &Path) -> bool { ["state.ckp", "state.wal"].iter().any(|name| worktree.join(".cache").join("f").join(name).exists()) }
 
+fn load_fleet(replica: &mut Replica, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
+    let folded = semio_framework_replica_operations::fold_store(&replica.settings.store, &*replica.settings.now, cancelled, &mut |_, _| {}).map_err(engine)?;
+    if folded.incomplete || folded.manifest.is_empty() { return Err("Cannot adopt an empty or incomplete fleet history; a complete snapshot is required / Eine leere oder unvollständige Fleet-Historie kann nicht übernommen werden; ein vollständiger Snapshot ist erforderlich".into()); }
+    if !folded.hlc.is_empty() { replica.clock = semio_framework_replica_journal::hlc::merge(replica.clock, &folded.hlc, (replica.settings.now)()).map_err(engine)?; }
+    replica.manifest = folded.manifest;
+    replica.cursors = folded.cursors;
+    Ok(())
+}
+
 pub fn plan_only(identity: &Identity, sample: usize, cancelled: &dyn Fn() -> bool) -> Result<Value, String> {
     let mut replica = Replica::open(settings(identity)).map_err(engine)?;
+    load_fleet(&mut replica, cancelled)?;
     replica.ignore = steps::merged_ignore(&replica);
     let found = survey(&replica, sample, cancelled)?;
     Ok(steps::plan_of(&found, true))
@@ -61,6 +71,7 @@ pub fn adopt_in(context: &mut Context<'_>, voice: &Voice, identity: &Identity, f
     if !resumed && state_exists(&identity.worktree) { return Ok(Err(Refused::Joined)); }
     let _ = voice;
     let outcome = locked(context, identity, |replica| {
+        if !resumed { load_fleet(replica, cancelled)?; }
         let fault = |_: &str| false;
         let before = survey_plan(replica, sample, cancelled)?;
         match steps::adopt(replica, &Options { force, sample, fault: &fault }, cancelled)? {
@@ -107,4 +118,8 @@ pub fn join_adopt(context: &mut Context<'_>, voice: &Voice, parsed: &Arguments) 
         }
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
 

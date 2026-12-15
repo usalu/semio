@@ -8,7 +8,7 @@ import {packDirectoryV1} from "../🧷️packgate/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🧾️ One entry of the replica state: the manifest entry and the times the tree was seen with it. */
-export type ReplicaStateEntryV1=FleetManifestEntryV1&Readonly<{mtimeMs:number;seenMs?:number}>;
+export type ReplicaStateEntryV1=FleetManifestEntryV1&Readonly<{mtimeMs:number;seenMs?:number;unverified?:true}>;
 
 /** 🗄️ The local state files below `<worktree>/.cache/f/`. */
 export type LocalPathsV1=Readonly<{directory:string;machine:string;checkpoint:string;checkpointPrevious:string;checkpointCorrupt:string;wal:string;walPrevious:string;takeoverState:string;takeoverLog:string;cursor:string;clock:string;lost:string;tmp:string;lock:string;sync:string;gitignore:string;hints:string}>;
@@ -90,13 +90,6 @@ export class ReplicaBookV1{
   let hash=2166136261;
   for(let index=0;index<length;index++){hash^=this.scratch[index]!;hash=Math.imul(hash,16777619);}
   return hash>>>0;
- }
- /** 🔤️ Whether the path with `id` starts with the bytes of `prefix`, read straight from the page (no string is built). */
- hasPrefix(id:number,prefix:Uint8Array):boolean{
-  if(this.lengths[id]!<prefix.length)return false;
-  const start=this.starts[id]!,page=this.pages[Math.floor(start/pageBytes)]!,from=start%pageBytes;
-  for(let index=0;index<prefix.length;index++)if(page[from+index]!==prefix[index])return false;
-  return true;
  }
  private matches(id:number,length:number):boolean{
   if(this.lengths[id]!==length)return false;
@@ -202,6 +195,13 @@ export class ReplicaBookV1{
  pageOf(id:number):Buffer{return this.pages[Math.floor(this.starts[id]!/pageBytes)]!;}
  offsetOf(id:number):number{return this.starts[id]!%pageBytes;}
  lengthOf(id:number):number{return this.lengths[id]!;}
+ /** 🧷️ Whether the UTF-8 bytes of the path of `id` start with `prefix`, compared in the page without decoding the path. */
+ hasPrefix(id:number,prefix:Uint8Array):boolean{
+  if(this.lengths[id]!<prefix.length)return false;
+  const start=this.starts[id]!,page=this.pages[Math.floor(start/pageBytes)]!,from=start%pageBytes;
+  for(let index=0;index<prefix.length;index++)if(page[from+index]!==prefix[index])return false;
+  return true;
+ }
  name(id:number):string{
   const start=this.starts[id]!,from=start%pageBytes;
   return this.pages[Math.floor(start/pageBytes)]!.toString("utf8",from,from+this.lengths[id]!);
@@ -393,10 +393,10 @@ export class CompactTableV1{
  entryAt(id:number):ReplicaStateEntryV1{
   const flag=this.flags[id]!,code=(flag>>1)&3,hlc=this.hlcAt(id);
   const entry:Record<string,unknown>=code===1?{hlc,operation:"put",sha256:this.shaAt(id),bytes:this.bytes[id],executable:(flag&8)!==0}:code===3?{hlc,operation:"link",target:this.targets.get(id)}:{hlc,operation:"delete"};
-  if(this.local){entry.mtimeMs=this.mtime[id];if((flag&16)!==0)entry.seenMs=this.seen[id];}
+  if(this.local){entry.mtimeMs=this.mtime[id];if((flag&16)!==0)entry.seenMs=this.seen[id];if((flag&32)===0)entry.unverified=true;}
   return entry as ReplicaStateEntryV1;
  }
- write(id:number,entry:FleetManifestEntryV1&Partial<Readonly<{mtimeMs:number;seenMs:number}>>):void{
+ write(id:number,entry:FleetManifestEntryV1&Partial<Readonly<{mtimeMs:number;seenMs:number;unverified:true}>>):void{
   this.writes++;this.grow(id+1);
   const before=this.term(id),was=this.counted(id),hlc=entry.hlc;
   let ms=0,counter=0,valid=hlc.length>=22&&hlc.charCodeAt(13)===45&&hlc.charCodeAt(20)===45;
@@ -422,6 +422,7 @@ export class CompactTableV1{
   if(this.local){
    this.mtime[id]=entry.mtimeMs??0;
    if(entry.seenMs!==undefined){flag|=16;this.seen[id]=entry.seenMs;}
+   if(entry.unverified!==true)flag|=32;
   }
   if(!this.live(id))this.size++;
   this.flags[id]=flag;this.ms[id]=ms;this.counter[id]=counter;this.origin[id]=this.book.originOf(hlc);
@@ -431,7 +432,7 @@ export class CompactTableV1{
   this.grow(id+1);
   const before=this.term(id),was=this.counted(id);
   if(!this.live(id))this.size++;
-  this.flags[id]=(from.flags[id]!&~16)|(this.local&&from.local?from.flags[id]!&16:0);
+  this.flags[id]=(from.flags[id]!&~48)|(this.local&&from.local?from.flags[id]!&48:0);
   this.ms[id]=from.ms[id]!;this.counter[id]=from.counter[id]!;this.origin[id]=from.origin[id]!;this.bytes[id]=from.bytes[id]!;
   for(let index=id*32,end=index+32;index<end;index++)this.sha[index]=from.sha[index]!;
   const target=from.targets.get(id);
@@ -482,7 +483,7 @@ export class CompactTableV1{
     continue;
    }
    if((this.flags[id]!&1)===0)this.size++;
-   this.flags[id]=from.flags[id]!&~16;this.ms[id]=from.ms[id]!;this.counter[id]=from.counter[id]!;this.origin[id]=from.origin[id]!;this.bytes[id]=from.bytes[id]!;
+   this.flags[id]=from.flags[id]!&~48;this.ms[id]=from.ms[id]!;this.counter[id]=from.counter[id]!;this.origin[id]=from.origin[id]!;this.bytes[id]=from.bytes[id]!;
    this.sha.set(from.sha.subarray(id*32,id*32+32),id*32);
    const target=from.targets.get(id);
    if(target===undefined)this.targets.delete(id);else this.targets.set(id,target);
@@ -510,7 +511,7 @@ export class CompactTableV1{
  idOf(path:string):number|undefined{return this.book.find(path);}
  has(path:string):boolean{const id=this.book.find(path);return id!==undefined&&this.live(id);}
  get(path:string):ReplicaStateEntryV1|undefined{const id=this.book.find(path);return id===undefined||!this.live(id)?undefined:this.entryAt(id);}
- set(path:string,entry:FleetManifestEntryV1&Partial<Readonly<{mtimeMs:number;seenMs:number}>>):this{this.write(this.book.intern(path),entry);return this;}
+ set(path:string,entry:FleetManifestEntryV1&Partial<Readonly<{mtimeMs:number;seenMs:number;unverified:true}>>):this{this.write(this.book.intern(path),entry);return this;}
  delete(path:string):boolean{const id=this.book.find(path);return id===undefined?false:this.clearId(id);}
  ids():Int32Array<ArrayBuffer>{
   const ids=new Int32Array(this.size);

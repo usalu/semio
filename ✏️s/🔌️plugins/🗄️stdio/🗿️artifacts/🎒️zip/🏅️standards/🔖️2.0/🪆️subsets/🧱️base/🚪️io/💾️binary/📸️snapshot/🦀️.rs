@@ -23,6 +23,12 @@ impl pack::snapshot::ArtifactPack for ZipSnapshot{
         let(record,_)=store::pack_rt::decode_document(&inner,&Self::__dsl_spec(),options)?;
         Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S,options:&store::PackDecodeOptions)->Result<Self,store::PackError>{
+        let(envelope,inner)=store::semio_format::unwrap_binary_source(source).map_err(|e|store::PackError::from(e.into_value_error()))?;
+        if !envelope.matches_identity("stdio.zip",store::semio_format::Component::Pack,1){return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "ZIP snapshot pack identity differs")));}
+        let(record,_)=store::pack_rt::decode_document_from_source(&inner,&Self::__dsl_spec(),options)?;
+        Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
+    }
     fn record_spec()->Option<semio_framework_dsl_record::RecordSpec>{Some(Self::__dsl_spec())}
 }
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for ZipSnapshot {

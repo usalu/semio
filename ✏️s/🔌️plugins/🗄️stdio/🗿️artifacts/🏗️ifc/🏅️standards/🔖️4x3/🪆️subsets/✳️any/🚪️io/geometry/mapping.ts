@@ -21,7 +21,8 @@ interface Frame{items:readonly IfcValue[];index:number;world:IfcMatrix;mapping?:
 /** 🧵️ One controlled leaf request preserves active-map paths, source order and repeated shared definitions. */
 export class IfcRepresentationCursor{
  readonly #frames:Frame[];readonly #active=new Set<bigint>();#work=0;
- constructor(private readonly graph:IfcGeometryGraph,items:readonly IfcValue[],world:IfcMatrix,private readonly depth:number,private readonly maxItems:number){this.#frames=[{items,index:0,world}];}
+ private readonly graph:IfcGeometryGraph;private readonly depth:number;private readonly maxItems:number;
+ constructor(graph:IfcGeometryGraph,items:readonly IfcValue[],world:IfcMatrix,depth:number,maxItems:number){this.graph=graph;this.depth=depth;this.maxItems=maxItems;this.#frames=[{items,index:0,world}];}
  *nextSteps():IfcIoSteps<{item:IfcEntity;world:IfcMatrix}|undefined>{
   while(this.#frames.length){
    yield;const frame=this.#frames.at(-1)!;if(frame.index===frame.items.length){this.#frames.pop();if(frame.mapping!==undefined)this.#active.delete(frame.mapping);continue;}if(++this.#work>this.maxItems)throw new IfcStepError('geometry.limit','Mapped source traversal exceeds the original value grant');const item=this.graph.ref(frame.items[frame.index++]);if(item.name!=='IFCMAPPEDITEM')return{item,world:frame.world};

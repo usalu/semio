@@ -397,6 +397,11 @@ pub fn build_server_with_workspace(principal: AgentPrincipal, audit: std::sync::
     let actions = std::sync::Arc::new(ActionAdapter::new(channel, handles, idempotency, audit, runtime.auto_approve, client));
     actions.bind_history_undo_port(workspace.clone());
     workspace.bind_root_action_adapter(actions.clone());
+    #[cfg(not(target_arch = "wasm32"))]
+    actions.bind_inference_lane({
+        let workspace = workspace.clone();
+        std::sync::Arc::new(move || ArtifactChannels::Routing(workspace.open_routing_channel()))
+    });
     actions.bind_approval_coordinator(runtime.approval_coordinator());
     let label = principal.label.clone();
     let tools = WorkspaceToolRegistry { workspace: workspace.clone(), actions, principal, bridge: runtime.bridge.clone(), channel_binding: runtime.channel_binding() };

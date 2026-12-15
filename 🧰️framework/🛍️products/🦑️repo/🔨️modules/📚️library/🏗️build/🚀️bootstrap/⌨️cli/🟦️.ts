@@ -14,6 +14,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬
 import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {isExactAutomaticRustReclaimV1,isRustReclaimOriginalSelectionV1} from "./🎯️selector/🟦️.ts";
 
 const protocol=schema.$defs.Protocol.const;
 type ElasticImageProfileV1="graph"|"rust"|"products";
@@ -67,6 +68,13 @@ export function readNativeRepoRecoveryPlanV1(root:string,args:readonly string[])
   return Object.freeze({kind:"cache-image",target:Object.freeze(selected),owner});
  }
  return reset?Object.freeze({kind:"cache-reset",target:protocol.reset.targets[target[1] as keyof typeof protocol.reset.targets] as "graph"|"nx"|"rust"|"products",owner:join(root,protocol.reset.scriptRoot)}):maintenance?Object.freeze({kind:"maintenance",target:protocol.maintenance.targets[target[1] as keyof typeof protocol.maintenance.targets] as "preview"|"retire",owner:join(root,protocol.maintenance.scriptRoot)}):Object.freeze({kind:"frontend",target:target[1] as "build"|"install",owner,...mode===undefined?{}:{mode:mode as "prototype"|"release"}});
+}
+
+/** 🚦️ Refuses a dispatch of the issued automatic Rust reclaim whose resolved vector is not the exact authored one or whose native plan is not the Rust image reclaim, so a changed or unplanned request never runs the reclaim; any other selection passes.
+ * @see ./🎯️selector/🟦️.ts */
+export function requireRustReclaimDispatchV1(selection:readonly string[],resolved:readonly string[],plan:NativeRepoRecoveryPlanV1|undefined):void{
+ if(!isRustReclaimOriginalSelectionV1(selection))return;
+ if(!isExactAutomaticRustReclaimV1(resolved)||plan?.kind!=="cache-image"||plan.target.operation!=="reclaim"||plan.target.profile!=="rust")throw Error("Exact authored automatic Rust reclaim required");
 }
 
 /** 💽️ Lets an exact fixed image owner reclaim in place, or recover automatically under verified pressure. */

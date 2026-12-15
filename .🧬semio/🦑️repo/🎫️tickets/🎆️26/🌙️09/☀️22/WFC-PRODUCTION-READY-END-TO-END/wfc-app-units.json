@@ -1,0 +1,13 @@
+{
+  "variants": [
+    { "name": "bitmap", "path": "🖼️bitmap", "type": "Bitmap", "dependency": "semio-s-artifact-wfc-bitmap" },
+    { "name": "grid2d", "path": "🔲️grid2d", "type": "Grid2d", "dependency": "semio-s-artifact-wfc-grid2d" },
+    { "name": "grid3d", "path": "🧱️grid3d", "type": "Grid3d", "dependency": "semio-s-artifact-wfc-grid3d" },
+    { "name": "wfc2d", "path": "◻️2d", "type": "Wfc2d", "dependency": "semio-s-artifact-wfc-2d" },
+    { "name": "wfc3d", "path": "🧊️3d", "type": "Wfc3d", "dependency": "semio-s-artifact-wfc-3d" }
+  ],
+  "roles": [
+    { "name": "editor", "path": "✏️editor", "type": "Editor" },
+    { "name": "viewer", "path": "👁️viewer", "type": "Viewer" }
+  ]
+}

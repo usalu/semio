@@ -292,6 +292,26 @@ export function cleanPlanGeneratedDirectory(root: string, generated: string, sel
 /** 🧹️ A purge plan: ticket-relative removal paths and the tickets left whole, both in byte order. */
 export type CleanGeneratedPlan = { removals: CleanGeneratedRemoval[]; skips: { ticket: string; reason: CleanGeneratedSkip }[] };
 
+/** 🧹️ Plans the purge of the generated folders of tickets without touching anything: every closed ticket below `ticketsDir` (or only `ticketDirs`) is planned by [`cleanPlanGeneratedDirectory`]; a ticket that is not closed, or whose folder holds a live writer, a link, a file or untracked state, is named in `skips` and left whole. Paths are ticket-relative with `/`, both lists in byte order.
+ * @see ../../../🎫️tickets/🧪️tests/🧹️purge-generated/🐍️.py */
+export function cleanPlanTicketGeneratedPurge(request: { root: string; ticketsDir: string; selection: CleanGeneratedSelection; now: number; ticketDirs?: readonly string[]; tracked?: CleanTrackedFiles }): CleanGeneratedPlan {
+  const slash = (path: string): string => relative(request.ticketsDir, path).split(sep).join("/");
+  const folders = (request.ticketDirs ?? cleanDiscoverTicketFolders(request.ticketsDir)).filter((folder) => request.ticketDirs !== undefined || !folder.split(sep).pop()!.startsWith("."));
+  const removals: CleanGeneratedRemoval[] = [];
+  const skips: { ticket: string; reason: CleanGeneratedSkip }[] = [];
+  for (const folder of folders) {
+    const ticket = slash(folder);
+    if (!cleanTicketManifestIsClosed(folder, CLEAN_PROTECTION_VIEW)) {
+      skips.push({ ticket, reason: "not-closed" });
+      continue;
+    }
+    const plan = cleanPlanGeneratedDirectory(request.root, join(folder, CLEAN_TICKET_GENERATED_DIRECTORY), request.selection, request.now, request.tracked);
+    if (plan.skip !== undefined) skips.push({ ticket, reason: plan.skip });
+    else for (const removal of plan.removals) removals.push({ path: slash(removal.path), kind: removal.kind, bytes: removal.bytes });
+  }
+  return { removals: removals.sort((left, right) => cleanByteOrder(left.path, right.path)), skips: skips.sort((left, right) => cleanByteOrder(left.ticket, right.ticket)) };
+}
+
 export function cleanOversizedIgnoredRemovals(root: string, protectedPrefixes: readonly string[]): CleanRemoval[] {
   const paths = cleanGitPaths(root, ["--others", "-i", "--exclude-standard", "--directory"], 900_000);
   const out: CleanRemoval[] = [];

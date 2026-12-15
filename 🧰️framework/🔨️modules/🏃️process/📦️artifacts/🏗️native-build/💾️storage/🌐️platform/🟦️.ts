@@ -10,7 +10,9 @@ import{readNativeStorageFundedFactoryV1,type NativeStorageChildFundingV1}from"..
 import{requireIssuedResourceControlRefinementV1}from"../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import type{AcceptedPhysicalCleanupV1}from"../../../../🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts";
 import type{NativeImageRetainedCleanupV1,NativeImageCleanupFactsV1,NativeImageCleanupReadV1}from"../🧹️cleanup/♻️retirement/📋️contract/🟦️.ts";
-import{checkResourceLeaseControl,requireResourceLeaseWriterProofV1,resourceLeasePathV1,type ResourceLeaseControl}from"../../../../🔒️leases/🟦️.ts";
+import{acquireQueuedResourceLease,captureResourceLeaseWriterProofV1,checkResourceLeaseControl,requireResourceLeaseWriterProofV1,resourceLeasePathV1,type ResourceLeaseControl,type ResourceLeaseWriterProofV1}from"../../../../🔒️leases/🟦️.ts";
+import{isNativePersistentStateChildV1}from"./🔒️state-child/🟦️.ts";
+import{randomBytes}from"node:crypto";
 import type {NativeFixedPlatformOptionsV1} from "../🔌️port/🟦️.ts";
 import "../🔌️backends/🧩️builtin/🟦️.ts";
 import {nativeStorageBackendOfDirectoryV1,nativeStorageOperationsV1,selectedNativeStorageDeclarationV1,type NativeStorageSelectionV1} from "../🔌️backends/📋️contract/🟦️.ts";
@@ -76,6 +78,22 @@ function registerNativePlatformImageV1(image:NativeImageStorageV1,options:Native
 /** 🗄️ Opens only beneath an actual factory-issued parent retained through complete child close. */
 export function withNativePlatformChildStorageV1<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,body:(child:NativeImageStorageV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{const options=Object.freeze({...input}),owner=parent;checkResourceLeaseControl(options.control);requireNativePlatformImageV1(owner,options.control);if(typeof body!=="function")throw Error("Actual Native child body required");const backend=nativePlatformImageBackendV1(owner);return nativeStorageOperationsV1(backend).withChild(owner,options,async(child,actual)=>{const registered=registerNativePlatformImageV1(child,Object.freeze({...options,control:actual}),backend);platformChildren.set(registered,owner);try{return await body(registered,actual);}finally{platformChildren.delete(registered);}});}
 
+/** 🧲️ The exclusive writer of one State child directory while its transferred backing is installed and before any image is mounted. */
+export type NativeImportedStateWriterV1=Readonly<{proof:ResourceLeaseWriterProofV1;control:ResourceLeaseControl;check():void}>;
+/** 🚚️ Lends the exclusive child-directory writer to one preparation, releases it, then opens the prepared backing as the ordinary charged State child under its authenticated parent. */
+export async function withNativePlatformImportedStateChildStorageV1<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,prepare:(writer:NativeImportedStateWriterV1)=>Promise<void>,body:(child:NativeImageStorageV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+ const options=Object.freeze({...input});checkResourceLeaseControl(options.control);requireNativePlatformImageV1(parent,options.control);
+ if(typeof prepare!=="function"||typeof body!=="function"||!isNativePersistentStateChildV1(parent,options))throw Error("Actual charged persistent State import callbacks required");
+ const resource="native-fixed-image:"+options.directory,directory=options.leaseDirectory,binding={directory,resource,path:resourceLeasePathV1(directory,resource)},lease=await acquireQueuedResourceLease({directory,resource,mode:"exclusive",owner:randomBytes(12).toString("hex"),signal:options.control.signal,control:options.control});
+ let failed=false,failure:unknown;
+ try{
+  const proof=captureResourceLeaseWriterProofV1(lease,directory,resource,options.control);
+  await prepare(Object.freeze({proof,control:options.control,check:()=>{checkResourceLeaseControl(options.control);requireNativePlatformImageV1(parent,options.control);requireResourceLeaseWriterProofV1(proof,binding,options.control);}}));
+ }catch(error){failed=true;failure=error;throw error;}
+ finally{try{lease.release();}catch(error){if(failed&&!Object.is(error,failure))throw new AggregateError([failure,error],"State import preparation and writer release failed");throw error;}}
+ return withNativePlatformChildStorageV1(parent,options,body);
+}
+
 /** 🔗️ Requires the exact live parent and child held by their original nested owner. */
 export function requireNativePlatformChildV1(parent:NativeImageStorageV1,child:NativeImageStorageV1,control:ResourceLeaseControl):void{requireNativePlatformImageV1(parent,control);requireNativePlatformImageV1(child,control);if(platformChildren.get(child)!==parent)throw Error("Exact live Native parent and child required");}
 /** 🏦️ Joins exact privately registered parent EX custody without a new shared acquisition. */
@@ -102,7 +120,7 @@ export function retireNativePlatformFundedChildStorageV1(parent:NativeImageStora
 import{readNativeProtectedParentRequestV1,readNativeProtectedParentGrantV1,type NativeProtectedParentV1,type NativeProtectedParentJournalV1,type NativeProtectedParentReadV1}from"./📋️contract/🟦️.ts";
 import{observeNativeStorageJournalV1,readNativeStorageObservationPolicyV1,retainNativeStorageFailureV1 as protectedParentFailureV1}from"../🟦️.ts";
 import type{NativeStoragePolicyV1}from"../📜️journal/🟦️.ts";
-import{acquireResourceLease,captureResourceLeaseWriterProofV1,requireMaterializedPathV1}from"../../../../🔒️leases/🟦️.ts";
+import{acquireResourceLease,requireMaterializedPathV1}from"../../../../🔒️leases/🟦️.ts";
 import{acceptNativeImageMaintenanceV1,acceptNativeImageBorrowerCleanupV1,withNativeImageBorrowerOperationV1,closeNativeImageBorrowerCleanupV1,type NativeImageBorrowerV1}from"../📥️borrower/🟦️.ts";
 import{requireArtifactDescriptorClosureV1}from"../../../../../📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
 import storageSchema from"../🧬️schema/🔣️.json" with { type: "json" };
@@ -134,6 +152,7 @@ export interface NativeExistingImageReadV1{
  readonly root:string;readonly image:string;readonly filesystemBytes:number;readonly maximumPhysicalBytes:number;
  withJournal<T>(policy:NativeStoragePolicyV1,control:ResourceLeaseControl,body:(proof:NativeExistingJournalProofV1,journal:NativeStorageExistingSnapshotV1,actual:ResourceLeaseControl)=>Promise<T>):Promise<T>;
  recheckJournal(proof:NativeExistingJournalProofV1,control:ResourceLeaseControl):Promise<void>;
+ recheck(control:ResourceLeaseControl):Promise<void>;
 }
 const platformReads=new WeakMap<NativeExistingImageReadV1,{image:NativeImageStorageV1;live:boolean;control:ResourceLeaseControl}>();
 /** 🔐️ Requires a read that is still live inside its original body. */
@@ -145,6 +164,7 @@ export async function withNativePlatformExistingImageReadV1<T>(options:NativeFix
  const read:NativeExistingImageReadV1=Object.freeze<NativeExistingImageReadV1>({
   root:image.root,image:image.image,filesystemBytes:image.filesystemBytes,maximumPhysicalBytes:image.maximumPhysicalBytes,
   async withJournal(policy,control,run){const snapshot=await observe(policy,control),proof=Object.freeze({})as NativeExistingJournalProofV1;proofs.set(proof,{policy:Object.freeze({...policy}),sha256:snapshot.journal.sha256});return run(proof,snapshot,control);},
+  async recheck(control){if(!scope.live)throw Error("Actual live read-only image required");await image.recheck(control);},
   async recheckJournal(proof,control){const row=proofs.get(proof);if(!row)throw Error("Actual retained journal proof required");const current=await observe(row.policy,control);if(current.journal.sha256!==row.sha256)throw Error("Existing native journal changed under its shared read");}
  });
  platformReads.set(read,scope);let failed=false,failure:unknown,value:T|undefined;

@@ -27,16 +27,16 @@ export type ImageOutcomeV1=Readonly<{kind:"retired"|"held"|"journal"|"skipped"|"
 export function measureImagesV1(workspace:string,policy:ImageSlackPolicyV1=IMAGE_SLACK_V1,partitions:Readonly<Record<string,Readonly<{directory:string}>>>=budgetPolicy.partitions):readonly ImageRowV1[]{
  const rows:ImageRowV1[]=[];
  for(const [id,declared] of Object.entries(partitions)){
-  const directory=machinePathV1(workspace,declared.directory);let allocatedBytes:number,device:number;
+  const directory=machinePathV1(workspace,declared.directory);let allocatedBytes:number,device:number,logicalBytes:number;
   try{
    const root=lstatSync(directory),backing=lstatSync(join(directory,"fixed.dmg"));
    if(!root.isDirectory()||root.isSymbolicLink()||!backing.isFile()||backing.isSymbolicLink()||backing.nlink!==1||backing.dev!==root.dev)continue;
-   allocatedBytes=backing.blocks*512;device=backing.dev;
+   allocatedBytes=backing.blocks*512;device=backing.dev;logicalBytes=backing.size;
   }catch{continue;}
   try{
    const mount=join(directory,"m");
    const root=lstatSync(mount);if(!root.isDirectory()||root.isSymbolicLink()||root.dev===device){rows.push({id,directory,device,mounted:false,allocatedBytes,usedBytes:0,slackBytes:0});continue;}
-   const usedBytes=nativeImageVolumeUsedBytesSyncV1(mount,statfsSync(mount));
+   const usedBytes=(volume=>nativeImageVolumeUsedBytesSyncV1(mount,{blocks:Math.min(volume.blocks,Math.floor(logicalBytes/volume.bsize)),bfree:volume.bfree,bsize:volume.bsize}))(statfsSync(mount));
    rows.push({id,directory,device,mounted:true,allocatedBytes,...(usedBytes===undefined?{}:{usedBytes}),slackBytes:usedBytes===undefined?0:Math.max(0,allocatedBytes-usedBytes-policy.filesystemOverheadBytes)});
   }catch{rows.push({id,directory,device,mounted:false,allocatedBytes,usedBytes:0,slackBytes:0});}
  }

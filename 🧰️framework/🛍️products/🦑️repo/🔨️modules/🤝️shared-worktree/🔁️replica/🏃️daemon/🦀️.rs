@@ -3,7 +3,9 @@
 
 use semio_framework_replica_apply::guard::Guard as DiskGuard;
 use semio_framework_replica_boundary::scan::Walker;
-use semio_framework_replica_engine::{follow::Budget, rules::walk_yield, Error as EngineError, Replica, Settings};
+use semio_framework_replica_engine::{rules::walk_yield, Replica};
+use semio_framework_replica_engine_base::{Error as EngineError, Settings};
+use semio_framework_replica_engine_follow::Budget;
 use semio_framework_replica_tiers::Tier;
 use semio_framework_replica_lock::{acquire, hand_over, paths, wall_ms, Paths, Refusal};
 use serde_json::{json, Value};
@@ -38,6 +40,9 @@ const TEXTS: &str = include_str!("📖️texts/🔣️.json");
 static PACE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(SCHEMA).expect("daemon schema")["definitions"]["Pace"]["const"].clone());
 static MESSAGES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(TEXTS).expect("daemon texts")["messages"].clone());
 
+/// 🔢️ How many turns the loops of this process have run: a test bounds its waits by turns of the loop and not by seconds of the host.
+pub static TURNS: AtomicU64 = AtomicU64::new(0);
+
 /// 📐️ One number of the loop pace.
 pub fn pace(key: &str) -> u64 { PACE[key].as_u64().unwrap_or_else(|| panic!("daemon pace {key}")) }
 
@@ -70,7 +75,14 @@ fn sync_on(worktree: &Path) -> bool {
 }
 
 /// 🔁️ Whether a daemon that restarts for new code publishes the paths it still holds first: only while the store is reachable, sync is on and the origin is not retired; a retired origin's tree is a stale copy whose files differ from the register, so its restart flush (touched plus recent files) republished old contents over newer edits (2026-12-11 19:09, g1-m05 restart loop, 36 puts every 2 minutes after its retirement). Twin of `flushBeforeRestart` in `../🟦️.ts`.
-fn flushes_on_restart(store_ok: bool, synced: bool, retired: bool) -> bool { store_ok && synced && !retired }
+fn flushes_on_restart(store_ok: bool, synced: bool, retired: Option<bool>) -> bool { store_ok && synced && retired == Some(false) }
+
+/// 🚦️ Whether the daemon may publish and follow as a live origin: the store is reachable, sync is on, the own retirement view has been read and shows no retirement, and no retirement of this origin was decided since that read; an unread view or a latched retirement parks the turn like a retired one.
+/// @see ./🧬️schema/🔣️.json `RetirementGate`
+fn retirement_allows_work(store_ok: bool, synced: bool, retired: Option<bool>, retirement_latched: bool) -> bool { store_ok && synced && retired == Some(false) && !retirement_latched }
+
+/// 👁️ The retirement view of the daemon after one read: the read counts only while the store answers; an unreachable store keeps the last view, so a store blip never reports `unretired` and `retired` again.
+fn retired_view(store_ok: bool, read: impl FnOnce() -> bool, last: Option<bool>) -> Option<bool> { if store_ok { Some(read()) } else { last } }
 
 /// 🚷️ Whether the store holds a valid retirement record of this origin that is in force (`retired: true`): a retired daemon parks its sync like the TypeScript daemon and starts only the sidecars that run while retired.
 fn retired_now(store: &Path, origin: &str) -> bool {
@@ -114,7 +126,7 @@ pub enum Exit { Stopped, Refused, Busy, Cancelled, Restart }
 /// ⏱️ The time each phase of one loop turn took, reported as a `slow-turn` notice when the turn exceeded `slowTurnMilliseconds`.
 struct Laps { at: Instant, rows: Vec<(&'static str, u64)>, phase: Arc<Phase> }
 
-/// 🧭️ The laps of one loop turn in order, then the pause: every await of the loop belongs to exactly one lap, so a turn that hangs is always named.
+/// 🧭️ The laps of one loop turn in order, then the pause (named `sync-paused` while the switch file of the worktree turns synchronization off and `store-down` while the store does not answer, so that a loop that follows nothing says why in its activity record): every await of the loop belongs to exactly one lap, so a turn that hangs is always named.
 const LAPS: [&str; 14] = ["watch", "publish", "hot", "walk", "follow", "git", "step", "supervise", "epoch", "persist", "health", "status", "fleet", "pause"];
 
 /// 🛑️ Ends a background writer when the run that started it returns on any path.
@@ -192,6 +204,7 @@ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut
         Err(EngineError::OriginTaken(origin)) => { emit(notice("blocked", "daemon.taken", &[("origin", origin)])); guard.release(); return Ok(Exit::Refused) }
         Err(error) => { emit(notice("error", "daemon.state", &[("reason", text_of(&error))])); guard.release(); return Ok(Exit::Refused) }
     };
+    replica.group_sets = true;
     if options.sealed_only && !semio_framework_replica_native::sealed(&store, &report::code_digest()) { replica.unsealed = true; emit(notice("blocked", "daemon.unsealed", &[])); }
     if let Err(EngineError::OriginTaken(origin)) = replica.check_home() { emit(notice("blocked", "daemon.taken", &[("origin", origin)])); guard.release(); return Ok(Exit::Refused); }
     emit(notice("started", "daemon.started", &[("origin", machine.origin.clone()), ("group", machine.group.clone()), ("worktree", worktree.to_string_lossy().into_owned()), ("store", store.to_string_lossy().into_owned())]));
@@ -237,15 +250,18 @@ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut
 pub(crate) fn attest_gap_of(cost: u64) -> u64 { pace("attestMilliseconds").max(cost.saturating_mul(100 / pace("attestDutyPercent") - 1).min(pace("attestMaximumMilliseconds"))) }
 
 /// 🛬️ One follow turn of the daemon: applies the queue in slices of `followSliceMilliseconds` while the disk allows it; a retired origin runs only this turn, so its tree keeps up with the fleet while it publishes nothing. Returns whether the tree changed.
-/// 🚶️ One time-bound step of the walk of a retired replica: publishes the new paths from `cursor` on in steps of `step` paths and stops once `budget` is spent (after at least one step), so the follow of the same turn keeps at least half of it. Returns where it stopped, how many it published and the error that ended it.
-pub(crate) fn walk_turn(replica: &mut Replica, paths: &[String], cursor: usize, started: Instant, budget: Duration, step: usize) -> (usize, u64, Option<EngineError>) {
+/// 🚶️ One bounded step of the walk of a retired replica: publishes the new paths from `cursor` on in steps of `step` paths and stops once `more` answers false (asked after at least one step), so the follow of the same turn keeps at least half of it; the loop passes the spending of `walkTurnMilliseconds`, a test passes a count of steps. Returns where it stopped, how many it published and the error that ended it.
+pub(crate) fn walk_turn(replica: &mut Replica, paths: &[String], cursor: usize, more: &mut dyn FnMut() -> bool, step: usize) -> (usize, u64, Option<EngineError>) {
     let (mut end, mut published) = (cursor, 0u64);
-    while end < paths.len() && (end == cursor || started.elapsed() < budget) {
+    while end < paths.len() && (end == cursor || more()) {
         let next = (end + step.max(1)).min(paths.len());
         match replica.publish_new_paths(&paths[end..next]) { Ok(done) => { published += done.published; end = next; } Err(error) => return (end, published, Some(error)) }
     }
     (end, published, None)
 }
+
+/// 🛬️ The slice of one follow turn: `followSliceMilliseconds`, and `catchUpFollowSliceMilliseconds` once at least `catchUpQueue` paths wait, so a replica far behind the fleet spends most of its turn applying (the other duties keep their own duty bounds).
+pub(crate) fn follow_slice_milliseconds(queued: usize) -> u64 { if queued as u64 >= pace("catchUpQueue") { pace("catchUpFollowSliceMilliseconds") } else { pace("followSliceMilliseconds") } }
 
 fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, failures: &mut Failures, tree: &mut epoch::Epoch, due: &mut u64, now: u64, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<bool, EngineError> {
     let (sliced, mut changed) = (Instant::now(), false);
@@ -253,22 +269,23 @@ fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, fai
         *due = now + pace("pollMilliseconds");
         let queued = replica.queue.len();
         let room = |bytes: u64| !disk.borrow_mut().check(bytes as f64).short;
-        let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(pace("followSliceMilliseconds"))), stop: cancelled, room: &room })?;
+        let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(follow_slice_milliseconds(queued))), stop: cancelled, room: &room })?;
         if followed.held > 0 { failures.note("disk-short", now); }
         if followed.applied + followed.dropped + followed.kept > 0 { changed = true; tree.bump(); emit(notice("applied", "daemon.applied", &[("applied", followed.applied.to_string()), ("dropped", followed.dropped.to_string())])); }
-        if followed.applied == 0 || followed.held > 0 || queued == 0 || replica.queue.is_empty() || sliced.elapsed() >= Duration::from_millis(pace("followSliceMilliseconds")) || cancelled() { break; }
+        if followed.applied == 0 || followed.held > 0 || queued == 0 || replica.queue.is_empty() || sliced.elapsed() >= Duration::from_millis(follow_slice_milliseconds(queued)) || cancelled() { break; }
     }
     Ok(changed)
 }
 
-struct Clock { follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64 }
+struct Clock { follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64, modes: u64 }
 
 fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
-    let mut clock = Clock { follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0 };
+    let mut clock = Clock { follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0 };
     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
-    let mut retired = false;
+    let mut retired: Option<bool> = None;
+    let mut retirement_latched = false;
     let (mut touched, mut hot): (Vec<String>, BTreeMap<String, u64>) = (Vec::new(), BTreeMap::new());
     let mut walk_deferrals = 0u32;
     let mut peak = 0u64;
@@ -276,16 +293,18 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     let mut attest_gap = pace("attestMilliseconds");
     let mut noted = 0u64;
     let mut hot_cursor = 0usize;
-    let mut saving: Option<semio_framework_replica_engine::persist::Saving> = None;
+    let mut saving: Option<semio_framework_replica_engine_persist::Saving> = None;
     let mut walk: Option<WalkRun> = None;
     let mut failures = Failures { rows: BTreeMap::new(), streak: 0 };
     let disk = std::cell::RefCell::new(DiskGuard::new(&worktree, || wall_ms() as f64));
     let mut over: Vec<(String, u64)> = Vec::new();
+    let mut modes = Value::Null;
     let mut git = git_glue::Glue::new(wall_ms());
     let (mut watched, opened) = tiers::Tiers::open(replica);
     for line in opened { emit(line); }
     while !cancelled() && !supervision.restarting() {
         let now = wall_ms();
+        TURNS.fetch_add(1, Ordering::Relaxed);
         let mut laps = Laps::new(phase);
         if let Some(pulse) = pulse { pulse.turn(now); }
         phase.mark("store-probe");
@@ -293,12 +312,12 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         phase.mark("sync-read");
         if now >= clock.sync { clock.sync = now + pace("pollMilliseconds"); let on = sync_on(&worktree); if on != synced { synced = on; emit(if on { notice("paused", "daemon.resumed", &[]) } else { notice("paused", "daemon.paused", &[]) }); } }
         phase.mark("retired-read");
-        if now >= clock.retired { clock.retired = now + pace("pollMilliseconds") * 2; retired = store_ok && retired_now(&replica.settings.store, &origin); }
+        if now >= clock.retired { clock.retired = now + pace("pollMilliseconds") * 2; let view = retired_view(store_ok, || retired_now(&replica.settings.store, &origin), retired); retirement_latched = false; if view != retired { retired = view; emit(if view == Some(true) { notice("retired", "daemon.retired", &[]) } else { notice("retired", "daemon.unretired", &[]) }); } }
         phase.mark("turn");
-        let working = store_ok && synced && !retired;
-        if !replica.probation_breaches.is_empty() { for (breached, path, hlc) in std::mem::take(&mut replica.probation_breaches) { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); } }
+        let working = retirement_allows_work(store_ok, synced, retired, retirement_latched);
+        if !replica.probation_breaches.is_empty() { for (breached, path, hlc) in replica.confirm_breaches() { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); if breached == origin { retirement_latched = true; } } }
         let mut busy = false;
-        if store_ok && synced && retired {
+        if store_ok && synced && retired == Some(true) {
             match follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, cancelled, &mut *emit) {
                 Ok(changed) => { failures.streak = 0; if changed { dirty = true; busy = true; } }
                 Err(error) => { failures.note(kind_of(&error), now); emit(notice("error", "daemon.error", &[("reason", text_of(&error))])); }
@@ -311,7 +330,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                     if let Some(paths) = replica.walk_step(&mut run.walker, cancelled, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
                 } else if run.cursor < run.paths.len() {
                     replica.sampling = false;
-                    let (end, published, failed) = walk_turn(replica, &run.paths, run.cursor, slice, Duration::from_millis(pace("walkTurnMilliseconds")), pace("walkStepChunk") as usize);
+                    let (end, published, failed) = walk_turn(replica, &run.paths, run.cursor, &mut || slice.elapsed() < Duration::from_millis(pace("walkTurnMilliseconds")), pace("walkStepChunk") as usize);
                     replica.sampling = true;
                     run.published += published;
                     run.cursor = end;
@@ -321,6 +340,8 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 if run.scanned && run.cursor >= run.paths.len() {
                     let run = walk.take().unwrap();
                     clock.walk = wall_ms() + walk_every.max(run.spent * (100 / pace("walkDutyPercent") - 1));
+                    let held = std::mem::take(&mut replica.held_edits);
+                    if let Some(first) = held.iter().next() { emit(notice("blocked", "daemon.retired-unpublished", &[("count", held.len().to_string()), ("path", first.clone())])); }
                     if run.published > 0 { dirty = true; tree.bump(); emit(notice("published", "daemon.published", &[("published", run.published.to_string()), ("deleted", "0".to_owned()), ("waited", "0".to_owned())])); }
                 }
                 busy = true;
@@ -419,7 +440,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 let now = wall_ms();
         laps.mark("step");
         if fleet.booted() { supervision.attester_ready(); }
-        supervision.tick(now, store_ok, retired || !synced, busy, &mut *emit);
+        supervision.tick(now, store_ok, { use semio_framework_replica_sidecars::Retirement::{Held, None as Free, Record}; if !synced { Held } else { match retired { Some(false) => Free, Some(true) => Record, Option::None => Held } } }, busy, &mut *emit);
         laps.mark("supervise");
         tree.flush(now);
         laps.mark("epoch");
@@ -429,20 +450,22 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         laps.mark("persist");
         if now >= clock.health + pace("healthMilliseconds") {
             clock.health = now;
-            over = replica.capped.iter().map(|name| (name.clone(), semio_framework_replica_engine::policy("readEvents"))).collect();
+            over = replica.capped.iter().map(|name| (name.clone(), semio_framework_replica_engine_base::policy("readEvents"))).collect();
             let vitals = report::Vitals { wall: now, code: code.to_owned(), store_ok, store_since, failures: failures.list(), findings: replica.gate.findings(&origin).into_iter().chain(replica.faults.findings(4)).chain(replica.torn.findings(&origin, now)).take(8).collect(), trust: fleet.trust().to_value(), sidecars: supervision.sidecar_rows() };
             if let Err(error) = report::write_health(local, &vitals) { failures.note("health", now); emit(notice("error", "daemon.error", &[("reason", error.to_string())])); }
         }
         laps.mark("health");
-        if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let _ = report::write_status(&worktree, &origin, now, &over); }
+        if now >= clock.modes + report::dir_modes_refresh() { clock.modes = now; modes = report::dir_modes(&worktree); }
+        if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let _ = report::write_status(&worktree, &origin, now, &over, &modes); }
         laps.mark("status");
-        if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
+        if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); fleet.faults(&replica.faults.findings(5)); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
         laps.mark("fleet");
         { let left = replica.queue.len() as u64; peak = peak.max(left); phase.absorbed(replica.absorb_counters()); let (checked, total) = if replica.refold_active() || replica.proof_active() || replica.seed_active() { replica.refold_progress() } else if replica.rebaseline_active() { replica.compare_progress() } else { (0, 0) }; if total > 0 { phase.progress(checked, total); } else { phase.progress(peak - left, peak); } }
         phase.finish(&laps.rows);
         if let Some(line) = laps.slow() { emit(line); }
         let wait = if busy { 1 } else if !touched.is_empty() { pace("debounceMilliseconds") } else { pace("hintMilliseconds") };
         phase.enter(LAPS.len() - 1);
+        if !store_ok { phase.mark("store-down"); } else if !synced { phase.mark("sync-paused"); }
         sleep_until(wait.max(failures.backoff()), cancelled);
     }
     if let Some(running) = saving.take() { let _ = running.finish(); }

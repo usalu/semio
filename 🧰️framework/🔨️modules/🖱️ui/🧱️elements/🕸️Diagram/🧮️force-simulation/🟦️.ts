@@ -116,12 +116,18 @@ export class OwnedDiagramForceSimulation<NodeType extends DiagramForceNode> impl
   private releasePinnedIterator?: IterableIterator<DiagramForceNodeRuntime<NodeType>>;
   private readonly pinnedNodes = new Set<DiagramForceNodeRuntime<NodeType>>();
 
+  private readonly forceNodes: NodeType[];
+  private readonly source: DiagramForceSource<NodeType>;
+  private readonly ownsForceNodes: boolean;
   constructor(
-    private readonly forceNodes: NodeType[],
-    private readonly source: DiagramForceSource<NodeType>,
-    private readonly ownsForceNodes: boolean,
+    forceNodes: NodeType[],
+    source: DiagramForceSource<NodeType>,
+    ownsForceNodes: boolean,
     config: DiagramForceConfig,
   ) {
+    this.forceNodes = forceNodes;
+    this.source = source;
+    this.ownsForceNodes = ownsForceNodes;
     this.chargeStrength = finiteForceValue(config.chargeStrength, -100);
     this.linkDistance = Math.max(0, finiteForceValue(config.linkDistance, 100));
     this.collideRadius = Math.max(0, finiteForceValue(config.collideRadius, 50));

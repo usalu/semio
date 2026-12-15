@@ -1,6 +1,13 @@
 {
   "schema": "s.wfc.wfc2d",
   "seed": 99,
+  "solver": {
+    "heuristic": "weighted-entropy",
+    "restart": {
+      "kind": "never"
+    },
+    "maxAttempts": 1
+  },
   "slots": [
     {
       "id": "slot-a",

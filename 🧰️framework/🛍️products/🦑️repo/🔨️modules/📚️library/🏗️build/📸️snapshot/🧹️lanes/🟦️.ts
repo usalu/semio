@@ -8,7 +8,7 @@ import {basename,dirname,join,resolve,sep} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
 import {machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapshotLeaseMutationV1} from "../🔒️lease/🟦️.ts";
-import type {SnapshotPolicyV1} from "../🟦️.ts";
+import type {SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 
 const rules=policy as SnapshotPolicyV1;
 
@@ -17,7 +17,7 @@ export const SNAPSHOT_OWN_BACKUP_SUFFIX_V1=".frozen";
 
 /** 🗂️ The short folder that holds the snapshots of one checkout (below the root of the `repo land` overlays, so a socket path in it stays short): `<overlay base>/s`. */
 export async function snapshotBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:SnapshotPolicyV1=rules):Promise<string>{
- const {landOverlayBaseV1}=await import("../../🚉️land/🟦️.ts"),overlay=landOverlayBaseV1(root,environment);
+ const {landOverlayBaseV1}=await import("../../🚉️land/🏠️overlay-base/🟦️.ts"),overlay=landOverlayBaseV1(root,environment);
  machineStateUnindexedV1(overlay);
  return join(overlay,limits.storage.directory);
 }

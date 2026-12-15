@@ -73,7 +73,7 @@ const own=(id:string,reserved:number,observed:number|null):HostGrantV1=>({id,ope
 const rebuild=(id:string,fixed:number,minimum:number|undefined):HostRequestV1=>({id,operation:"show",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:2,...minimum===undefined?{}:{minimumMegabytes:minimum},label:"projects"} as HostRequestV1);
 const upgrade=(total:number,available:number,reserved:number,observed:number|null,fixed:number,minimum:number|undefined)=>{
  const id="aaaaaaaa1",request=rebuild(id,fixed,minimum),sample=machine(total,available),held=[own(id,reserved,observed)];
- return evaluateHostCapacityV1(real,withUnmanagedHostV1(sample,held),held,[{request,arrivedAtMs:0,pid:process.pid,upgrade:true,rebuild:"scope0001"}],3_600_000).decisions[0]!;
+ return evaluateHostCapacityV1(real,withUnmanagedHostV1(sample,held),held,[{request,arrivedAtMs:0,pid:process.pid,startMs:1,upgrade:true,rebuild:"scope0001"}],3_600_000).decisions[0]!;
 };
 const expectedBooking=(held:number,observed:number,desired:number)=>Number(Bun.spawnSync([python!,"-I","-c","import sys\nheld,observed,desired=map(int,sys.argv[1:])\nprint(min(desired,held+observed))",String(held),String(observed),String(desired)]).stdout.toString());
 
@@ -113,7 +113,7 @@ test("a request that can never fit is refused at the door with an actionable bil
 
 test("the priority deadline can admit a shrinkable minimum under a soft stop, while hard stops wait or expire",()=>{
  expect(hostWaitDeadlineMillisecondsV1(real,"interactive")).toBeLessThan(hostWaitDeadlineMillisecondsV1(real,"batch"));
- const item={...request(6627),minimumMegabytes:2048,label:"graph-plan"} as HostRequestV1,busy:HostGrantV1[]=[{id:"bbbbbbbb2",operation:"run",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:0,observedMegabytes:1000,pid:process.pid,bootAtMs:0} as HostGrantV1],ask=(sample:HostSampleV1,waited:number)=>evaluateHostCapacityV1(real,withUnmanagedHostV1(sample,busy),busy,[{request:item,arrivedAtMs:1000,pid:process.pid}],1000+waited).decisions[0]!;
+ const item={...request(6627),minimumMegabytes:2048,label:"graph-plan"} as HostRequestV1,busy:HostGrantV1[]=[{id:"bbbbbbbb2",operation:"run",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:0,observedMegabytes:1000,pid:process.pid,bootAtMs:0} as HostGrantV1],ask=(sample:HostSampleV1,waited:number)=>evaluateHostCapacityV1(real,withUnmanagedHostV1(sample,busy),busy,[{request:item,arrivedAtMs:1000,pid:process.pid,startMs:1}],1000+waited).decisions[0]!;
  const critical=machine(16384,5000,{pressure:"critical"}),warn=machine(16384,5000,{pressure:"warn"});
  expect(ask(critical,batchDeadline-1)).toMatchObject({verdict:"wait",reason:"pressure-critical"});
  expect(ask(critical,batchDeadline)).toMatchObject({verdict:"wait",reason:"pressure-critical",reservedMegabytes:0});

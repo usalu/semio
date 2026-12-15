@@ -20,6 +20,10 @@ impl pack::snapshot::ArtifactPack for WorkflowSnapshot {
             Err(error) => Err(store::os_store::serialization::text_error_to_pack_error(error)),
         }
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        let record = store::os_store::serialization::decode_enveloped_document_from_source(source, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), &Self::__dsl_spec(), options)?;
+        Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
+    }
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
         Some(Self::__dsl_spec())
     }

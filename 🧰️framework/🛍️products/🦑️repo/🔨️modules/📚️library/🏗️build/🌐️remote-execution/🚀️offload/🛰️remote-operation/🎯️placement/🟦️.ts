@@ -71,3 +71,19 @@ export async function nativePlacementV1(executable:string,request:PlacementReque
  }
  throw refuseBuildV1("failed","remote-execution.launcher-bound-named-placement-decision-unavailable");
 }
+
+/** 🏷️ The origin a requested worker name stands for: the name itself when it is a known origin, else the one known origin whose last dash segment is the name (`m03` for `g1-m03`, any letter case); `null` when none or more than one matches.
+ * @see ./🐍️names.py the independent reading
+ * @see ./🧪️names.json the shared vectors */
+export function resolveWorkerNameV1(requested:string,known:readonly string[]):string|null{
+ if(known.includes(requested))return requested;
+ const found=known.filter(name=>name.toLowerCase().endsWith("-"+requested.toLowerCase()));
+ return found.length===1?found[0]!:null;
+}
+
+/** 📋️ The sentence that tells which worker names are valid, in the language asked; empty when no name is known. */
+export function workerNamesTextV1(known:readonly string[],language:"en"|"de"):string{
+ if(known.length===0)return "";
+ const names=[...known].sort().join(", ");
+ return language==="en"?`valid names: ${names} (a short name such as m03 is accepted when it is unique)`:`gültige Namen: ${names} (ein Kurzname wie m03 wird angenommen, wenn er eindeutig ist)`;
+}

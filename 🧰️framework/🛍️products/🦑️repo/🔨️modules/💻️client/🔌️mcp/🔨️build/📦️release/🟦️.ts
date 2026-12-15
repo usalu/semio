@@ -33,6 +33,7 @@ import schema from "./🔣️.json" with {type:"json"};
 export {priorRepoReleaseForSourceVerificationV1} from "./checkout.ts";
 
 const receiptName=schema.definitions.publication.const.filename;
+
 const inputs=["Cargo.lock",".cargo/config.toml","rust-toolchain.toml"] as const;
 const sha256=(value:string)=>createHash("sha256").update(value).digest("hex");
 type SourceCut=Pick<CheckoutSnapshotV1,"root"|"origin"|"state"|"digest">;

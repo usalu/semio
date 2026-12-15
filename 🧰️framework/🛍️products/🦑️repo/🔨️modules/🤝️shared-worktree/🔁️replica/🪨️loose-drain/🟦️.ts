@@ -85,7 +85,7 @@ function absorb(replica:ReplicaV1,path:string):boolean{
  const {book,manifest,files}=replica,id=book.find(path);
  if(id===undefined||manifest.operationAt(id)!=="put")return false;
  if(files.live(id)&&files.operationAt(id)==="delete"&&files.sameHlcAs(manifest,id))return false;
- setFile(replica,path,{hlc:manifest.hlcAt(id),operation:"delete",mtimeMs:0});
+ setFile(replica,path,{hlc:manifest.hlcAt(id),operation:"delete",mtimeMs:0,unverified:true as const});
  return true;
 }
 

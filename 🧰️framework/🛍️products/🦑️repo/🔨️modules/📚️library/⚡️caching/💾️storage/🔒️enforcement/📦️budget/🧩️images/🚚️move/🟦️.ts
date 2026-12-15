@@ -6,7 +6,7 @@ export const REPOSITORY_RELAYOUT_ASIDE_V1=".relayout-";
 /** ⚠️ A move that stopped because the host volume would fall below the reserve; the files already moved stay moved and a repeat resumes. */
 export class RepositoryRelayoutSpaceErrorV1 extends Error{readonly freeBytes:number;readonly needBytes:number;constructor(freeBytes:number,needBytes:number){super("Host volume free "+freeBytes+" bytes, move needs "+needBytes);this.freeBytes=freeBytes;this.needBytes=needBytes;}}
 /** 🚚️ Moves a directory tree into another, resumable and atomic per file: a file is copied beside its target under a part name and renamed into place (a crash leaves the source whole and at most a part file the next run overwrites), the source is removed only after the target is complete, a target that already has the size of its source is taken as done (a crash between rename and removal), a full volume (`ENOSPC` or the reserve) ends the run with `RepositoryRelayoutSpaceErrorV1` leaving every unmoved file in place. Returns the bytes moved. */
-export function moveRelayoutTreeV1(source:string,target:string,ports:Readonly<{check:()=>void;free:()=>number;reserveBytes:number}>):number{
+export function moveRelayoutTreeV1(source:string,target:string,ports:Readonly<{check:()=>void;free:()=>number;reserveBytes:number;progress?:(bytes:number)=>void}>):number{
  let moved=0;mkdirSync(target,{recursive:true});
  for(const entry of readdirSync(source)){
   ports.check();const from=join(source,entry),to=join(target,entry),row=lstatSync(from);
@@ -20,7 +20,7 @@ export function moveRelayoutTreeV1(source:string,target:string,ports:Readonly<{c
     const part=to+REPOSITORY_RELAYOUT_PART_V1;
     try{copyFileSync(from,part);renameSync(part,to);}
     catch(error){try{unlinkSync(part);}catch{}if((error as NodeJS.ErrnoException).code==="ENOSPC")throw new RepositoryRelayoutSpaceErrorV1(ports.free(),row.size+ports.reserveBytes);throw error;}
-    moved+=row.size;
+    moved+=row.size;ports.progress?.(row.size);
    }
    unlinkSync(from);
   }

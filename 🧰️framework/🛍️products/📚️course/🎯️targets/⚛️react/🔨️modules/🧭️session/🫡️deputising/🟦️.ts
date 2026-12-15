@@ -15,13 +15,18 @@ import { type ProctorLink } from "../📡️proctor-link/🟦️.ts";
 //#region 🫡️Deputising
 /** 🪖️ The deputy of one session, if it has one yet, working on the held state and the outbox. */
 export class Deputising {
+  private readonly seat: DeputySeat;
+  private readonly state: HeldState;
+  private readonly outbox: Outbox;
+  private readonly link: ProctorLink;
+  private readonly lifecycle: Lifecycle;
   constructor(
-    private readonly seat: DeputySeat,
-    private readonly state: HeldState,
-    private readonly outbox: Outbox,
-    private readonly link: ProctorLink,
-    private readonly lifecycle: Lifecycle,
-  ) {}
+    seat: DeputySeat,
+    state: HeldState,
+    outbox: Outbox,
+    link: ProctorLink,
+    lifecycle: Lifecycle,
+  ) {this.seat = seat;this.state = state;this.outbox = outbox;this.link = link;this.lifecycle = lifecycle;}
 
   private get deputy(): Deputy | undefined {
     return this.seat.current;

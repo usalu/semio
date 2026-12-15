@@ -1,0 +1,16 @@
+BEFORE crab-apple 1:500 summer-green-fruit | elevation iou 0.994 h 0.0419 | front iou 0.994 h 0.0375 | plan iou 0.995 h 0.0375 PASS
+BEFORE crab-apple 1:500 autumn-fruit | elevation iou 0.994 h 0.0419 | front iou 0.993 h 0.0375 | plan iou 0.994 h 0.0375 PASS
+BEFORE crab-apple 1:500 fruit-breeze | elevation iou 0.994 h 0.0375 | front iou 0.994 h 0.0375 | plan iou 0.995 h 0.0375 PASS
+BEFORE crab-apple 1:500 autumn-gale | elevation iou 0.994 h 0.0375 | front iou 0.990 h 0.0562 | plan iou 0.994 h 0.0375 PASS
+BEFORE crab-apple 1:200 summer-green-fruit | elevation iou 0.996 h 0.0225 | front iou 0.984 h 0.0783 MISS | plan iou 0.992 h 0.0849 MISS FAIL
+BEFORE crab-apple 1:200 autumn-fruit | elevation iou 0.996 h 0.0225 | front iou 0.992 h 0.0530 | plan iou 0.993 h 0.0474 PASS
+BEFORE crab-apple 1:200 fruit-breeze | elevation iou 0.996 h 0.0225 | front iou 0.989 h 0.0503 | plan iou 0.993 h 0.0480 PASS
+BEFORE crab-apple 1:200 autumn-gale | elevation iou 0.996 h 0.0225 | front iou 0.957 h 0.2123 MISS | plan iou 0.981 h 0.1650 MISS FAIL
+BEFORE crab-apple 1:100 summer-green-fruit | elevation iou 0.997 h 0.0168 | front iou 0.982 h 0.1373 MISS | plan iou 0.992 h 0.0902 MISS FAIL
+BEFORE crab-apple 1:100 autumn-fruit | elevation iou 0.997 h 0.0155 | front iou 0.994 h 0.0212 | plan iou 0.995 h 0.0286 PASS
+BEFORE crab-apple 1:100 fruit-breeze | elevation iou 0.997 h 0.0150 | front iou 0.988 h 0.1124 MISS | plan iou 0.994 h 0.0488 MISS FAIL
+BEFORE crab-apple 1:100 autumn-gale | elevation iou 0.997 h 0.0150 | front iou 0.954 h 0.2751 MISS | plan iou 0.981 h 0.1725 MISS FAIL
+BEFORE crab-apple 1:50 summer-green-fruit | elevation iou 0.998 h 0.0178 MISS | front iou 0.978 h 0.1554 MISS | plan iou 0.991 h 0.1051 MISS FAIL
+BEFORE crab-apple 1:50 autumn-fruit | elevation iou 0.998 h 0.0112 | front iou 0.997 h 0.0131 | plan iou 0.998 h 0.0131 PASS
+BEFORE crab-apple 1:50 fruit-breeze | elevation iou 0.998 h 0.0177 MISS | front iou 0.986 h 0.0665 MISS | plan iou 0.995 h 0.0498 MISS FAIL
+BEFORE crab-apple 1:50 autumn-gale | elevation iou 0.998 h 0.0173 MISS | front iou 0.946 h 0.5699 MISS | plan iou 0.979 h 0.1877 MISS FAIL

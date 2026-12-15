@@ -18,4 +18,8 @@ export async function syncShippedUnitLedgerV1(cacheRoot: string, target = SHIPPE
   return lines.length;
 }
 
-if (import.meta.main) console.log(`${await syncShippedUnitLedgerV1(process.argv[2] ?? join(process.cwd(), ".cache", "b", "r", "m", "components"))} rows`);
+if (import.meta.main) {
+  const cacheRoot = process.argv[2];
+  if (cacheRoot === undefined) throw Error("usage: bun 🔄️sync/🟦️.ts <cache root>");
+  console.log(`${await syncShippedUnitLedgerV1(cacheRoot)} rows`);
+}

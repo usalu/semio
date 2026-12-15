@@ -11,7 +11,7 @@ function validate(g:OutputGrant):void{const keys=['maximumItems','maximumCopyByt
 const fits=(d:OutputDemand,g:OutputGrant):boolean=>g.maximumItems>0&&g.maximumCopyBytes>=d.copyBytes&&g.maximumCapacityBytes>=d.capacityBytes&&g.maximumReleaseBytes>=d.releaseBytes&&g.maximumDepth>=d.depth;
 /** 🎟️ Original output work grants never widen when a child returns accepted effects. */
 export class OutputWork{
- private actual=empty();constructor(private readonly grant:OutputGrant){validate(grant);}
+ private actual=empty();private readonly grant:OutputGrant;constructor(grant:OutputGrant){this.grant=grant;validate(grant);}
  receipt():OutputReceipt{return{...this.actual};}
  remaining():OutputGrant{return{maximumItems:this.grant.maximumItems-this.actual.copiedItems,maximumCopyBytes:this.grant.maximumCopyBytes-this.actual.copiedBytes,maximumCapacityBytes:this.grant.maximumCapacityBytes-this.actual.retainedCapacityBytes,maximumReleaseBytes:this.grant.maximumReleaseBytes-this.actual.releasedBytes,maximumDepth:this.grant.maximumDepth};}
  copy(bytes:number,depth:number):void{const r=this.remaining();if(!Number.isSafeInteger(bytes)||bytes<0||!fits(demand(bytes,0,0,depth),r))throw Error('layout-output-copy-not-funded');this.actual.copiedItems++;this.actual.copiedBytes+=bytes;}
@@ -19,7 +19,8 @@ export class OutputWork{
 /** 📤️ Typed byte pages and pending contiguous transfers keep explicit logical custody through cancellation. */
 export class ChunkRope{
  private pages=new NumericPages<Uint8Array>();private capacity=0;len=0;digest=0xcbf29ce484222325n;private readCursor=0;private transfer:Uint8Array|null=null;private transferred=0;publishing:Uint8Array|null=null;
- constructor(private readonly maximumBytes:number){if(!Number.isSafeInteger(maximumBytes)||maximumBytes<=0)throw RangeError('layout.output.maximum');}
+ private readonly maximumBytes:number;
+ constructor(maximumBytes:number){this.maximumBytes=maximumBytes;if(!Number.isSafeInteger(maximumBytes)||maximumBytes<=0)throw RangeError('layout.output.maximum');}
  private depth():number{let n=Math.max(1,this.pages.length),depth=2;while(n>16){n=Math.ceil(n/16);depth++;}return depth;}
  writeDepth():number{return this.depth();}
  allocatedBytes():number{return this.pages.allocatedBytes+this.capacity+(this.transfer?.byteLength??0)+(this.publishing?.byteLength??0);}

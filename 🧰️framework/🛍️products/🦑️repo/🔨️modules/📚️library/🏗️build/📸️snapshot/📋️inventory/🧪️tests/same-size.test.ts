@@ -6,7 +6,8 @@ import {dirname,join} from "node:path";
 import fixture from "./🔣️.json" with {type:"json"};
 import schema from "../🔣️.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
-import {snapshotCaptureV1,type SnapshotPolicyV1} from "../../🟦️.ts";
+import {snapshotCaptureV1} from "../../🟦️.ts";
+import {type SnapshotPolicyV1} from "../../🪨️lane-store/🟦️.ts";
 
 const worker=process.env.SEMIO_TEST_SNAPSHOT_WORKER,artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR,variable=schema.definitions.Protocol.const.environment;
 const limits={...policy,roots:fixture.roots,rustRoots:fixture.rustRoots,rootInputs:fixture.rootInputs,excludedSegments:fixture.excludedSegments} as SnapshotPolicyV1;

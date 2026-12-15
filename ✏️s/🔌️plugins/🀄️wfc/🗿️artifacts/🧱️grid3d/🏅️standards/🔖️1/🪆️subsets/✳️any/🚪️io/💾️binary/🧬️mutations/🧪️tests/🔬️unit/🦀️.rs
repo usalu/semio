@@ -1,13 +1,15 @@
 //! 🔬️ The binary op tag is the variant's own position in the shared `DslVariants` roster, so a kind
 //! can never carry one tag on the wire and another in the grammar.
 
-use crate::schema::mutations::{change_cell_sizes, change_seed, create_tile, mask_cell, Grid3dMutation};
-use crate::schema::snapshot::{Grid3dAxis, Grid3dCell, Grid3dMesh, Grid3dTile, Grid3dTileMedia};
+use crate::schema::mutations::{change_cell_sizes, change_seed, change_solver, create_tile, mask_cell, Grid3dMutation};
+use crate::schema::snapshot::{Grid3dHeuristic, Grid3dRestart, Grid3dRestartKind, Grid3dSolver, Grid3dAxis, Grid3dCell, Grid3dMesh, Grid3dTile, Grid3dTileMedia};
 
 #[test]
 fn encoding_then_decoding_is_a_fixed_point() {
     let mutations = [
         change_seed(5),
+        change_solver(Grid3dSolver { heuristic: Grid3dHeuristic::Mrv, max_backtracks: Some(u64::MAX), restart: Grid3dRestart { kind: Grid3dRestartKind::Geometric, base: Some(4), factor: Some(1.5) }, max_attempts: 3 }),
+        change_solver(Grid3dSolver::default()),
         mask_cell(Grid3dCell { x: 1, y: 2, z: 3 }),
         change_cell_sizes(Grid3dAxis::Z, vec![2.0, 1.0]),
         create_tile(Grid3dTile {

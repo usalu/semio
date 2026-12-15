@@ -89,4 +89,10 @@ export function verifySemanticDescriptorPairBytesV1(jsonBytes: Uint8Array, packB
   return { pluginId: entry.pluginId, packageId: entry.packageId, role, version: String(record.manifest.version), execution: String(record.execution), extends: host, semanticSha256: createHash("sha256").update(packBytes).digest("hex"), descriptor: packed as Record<string, unknown> };
 }
 
+/** 🧩️ Requires browser JSON semantics and exact packed bytes to match the retained model. */
+export function verifyBrowserFactoryDescriptorV1(jsonBytes: Uint8Array, modelPack: Uint8Array, browserPack: Uint8Array): void {
+  if (!Buffer.from(modelPack).equals(Buffer.from(browserPack))) throw Error("Browser factory descriptor differs from the canonical model");
+  verifySemanticDescriptorPairBytesV1(jsonBytes, modelPack);
+}
+
 //#endregion 🔖️CatalogCompleteness

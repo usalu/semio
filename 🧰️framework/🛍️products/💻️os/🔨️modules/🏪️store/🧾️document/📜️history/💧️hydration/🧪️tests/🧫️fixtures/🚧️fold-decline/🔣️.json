@@ -1,0 +1,10 @@
+{
+ "limit": 3,
+ "cases": [
+  { "name": "an admitted fold never reaches the limit", "turns": [true, true, true, true], "refusedAt": null },
+  { "name": "two declines then an admission clear the count", "turns": [false, false, true, false, false, true], "refusedAt": null },
+  { "name": "three consecutive declines refuse the fold on the third", "turns": [true, false, false, false, true], "refusedAt": 3 },
+  { "name": "a fold that is declined from its first turn is refused on the third", "turns": [false, false, false], "refusedAt": 2 },
+  { "name": "a silent stall is never retried past the limit", "turns": [false, false, false, false, false], "refusedAt": 2 }
+ ]
+}

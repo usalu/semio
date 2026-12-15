@@ -1,7 +1,8 @@
 import {join,dirname} from "node:path";
 import {mkdirSync,rmSync} from "node:fs";
 import {withRepositoryCompilerStoreV1,withCompilerWorkspaceSharedWriteV1,withCompilerWorkspaceStageWriteV1} from "../../../../../../📦️packages/🟦️typescript/💾️storage/🟦️.ts";
-import {readNativeStorageReservationPolicyV1,requireNativeStoragePathV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
+import {readNativeStorageReservationPolicyV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
+import {requireNativeStoragePathV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {nativeBuildGenerationV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts";
 import {stageCacheV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
 import {requireRetainedBrowserSourceV1,type RetainedBrowserSourceV1} from "../../../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts";

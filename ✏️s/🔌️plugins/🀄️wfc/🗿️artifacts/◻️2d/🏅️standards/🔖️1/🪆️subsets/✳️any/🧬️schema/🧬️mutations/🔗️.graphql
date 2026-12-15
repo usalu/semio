@@ -99,6 +99,32 @@ type Wfc2dSetSlotPositions {
   positions: [Wfc2dSlotPosition!]!
 }
 
+"""🧬️ `ChangeTileLabel` payload."""
+type Wfc2dChangeTileLabel {
+  tileId: String!
+  label: String
+}
+
+"""🧬️ `ChangeRule` payload."""
+type Wfc2dChangeRule {
+  id: String!
+  tileAId: String!
+  tileBId: String!
+  relation: String
+  allowed: Boolean!
+}
+
+"""🧬️ `ChangeEdgeRelation` payload."""
+type Wfc2dChangeEdgeRelation {
+  id: String!
+  relation: String!
+}
+
+"""🧬️ `ChangeSolver` payload."""
+type Wfc2dChangeSolver {
+  solver: Wfc2dSolver!
+}
+
 """🧬️ The mutation union — exactly one member is set."""
 type Wfc2dMutation {
   changeSeed: Wfc2dChangeSeed
@@ -118,4 +144,8 @@ type Wfc2dMutation {
   deleteRule: Wfc2dDeleteRule
   dragSlots: Wfc2dDragSlots
   setSlotPositions: Wfc2dSetSlotPositions
+  changeTileLabel: Wfc2dChangeTileLabel
+  changeRule: Wfc2dChangeRule
+  changeEdgeRelation: Wfc2dChangeEdgeRelation
+  changeSolver: Wfc2dChangeSolver
 }

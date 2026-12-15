@@ -7,6 +7,10 @@ export function nxBuildDependencySourceIdentityV1(): string;
 export function nxBuildDependencySourceRevisionsV1(): readonly Readonly<{path:string;sha256:string}>[];
 /** 👁️ Which of the given revisions no longer equal the physical Source DATA. */
 export function nxBuildDependencySourceChangesFromV1(revisions: readonly Readonly<{path:string;sha256:string}>[]): readonly string[];
+/** 🔒️ Whether the sources are read through the captured reader of a sealed snapshot. */
+export function nxBuildDependencySourcesSealedV1(): boolean;
+/** 🔄️ The revisions whose file changed on the live tree since they were read (the lane-bound path when there is one). */
+export function nxBuildDependencySourceLiveChangesFromV1(revisions: readonly Readonly<{path:string;sha256:string}>[]): readonly Readonly<{path:string;sha256:string}>[];
 /** 🌱️ A fresh process evaluates the current projection sources and reports identity and revisions. */
 export function nxBuildDependencySourceProbeV1(options?: {execPath?:string;timeoutMilliseconds?:number;maximumBytes?:number;run?:(...args:any[])=>any;root?:string}): Readonly<{identity:string;revisions:readonly Readonly<{path:string;sha256:string}>[]}>;
 

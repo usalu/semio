@@ -17,8 +17,6 @@ export type CanvasLayerRecord = CanvasSceneNode & {
   readonly releaseAfterMove?: boolean;
   /** 🧲️ The utility's left drag is previewed by the host alone (its shape): no press and no move reach the app, the one release carries the whole path. */
   readonly localDrag?: "rectangle" | "lasso";
-  /** 🎯️ The utility selects what a press or a drag covers: the host marks the covered layers pending in the frame of the release, until the app's own selection overlay arrives. */
-  readonly localSelect?: boolean;
   readonly name?: string;
   readonly color?: string;
   readonly selected?: boolean;

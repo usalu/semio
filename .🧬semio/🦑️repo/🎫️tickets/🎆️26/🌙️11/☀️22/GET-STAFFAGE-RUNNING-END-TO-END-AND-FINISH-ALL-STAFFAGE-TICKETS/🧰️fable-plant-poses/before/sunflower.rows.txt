@@ -1,0 +1,20 @@
+BEFORE sunflower 1:500 calm | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE sunflower 1:500 windy | elevation iou 1.000 h 0.0000 | front iou 0.975 h 0.0134 | plan iou 0.993 h 0.0046 PASS
+BEFORE sunflower 1:500 storm | elevation iou 1.000 h 0.0000 | front iou 0.909 h 0.0271 MISS | plan iou 0.961 h 0.0482 FAIL
+BEFORE sunflower 1:500 ripening | elevation iou 1.000 h 0.0000 | front iou 0.979 h 0.0204 | plan iou 0.992 h 0.0531 PASS
+BEFORE sunflower 1:500 evening-sun | elevation iou 1.000 h 0.0000 | front iou 0.981 h 0.0221 | plan iou 0.985 h 0.0786 PASS
+BEFORE sunflower 1:200 calm | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE sunflower 1:200 windy | elevation iou 1.000 h 0.0000 | front iou 0.967 h 0.0150 | plan iou 0.994 h 0.0064 PASS
+BEFORE sunflower 1:200 storm | elevation iou 1.000 h 0.0000 | front iou 0.888 h 0.0335 MISS | plan iou 0.978 h 0.0368 FAIL
+BEFORE sunflower 1:200 ripening | elevation iou 1.000 h 0.0000 | front iou 0.983 h 0.0150 | plan iou 0.996 h 0.0064 PASS
+BEFORE sunflower 1:200 evening-sun | elevation iou 1.000 h 0.0000 | front iou 0.973 h 0.0168 | plan iou 0.996 h 0.0064 PASS
+BEFORE sunflower 1:100 calm | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE sunflower 1:100 windy | elevation iou 1.000 h 0.0000 | front iou 0.948 h 0.0159 | plan iou 0.994 h 0.0135 PASS
+BEFORE sunflower 1:100 storm | elevation iou 1.000 h 0.0000 | front iou 0.843 h 0.0386 MISS | plan iou 0.953 h 0.0610 MISS FAIL
+BEFORE sunflower 1:100 ripening | elevation iou 1.000 h 0.0000 | front iou 0.949 h 0.0375 MISS | plan iou 0.998 h 0.0150 FAIL
+BEFORE sunflower 1:100 evening-sun | elevation iou 1.000 h 0.0000 | front iou 0.890 h 0.0571 MISS | plan iou 0.999 h 0.0106 FAIL
+BEFORE sunflower 1:50 calm | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE sunflower 1:50 windy | elevation iou 1.000 h 0.0000 | front iou 0.949 h 0.0161 MISS | plan iou 0.994 h 0.0133 FAIL
+BEFORE sunflower 1:50 storm | elevation iou 1.000 h 0.0000 | front iou 0.843 h 0.0394 MISS | plan iou 0.952 h 0.0559 MISS FAIL
+BEFORE sunflower 1:50 ripening | elevation iou 1.000 h 0.0000 | front iou 0.949 h 0.0375 MISS | plan iou 0.997 h 0.0131 FAIL
+BEFORE sunflower 1:50 evening-sun | elevation iou 1.000 h 0.0000 | front iou 0.887 h 0.0562 MISS | plan iou 0.999 h 0.0068 FAIL

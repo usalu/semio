@@ -120,6 +120,7 @@ export type WgpuOperationPublication = {
   readonly fault?: string;
   /** 🧹️ The bounded lane gave up entries before this one: the shell re-reads the whole history projection. */
   readonly resync?: true;
+  readonly requestedEffects?: readonly Effect[];
 };
 
 /** 🏁️ Per-instance publications the shell has not taken yet, oldest first ({@link takeOperationPublications}). */
@@ -132,14 +133,16 @@ export const WGPU_OPERATION_PUBLICATION_CAPACITY = 64;
 /** 🏁️ Queues one publication for the shell's next take. A publication that dirtied nothing, patched no history and
  * reports no fault is bookkeeping — a retained operation completes on every drain poll — and is not queued at all. */
 export function stashOperationPublication(instanceId: number, publication: WgpuOperationPublication): void {
-  if (publication.fault === undefined && publication.historyPatch === undefined && publication.resync !== true && (publication.uiScope === undefined || publication.uiScope.kind === "none")) return;
+  if (!publication.requestedEffects?.length && publication.fault === undefined && publication.historyPatch === undefined && publication.resync !== true && (publication.uiScope === undefined || publication.uiScope.kind === "none")) return;
   const queue = [...(pendingOperationPublications.get(instanceId) ?? []), publication];
+  const requestedEffects = queue.flatMap(entry => entry.requestedEffects ?? []);
+  if (requestedEffects.length > WGPU_TYPED_OPERATION_EFFECT_CAPACITY) throw new Error("wgpu-bridge.background-effect-capacity");
   if (queue.length <= WGPU_OPERATION_PUBLICATION_CAPACITY) {
     pendingOperationPublications.set(instanceId, queue);
     return;
   }
   const fault = queue.reduce<string | undefined>((last, entry) => entry.fault ?? last, undefined);
-  pendingOperationPublications.set(instanceId, [{ completed: queue.some((entry) => entry.completed), uiScope: { kind: "full" }, resync: true, ...(fault === undefined ? {} : { fault }) }]);
+  pendingOperationPublications.set(instanceId, [{ completed: queue.some((entry) => entry.completed), uiScope: { kind: "full" }, resync: true, ...(fault === undefined ? {} : { fault }), ...(requestedEffects.length ? { requestedEffects } : {}) }]);
 }
 
 /** 🏁️ The publication one `AppChannelClient.onOperationCompleted` completion is — its scope and history patch, each

@@ -152,6 +152,7 @@ pub fn summarize_report(report: &Json, rows: usize) -> Json {
                 "tree" => if row.has("tree") { row.at("tree").at("verdict").clone() } else { Json::Null },
                 "level" => if seen { memory.at("level").clone() } else { Json::Null },
                 "availableMegabytes" => if seen { memory.at("availableMegabytes").clone() } else { Json::Null },
+                "totalMegabytes" => if seen { memory.at("totalMegabytes").clone() } else { Json::Null },
                 "swapUsedMegabytes" => if seen { memory.at("swapUsedMegabytes").clone() } else { Json::Null },
                 "failed" => if row.has("recent") { row.at("recent").at("failed").clone() } else { Json::Null },
             };

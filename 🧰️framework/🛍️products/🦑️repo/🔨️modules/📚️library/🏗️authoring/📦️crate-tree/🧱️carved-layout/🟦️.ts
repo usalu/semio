@@ -42,7 +42,8 @@ class Collector {
   readonly owned = new Map<string, Set<string>>();
   readonly roots = new Map<string, Set<string>>();
   private current = new Set<string>();
-  constructor(private readonly idents: ReadonlySet<string>) {}
+  private readonly idents: ReadonlySet<string>;
+  constructor(idents: ReadonlySet<string>) { this.idents=idents;}
 
   derived(statement: string): boolean {
     const head = headOf(statement);
@@ -107,7 +108,9 @@ class Rebuilder {
   readonly appends = new Map<string, string[]>();
   readonly placed = new Set<Nest>();
   notes: string[] = [];
-  constructor(private readonly root: Nest, private readonly collector: Collector) {}
+  private readonly root: Nest;
+  private readonly collector: Collector;
+  constructor(root: Nest, collector: Collector) { this.root=root;this.collector=collector;}
 
   nodeAt(path: readonly string[]): Nest | null {
     let cursor: Nest | null = this.root;

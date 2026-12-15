@@ -69,7 +69,7 @@ export async function builtArtifactsOwnedV1(base:string,owner:string,artifacts:r
  try{
   const marker=await readArtifactPublicationManifestV1(resolve(base),{signal:new AbortController().signal});
   return marker.owner===owner&&[...marker.files].sort().join("\n")===[...artifacts,policy.manifestName].sort().join("\n");
- }catch(error){console.error("DBG-OWNED",error);return false;}
+ }catch{return false;}
 }
 
 /** 📤️ Publishes the artifacts and the manifest found in `from` (default: `base` itself, copied beside it first because the publication refuses sources inside its destination) into `base` through the artifact publication: the directory gets its ownership marker, whatever put the bytes there before (a restore of the fleet, a release install). */

@@ -1,0 +1,9 @@
+{
+  "luby": [1, 1, 2, 1, 1, 2, 4, 1, 1, 2, 1, 1, 2, 4, 8, 1, 1, 2, 1, 1, 2, 4, 1, 1, 2, 1, 1, 2, 4, 8, 16],
+  "budgets": [
+    { "schedule": "never", "budgets": [null, null, null] },
+    { "schedule": "fixed", "unit": 7, "budgets": [7, 7, 7] },
+    { "schedule": "geometric", "unit": 4, "factor": 2.0, "budgets": [4, 8, 16, 32] },
+    { "schedule": "luby", "unit": 3, "budgets": [3, 3, 6, 3, 3, 6, 12] }
+  ]
+}

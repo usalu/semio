@@ -29,7 +29,8 @@ export class InputCommitLaneV1 {
   private readonly queue: Pending[] = [];
   private running = false;
 
-  constructor(private readonly owner: LocalDocumentOwnerV1) {}
+  private readonly owner: LocalDocumentOwnerV1;
+  constructor(owner: LocalDocumentOwnerV1) {this.owner=owner;}
 
   submit(request: InputCommitRequestV1): Promise<InputOutcomeV1> {
     const base = request.read();

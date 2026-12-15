@@ -8,6 +8,7 @@ import {casRootV1,createCasStoreV1,type CasStoreV1} from "../../../../../🏗️
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {countSkipV1} from "../../🛰️fleet/📊️counters/🟦️.ts";
 import {dropSpooledJobsV1} from "../../🛰️fleet/📏️spool-size/🟦️.ts";
+import {retainedUnitCutsV1,type UnitCutV1} from "./✂️cut/🟦️.ts";
 
 export {claimUnitV1} from "./🙋️claim/🟦️.ts";
 
@@ -19,7 +20,7 @@ export type UnitRetirementStepV1="before-remove"|"after-remove"|"after-directory
 /** 📊️ What one retirement pass saw and did (or, outside enforce mode, would do): entries scanned, entries that declared what they were built from, live ones, ones within the grace, stale ones by reason, unreached ones, entries removed (keys and files) and the objects reclaimed from the host store. */
 export type UnitRetirementV1=Readonly<{mode:StalenessModeV1;scanned:number;declared:number;live:number;grace:number;stale:Readonly<Record<string,number>>;unreached:number;removedKeys:number;removedFiles:number;aged:number;surplus:number;removedKeysList:readonly string[];wouldRemoveKeys:number;examples:readonly string[];reclaimed:CasReclaimV1}>;
 
-type Row={key:string;storedAt:number;accessed:number;directory:string;newest:string;files:string[];refs:string[];declaration:DeclarationV1|undefined};
+type Row={key:string;storedAt:number;accessed:number;directory:string;newest:string;files:string[];refs:string[];declaration:DeclarationV1|undefined;cut?:UnitCutV1};
 
 const none:CasReclaimV1={entries:0,bytes:0,pinned:0,held:0,recent:0,shared:0,missing:0,leased:0};
 const yielding=()=>new Promise<void>(done=>setImmediate(done));
@@ -36,17 +37,17 @@ export async function scanUnitDeclarationsV1(root:string,signal?:AbortSignal):Pr
     signal?.throwIfAborted();if(++done%256===0)await yielding();
     const directory=join(base,shard,key);let files:string[];try{files=readdirSync(directory).filter(name=>name.endsWith(".json")).sort();}catch{continue;}
     if(files.length===0){try{if(Date.now()-statSync(directory).mtimeMs>60000)rmdirSync(directory);}catch{}continue;}
-    let declaration:DeclarationV1|undefined,storedAt=0,accessed=0;const refs=new Set<string>();
+    let declaration:DeclarationV1|undefined,cut:UnitCutV1|undefined,storedAt=0,accessed=0;const refs=new Set<string>();
     for(const file of files){
      try{
-      const entry=JSON.parse(readFileSync(join(directory,file),"utf8")) as {retention?:DeclarationV1;createdMs?:unknown;outputs?:{sha256?:unknown}[];stdout?:unknown;stderr?:unknown};
+      const entry=JSON.parse(readFileSync(join(directory,file),"utf8")) as {retention?:DeclarationV1;cut?:UnitCutV1;createdMs?:unknown;outputs?:{sha256?:unknown}[];stdout?:unknown;stderr?:unknown};
       for(const sha of refsOf(entry))refs.add(sha);
       const created=typeof entry.createdMs==="number"?entry.createdMs:statSync(join(directory,file)).mtimeMs;
-      if(created>=storedAt){storedAt=created;declaration=entry.retention;}
+      if(created>=storedAt){storedAt=created;declaration=entry.retention;cut=entry.cut;}
       accessed=Math.max(accessed,statSync(join(directory,file)).mtimeMs);
      }catch{}
     }
-    rows.push({key:`${kind}/${shard}/${key}`,storedAt,accessed,directory,newest:files[files.length-1]!,files,refs:[...refs],declaration});
+    rows.push({key:`${kind}/${shard}/${key}`,storedAt,accessed,directory,newest:files[files.length-1]!,files,refs:[...refs],declaration,...cut===undefined?{}:{cut}});
    }
   }
  }
@@ -58,7 +59,8 @@ export async function retireStaleUnitsV1(root:string,options:Readonly<{workspace
  const mode=options.mode??staleness.mode as StalenessModeV1,nowMs=options.nowMs??Date.now(),grace=options.graceMilliseconds??SLOT_GRACE_MILLISECONDS_V1;
  if(mode==="off")return Object.freeze({mode,scanned:0,declared:0,live:0,grace:0,stale:{},unreached:0,removedKeys:0,removedFiles:0,aged:0,surplus:0,removedKeysList:[],wouldRemoveKeys:0,examples:[],reclaimed:none});
  const rows=await scanUnitDeclarationsV1(root,options.signal),tree=await openTreeDigestsV1(options.workspace,join(root,"retention-digests.jsonl"));
- const verdicts=await judgeStalenessV1(rows.map(row=>({key:row.key,storedAt:row.storedAt,refs:row.refs,declaration:row.declaration})),{now:nowMs,graceMilliseconds:grace,unreachedGraceMilliseconds:options.unreachedGraceMilliseconds??options.graceMilliseconds??staleness.unreachedGraceMilliseconds,digest:tree.digest,toolchains:options.toolchains,signal:options.signal});
+ const retained=await retainedUnitCutsV1(rows,{workspace:options.workspace,nowMs,...options.signal?{signal:options.signal}:{}});
+ const verdicts=await judgeStalenessV1(rows.map(row=>({key:row.key,storedAt:row.storedAt,refs:row.refs,declaration:retained.declarations.get(row.key)??row.declaration})),{now:nowMs,roots:retained.roots,graceMilliseconds:grace,unreachedGraceMilliseconds:options.unreachedGraceMilliseconds??options.graceMilliseconds??staleness.unreachedGraceMilliseconds,digest:tree.digest,toolchains:options.toolchains,signal:options.signal});
  await tree.flush().catch(()=>undefined);
  const report=stalenessReportV1({mode,now:nowMs,verdicts,retired:0,refused:{},examples:staleness.examples}),dead=rows.filter(row=>{const state=(verdicts.get(row.key) as StalenessVerdictV1).state;return state==="stale"||state==="unreached";}),{aged,surplus}=boundedUnitsV1(rows.filter(row=>(verdicts.get(row.key) as StalenessVerdictV1).state==="live"),nowMs,options.maximumKeys??staleness.maximumKeys,options.maximumAgeMilliseconds??staleness.maximumAgeMilliseconds),doomed=[...dead,...aged,...surplus];
  const removed:Row[]=[];let removedFiles=0;

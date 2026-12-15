@@ -1,21 +1,20 @@
 import {lstat,mkdir,readdir,readFile,realpath,rename,rmdir,writeFile} from "node:fs/promises";
 import {dirname,join,relative,resolve,sep} from "node:path";
 import {fleetReportV1} from "../../🩺️attest/🟦️.ts";
-import {adoptV1,planAdoptV1,type AdoptPlanV1,type AdoptResultV1,type AdoptStepV1} from "../🧲️adopt/🟦️.ts";
-import {closeReplicaV1,localPathsV1,openReplicaV1,requireReplicaShapeV1,setSyncEnabledV1,verifyV1,type ReplicaOptionsV1,type ReplicaSinkV1,type VerifyReportV1} from "../🟦️.ts";
+import {closeReplicaV1,joinV1,localPathsV1,openReplicaV1,requireReplicaShapeV1,setSyncEnabledV1,verifyV1,type JoinResultV1,type ReplicaOptionsV1,type ReplicaSinkV1,type VerifyReportV1} from "../🟦️.ts";
 import {processHolderAliveV1,requireProcessIdentityV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
-/** 📍️ The phases of a relocation: `prepare` stops the old tree from publishing, `move` takes the machine identity to the new tree and adopts the store there (the old services must be stopped by then), `finish` verifies the new tree (and the fleet, with a wait) and only then retires the old tree, `all` runs the three in a row. */
+/** 📍️ The phases of a relocation: `prepare` stops the old tree from publishing, `move` takes the machine identity to the new tree and joins the store there with `joinV1`, receive-only when the new tree differs from the store (the old services must be stopped by then), `finish` verifies the new tree (and the fleet, with a wait) and only then retires the old tree, `all` runs the three in a row. */
 export type RelocatePhaseV1="prepare"|"move"|"finish"|"all";
 
 /** 🪜️ The last finished step of a relocation, recorded in `.cache/f/relocate.json` of both trees. */
-export type RelocateStepV1="prepared"|"moved"|"adopted"|"finished";
+export type RelocateStepV1="prepared"|"moved"|"joined"|"finished";
 
-/** 🎛️ The inputs of a relocation: the old and the new worktree, the phase, `dryRun` (plan the adoption in the new tree and change nothing), `force` (adopt without common history), the number of sample paths, the seconds to wait for the old daemon to stop and for the fleet to agree, and a `fault` hook that tests throw from after a finished step. */
-export type RelocateOptionsV1=Readonly<{from:string;to:string;phase:RelocatePhaseV1;dryRun:boolean;force:boolean;sample:number;waitSeconds:number;fault?:(step:RelocateStepV1|AdoptStepV1)=>void}>;
+/** 🎛️ The inputs of a relocation: the old and the new worktree, the phase, the seconds to wait for the old daemon to stop and for the fleet to agree, and a `fault` hook that tests throw from after a finished step. */
+export type RelocateOptionsV1=Readonly<{from:string;to:string;phase:RelocatePhaseV1;waitSeconds:number;fault?:(step:RelocateStepV1)=>void}>;
 
-/** 🏁️ What a relocation did: the step reached, the plan (dry run), the adoption result and the verification. */
-export type RelocateResultV1=Readonly<{step:RelocateStepV1|"planned";plan?:AdoptPlanV1;adopt?:AdoptResultV1;verify?:VerifyReportV1;fleetOk:boolean|null}>;
+/** 🏁️ What a relocation did: the step reached, the join of the new tree and the verification. */
+export type RelocateResultV1=Readonly<{step:RelocateStepV1;join?:JoinResultV1;verify?:VerifyReportV1;fleetOk:boolean|null}>;
 
 /** ⛔️ Raised when a relocation must not go on: `same-path`, `nested` (one tree inside the other), `not-joined` (the old tree has no machine identity), `target-joined` (the new tree belongs to another origin), `running` (the old daemon is alive), `order` (a phase before the one that is needed) or `unverified` (the new tree or the fleet disagrees). */
 export class RelocateRefusedV1 extends Error{
@@ -25,7 +24,7 @@ export class RelocateRefusedV1 extends Error{
 
 type Marker=Readonly<{version:1;step:RelocateStepV1;from:string;to:string;originId:string;groupId:string;storeRoot:string;startedMs:number}>;
 type Identity=Readonly<{originId:string;groupId:string;storeRoot:string}>;
-const STEPS:readonly RelocateStepV1[]=["prepared","moved","adopted","finished"];
+const STEPS:readonly RelocateStepV1[]=["prepared","moved","joined","finished"];
 const markerOf=(worktree:string):string=>join(localPathsV1(worktree).directory,"relocate.json");
 
 async function readJson(file:string):Promise<unknown>{
@@ -97,7 +96,7 @@ export async function carryImagesV1(from:string,to:string):Promise<RelocateImage
  }catch{return "failed";}
 }
 
-/** 📍️ Relocates the joined machine at `from` to the repository at `to`, crash-safe and re-runnable (the last finished step is in `.cache/f/relocate.json` of both trees): the machine identity (`machine.json`, the cursors, the clock; the origin id never changes and is never reused) is taken to the new tree, the store is adopted there with `adoptV1`, the new tree is verified (and, with `waitSeconds`, the fleet must agree), and only then the old tree is marked as retired (`relocated.json`, synchronisation off); the old tree is never deleted. The old daemon must be stopped before `move`. A dry run plans the adoption in the new tree and writes nothing. */
+/** 📍️ Relocates the joined machine at `from` to the repository at `to`, crash-safe and re-runnable (the last finished step is in `.cache/f/relocate.json` of both trees): the machine identity (`machine.json`, the cursors, the clock; the origin id never changes and is never reused) is taken to the new tree, the new tree joins the store with `joinV1` (receive-only when it differs: each differing file is kept under `lost/` and set back to the fleet's head, and nothing is published before the replica caught up), the new tree is verified (and, with `waitSeconds`, the fleet must agree), and only then the old tree is marked as retired (`relocated.json`, synchronisation off); the old tree is never deleted. The old daemon must be stopped before `move`. */
 export async function relocateV1(options:RelocateOptionsV1,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<RelocateResultV1>{
  const from=resolve(options.from),to=resolve(options.to),identity=await identityOf(from);
  if(identity===undefined)throw new RelocateRefusedV1("not-joined");
@@ -106,7 +105,6 @@ export async function relocateV1(options:RelocateOptionsV1,signal?:AbortSignal,s
  const there=await identityOf(to);
  if(there!==undefined&&there.originId!==identity.originId)throw new RelocateRefusedV1("target-joined");
  const replica:ReplicaOptionsV1={worktree:to,storeRoot:identity.storeRoot,originId:identity.originId,groupId:identity.groupId};
- if(options.dryRun)return {step:"planned",plan:await planAdoptV1(replica,{sample:options.sample},signal,sink),fleetOk:null};
  let marker=(await readJson(markerOf(to)) ?? await readJson(markerOf(from))) as Marker|undefined;
  const reached=(step:RelocateStepV1):boolean=>marker!==undefined&&STEPS.indexOf(marker.step)>=STEPS.indexOf(step);
  const record=async(step:RelocateStepV1):Promise<void>=>{
@@ -123,17 +121,16 @@ export async function relocateV1(options:RelocateOptionsV1,signal?:AbortSignal,s
   }
   if(phase==="move"){
    if(!reached("prepared"))throw new RelocateRefusedV1("order");
-   if(!reached("adopted")){
+   if(!reached("joined")){
     if(!await wait(options.waitSeconds,async()=>!await alive(from),signal))throw new RelocateRefusedV1("running");
     if(!reached("moved")){await carry(from,to,identity);await record("moved");}
-    const adopted=await adoptV1(replica,{dryRun:false,force:options.force,sample:options.sample,fault:step=>options.fault?.(step)},signal,sink);
-    result={...result,adopt:adopted};
+    result={...result,join:await joinV1(replica,signal,sink)};
     await carryImagesV1(from,to);
-    await record("adopted");
+    await record("joined");
    }
   }
   if(phase==="finish"){
-   if(!reached("adopted"))throw new RelocateRefusedV1("order");
+   if(!reached("joined"))throw new RelocateRefusedV1("order");
    const report=await verifyV1(replica,signal,sink);
    let fleetOk:boolean|null=null;
    if(options.waitSeconds>0){

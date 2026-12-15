@@ -33,6 +33,7 @@ pub fn snapshot() -> Wfc3dSnapshot {
     Wfc3dSnapshot {
         schema: WFC3D_DOCUMENT_SCHEMA.into(),
         seed: SEED,
+        solver: Default::default(),
         slots: vec![
             Slot3d { id: "bay-0-ground".into(), x: 0.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None },
             Slot3d { id: "bay-0-top".into(), x: 0.0, y: 1.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None },

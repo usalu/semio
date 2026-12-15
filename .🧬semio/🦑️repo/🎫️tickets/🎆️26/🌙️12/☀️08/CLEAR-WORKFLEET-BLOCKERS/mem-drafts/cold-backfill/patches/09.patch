@@ -1,0 +1,64 @@
+--- 🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ 🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -920,7 +920,10 @@
+                 "overdueBasisPoints": {"type": "integer", "minimum": 1, "maximum": 100000, "description": "The share of its learned duration a grant that outlived it is expected to run on."},
+                 "maximumBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "The share of the memory the host could give out once everything ended that may run ahead of the head."},
+                 "durationQuantileBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "The quantile of the measured run times of the most specific class that is the learned duration of a request."},
+-                "minimumSamples": {"type": "integer", "minimum": 1, "maximum": 1000, "description": "How many weighted runs a class needs before its duration counts as learned."}
++                "minimumSamples": {"type": "integer", "minimum": 1, "maximum": 1000, "description": "How many weighted runs a class needs before its duration counts as learned."},
++                "assumedDurationMilliseconds": {"type": "integer", "minimum": 1000, "maximum": 3600000, "description": "Optional, cold start. The run time of last resort: a request without a learned duration (and without `priorDurationMilliseconds`) is expected to run this long, and a running grant without one is expected to run `max(this, its age x unlearnedElapsedBasisPoints)` in all. Absent: only requests with a learned duration run ahead of a head. / Optional, Kaltstart. Die letzte Annahme der Laufzeit."},
++                "unlearnedElapsedBasisPoints": {"type": "integer", "minimum": 10000, "maximum": 100000, "description": "Optional, needs assumedDurationMilliseconds. The share of its age a running grant without a learned duration is expected to run in all at least (20000 is twice its age), so it never counts as ending right away. Absent: its age."},
++                "coldDelayMilliseconds": {"type": "integer", "minimum": 0, "maximum": 3600000, "description": "Optional, needs assumedDurationMilliseconds. The most a head of the line may be delayed, per head wait, by the requests without a learned duration that ran ahead of it: each is charged by how long it outlasts the head's predicted start, and the charges of the cold requests running ahead since the head arrived stay within this bound. Absent: no request without a learned duration may delay the head. / Optional. Die höchste Verzögerung des Kopfes pro Wartezeit durch Anfragen ohne gelernte Dauer."}
+               }
+             },
+             "heavyBasisPoints": {
+@@ -1271,8 +1274,14 @@
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 86400000,
+-          "description": "Optional: the learned run time of the operation's class (`wait.backfill.durationQuantileBasisPoints` of its measured runs), absent for a class that learned none; the backfill horizon admits only requests that carry one."
++          "description": "Optional: the learned run time of the operation's class (`wait.backfill.durationQuantileBasisPoints` of its measured runs), absent for a class that learned none; a request without one runs ahead of a head only as a cold start (`priorDurationMilliseconds`, else `wait.backfill.assumedDurationMilliseconds`, charged against `coldDelayMilliseconds`)."
+         },
++        "priorDurationMilliseconds": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 86400000,
++          "description": "Optional: for a request without `durationMilliseconds`, the most specific learned figure of its operation, from a class above its own or from the records of the whole fleet (the same quantile of measured runs); the cold start uses it before the assumed duration."
++        },
+         "expectedMilliseconds": {
+           "type": "integer",
+           "minimum": 0,
+@@ -2120,6 +2129,7 @@
+         "blockerSelf",
+         "lent",
+         "backfilled",
++        "backfilledCold",
+         "waitingShort",
+         "waitingUnreachable",
+         "waitingBudget",
+@@ -2557,6 +2567,9 @@
+         "backfilled": {
+           "type": "string"
+         },
++        "backfilledCold": {
++          "type": "string"
++        },
+         "waitingShort": {
+           "type": "string"
+         },
+@@ -2766,6 +2779,7 @@
+           "blockerSelf": "this very run ({megabytes} MB, its own grant)",
+           "lent": "[capacity] admitted {operation} inside the reservation of {holder}: {jobs} job(s), {reserved} MB lent from its unused part, the parent keeps what it needs",
+           "backfilled": "[capacity] admitted {operation} ahead of the waiting head of the line: {jobs} job(s), {reserved} MB, expected to end within {seconds}s, before the head can start; {spare} MB are spare beside it",
++          "backfilledCold": "[capacity] admitted {operation} ahead of the waiting head of the line without a learned run time: {jobs} job(s), {reserved} MB, assumed to run {seconds}s; the head may be delayed by such requests for at most {limit}s in all",
+           "waitingShort": ", short by {megabytes} MB",
+           "waitingUnreachable": "; the request exceeds the {reachable} MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most {reachable} MB, smaller requests run meanwhile",
+           "waitingBudget": " - {megabytes} MB unavailable under the managed budget",
+@@ -2911,6 +2925,7 @@
+           "blockerSelf": "dieser Lauf selbst ({megabytes} MB, seine eigene Zusage)",
+           "lent": "[capacity] {operation} innerhalb der Reservierung von {holder} zugelassen: {jobs} Job(s), {reserved} MB aus dem ungenutzten Teil geliehen, der Elternprozess behält, was er braucht",
+           "backfilled": "[capacity] {operation} vor dem wartenden Kopf der Warteschlange zugelassen: {jobs} Job(s), {reserved} MB, voraussichtlich in {seconds}s beendet, bevor der Kopf starten kann; daneben sind {spare} MB übrig",
++          "backfilledCold": "[capacity] {operation} ohne gelernte Laufzeit vor dem wartenden Kopf der Warteschlange zugelassen: {jobs} Job(s), {reserved} MB, angenommene Laufzeit {seconds}s; solche Anfragen verzögern den Kopf insgesamt höchstens um {limit}s",
+           "waitingShort": ", es fehlen {megabytes} MB",
+           "waitingUnreachable": "; die Anfrage übersteigt die {reachable} MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens {reachable} MB senken, kleinere Anfragen laufen derweil",
+           "waitingBudget": " - {megabytes} MB im verwalteten Budget nicht verfügbar",

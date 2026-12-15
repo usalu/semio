@@ -180,8 +180,8 @@ describe("🧊️ GLB encoder vectors", () => {
     dangling.meshes[0]!.primitives[0]!.material = "nope";
     expect(() => encodeGlb(dangling as unknown as ModelDocument, full.options, quiet)).toThrow(/unknown material nope/);
     expect(() => encodeGlb(full.document, { pose: "missing", animations: false, variants: false }, quiet)).toThrow(/pose missing/);
-    const badTimes = structuredClone(full.document) as unknown as { animations: { channels: { times: number[] }[] }[] };
-    badTimes.animations[0]!.channels[0]!.times = [0, 0.5, 0.5];
+    const badTimes = structuredClone(full.document) as unknown as { animations: { times: number[] }[] };
+    badTimes.animations[0]!.times = badTimes.animations[0]!.times.map(() => 0.5);
     expect(() => encodeGlb(badTimes as unknown as ModelDocument, full.options, quiet)).toThrow(/strictly increasing/);
   });
 

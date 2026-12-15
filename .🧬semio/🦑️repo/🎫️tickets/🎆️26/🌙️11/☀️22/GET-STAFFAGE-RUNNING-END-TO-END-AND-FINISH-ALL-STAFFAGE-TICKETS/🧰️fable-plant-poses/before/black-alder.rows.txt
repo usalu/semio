@@ -1,0 +1,20 @@
+BEFORE black-alder 1:500 summer-calm | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0000 PASS
+BEFORE black-alder 1:500 fresh-breeze | elevation iou 1.000 h 0.0187 | front iou 0.975 h 0.3052 MISS | plan iou 0.981 h 0.1993 MISS FAIL
+BEFORE black-alder 1:500 gale | elevation iou 1.000 h 0.0187 | front iou 0.935 h 1.7437 MISS | plan iou 0.940 h 0.5437 MISS FAIL
+BEFORE black-alder 1:500 summer-flood | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0000 PASS
+BEFORE black-alder 1:500 early-wet-snow | elevation iou 1.000 h 0.0187 | front iou 0.966 h 1.3313 MISS | plan iou 0.971 h 0.1141 FAIL
+BEFORE black-alder 1:200 summer-calm | elevation iou 1.000 h 0.0168 | front iou 1.000 h 0.0075 | plan iou 1.000 h 0.0075 PASS
+BEFORE black-alder 1:200 fresh-breeze | elevation iou 1.000 h 0.0168 | front iou 0.973 h 0.9750 MISS | plan iou 0.982 h 0.2685 MISS FAIL
+BEFORE black-alder 1:200 gale | elevation iou 1.000 h 0.0075 | front iou 0.929 h 1.2600 MISS | plan iou 0.941 h 0.5475 MISS FAIL
+BEFORE black-alder 1:200 summer-flood | elevation iou 1.000 h 0.0168 | front iou 1.000 h 0.0075 | plan iou 1.000 h 0.0075 PASS
+BEFORE black-alder 1:200 early-wet-snow | elevation iou 1.000 h 0.0075 | front iou 0.962 h 1.3875 MISS | plan iou 0.968 h 0.2475 MISS FAIL
+BEFORE black-alder 1:100 summer-calm | elevation iou 1.000 h 0.0168 | front iou 1.000 h 0.0228 | plan iou 1.000 h 0.0037 PASS
+BEFORE black-alder 1:100 fresh-breeze | elevation iou 1.000 h 0.0168 | front iou 0.973 h 0.9263 MISS | plan iou 0.982 h 0.2671 MISS FAIL
+BEFORE black-alder 1:100 gale | elevation iou 1.000 h 0.0155 | front iou 0.929 h 0.9900 MISS | plan iou 0.942 h 1.0277 MISS FAIL
+BEFORE black-alder 1:100 summer-flood | elevation iou 1.000 h 0.0168 | front iou 1.000 h 0.0228 | plan iou 1.000 h 0.0037 PASS
+BEFORE black-alder 1:100 early-wet-snow | elevation iou 1.000 h 0.0168 | front iou 0.962 h 0.9862 MISS | plan iou 0.969 h 0.1800 MISS FAIL
+BEFORE black-alder 1:50 summer-calm | elevation iou 0.997 h 0.0150 | front iou 0.997 h 0.0150 | plan iou 0.997 h 0.0120 PASS
+BEFORE black-alder 1:50 fresh-breeze | elevation iou 0.998 h 0.0228 MISS | front iou 0.990 h 0.5137 MISS | plan iou 0.995 h 0.1819 MISS FAIL
+BEFORE black-alder 1:50 gale | elevation iou 0.997 h 0.0301 MISS | front iou 0.982 h 0.4119 MISS | plan iou 0.994 h 0.5119 MISS FAIL
+BEFORE black-alder 1:50 summer-flood | elevation iou 0.997 h 0.0150 | front iou 0.997 h 0.0150 | plan iou 0.997 h 0.0120 PASS
+BEFORE black-alder 1:50 early-wet-snow | elevation iou 0.998 h 0.0989 MISS | front iou 0.980 h 0.3787 MISS | plan iou 0.995 h 0.1845 MISS FAIL

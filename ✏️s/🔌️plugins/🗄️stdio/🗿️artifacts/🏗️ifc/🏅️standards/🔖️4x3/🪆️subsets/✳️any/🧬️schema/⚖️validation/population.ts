@@ -25,7 +25,10 @@ export class IfcExpressContext {
  readonly pending=new Set<string>();
  readonly incoming=new Map<bigint,{entity:ExpressValue;attribute:string}[]>();
  readonly evaluator:ExpressEvaluator;
- constructor(readonly snapshot:IfcSnapshot,readonly program:ExpressProgram,control:ExpressControl={}){
+ readonly snapshot:IfcSnapshot;readonly program:ExpressProgram;
+ constructor(snapshot:IfcSnapshot,program:ExpressProgram,control:ExpressControl={}){
+  this.snapshot=snapshot;
+  this.program=program;
   this.evaluator=new ExpressEvaluator(program,control,(value,name,qualifier,scope)=>this.attribute(value,name,qualifier,scope),(value,role)=>this.usedIn(value,role));
   for(const rule of program.derived)this.derived.set(`${rule.owner}.${rule.label}`,rule);
   }

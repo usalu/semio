@@ -1,0 +1,45 @@
+{
+  "retryPolicy": {
+    "maximumAttempts": 3,
+    "maximumProgressAttempts": 12,
+    "patterns": [
+      "^Bun current (?:ownership|workspace membership|manifest|workspace manifests) changed",
+      "^Original Bun dependency input (?:changed|appeared) during installation"
+    ],
+    "excluded": ["custody", "lease", "released", "cancel", "abort"]
+  },
+  "ownership": [
+    { "id": "all-walks-every-scope", "selection": { "kind": "all" }, "expect": { "kind": "all" } },
+    { "id": "root-alone-is-the-root-closure", "selection": { "kind": "scope", "owner": "." }, "expect": { "kind": "closure", "roots": [] } },
+    { "id": "one-owner", "selection": { "kind": "scope", "owner": "✏️s" }, "expect": { "kind": "closure", "roots": ["✏️s"] } },
+    { "id": "sourcing-scopes-drop-the-implicit-root", "selection": { "kind": "scopes", "owners": [".", "🌎️hub", "✏️s"] }, "expect": { "kind": "closure", "roots": ["✏️s", "🌎️hub"] } },
+    { "id": "roots-are-ordered-bytewise", "selection": { "kind": "scopes", "owners": ["b", "a", "B"] }, "expect": { "kind": "closure", "roots": ["B", "a", "b"] } },
+    { "id": "repeated-owner-counts-once", "selection": { "kind": "scopes", "owners": ["a", "a", "."] }, "expect": { "kind": "closure", "roots": ["a"] } }
+  ],
+  "ensure": [
+    { "id": "nothing-declared-is-every-owner", "declared": [], "expect": { "kind": "all" } },
+    { "id": "root-only", "declared": ["."], "expect": { "kind": "scope", "owner": "." } },
+    { "id": "one-owner-adds-the-bootstrap-root", "declared": ["✏️s"], "expect": { "kind": "scopes", "owners": [".", "✏️s"] } },
+    { "id": "sourcing-playground", "declared": [".", "✏️s", "🌎️hub"], "expect": { "kind": "scopes", "owners": [".", "✏️s", "🌎️hub"] } },
+    { "id": "declaration-order-is-irrelevant", "declared": ["🌎️hub", ".", "✏️s", "✏️s"], "expect": { "kind": "scopes", "owners": [".", "✏️s", "🌎️hub"] } }
+  ],
+  "changeKey": [
+    { "id": "ownership-state-change", "message": "Bun current ownership changed during verification: /w/a/package.json; change={\"operation\":\"state\"}", "expect": "/w/a/package.json" },
+    { "id": "manifest-change-without-detail", "message": "Bun current manifest changed during verification: /w/b/package.json", "expect": "/w/b/package.json" },
+    { "id": "membership-change", "message": "Bun current workspace membership changed during verification: members/late/package.json; existence", "expect": "members/late/package.json" },
+    { "id": "no-path", "message": "Current exact relative path descriptor changed", "expect": null },
+    { "id": "empty-path", "message": "Bun current ownership changed: ; x", "expect": null }
+  ],
+  "retry": [
+    { "id": "first-failure-repeats", "message": "Bun current ownership changed during verification: /a", "attempt": 0, "progress": false, "aborted": false, "unresolved": false, "expect": true },
+    { "id": "repeat-budget-ends-at-three", "message": "Bun current ownership changed during verification: /a", "attempt": 2, "progress": false, "aborted": false, "unresolved": false, "expect": false },
+    { "id": "progress-continues-past-three", "message": "Bun current ownership changed during verification: /b", "attempt": 2, "progress": true, "aborted": false, "unresolved": false, "expect": true },
+    { "id": "progress-continues-to-eleven", "message": "Bun current ownership changed during verification: /k", "attempt": 10, "progress": true, "aborted": false, "unresolved": false, "expect": true },
+    { "id": "progress-budget-ends-at-twelve", "message": "Bun current ownership changed during verification: /l", "attempt": 11, "progress": true, "aborted": false, "unresolved": false, "expect": false },
+    { "id": "progress-never-outlives-cancel", "message": "Bun current ownership changed during verification: /c", "attempt": 2, "progress": true, "aborted": true, "unresolved": false, "expect": false },
+    { "id": "progress-never-outlives-unresolved-source", "message": "Bun current ownership changed during verification: /c", "attempt": 2, "progress": true, "aborted": false, "unresolved": true, "expect": false },
+    { "id": "progress-never-retries-custody-loss", "message": "Bun current ownership changed: custody released", "attempt": 2, "progress": true, "aborted": false, "unresolved": false, "expect": false },
+    { "id": "progress-never-retries-an-unknown-failure", "message": "Disk full", "attempt": 0, "progress": true, "aborted": false, "unresolved": false, "expect": false },
+    { "id": "omitted-progress-is-repeat", "message": "Bun current ownership changed during verification: /a", "attempt": 2, "aborted": false, "unresolved": false, "expect": false }
+  ]
+}

@@ -89,6 +89,7 @@ pub fn interaction() -> semio_plugin::InteractionDefinition {
 pub fn commands() -> Vec<CommandDefinition> {
     let mut commands = vec![
         CommandDefinition::bounded_catalog("changeSeed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("changeSolver", LocalizedLabel::native("Change Solver", "Solver ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("resizeGrid", LocalizedLabel::native("Resize Grid", "Raster ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("changeCellSizes", LocalizedLabel::native("Change Cell Sizes", "Zellgrößen ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("changePeriodicity", LocalizedLabel::native("Change Periodicity", "Periodizität ändern"), "document", ActionKind::Mutation),
@@ -96,6 +97,10 @@ pub fn commands() -> Vec<CommandDefinition> {
         CommandDefinition::bounded_catalog("deleteTile", LocalizedLabel::native("Delete Tile", "Kachel löschen"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("changeTileWeight", LocalizedLabel::native("Change Tile Weight", "Kachelgewicht ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("changeTileColor", LocalizedLabel::native("Change Tile Colour", "Kachelfarbe ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("changeTileLabel", LocalizedLabel::native("Change Tile Label", "Kachelbezeichnung ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("renameTile", LocalizedLabel::native("Rename Tile", "Kachel umbenennen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("changeTileShape", LocalizedLabel::native("Change Tile Shape", "Kachelform ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("changeRule", LocalizedLabel::native("Change Rule", "Regel ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("createRule", LocalizedLabel::native("Create Rule", "Regel erstellen"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("deleteRule", LocalizedLabel::native("Delete Rule", "Regel löschen"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("pinCell", LocalizedLabel::native("Pin Cell", "Zelle anheften"), "document", ActionKind::Mutation),
@@ -159,6 +164,14 @@ fn action_args(action_id: &str) -> Vec<ActionArgDef> {
     let rgba = || [("r", "Red", "Rot"), ("g", "Green", "Grün"), ("b", "Blue", "Blau"), ("a", "Alpha", "Alpha")].into_iter().map(|(id, en, de)| ActionArgDef::with_schema(id, LocalizedLabel::native(en, de), semio_framework::ArgSchema::number(Some(0.0), Some(255.0), Some(1.0), true)).default_value(&255u32)).collect::<Vec<_>>();
     match action_id {
         "changeSeed" => vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).required().default_value(&0.0)],
+        "changeSolver" => vec![
+            ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Heuristik"), [("weighted-entropy", "Weighted entropy", "Gewichtete Entropie"), ("mrv", "Fewest options first", "Wenigste Optionen zuerst"), ("scanline", "Scanline", "Zeilenweise")].into_iter().map(|(token, en, de)| ActionArgOption::new(token, LocalizedLabel::native(en, de))).collect()).required().default_value(&"weighted-entropy"),
+            ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Max backtracks (empty = unlimited)", "Max. Rückschritte (leer = unbegrenzt)")),
+            ActionArgDef::select("restart", LocalizedLabel::native("Restart", "Neustart"), [("never", "Never", "Nie"), ("fixed", "Fixed", "Fest"), ("geometric", "Geometric", "Geometrisch"), ("luby", "Luby", "Luby")].into_iter().map(|(token, en, de)| ActionArgOption::new(token, LocalizedLabel::native(en, de))).collect()).required().default_value(&"never"),
+            ActionArgDef::number("restartBase", LocalizedLabel::native("Restart base (backtracks)", "Neustart-Basis (Rückschritte)")),
+            ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart factor (geometric, above 1)", "Neustart-Faktor (geometrisch, über 1)")),
+            ActionArgDef::number("maxAttempts", LocalizedLabel::native("Max attempts", "Max. Versuche")).required().default_value(&1.0),
+        ],
         "resizeGrid" => vec![
             ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required().default_value(&1.0),
             ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required().default_value(&1.0),
@@ -185,6 +198,16 @@ fn action_args(action_id: &str) -> Vec<ActionArgDef> {
             args.extend(rgba());
             args
         }
+        "changeTileLabel" => vec![tile(), ActionArgDef::text("label", LocalizedLabel::native("Label (empty clears)", "Bezeichnung (leer entfernt)"))],
+        "renameTile" => vec![tile(), ActionArgDef::text("newId", LocalizedLabel::native("New Id", "Neue Id")).required()],
+        "changeTileShape" => vec![tile(), ActionArgDef::select("shape", LocalizedLabel::native("Shape", "Form"), [("box", "Box", "Quader"), ("wedge", "Wedge", "Keil"), ("pyramid", "Pyramid", "Pyramide")].into_iter().map(|(token, en, de)| ActionArgOption::new(token, LocalizedLabel::native(en, de))).collect()).required().default_value(&"box")],
+        "changeRule" => vec![
+            ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required(),
+            ActionArgDef::text("tileAId", LocalizedLabel::native("Tile A (empty keeps)", "Kachel A (leer behält)")),
+            ActionArgDef::text("tileBId", LocalizedLabel::native("Tile B (empty keeps)", "Kachel B (leer behält)")),
+            ActionArgDef::select("direction", LocalizedLabel::native("Direction", "Richtung"), [("RIGHT", "Right", "Rechts"), ("LEFT", "Left", "Links"), ("BACK", "Back", "Hinten"), ("FRONT", "Front", "Vorne"), ("TOP", "Top", "Oben"), ("BOTTOM", "Bottom", "Unten")].into_iter().map(|(token, en, de)| ActionArgOption::new(token, LocalizedLabel::native(en, de))).collect()).required().default_value(&"RIGHT"),
+            ActionArgDef::toggle("allowed", LocalizedLabel::native("Allowed", "Erlaubt")).default_value(&true),
+        ],
         "createRule" => vec![
             ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required(),
             ActionArgDef::text("tileAId", LocalizedLabel::native("Tile A", "Kachel A")).required(),

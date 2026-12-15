@@ -27,17 +27,17 @@ fn close(p:&mut Preparation){
 }
 fn decode<T:semio_framework_value::FromValue>(value:&serde_json::Value)->T{semio_s_artifact_wfc_bitmap_snapshot::standards::v1::subsets::any::io::text::snapshot::bitmap_json_decode(&value.to_string()).unwrap()}
 fn decision(p:&mut Preparation,m:&Source<M>,base:&Source<BitmapSnapshot>,cancel:Option<usize>)->Option<(bool,BitmapDiff,Vec<protocol::MutationMessage>,usize)>{
- let g=grant();for at in 0..100000{if cancel==Some(at){return None;}let q=p.decision_demand(m.borrow(),base.borrow(),BODY,UNITS).unwrap();assert!(protocol::retained_mutation_demand_fits(q,g));let s=turn(g,|effect,reply,recover|p.decide_reply(m.borrow(),base.borrow(),BODY,UNITS,effect,reply,recover));assert!(s.progress().fits(g));if matches!(s,RetainedCloneStep::Complete(_)){return Some(match p.take_decision(){RetainedMutationDecision::Admitted(d,rows)=>(true,d,rows,at+1),RetainedMutationDecision::Refused(rows)=>(false,BitmapDiff::default(),rows,at+1)});}}
+ let g=grant();for at in 0..100000{if cancel==Some(at){return None;}let q=p.decision_demand(m.borrow(),base.borrow(),BODY,UNITS).unwrap();assert!(protocol::retained_mutation_demand_fits(q,g));let mut actual=None;let s=turn(g,|effect,reply,recover|{let result=p.decide_reply(m.borrow(),base.borrow(),BODY,UNITS,effect,reply,recover);actual=*effect.actual();result});assert!(s.progress().fits(g));if s.progress().retained_capacity_bytes>0{assert_eq!(actual,Some(s.progress().retained_capacity_bytes),"decision allocation extent at phase {}",p.phase);}if matches!(s,RetainedCloneStep::Complete(_)){return Some(match p.take_decision(){RetainedMutationDecision::Admitted(d,rows)=>(true,d,rows,at+1),RetainedMutationDecision::Refused(rows)=>(false,BitmapDiff::default(),rows,at+1)});}}
  panic!("bounded fixture decision did not settle");
 }
 fn inverse_turn(p:&mut Preparation,m:&Source<M>,base:&Source<BitmapSnapshot>,ds:&Source<BitmapDiff>)->RetainedCloneStep{
  let g=grant();let q=p.inverse_demand(m.borrow(),base.borrow(),ds.borrow(),BODY,UNITS).unwrap();assert!(protocol::retained_mutation_demand_fits(q,g));
- let s=turn(g,|effect,reply,recover|p.inverse_reply(m.borrow(),base.borrow(),ds.borrow(),BODY,UNITS,effect,reply,recover));assert!(s.progress().fits(g));s
+ let mut actual=None;let s=turn(g,|effect,reply,recover|{let result=p.inverse_reply(m.borrow(),base.borrow(),ds.borrow(),BODY,UNITS,effect,reply,recover);actual=*effect.actual();result});assert!(s.progress().fits(g));if s.progress().retained_capacity_bytes>0{assert_eq!(actual,Some(s.progress().retained_capacity_bytes),"inverse allocation extent at phase {}",p.inverse_phase);}s
 }
 
 type Owner=RetainedDiffOwner<BitmapSnapshot,BitmapDiff>;
 fn preflight(owner:&mut Owner,diff:RetainedCloneRef<'_,BitmapDiff>,original:RetainedCloneRef<'_,BitmapSnapshot>,post:RetainedCloneRef<'_,BitmapSnapshot>,g:RetainedCloneGrant,receiving:&mut semio_framework_value::NativeDecodeControl<'_>)->RetainedDiffPreflightStep{
- drive_reply::<RetainedDiffPreflightStep,OriginalRetirementFailure>(g,UNITS,|answer|match answer{Ok(step)=>step.progress(),Err(failure)=>failure.retained_progress()},|effect,reply:Reply<'_,RetainedDiffPreflightStep>,recover|->Result<Done<'_,RetainedDiffPreflightStep>,ValueError>{if recover{protocol::recover_preflight_retained_diff_into(owner,diff,original,post,BODY,UNITS,effect,&mut *receiving,reply)}else{protocol::preflight_retained_diff_into(owner,diff,original,post,BODY,UNITS,effect,&mut *receiving,reply)}}).result.unwrap_or_else(|_|panic!("original central preflight refused"))
+ let mut actual=None;let step=drive_reply::<RetainedDiffPreflightStep,OriginalRetirementFailure>(g,UNITS,|answer|match answer{Ok(step)=>step.progress(),Err(failure)=>failure.retained_progress()},|effect,reply:Reply<'_,RetainedDiffPreflightStep>,recover|->Result<Done<'_,RetainedDiffPreflightStep>,ValueError>{let result=if recover{protocol::recover_preflight_retained_diff_into(owner,diff,original,post,BODY,UNITS,effect,&mut *receiving,reply)}else{protocol::preflight_retained_diff_into(owner,diff,original,post,BODY,UNITS,effect,&mut *receiving,reply)};actual=*effect.actual();result}).result.unwrap_or_else(|_|panic!("original central preflight refused"));if step.progress().retained_capacity_bytes>0{assert_eq!(actual,Some(step.progress().retained_capacity_bytes),"preflight allocation extent");}step
 }
 fn commit(owner:&mut Owner,diff:RetainedCloneRef<'_,BitmapDiff>,original:RetainedCloneRef<'_,BitmapSnapshot>,post:&mut PostFixture<BitmapSnapshot>,g:RetainedCloneGrant)->RetainedCloneStep{
  drive(g,UNITS,|effect|RetainedWorkPoll::Complete(protocol::commit_retained_diff(owner,diff,original,&mut *post,effect))).result.unwrap_or_else(|_|panic!("original central commit refused"))
@@ -60,6 +60,39 @@ fn apply_retained_post(original:&BitmapSnapshot,diff:BitmapDiff)->BitmapSnapshot
  post.clone()
 }
 
+#[test]
+fn seed_change_preparation_reports_each_allocation_extent(){
+ let fixture:serde_json::Value=serde_json::from_str(CASES).unwrap();let case=&fixture["cases"][0];
+ let original:BitmapSnapshot=decode(&fixture["base"]);let mutation:M=decode(&case["mutation"]);let m=source(mutation);let base=source(original);let mut p=Preparation::new();
+ let(admitted,d,rows,_)=decision(&mut p,&m,&base,None).unwrap();assert!(admitted);drain(rows);let ds=source(d);let mut done=false;
+ for _ in 0..100000{if matches!(inverse_turn(&mut p,&m,&base,&ds),RetainedCloneStep::Complete(_)){drain(p.take_inverse());done=true;break;}}assert!(done);close(&mut p);
+}
+#[test]
+fn seed_noop_diagnostic_reports_each_allocation_extent(){
+ let fixture:serde_json::Value=serde_json::from_str(CASES).unwrap();let case=&fixture["cases"][1];let original:BitmapSnapshot=decode(&fixture["base"]);let mutation:M=decode(&case["mutation"]);let expected=mutation.diff(&original);let m=source(mutation);let base=source(original);let mut p=Preparation::new();
+ let(admitted,d,rows,_)=decision(&mut p,&m,&base,None).unwrap();assert!(admitted);assert_eq!(&d,expected.diff());assert_eq!(rows,expected.messages());drain(rows);let ds=source(d);let mut done=false;
+ for _ in 0..100000{if matches!(inverse_turn(&mut p,&m,&base,&ds),RetainedCloneStep::Complete(_)){drain(p.take_inverse());done=true;break;}}assert!(done);close(&mut p);
+}
+#[test]
+fn seed_noop_diagnostic_remains_cancelable_at_each_frontier(){
+ let fixture:serde_json::Value=serde_json::from_str(CASES).unwrap();let original:BitmapSnapshot=decode(&fixture["base"]);let mutation:M=decode(&fixture["cases"][1]["mutation"]);let m=source(mutation.clone());let base=source(original.clone());let mut p=Preparation::new();let(_,d,rows,turns)=decision(&mut p,&m,&base,None).unwrap();drain(d);drain(rows);close(&mut p);
+ for cancel in 0..turns{let m=source(mutation.clone());let base=source(original.clone());let mut p=Preparation::new();assert!(decision(&mut p,&m,&base,Some(cancel)).is_none());close(&mut p);assert!(p.terminal_is_empty());}
+}
+#[test]
+fn refused_diagnostic_remains_cancelable_at_each_frontier(){
+ let fixture:serde_json::Value=serde_json::from_str(CASES).unwrap();let case=fixture["cases"].as_array().unwrap().iter().find(|c|c["classification"]=="refused").unwrap();let original:BitmapSnapshot=decode(case.get("base").unwrap_or(&fixture["base"]));let mutation:M=decode(&case["mutation"]);let m=source(mutation.clone());let base=source(original.clone());let mut p=Preparation::new();let(admitted,d,rows,turns)=decision(&mut p,&m,&base,None).unwrap();assert!(!admitted);drain(d);drain(rows);close(&mut p);
+ for cancel in 0..turns{let m=source(mutation.clone());let base=source(original.clone());let mut p=Preparation::new();assert!(decision(&mut p,&m,&base,Some(cancel)).is_none());close(&mut p);assert!(p.terminal_is_empty());}
+}
+#[test]
+fn portable_preparation_reports_each_allocation_extent(){
+ let fixture:serde_json::Value=serde_json::from_str(CASES).unwrap();
+ for case in fixture["cases"].as_array().unwrap(){
+  let original:BitmapSnapshot=decode(case.get("base").unwrap_or(&fixture["base"]));let mutation:M=decode(&case["mutation"]);let expected=mutation.diff(&original);let m=source(mutation);let base=source(original);let mut p=Preparation::new();
+  let(admitted,d,rows,_)=decision(&mut p,&m,&base,None).unwrap();assert_eq!(&d,expected.diff(),"{}",case["id"]);assert_eq!(rows,expected.messages(),"{}",case["id"]);drain(rows);
+  if admitted{let ds=source(d);for _ in 0..100000{if matches!(inverse_turn(&mut p,&m,&base,&ds),RetainedCloneStep::Complete(_)){drain(p.take_inverse());break;}}}
+  close(&mut p);
+ }
+}
 #[test]
 fn every_portable_decision_and_inverse_matches_its_independent_contract(){
  let fixture:serde_json::Value=serde_json::from_str(CASES).unwrap();let mut variants=std::collections::BTreeSet::new();

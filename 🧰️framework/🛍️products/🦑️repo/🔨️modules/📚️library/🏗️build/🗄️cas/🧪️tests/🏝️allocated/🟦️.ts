@@ -31,13 +31,13 @@ test("the incident: free 12.52 GiB == reserve 12.52 GiB collapses the cap to the
 
 test("a measurement reads the host and the allocated image again on every call, so the free bytes follow the host at once",()=>{
  const volume={total:104*GiB,free:100*GiB},image=40*GiB;let host={total:926*GiB,free:47*GiB},reads=0;
- const read=()=>measureCasPartitionV1("/root",{space:target=>{reads++;return target.endsWith(".dmg")?{totalBytes:host.total,availableBytes:host.free}:{totalBytes:volume.total,availableBytes:volume.free};},owned:()=>true,allocated:()=>image,role:()=>"cache-host"})!;
+ const read=()=>measureCasPartitionV1("/root",{space:target=>{reads++;return target.endsWith(".sparsebundle")?{totalBytes:host.total,availableBytes:host.free}:{totalBytes:volume.total,availableBytes:volume.free};},owned:()=>true,allocated:()=>image,role:()=>"cache-host"})!;
  const low=read();host={total:926*GiB,free:300*GiB};const high=read();host={total:926*GiB,free:47*GiB};const again=read();
  expect(low.freeBytes).toBe(image-(volume.total-volume.free)+casReserveBytesV1(CAS_POLICY_V1,low));expect(high.freeBytes).toBe(volume.free);expect(again.freeBytes).toBe(low.freeBytes);expect(reads).toBe(6);
 });
 
 test("an image the host has not allocated and a port that cannot say count no slack, so the old bound holds",()=>{
- const space=(target:string)=>target.endsWith(".dmg")?{totalBytes:926*GiB,availableBytes:47*GiB}:{totalBytes:104*GiB,availableBytes:100*GiB};
+ const space=(target:string)=>target.endsWith(".sparsebundle")?{totalBytes:926*GiB,availableBytes:47*GiB}:{totalBytes:104*GiB,availableBytes:100*GiB};
  const without=measureCasPartitionV1("/root",{space,owned:()=>true,role:()=>"cache-host"})!,zero=measureCasPartitionV1("/root",{space,owned:()=>true,allocated:()=>0,role:()=>"cache-host"})!;
  expect(without.freeBytes).toBe(casReserveBytesV1(CAS_POLICY_V1,without));expect(zero.freeBytes).toBe(without.freeBytes);
 });

@@ -5,7 +5,7 @@ import projectSchema from "../../🧬️schema/📋️project/🔣️.json" with
 import {matchGeneratedTargetV1} from "./🧬️generated/🟨️.mjs";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {snapshotTextV1,type SnapshotTextKeyV1} from "../📖️texts/🟦️.ts";
-import type {SnapshotPolicyV1} from "../🟦️.ts";
+import type {SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 
 /** 🎯️ Where one task reads and runs: `snapshot` executes graph and task on the immutable source snapshot, `live` reads the working tree as it changes.
  * @see ../../🧬️schema/📋️project/🔣️.json */

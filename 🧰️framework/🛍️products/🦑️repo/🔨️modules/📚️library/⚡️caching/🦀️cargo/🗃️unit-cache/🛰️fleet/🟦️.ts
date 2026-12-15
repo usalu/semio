@@ -32,7 +32,7 @@ export type UnitBasicsV1=Readonly<{release:CompilerReleaseV1;slot:string;slotPar
 /** 🪢️ Determines the compiler build and the slot of one unit. Never throws. */
 export function unitBasicsV1(input:Readonly<{root:string;environment:Environment;inner:readonly string[];unit:RustcUnitV1;args:readonly string[];cwd:string}>):UnitBasicsV1|undefined{
  try{
-  const real=compilerReleaseV1(input.root,input.inner,input.environment),release=hostIndependentV1({release:real,unit:input.unit,args:input.args})?neutralReleaseV1(real):real,parts=slotPartsV1({release,unit:input.unit,args:input.args,environment:input.environment,cwd:input.cwd});
+  const real=compilerReleaseV1(input.root,input.inner,input.environment),release=hostIndependentV1({release:real,unit:input.unit,args:input.args})?neutralReleaseV1(real,input.unit.target):real,parts=slotPartsV1({release,unit:input.unit,args:input.args,environment:input.environment,cwd:input.cwd});
   return Object.freeze({release,slot:slotIdV1(parts),slotParts:parts});
  }catch{return undefined;}
 }

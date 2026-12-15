@@ -5,6 +5,7 @@ export const windowKinds = ["wfc-graph", "wfc-3d-preview"] as const;
 export const bodyKeys = { graph: "wfc.graph", preview: "wfc.3d.preview" } as const;
 export const commands = [
   "change-seed",
+  "change-solver",
   "create-slot",
   "delete-slot",
   "move-slot",

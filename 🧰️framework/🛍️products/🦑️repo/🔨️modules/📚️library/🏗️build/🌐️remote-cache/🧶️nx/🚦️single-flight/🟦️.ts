@@ -20,7 +20,7 @@ export type NxFlightTimingV1=Readonly<{claimTtlMilliseconds:number;expectedMilli
  * @see ./🧬️schema/🔣️.json */
 export type NxFlightCountersV1=Readonly<{hits:number;misses:number;claimed:number;waited:number;served:number;taken:number;duplicated:number;unclaimed:number;puts:number;released:number;guarded:number;dropped:number}>;
 /** 📣️ A noteworthy step of a front; the caller turns it into a bilingual line with `nxFlightTextV1`. */
-export type NxFlightEventV1=Readonly<{kind:"waiting"|"served"|"duplicated"|"unavailable";key?:string;holder?:string;seconds?:number;endpoint?:string}>;
+export type NxFlightEventV1=Readonly<{kind:"waiting"|"served"|"duplicated"|"unavailable"|"refused";cause?:string;key?:string;holder?:string;seconds?:number;endpoint?:string}>;
 /** ⚙️ How to start a front: the upstream cache origin, its instance, the real token and optional overrides. */
 export type NxFlightOptionsV1=Readonly<{upstream:string;instance:string;token?:string|undefined;owner?:string;timing?:Partial<NxFlightTimingV1>;fetch?:typeof fetch;report?:(event:NxFlightEventV1)=>void;waiting?:()=>()=>void;port?:number}>;
 /** 🔌️ One running front: the origin Nx talks to, the per-run token it must present and the lifecycle. */
@@ -57,9 +57,15 @@ export async function startNxFlightV1(options:NxFlightOptionsV1):Promise<NxFligh
  if(!INSTANCE.test(options.instance))throw refuseBuildV1("invalid","remote-cache.valid-cache-instance-required");
  const timing={...nxFlightTimingV1(),...options.timing},upstream=options.upstream.replace(/\/+$/u,""),base=`${upstream}/${options.instance}`,transport=options.fetch??fetch,owner=options.owner??ownerName(),local=randomBytes(24).toString("hex"),report=options.report??(()=>{});
  const owned=new Map<string,{timer:ReturnType<typeof setInterval>;since:number}>(),slots=new Map<string,string>(),blocked=new Set<string>(),count={hits:0,misses:0,claimed:0,waited:0,served:0,taken:0,duplicated:0,unclaimed:0,puts:0,released:0,guarded:0,dropped:0};
- let failures=0,openUntil=0,tripped=false,recovering:Promise<boolean>|undefined,refused=false,announced=false,stopping=false;
+ let writesAwayUntil=0,failures=0,openUntil=0,tripped=false,recovering:Promise<boolean>|undefined,refused=false,announced=false,stopping=false;
  const authorization=(token:string|undefined):Record<string,string>=>token===undefined||token===""?{}:{authorization:`Bearer ${token}`};
  const note=()=>{if(!announced){announced=true;report({kind:"unavailable",endpoint:upstream});}};
+ const refusedWrite=(response:Response):boolean=>{
+  if(response.status!==401&&response.status!==403)return false;
+  void response.body?.cancel();
+  if(Date.now()>=writesAwayUntil)report({kind:"refused",endpoint:upstream,cause:response.headers.get("x-semio-refusal-cause")??"unknown"});
+  writesAwayUntil=Date.now()+timing.breakerMilliseconds;return true;
+ };
  const trip=()=>{openUntil=Date.now()+timing.breakerMilliseconds;tripped=true;failures=0;note();};
  const failed=()=>{if(++failures>=timing.failureThreshold)trip();};
  const recover=():Promise<boolean>=>recovering??=(async()=>{
@@ -159,12 +165,13 @@ export async function startNxFlightV1(options:NxFlightOptionsV1):Promise<NxFligh
   if(slot!==undefined)headers[SLOT_HEADER_V1]=slot;
   let response:Response;
   const bytes=new Uint8Array(await request.arrayBuffer());
+  if(Date.now()<writesAwayUntil){count.dropped++;await release(key);return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
   try{
    if(!await available())throw refuseBuildV1("failed","remote-cache.fleet-cache-down");
    response=settled(await guarded(`${base}/v1/cache/${key}`,{method:"PUT",headers,body:bytes} as RequestInit,timing.requestTimeoutMilliseconds+Math.ceil(bytes.length/2097152*1000)));
   }
   catch(error){if(!stopping&&(error as Error).message!=="Fleet cache down")trip();count.dropped++;await release(key);return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
-  if(response.status>=500){await response.body?.cancel();count.dropped++;await release(key);return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
+  if(response.status>=500||refusedWrite(response)){await response.body?.cancel().catch(()=>{});count.dropped++;await release(key);return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
   count.puts++;slots.delete(key);await release(key);
   return new Response(response.body,{status:response.status,headers:{"content-type":response.headers.get("content-type")??"text/plain"}});
  };
@@ -172,11 +179,13 @@ export async function startNxFlightV1(options:NxFlightOptionsV1):Promise<NxFligh
   if(!["GET","HEAD","PUT"].includes(request.method))return new Response("Method not allowed\n",{status:405,headers:{allow:"GET, HEAD, PUT"}});
   const headers:Record<string,string>={...authorization(options.token)};
   for(const name of["content-type","content-length"]){const value=request.headers.get(name);if(value!==null)headers[name]=value;}
+  const writing=request.method==="PUT";
+  if(writing&&Date.now()<writesAwayUntil){await request.body?.cancel();count.dropped++;return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
   try{
    if(!await available())throw refuseBuildV1("failed","remote-cache.fleet-cache-down");
    const init={method:request.method,headers,...(request.method==="PUT"?{body:request.body,duplex:"half"}:{})} as RequestInit,response=request.method==="PUT"?await transport(`${base}/cas/${digest}`,{...init,signal:AbortSignal.timeout(timing.upstreamTimeoutMilliseconds*5)}):await guarded(`${base}/cas/${digest}`,init,timing.requestTimeoutMilliseconds);
    if(response.status>=500&&response.status!==507)trip();
-   if(response.status>=500){await response.body?.cancel();count.dropped++;return request.method==="PUT"?new Response("Stored",{status:200,headers:{"content-type":"text/plain"}}):empty();}
+   if(response.status>=500||(writing?refusedWrite(response):response.status===401||response.status===403)){await response.body?.cancel();count.dropped++;return request.method==="PUT"?new Response("Stored",{status:200,headers:{"content-type":"text/plain"}}):empty();}
    return new Response(request.method==="HEAD"?null:response.body,{status:response.status,headers:{"content-type":response.headers.get("content-type")??"application/octet-stream",...(response.headers.get("content-length")?{"content-length":response.headers.get("content-length")!}:{})}});
   }catch(error){if(!stopping&&(error as Error).message!=="Fleet cache down")trip();count.dropped++;return request.method==="PUT"?new Response("Stored",{status:200,headers:{"content-type":"text/plain"}}):empty();}
  };

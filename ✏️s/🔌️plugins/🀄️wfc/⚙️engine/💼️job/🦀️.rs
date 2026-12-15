@@ -16,6 +16,10 @@ mod publication_owner;
 pub use publication_owner::{close_publication_step, publication_retirement_demands};
 
 use crate::bitset::PatternSet;
+use crate::heuristics;
+pub use crate::heuristics::ObserveHeuristic;
+pub use crate::restart::RestartSchedule;
+pub use crate::sample::ValueSampler;
 use crate::ids::{NodeId, PatternId, RelationId};
 use crate::model::CompiledModel;
 use crate::topology::Topology;
@@ -30,7 +34,7 @@ use protocol_and_determinism::{
     PREVIEW_TIME_INTERVAL_MS, PREVIEW_UNIT_INTERVAL,
 };
 pub use protocol_and_determinism::{
-    SearchPulse, VisibleCell, WfcCommit, WfcFault, WfcJobConfig, WfcPreview, WfcSampler, WfcStage,
+    SearchPulse, VisibleCell, WfcCommit, WfcFailure, WfcFailureKind, WfcFault, WfcJobConfig, WfcPreview, WfcStage,
     MAX_CHECKPOINT_BYTES,
 };
 

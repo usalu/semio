@@ -23,7 +23,7 @@ impl BitmapMutation {
             UnpinPixel(op) => write!(out, "{}:{}", op.x, op.y),
             RemovePaletteColor(op) => write!(out, "{}", op.index),
             ChangeSeed(_) | ResizeInput(_) | SetInputPixels(_) | AddPaletteColor(_) |
-            ChangePaletteColor(_) | ResizeOutput(_) | ChangeModel(_) | PaintInputStroke(_) => return Err(absent_target()),
+            ChangePaletteColor(_) | ResizeOutput(_) | ChangeModel(_) | PaintInputStroke(_) | ChangeSolver(_) => return Err(absent_target()),
         };
         written.map_err(|_| ValueError::invariant("Bitmap conflict path exceeded fixed scratch"))?;
         let length = out.position() as usize;

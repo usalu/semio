@@ -21,7 +21,7 @@ export const healthLandingsOfV1=(root:string,environment:NodeJS.ProcessEnv)=>{co
 /** 🔌️ The real ports of a round on this machine: a consistent source snapshot of the live checkout (lane `compile-health`) in the fleet store, the landing records, the notices and the cancellation. Shared by `repo fleet schedule` and the `health` sidecar role. */
 export function healthRealPortsV1(root:string,machine:HealthMachineV1,environment:NodeJS.ProcessEnv,notice:(line:string)=>void,languages:readonly ("en"|"de")[],signal:AbortSignal):HealthRoundPortsV1{
  const snapshot:NonNullable<HealthRoundPortsV1["snapshot"]>=async live=>{
-  const [{snapshotAcquireV1},{snapshotBaseV1},{snapshotHeldViewV1}]=await Promise.all([import("../../📸️snapshot/⏩️advance/🟦️.ts"),import("../../📸️snapshot/🟦️.ts"),import("../../📸️snapshot/🧷️origin/🟨️.mjs")]),base=await snapshotBaseV1(live,environment);
+  const [{snapshotAcquireV1},{snapshotBaseV1},{snapshotHeldViewV1}]=await Promise.all([import("../../📸️snapshot/⏩️advance/🟦️.ts"),import("../../📸️snapshot/🪨️lane-store/🟦️.ts"),import("../../📸️snapshot/🧷️origin/🟨️.mjs")]),base=await snapshotBaseV1(live,environment);
   const receipt=await snapshotAcquireV1({root:live,lane:"compile-health",mode:"root",base,build:true},{store:machine.store,signal});
   return snapshotHeldViewV1(receipt!,base,"compile-health",environment);
  };

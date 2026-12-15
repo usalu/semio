@@ -9,7 +9,8 @@ export interface XlsxCellAddress {
 
 /** 🚪️ Refusal of a malformed canonical cell address before a mutation is constructed. */
 export class XlsxCellAddressGuardRefusal extends Error {
-  constructor(readonly at: string, readonly why: string) { super(`${at}: ${why}`); }
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) { super(`${at}: ${why}`);this.at=at;this.why=why; }
 }
 
 function reject(at: string, why: string): never { throw new XlsxCellAddressGuardRefusal(at, why); }

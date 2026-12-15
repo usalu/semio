@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {join} from "node:path";
 import {afterAll,expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {UnitEvictionEvidenceV1} from "../eviction.ts";
+import {pinnedUnitEntriesV1,UnitEvictionEvidenceV1} from "../eviction.ts";
 import {readEvictionsV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🟦️.ts";
 import unitSchema from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json" with {type:"json"};
 import {collectCasV1,formatCasCollectionV1} from "../../🧹️collector/🟦️.ts";
@@ -288,4 +288,19 @@ test("holder eviction history rotates on a physical directory and Cargo reads bo
  expect(existsSync(previous)).toBe(true);expect(lstatSync(previous).size).toBe(limit);expect(lstatSync(owner.log).size).toBeLessThanOrEqual(limit);
  expect(now).toHaveLength(2);expect(now.map(row=>row.unitKeys)).toEqual([[key],[key]]);
  expect(readEvictionsV1(owner.dir)).toMatchObject({records:3,totals:{capacity:3,capacityBytes:14},firstMs:10,lastMs:30});
+});
+
+const PINS_ROOT_V1="../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🧫️fixtures/pins.json";
+test("the session pins equal the shared vectors of the native unit-hashes gc and its policy",()=>{
+ const vectors=JSON.parse(readFileSync(join(import.meta.dir,PINS_ROOT_V1),"utf8")) as {policy:Record<string,number>;cases:{name:string;now:number;files:{name:string;ageMs:number;body:string;padBytes?:number}[];expected:string[]}[]};
+ expect(vectors.policy.pinTtlMilliseconds).toBe(unitSchema.definitions.Policy.const.pins.ttlMilliseconds);
+ expect(vectors.policy.pinMaximumFileBytes).toBe(unitSchema.definitions.Policy.const.pins.maximumFileBytes);
+ expect(vectors.policy.pinKeyCharacters).toBe(64);
+ for(const row of vectors.cases){
+  const root=scratch("pins"),pins=join(root,unitSchema.definitions.Policy.const.layout.pins);mkdirSync(pins,{recursive:true});
+  for(const file of row.files){const path=join(pins,file.name);writeFileSync(path,file.body+" ".repeat(file.padBytes??0));utimesSync(path,new Date(row.now-file.ageMs),new Date(row.now-file.ageMs));}
+  const keys=[...new Set(row.files.flatMap(file=>file.body.split("\n")).filter(line=>/^[0-9a-f]{64}$/u.test(line)))],entries=keys.map(key=>({holder:"h",file:join(root,unitSchema.definitions.Policy.const.layout.entries,key.slice(0,2),key,"000000000000001-aaaaaa.json")}));
+  const holder={holder:"h",kind:"unit-cache",root} as never,pinned=pinnedUnitEntriesV1({holders:[holder],entries},row.now);
+  expect(entries.filter(entry=>pinned.has(entry.file)).map(entry=>entry.file.split("/").at(-2)).sort(),row.name).toEqual(row.expected);
+ }
 });

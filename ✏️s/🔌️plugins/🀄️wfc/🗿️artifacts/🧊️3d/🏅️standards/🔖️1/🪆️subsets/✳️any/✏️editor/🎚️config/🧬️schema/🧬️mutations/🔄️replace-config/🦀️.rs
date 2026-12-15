@@ -39,6 +39,12 @@ where
             camera_y: (base.camera_y != config.camera_y).then_some(config.camera_y),
             camera_zoom: (base.camera_zoom != config.camera_zoom).then_some(config.camera_zoom),
             active_tile_id: (base.active_tile_id != config.active_tile_id).then(|| config.active_tile_id.clone()),
+            orbit_target_x: (base.orbit_target_x != config.orbit_target_x).then_some(config.orbit_target_x),
+            orbit_target_y: (base.orbit_target_y != config.orbit_target_y).then_some(config.orbit_target_y),
+            orbit_target_z: (base.orbit_target_z != config.orbit_target_z).then_some(config.orbit_target_z),
+            orbit_yaw: (base.orbit_yaw != config.orbit_yaw).then_some(config.orbit_yaw),
+            orbit_pitch: (base.orbit_pitch != config.orbit_pitch).then_some(config.orbit_pitch),
+            orbit_distance: (base.orbit_distance != config.orbit_distance).then_some(config.orbit_distance),
         })
     }
     fn inverse(&self, base: &Wfc3dConfig) -> Result<Vec<Op>, semio_framework_value::ValueError> {

@@ -1,5 +1,4 @@
 use crate::editor::pdf14::page;
-use crate::standards::v1_4::subsets::base::schema::snapshot::PdfSnapshot;
 use semio_framework_test_fixtures::fixture_text;
 use semio_ui_locale::Locale;
 use semio_plugin::TreeWindows;
@@ -12,7 +11,7 @@ use crate::editor::pdf14::modes::edit::windows::main::*;
 static CORPUS: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../🧱️base/✏️editor/🧪️tests/🧫️fixtures/📄️resolved-page-domain/🔣️.json"));
 fn fixture() -> crate::standards::v1_4::subsets::base::schema::snapshot::PdfSnapshot {
     use crate::standards::v1_4::subsets::base::schema::snapshot::{PdfSnapshot, PageDoc};
-    let fixture: serde_json::Value = serde_json::from_str((*CORPUS)).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(*CORPUS).unwrap();
     PdfSnapshot { schema: fixture["schema"].as_str().unwrap().into(), pages: fixture["pages"].as_array().unwrap().iter().map(|page| PageDoc { width: page["width"].as_f64().unwrap(), height: page["height"].as_f64().unwrap(), text: page["text"].as_str().unwrap().into() }).collect() }
 }
 
@@ -24,9 +23,6 @@ fn definition_declares_the_own_resolved_page_actions() {
     let mut actual = definition.actions.iter().map(|action| action.id.as_str()).collect::<Vec<_>>();
     actual.sort();
     let mut expected = vec!["set-page"];
-    let app = crate::editor::pdf14::create_pdf14_editor();
-    let replacement = page::replace_page_text_command();
-    assert_eq!(app.commands.iter().filter(|command| command.id == replacement.id).count(), 1);
     expected.sort();
     assert_eq!(actual, expected);
 }

@@ -20,7 +20,18 @@ import {privateRepositoryWorkspaceV1} from "../../../../🧪️testing/🧫️pr
 const repository=await privateRepositoryWorkspaceV1(),root=realpathSync(fileURLToPath(new URL("../../../../../../../../../",import.meta.url))),oracle=join(import.meta.dir,"🐍️.py"),fixturePath=join(import.meta.dir,"🔣️.json");
 const planOf=(row:(typeof fixture.requests)[number])=>({keys:row.keys as Record<string,string>,scoped:{tasks:fixture.scopes["core:build"].map(id=>({project:id.slice(0,id.lastIndexOf(":")),target:id.slice(id.lastIndexOf(":")+1)}))},generationKey:row.generationKey});
 const computed=()=>Object.fromEntries(fixture.requests.map(row=>{const fingerprint=planFingerprintV1(planOf(row));return[row.id,{fingerprint,key:scheduledKeyV1(row.args,fingerprint)}];}));
-const python=()=>{const result=spawnSync(requireTestToolV1("python"),["-I",oracle,fixturePath],{encoding:"utf8"});expect(result.status,result.stderr).toBe(0);return JSON.parse(result.stdout) as {keys:Record<string,string>;fingerprints:Record<string,string>;retries:Record<string,string>};};
+type OracleV1={keys:Record<string,string>;fingerprints:Record<string,string>;retries:Record<string,string>;lanes:Record<string,string>;follows:Record<string,"reuse"|"rerun">};
+/** 🧪️ Reads the printout of the Python oracle into its type: the tables are objects of strings and the follow verdicts are the two words the product returns; anything else fails here, at the loader. */
+const readOracleV1=(text:string):OracleV1=>{
+ const value:unknown=JSON.parse(text),table=(name:string,allowed?:readonly string[]):Record<string,string>=>{
+  const rows=(value as Record<string,unknown>|null)?.[name];
+  if(typeof rows!=="object"||rows===null||Array.isArray(rows))throw new TypeError("oracle table "+name+" is missing");
+  for(const [key,entry] of Object.entries(rows))if(typeof entry!=="string"||(allowed!==undefined&&!allowed.includes(entry)))throw new TypeError("oracle table "+name+" row "+key+" has the wrong value");
+  return rows as Record<string,string>;
+ };
+ return{keys:table("keys"),fingerprints:table("fingerprints"),retries:table("retries"),lanes:table("lanes"),follows:table("follows",["reuse","rerun"]) as OracleV1["follows"]};
+};
+const python=()=>{const result=spawnSync(requireTestToolV1("python"),["-I",oracle,fixturePath],{encoding:"utf8"});expect(result.status,result.stderr).toBe(0);return readOracleV1(result.stdout);};
 
 test("the single-flight key and the input fingerprint of every request equal the independent Python oracle",()=>{
  const expected=python(),actual=computed();
@@ -131,6 +142,7 @@ test("two launchers of repo run app:build at different tree revisions and in dif
 });
 
 test("a build run through repo that fails while its inputs change is planned and run again; with unchanged inputs it fails at once",async()=>{
+ await repository.prepare("graph");
  const directory=mkdtempSync(join(tmpdir(),"single-flight-break-")),policyOf:SchedulerPolicyV1={...SCHEDULER_POLICY_V1,pollMs:5,heartbeatTimeoutMs:60000,breakDelayMs:5};
  try{
   const store=createFileSchedulerStoreV1(join(directory,"queue"),policyOf,{host:()=>({budgetMegabytes:100000})}),environment=()=>({HOME:directory,SEMIO_BUILD_TOOL:"nx",SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv),lines:string[]=[];
@@ -327,7 +339,7 @@ test("a machine-wide follower whose inputs changed after every run it waited for
 });
 
 test("the serial lane of a request equals the independent Python oracle and names its run identity: the same for every presentation, plan fingerprint and machine-wide spelling, another for any other command line",()=>{
- const expected=python() as unknown as {lanes:Record<string,string>},groupOf=new Map(fixture.laneGroups.flatMap((group,index)=>group.map(id=>[id,index] as const)));
+ const expected=python(),groupOf=new Map(fixture.laneGroups.flatMap((group,index)=>group.map(id=>[id,index] as const)));
  for(const row of fixture.requests)expect(scheduledSerialLaneV1(row.args),row.id).toBe(expected.lanes[row.id]!);
  for(const a of fixture.requests)for(const b of fixture.requests)expect(scheduledSerialLaneV1(a.args)===scheduledSerialLaneV1(b.args),a.id+" / "+b.id).toBe(groupOf.get(a.id)===groupOf.get(b.id));
 });

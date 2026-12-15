@@ -9,11 +9,14 @@ import { HOME_PAGES, stepAbove, type BoardChoice, type CourseStep, type CourseTr
 //#region 🔭️Attention
 /** 👀️ The attention of one session. */
 export class Attention {
+  private readonly state: HeldState;
+  private readonly reads: ProctorReads;
+  private readonly now: () => number;
   constructor(
-    private readonly state: HeldState,
-    private readonly reads: ProctorReads,
-    private readonly now: () => number,
-  ) {}
+    state: HeldState,
+    reads: ProctorReads,
+    now: () => number,
+  ) {this.state = state;this.reads = reads;this.now = now;}
 
   /** 🚪️ Opens a screen and refreshes what it shows from the proctor; a cached run shows at once, also offline. The
    * step left stays on the trail behind — unless the new one shows `instead` of it, as the page the address named on

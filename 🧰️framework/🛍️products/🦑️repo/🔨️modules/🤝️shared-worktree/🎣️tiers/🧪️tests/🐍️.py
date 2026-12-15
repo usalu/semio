@@ -1,12 +1,30 @@
 #!/usr/bin/env python3
-"""🐍️ Independent oracle of the shared worktree change detection tiers. It shares no code with `../🟦️.ts`: it reads the same language-agnostic fixture and re-derives the worktree-relative hint paths with `os.path` and `unicodedata`, the hint file splitting and the hook payload paths with `re` and `json`, and the nearest-rank percentiles with the third-party `numpy` (method `inverted_cdf`); the fixture is validated against the schema with the third-party `jsonschema` when it is installed.
+"""🐍️ Independent oracle of the shared worktree change detection tiers. It shares no code with `../🟦️.ts`: it reads the same language-agnostic fixture and re-derives the worktree-relative hint paths with `os.path` and `unicodedata`, the hint file splitting and the hook payload paths with `re` and `json`, and the nearest-rank percentiles with the third-party `numpy` (method `inverted_cdf`), the git blob ids with the third-party `git hash-object` (and `hashlib.sha1` where git is absent); the fixture is validated against the schema with the third-party `jsonschema` when it is installed.
 usage: 🐍️.py            exit 0 when every vector agrees, 1 on any mismatch; the third-party libraries are found in the user site, so run it with `python3 -E`, not `-I`
 Python 3.9 compatible (no match statements)."""
-import json,math,os,re,sys,tempfile,unicodedata
+import hashlib,json,math,os,re,shutil,subprocess,sys,tempfile,unicodedata
 HERE=os.path.dirname(os.path.abspath(__file__))
 FIXTURE=json.load(open(os.path.join(HERE,"🧫️fixtures","🔣️.json"),encoding="utf8"))
 SCHEMA=json.load(open(os.path.join(HERE,"..","🧬️schema","🔣️.json"),encoding="utf8"))
 failures=[]
+
+def set_gate_verdict(text, required):
+    if text is None: return "veto" if required else "none"
+    try: row = json.loads(text)
+    except ValueError: return "veto"
+    if not isinstance(row, dict) or len(row) != 5 or row.get("version") != 1 or not isinstance(row.get("id"), str) or not isinstance(row.get("reason"), str) or not isinstance(row.get("atMs"), int): return "veto"
+    return "pass" if row.get("verdict") == "pass" else "veto"
+
+
+def incoming_fate(differs, same, base, older):
+    if not differs or same or base: return "apply"
+    return "lost-apply" if older else "merge-or-hold"
+
+
+def unproven_revert_is_stale(head, sha, known, row, mtime):
+    if head is None or head == sha or not known: return False
+    return row is None or row["seenMs"] is None or mtime <= row["seenMs"]
+
 
 def check(ok,message):
     if not ok: failures.append(message)
@@ -163,12 +181,12 @@ for case in FIXTURE["publishSplits"]:
     take,rest=publish_split(case["paths"],case["cap"])
     check(take==case["take"] and rest==case["rest"],"publish split: "+case["name"])
 
-def echo_verdict(record,sha,now,window,held):
-    if record is None or sha!=record["replacedSha256"] or sha==record["appliedSha256"]: return "publish"
+def echo_verdict(record,sha,write,now,window,held):
+    if record is None or sha!=record["replacedSha256"] or sha==record["appliedSha256"] or write>record["stampMs"]: return "publish"
     if now-record["atMs"]<window*1000: return "hold"
     return "restore" if held else "publish"
 for case in FIXTURE["echoReverts"]:
-    check(echo_verdict(case["record"],case["sha256"],case["nowMs"],case["windowSeconds"],case["held"])==case["verdict"],"echo revert: "+case["name"])
+    check(echo_verdict(case["record"],case["sha256"],case["writeMs"],case["nowMs"],case["windowSeconds"],case["held"])==case["verdict"],"echo revert: "+case["name"])
 
 for case in FIXTURE["staleBases"]:
     stale=case["baseHlcMs"] is not None and case["mtimeMs"]+case["slackSeconds"]*1000<case["baseHlcMs"] and case["mtimeMs"]>=case["floorMilliseconds"]
@@ -184,8 +202,21 @@ for case in FIXTURE["staleContents"]:
 for case in FIXTURE["ringVerdicts"]:
     lim=case["ring"].index(case["head"]) if case["head"] in case["ring"] else len(case["ring"])
     old=lambda c:c in case["ring"] and case["ring"].index(c)<lim
-    held=case["sha256"]!=case["head"] and old(case["sha256"]) and (case["base"] is None or ((not (case["sawHead"] or case["reassert"])) if case["base"]==case["head"] else old(case["base"])))
+    held=case["sha256"]!=case["head"] and old(case["sha256"]) and (case["base"] is None or (case["base"]!=case["head"] and old(case["base"])))
     check(("hold" if held else "apply")==case["verdict"],"ring: "+case["name"])
+GIT=shutil.which("git")
+for case in FIXTURE["gitBlobs"]:
+    data=case["text"].encode("utf8")
+    check(hashlib.sha1(b"blob %d\0"%len(data)+data).hexdigest()==case["blob"],"git blob sha1: "+case["name"])
+    if GIT is not None:
+        named=subprocess.run([GIT,"hash-object","--no-filters","--stdin"],input=data,capture_output=True,check=True).stdout.decode().strip()
+        check(named==case["blob"],"git blob hash-object: "+case["name"])
+for case in FIXTURE["ancestorPuts"]:
+    committed=case["blob"] in set(case["ancestors"])
+    held=committed and case["sha256"]!=case["head"] and case["base"]!=case["head"] and not case["reassert"]
+    check(("hold" if held else "apply")==case["verdict"],"ancestry: "+case["name"])
+policy=SCHEMA["definitions"]["AncestryPolicy"]["const"]
+check(policy["enabled"] is True and policy["maxCommits"]>0 and policy["paths"]>0 and len(policy["refs"])>0,"ancestry policy")
 for case in FIXTURE["rejudgeVerdicts"]:
     later=sorted(item["hlc"] for item in case["candidates"] if item["present"] and item["hlc"]>case["headHlc"])
     got=("keep",None) if case["headPresent"] else ("wait",None) if case["waitedMs"]<SCHEMA["definitions"]["RejudgePolicy"]["const"]["waitMilliseconds"] else (("adopt",later[-1]) if later else ("lost",None))
@@ -207,6 +238,51 @@ for case in FIXTURE["rebaselineVerdicts"]:
     else:
         got="publish" if case["head"]=="none" or case["same"] else "restore"
     check(got==case["verdict"],"rebaseline: "+case["name"])
+POLICY=FIXTURE["setLimits"]
+def guard(c):
+    local,applied,base,inc=c["local"],c["applied"],c["base"],c["incoming"]
+    if local==inc: return "same"
+    if local is None and applied is None: return "apply"
+    if local is None: return "set-back" if c["staleTree"] else "local-deleted"
+    if local==applied: return "stale-base" if c["relation"]=="ahead" else "apply"
+    if local==base or c["published"]: return "apply"
+    return "set-back" if c["staleTree"] else "diverged"
+def gate(c):
+    check(c["missing"]+c["ready"]+c["conflicts"]+c["superseded"]+c["foreign"]==c["size"],"set sum: "+c["name"])
+    if c["size"]-c["superseded"]-c["foreign"]<=0 or c["hlcAgeSeconds"]>POLICY["horizonSeconds"]: return "release"
+    if c["conflicts"]: return "conflict"
+    if c["missing"]: return "abandon" if c["ageSeconds"]>=POLICY["abandonSeconds"] else "escalate" if c["ageSeconds"]>=POLICY["waitSeconds"] else "wait"
+    return "veto" if c["vetoed"] else "apply"
+def plan(c):
+    members,odd=[],[]
+    for f in c["files"]: (odd if f["path"].startswith((".git/",".cache/")) or f["bytes"]>POLICY["maxBytes"] else members).append(f)
+    if len(members)>POLICY["maxMembers"]: return [],sorted(f["path"] for f in c["files"])
+    members.sort(key=lambda f:f["path"]);chunks=[[]];used=0
+    for f in members:
+        if chunks[-1] and (len(chunks[-1])==POLICY["maxMembers"] or used+f["bytes"]>POLICY["maxBytes"]): chunks.append([]);used=0
+        chunks[-1].append(f);used+=f["bytes"]
+    return [[f["path"] for f in k] for k in chunks if len(k)>=POLICY["minMembers"]],sorted([f["path"] for f in odd]+[f["path"] for k in chunks if len(k)<POLICY["minMembers"] for f in k])
+def relation(c):
+    chain,applied,base=c["chain"],c["applied"],c["base"]
+    if applied==base: return "same"
+    if applied is None: return "behind"
+    if base is None: return "behind"
+    if applied not in chain: return "behind"
+    if base not in chain: return "behind"
+    return "ahead" if chain.index(applied)>chain.index(base) else "behind"
+for case in FIXTURE["setGateRecords"]: check(set_gate_verdict(case["text"], case["required"])==case["verdict"],"set gate: "+case["name"])
+for case in FIXTURE["incomingFates"]: check(incoming_fate(case["differs"], case["same"], case["base"], case["older"])==case["fate"],"incoming fate: "+case["name"])
+for case in FIXTURE["unprovenReverts"]: check(unproven_revert_is_stale(case["head"], case["sha256"], case["known"], case["row"], case["fileMtimeMs"])==case["stale"],"unproven revert: "+case["name"])
+for case in FIXTURE["lineageRelations"]: check(relation(case)==case["relation"],"lineage relation: "+case["name"])
+for case in FIXTURE["baseGuards"]: check(guard(case)==case["verdict"],"base guard: "+case["name"])
+for case in FIXTURE["setVerdicts"]: check(gate(case)==case["verdict"],"set verdict: "+case["name"])
+for case in FIXTURE["setPlans"]: check(list(plan(case))==[case["sets"],case["unmarked"]],"set plan: "+case["name"])
+for case in FIXTURE["rebaselineEdits"]:
+    marker,mtime,row,head=case["markerAtMs"],case["mtimeMs"],case["applied"],case["headHlc"]
+    after_marker=marker is not None and mtime-marker>=0
+    window=None if row is None or row["mtimeMs"]<=0 or row["hlc"]!=head else row["mtimeMs"]+1
+    fast_forward=window is not None and mtime>window
+    check(("kept" if after_marker or fast_forward else "set-back")==case["verdict"],"rebaseline edit: "+case["name"])
 for case in FIXTURE["registerLagVerdicts"]:
     live,files,queue=case["manifestLive"],case["files"],case["queue"]
     got="ok" if live<1000 or queue*10000>live*100 else ("lagging" if files*10000<live*9000 else "ok")
@@ -241,28 +317,43 @@ def retired_put(retirement,hlc,had_head):
 for case in FIXTURE["retiredPuts"]:
     check(retired_put(case["retirement"],case["hlc"],case["pathHadHead"])==(case["admit"],case["reason"]),"retired put: "+case["name"])
 
-def probation_put(retirement,now,hlc,head,sha):
+def held_put(held_hlc,held_sha,head):
+    return "reassert" if head is not None and head["hlc"]<held_hlc and head["sha256"]!=held_sha else "settled"
+def held_fast_forward(base,head_at_hold):
+    return base is not None and base==head_at_hold
+for case in FIXTURE["heldPuts"]:
+    check(held_put(case["heldHlc"],case["heldSha256"],case["head"])==case["verdict"],"held put verdict: "+case["name"])
+    check(held_fast_forward(case["base"],case["headAtHold"])==case["fastForward"],"held fast-forward: "+case["name"])
+def probation_put(retirement,now,hlc,head,sha,base,base_held):
     until=None if retirement is None else retirement["probationUntilMs"]
-    if retirement is None or retirement["retired"] or until is None or now>=until or hlc<=retirement["hlc"] or head is None or head==sha: return (True,"ok")
+    if retirement is None or retirement["retired"] or until is None or now>=until or hlc<=retirement["hlc"] or head is None or head==sha or head==base or base_held: return (True,"ok")
     return (False,"probation")
 for case in FIXTURE["probationPuts"]:
-    check(probation_put(case["retirement"],case["nowMs"],case["hlc"],case["head"],case["sha256"])==(case["admit"],case["reason"]),"probation put: "+case["name"])
+    check(probation_put(case["retirement"],case["nowMs"],case["hlc"],case["head"],case["sha256"],case["base"],case["baseHeld"])==(case["admit"],case["reason"]),"probation put: "+case["name"])
 
 DEFINITIONS=json.load(open(os.path.join(HERE,"..","🧬️schema","🔣️.json"),encoding="utf8"))["definitions"]
 POLICY=DEFINITIONS["RetirementPolicy"]["const"]
 FLOOR=DEFINITIONS["PublishFloorPolicy"]["const"]["minimumPublishCode"]
-def retirement_watch(record,attestation,now):
+def retirement_watch(record,attestation,head,now):
     if not record["retired"]: return ("keep","not-retired")
     if not record["autoLift"]: return ("keep","no-auto-lift")
     if now-record["wallMs"]<POLICY["minimumRetiredMilliseconds"]: return ("keep","cooldown")
     if attestation is None: return ("keep","no-attestation")
-    if now-attestation["wallMs"]>POLICY["attestationFreshMilliseconds"]: return ("keep","stale")
+    if now-attestation["wallMs"]>POLICY["attestationBeatMilliseconds"]*POLICY["attestationFreshBeats"]: return ("keep","attest-age")
     if attestation["publishCode"] is None or attestation["publishCode"]<FLOOR: return ("keep","publish-code")
     if attestation["incoming"] is None or attestation["incoming"]>POLICY["incomingAtMost"]: return ("keep","incoming")
     if attestation["sync"] is not True: return ("keep","sync")
+    if attestation["expected"] is None or head["expected"] is None or abs(attestation["expected"]-head["expected"])*100>head["expected"]*POLICY["filesOffHeadPercent"]: return ("keep","files-off-head")
+    if attestation["daemonDigest"] is None or attestation["daemonDigest"]!=head["daemonDigest"]: return ("keep","daemon")
+    if attestation["stage"] is None or attestation["stage"] in POLICY["catchUpStages"]: return ("keep","catching-up")
     return ("lift","ok")
+def breach_authority(retired,sync_complete):
+    if retired: return (False,"retired")
+    return (False,"unsynced") if not sync_complete else (True,"ok")
+for case in FIXTURE["breachAuthority"]:
+    check(breach_authority(case["retired"],case["syncComplete"])==(case["authority"],case["reason"]),"breach authority: "+case["name"])
 for case in FIXTURE["retirementWatch"]:
-    check(retirement_watch(case["record"],case["attestation"],case["nowMs"])==(case["expect"],case["reason"]),"retirement watch: "+case["name"])
+    check(retirement_watch(case["record"],case["attestation"],case["head"],case["nowMs"])==(case["expect"],case["reason"]),"retirement watch: "+case["name"])
 
 def new_path_put(held,head,tombstone):
     if not held: return (True,"ok")
@@ -308,6 +399,6 @@ for case in FIXTURE["eventDaemons"]:
         check(((known[0] if known else None),restarted)==(step["pid"],step["restarted"]),"event daemon %s step %d"%(case["name"],index))
 
 for message in failures: print("MISMATCH",message)
-total=len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])
+total=len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["heldPuts"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])+len(FIXTURE["gitBlobs"])+len(FIXTURE["ancestorPuts"])+len(FIXTURE["baseGuards"])+len(FIXTURE["setVerdicts"])+len(FIXTURE["setPlans"])+len(FIXTURE["lineageRelations"])+len(FIXTURE["incomingFates"])+len(FIXTURE["unprovenReverts"])+len(FIXTURE["setGateRecords"])
 print("%d vectors, %d mismatches"%(total,len(failures)))
 sys.exit(1 if failures else 0)

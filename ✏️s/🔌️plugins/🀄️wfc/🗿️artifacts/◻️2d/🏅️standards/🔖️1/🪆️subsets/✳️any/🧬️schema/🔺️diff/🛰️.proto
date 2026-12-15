@@ -149,4 +149,5 @@ message Wfc2dDiff {
   Wfc2dEdgesDelta edges = 4;
   Wfc2dTilesDelta tiles = 5;
   Wfc2dRulesDelta rules = 6;
+  optional Wfc2dSolver solver = 7;
 }

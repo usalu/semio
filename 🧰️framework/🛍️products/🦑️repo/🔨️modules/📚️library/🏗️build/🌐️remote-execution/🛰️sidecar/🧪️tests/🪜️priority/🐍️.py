@@ -1,7 +1,8 @@
 import json,sys
 from jsonschema import Draft7Validator
 document=json.load(open(sys.argv[1],encoding="utf8"))
-definitions=document["definitions"]
+shared=json.load(open(sys.argv[2],encoding="utf8"))["definitions"]
+definitions={**document["definitions"],"Class":shared["Class"],"Classes":shared["Classes"]}
 validator=Draft7Validator({"$ref":"#/definitions/Class","definitions":definitions})
 problems=[]
 for name,value in definitions["Classes"]["const"].items():

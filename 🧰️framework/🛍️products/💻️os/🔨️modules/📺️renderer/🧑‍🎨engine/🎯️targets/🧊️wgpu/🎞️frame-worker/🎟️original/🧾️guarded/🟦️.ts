@@ -5,7 +5,8 @@ import type {OriginalOperationTurn} from "../../../../../../../../../../🔨️m
 export interface GuardedFrameHeaderNative{releaseOriginalFrameHeader(pointer:number,length:number):boolean}
 /** 🧾️ A refused loan retains decoded evidence or bounded untrusted actor words for its owner. */
 export class GuardedFrameReceiptFailure<T=DecodedActorReceipt> extends Error{
- constructor(readonly receipt:T|undefined,readonly failures:readonly unknown[],readonly rawActorWords?:readonly bigint[]){super("original-frame.guarded-receipt-refused",{cause:failures[0]});}
+ readonly receipt:T|undefined;readonly failures:readonly unknown[];readonly rawActorWords?:readonly bigint[];
+ constructor(receipt:T|undefined,failures:readonly unknown[],rawActorWords?:readonly bigint[]){super("original-frame.guarded-receipt-refused",{cause:failures[0]});this.receipt=receipt;this.failures=failures;this.rawActorWords=rawActorWords;}
 }
 function rawActorWords(memory:Uint8Array,word:bigint):readonly bigint[]|undefined{const p=Number(word&0xffffffffn),length=Number(word>>32n);if(!p||(length!==144&&length!==152)||p+length>memory.length||memory[p]!==83||memory[p+1]!==65||memory[p+2]!==67||memory[p+3]!==51)return undefined;const view=new DataView(memory.buffer,memory.byteOffset,memory.byteLength);return Object.freeze(Array.from({length:16},(_,index)=>view.getBigUint64(p+8+index*8,true)));}
 function receive<T>(native:GuardedFrameHeaderNative,memory:WebAssembly.Memory,word:bigint,decode:(memory:Uint8Array,word:bigint)=>T,validate:(receipt:T)=>void,capture?:typeof rawActorWords):T{

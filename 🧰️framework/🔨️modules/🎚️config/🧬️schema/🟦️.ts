@@ -52,8 +52,11 @@ export type UiPreferenceKey = keyof UiPreferences;
 export type UiPreferenceDataClass = "persistedShared" | "persistedLocalOnly";
 
 export class OsConfigSchemaError extends Error {
-  constructor(readonly exportId: string, readonly problems: readonly string[]) {
+  readonly exportId: string;readonly problems: readonly string[];
+  constructor(exportId: string, problems: readonly string[]) {
     super(`${exportId} does not satisfy ${OS_UI_PREFERENCES_SCHEMA_ID}: ${problems.join("; ")}`);
+    this.exportId = exportId;
+    this.problems = problems;
     this.name = "OsConfigSchemaError";
   }
 }

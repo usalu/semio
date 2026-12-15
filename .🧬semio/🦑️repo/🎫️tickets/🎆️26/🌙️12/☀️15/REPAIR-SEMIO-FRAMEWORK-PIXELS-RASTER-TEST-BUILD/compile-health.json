@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-pixels-raster",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261215T0000",
+ "origin": "g1-server",
+ "atMs": 1797300078962,
+ "digest": "194c06e3fc5c5431",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_framework_pixels_raster",
+  "message": "cannot find `png_encoding` in `crate`",
+  "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧱️raster/📦️packages/🦀️rust/../../../../♻️retirement/🖼️image/🦀️.rs",
+  "line": 34
+ }
+}

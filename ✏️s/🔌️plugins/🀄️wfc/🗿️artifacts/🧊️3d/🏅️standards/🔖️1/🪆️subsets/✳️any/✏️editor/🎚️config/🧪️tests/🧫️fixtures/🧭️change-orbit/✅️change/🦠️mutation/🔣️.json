@@ -1,0 +1,11 @@
+{
+  "mutation": "changeOrbit",
+  "payload": {
+    "targetX": 1.5,
+    "targetY": -2.0,
+    "targetZ": 0.5,
+    "yaw": 0.6,
+    "pitch": 0.4,
+    "distance": 9.0
+  }
+}

@@ -10,7 +10,7 @@ import {tmpdir} from "node:os";
 import {prepareTestCommandV1,testProtocolMessageV1} from "../🧪️testing/🚦️protocol/🟦️.ts";
 export {withOwnedCommandChannelV1,withOwnedResidentCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,writeOwnedCommandChannelV1,finishOwnedCommandChannelInputV1,closeOwnedCommandChannelV1,readOwnedCommandChannelDiagnosticsV1,streamOwnedCommandChannelV1,type OwnedCommandChannelSinksV1,type OwnedCommandChannelV1,type OwnedCommandTerminalV1,writeOwnedCommandOutputV1,type OwnedCommandOutputSinkV1,captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1,readOwnedCommandCaptureV1,type OwnedCommandCaptureV1,type OwnedCommandCaptureOptionsV1,type OwnedCommandSpawnHookV1,type OwnedCommandInputV1,type OwnedCommandInputFramesV1} from "./📥️capture/🟦️.ts";
 import { ownedKillRecorderV1, terminateOwnedChildTreeGracefullyV1 } from "../🪓️termination/🟦️.ts";
-import { reapWithParentV1 } from "../🪓️termination/🧹️reaper/🟦️.ts";
+import { adoptOwnedChildV1 } from "../🪓️termination/🪢️adopt/🟦️.ts";
 import { deathCauseV1, findCrashReportV1, killSenderV1, ownedDeathNoteV1, stopRequestSenderV1, wardenKillSenderV1 } from "./🪦️death-note/🟦️.ts";
 import { checkResourceLeaseControl, watchResourceLeaseControlDeadlineV1, type ResourceLeaseControl } from "../🔒️leases/🟦️.ts";
 import { StringDecoder } from "node:string_decoder";
@@ -156,7 +156,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     : undefined;
   const nativeChild = bunChild ? undefined : spawn(routed.command, [...routed.arguments], { cwd, env: admissionWaitRelayEnvironmentV1(routed.environment) as NodeJS.ProcessEnv, detached: process.platform !== "win32", stdio: [options.input === undefined ? "inherit" : "pipe", outputPipe ? "pipe" : "ignore", "pipe", ...(descriptor!==undefined?[auxiliary?"pipe" as const:"ignore" as const,descriptor]:auxiliary?["pipe" as const]:[])], windowsHide: true });return{bunChild,nativeChild};}finally{if(descriptor!==undefined)try{closeSync(descriptor);}catch{}}})();
   const child = bunChild ?? nativeChild!;
-  const unreap = reapWithParentV1(child.pid);
+  const unreap = adoptOwnedChildV1(child.pid);
   let stopped = "", stopRefusal: RepoErrorV1 | ResourceLoanDeadlineExhaustedV1 | undefined, closed = false, publicationRefused = false, publicationFailure: unknown, interruptPublication!: () => void;
   const pending = new Set<Promise<void>>(), interrupted = new Promise<void>(accept => { interruptPublication = accept; });
   let terminating = false;

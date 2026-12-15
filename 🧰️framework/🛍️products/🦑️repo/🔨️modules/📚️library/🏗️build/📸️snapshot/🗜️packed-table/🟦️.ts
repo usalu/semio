@@ -81,7 +81,10 @@ export class PackedTableV1{
 }
 
 class PackedColumnV1 implements ReadonlyMap<string,string|null>{
- constructor(readonly table:PackedTableV1,readonly index:0|1,readonly read:(row:number,column:0|1)=>string|null){}
+ readonly table: PackedTableV1;
+ readonly index: 0|1;
+ readonly read: (row:number,column:0|1)=>string|null;
+ constructor(table:PackedTableV1,index:0|1,read:(row:number,column:0|1)=>string|null){ this.table=table;this.index=index;this.read=read;}
  get size():number{return this.table.size;}
  get(key:string):string|null|undefined{const row=this.table.find(key);return row<0?undefined:this.read(row,this.index);}
  has(key:string):boolean{return this.table.find(key)>=0;}
@@ -95,7 +98,8 @@ class PackedColumnV1 implements ReadonlyMap<string,string|null>{
 
 class ScannerV1{
  at=0;from=0;to=0;escaped=false;
- constructor(readonly bytes:Buffer){}
+ readonly bytes: Buffer;
+ constructor(bytes:Buffer){ this.bytes=bytes;}
  space():void{const bytes=this.bytes;while(this.at<bytes.length){const byte=bytes[this.at]!;if(byte===32||byte===10||byte===13||byte===9)this.at++;else break;}}
  expect(byte:number):void{this.space();if(this.bytes[this.at]!==byte)invalid();this.at++;}
  peek():number{this.space();return this.bytes[this.at]??invalid();}

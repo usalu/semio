@@ -32,6 +32,7 @@ test("a pinned waiter survives several promotions with changing loaders and the 
 import {relative as relativeV1} from "node:path";
 import {fileURLToPath as fileURLToPathV1} from "node:url";
 import {readFileSync as readFileV1} from "node:fs";
+import ts from "typescript";
 import {repositoryCommandKernelV1} from "../../../⌨️command/🧭️selection/🟦️.ts";
 import kernelSchema from "../../../⌨️command/🧭️selection/🧬️schema/🔣️.json" with {type:"json"};
 test("a command born in a source snapshot names its kernel against the original checkout, the root of the pinned entries",()=>{
@@ -41,6 +42,8 @@ test("a command born in a source snapshot names its kernel against the original 
  const source=readFileV1(new URL("../../../⌨️command/🏃️invocation/🟦️.ts",import.meta.url),"utf8");
  expect(source).toContain("executeImplementationV1(sealedRoot,repositoryCommandKernelKeyV1(kernel.entry)");
  expect(source).toContain("repositoryRoot:root,");expect(source.match(/sealedRoot/gu)?.length).toBe(3);expect(source).toContain("waitForHealthyTreeV1({root,");expect(source).toContain("snapshotEditHealthScopeV1({root,");
- const script=readFileV1(new URL("../../../📜️script.ts",import.meta.url),"utf8");
- expect(script.match(/this\.originalRoot\);/gu)?.length).toBeGreaterThanOrEqual(2);
+ const file=fileURLToPathV1(new URL("../../../📜️script.ts",import.meta.url)),tree=ts.createSourceFile(file,readFileV1(file,"utf8"),ts.ScriptTarget.Latest,true),roots:Record<string,string[]>={};
+ const visit=(node:ts.Node)=>{if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&["runOwnedBuildInvocationV1","repositoryCargoPreparationStorageV1"].includes(node.expression.text)){const position=node.expression.text==="runOwnedBuildInvocationV1"?6:0;(roots[node.expression.text]??=[]).push(node.arguments[position]?.getText(tree)??"absent");}ts.forEachChild(node,visit);};
+ visit(tree);
+ expect(roots).toEqual({runOwnedBuildInvocationV1:["this.originalRoot"],repositoryCargoPreparationStorageV1:["this.originalRoot"]});
 });

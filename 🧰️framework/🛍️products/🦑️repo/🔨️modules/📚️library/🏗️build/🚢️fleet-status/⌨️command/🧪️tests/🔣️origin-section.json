@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Which sections answer for one origin: section in, whether `--origin=<id> --section=<name>` is accepted out",
+  "cases": [
+    {"section": "workers", "accepted": true},
+    {"section": "fleet", "accepted": true},
+    {"section": "rates", "accepted": true},
+    {"section": "storage", "accepted": false},
+    {"section": "memory", "accepted": false},
+    {"section": "cas", "accepted": false},
+    {"section": "health", "accepted": false}
+  ]
+}

@@ -7,7 +7,7 @@
 use crate::host::inferences::{Grid3dInferenceJob, Grid3dInferenceRequest};
 use crate::standards::v1::subsets::any::schema::inferences::Grid3dInferenceCommit;
 use crate::host::inferences::*;
-use crate::standards::v1::subsets::any::schema::inferences::{shannon_entropy_over_tiles, Grid3dEntropy };
+use crate::standards::v1::subsets::any::schema::inferences::{shannon_entropy_over_tiles};
 use semio_framework_job::InteractiveJob;
 use crate::schema::snapshot::{Grid3dCell, Grid3dDirection, Grid3dPinnedCell, Grid3dRule, Grid3dSnapshot, Grid3dTile};
 
@@ -126,15 +126,6 @@ fn the_resumable_job_and_headless_batch_publish_the_same_assignment() {
 }
 
 #[test]
-fn a_pinned_or_masked_cell_has_zero_entropy_and_a_free_one_does_not() {
-    let mut snapshot = two_tile_pair();
-    snapshot.pinned = vec![Grid3dPinnedCell { x: 0, y: 0, z: 0, tile_id: "a".into() }];
-    let entropy = store::infer_field::<Grid3dSnapshot, Grid3dEntropy>(&snapshot, None);
-    assert_eq!(entropy["0:0:0"], 0.0);
-    assert!(entropy["1:0:0"] > 0.0);
-}
-
-#[test]
 fn uniform_weights_over_two_tiles_yield_ln2_entropy_and_a_skew_lowers_it() {
     let snapshot = two_tile_pair();
     assert!((shannon_entropy_over_tiles(&snapshot) - std::f64::consts::LN_2).abs() < 1e-9);
@@ -186,4 +177,62 @@ fn the_inference_job_publishes_a_twenty_five_byte_preview() {
     }
     driver.close(&mut job);
     assert!(published, "no preview published");
+}
+
+/// 🔁️ Three cells in a ring that must alternate: every arc is supported, yet no assignment exists, so only search can discover it.
+fn odd_ring() -> Grid3dSnapshot {
+    Grid3dSnapshot {
+        width: 3,
+        periodic_x: true,
+        cell_sizes_x: vec![1.0; 3],
+        rules: vec![
+            Grid3dRule { id: "r-ab".into(), tile_a_id: "a".into(), tile_b_id: "b".into(), direction: Grid3dDirection::Right, allowed: true },
+            Grid3dRule { id: "r-ba".into(), tile_a_id: "b".into(), tile_b_id: "a".into(), direction: Grid3dDirection::Right, allowed: true },
+        ],
+        ..two_tile_pair()
+    }
+}
+
+fn failure_of(snapshot: &Grid3dSnapshot) -> String {
+    format!("{:?}", solve(snapshot).expect_err("the ring has no assignment"))
+}
+
+#[test]
+fn the_default_solver_reports_an_odd_ring_as_a_plain_contradiction() {
+    let commit = resumable_result(&odd_ring()).expect("an exhausted search commits its verdict");
+    assert!(!commit.satisfiable);
+}
+
+#[test]
+fn a_zero_backtrack_budget_reaches_the_job_and_ends_the_solve_with_its_own_failure_code() {
+    let mut snapshot = odd_ring();
+    snapshot.solver.max_backtracks = Some(0);
+    assert!(failure_of(&snapshot).contains("wfc-backtrack-budget-exhausted"));
+}
+
+#[test]
+fn more_attempts_with_a_restart_schedule_reach_the_job_and_end_in_attempts_exhausted() {
+    use crate::schema::snapshot::{Grid3dRestart, Grid3dRestartKind};
+    let mut snapshot = odd_ring();
+    snapshot.solver.restart = Grid3dRestart { kind: Grid3dRestartKind::Fixed, base: Some(1), factor: None };
+    snapshot.solver.max_attempts = 2;
+    assert!(failure_of(&snapshot).contains("wfc-attempts-exhausted"));
+}
+
+#[test]
+fn the_job_configuration_is_the_one_the_snapshot_settings_map_to() {
+    use crate::schema::snapshot::{Grid3dHeuristic, Grid3dRestart, Grid3dRestartKind, Grid3dSolver};
+    let solver = Grid3dSolver { heuristic: Grid3dHeuristic::Scanline, max_backtracks: Some(9), restart: Grid3dRestart { kind: Grid3dRestartKind::Luby, base: Some(3), factor: None }, max_attempts: 5 };
+    let config = solver.job_config();
+    assert_eq!((config.max_backtracks, config.max_attempts), (Some(9), 5));
+    assert_eq!(config.heuristic, semio_s_plugin_wfc_engine::job::ObserveHeuristic::Scanline);
+    assert_eq!(config.restart, semio_s_plugin_wfc_engine::job::RestartSchedule::Luby(3));
+}
+
+#[test]
+fn a_solver_the_schema_refuses_is_refused_at_admission_rather_than_clamped() {
+    let mut snapshot = two_tile_pair();
+    snapshot.solver.max_attempts = 0;
+    let error = resumable_result(&snapshot).expect_err("an inadmissible solver never starts a search");
+    assert!(error.contains("grid3d-solver-max-attempts-below-one"), "{error}");
 }

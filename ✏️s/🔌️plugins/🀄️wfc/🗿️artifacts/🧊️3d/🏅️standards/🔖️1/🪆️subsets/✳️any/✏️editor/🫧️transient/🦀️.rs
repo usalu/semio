@@ -67,6 +67,17 @@ impl pack::snapshot::ArtifactPack for Wfc3dTransient {
         let (record, _report) = store::pack_rt::decode_document(&inner, &Self::__dsl_spec(), options)?;
         Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        if source.byte_len() == 0 {
+            return Ok(Self::default());
+        }
+        let (envelope, inner) = store::semio_format::unwrap_binary_source(source).map_err(|error| store::PackError::from(error.into_value_error()))?;
+        if !envelope.matches_identity(<Self as pack::snapshot::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1) {
+            return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as pack::snapshot::ArtifactDsl>::envelope_id(), envelope.binary_token()))));
+        }
+        let (record, _report) = store::pack_rt::decode_document_from_source(&inner, &Self::__dsl_spec(), options)?;
+        Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
+    }
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
         Some(Self::__dsl_spec())
     }
@@ -75,6 +86,12 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Wfc3d
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}
 
 
+}
+
+/// 🗺️ Every slot's assigned tile, indexed once so a render looks each slot up in constant time instead of rescanning the
+/// assignment rows per slot.
+pub fn assignment_index(transient: &Wfc3dTransient) -> std::collections::HashMap<&str, &str> {
+    transient.assignments.iter().map(|row| (row.slot_id.as_str(), row.tile_id.as_str())).collect()
 }
 
 /// 🔎️ The tile the last solve put in `slot_id`, if any — the preview window's only lookup.

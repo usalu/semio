@@ -8,7 +8,8 @@ export interface DocxXmlAddress {
 
 /** 🚪️ Refusal of a malformed canonical XML address before a mutation is constructed. */
 export class DocxXmlAddressGuardRefusal extends Error {
-  constructor(readonly at: string, readonly why: string) { super(`${at}: ${why}`); }
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) { super(`${at}: ${why}`);this.at=at;this.why=why; }
 }
 
 function reject(at: string, why: string): never { throw new DocxXmlAddressGuardRefusal(at, why); }

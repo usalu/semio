@@ -60,8 +60,8 @@ const observed: Record<string, any> = {};
 let current = -1;
 const describe = (_name: string, body: () => void): void => { current++; body(); };
 const it = (name: string, body: () => void | Promise<void>): void => void registry.push({ group: current, name, body });
-class CloseTo { constructor(readonly value: number, readonly digits = 2) {} }
-class ArrayContaining { constructor(readonly items: readonly unknown[]) {} }
+class CloseTo { readonly value: number;readonly digits: number;constructor(value: number, digits = 2) {this.value=value;this.digits=digits;} }
+class ArrayContaining { readonly items: readonly unknown[];constructor(items: readonly unknown[]) {this.items=items;} }
 const close = (a: number, b: number, digits = 2): boolean => Math.abs(a - b) < 10 ** -digits / 2;
 const matches = (actual: any, expected: any): boolean => {
   if (expected instanceof CloseTo) return typeof actual === "number" && close(actual, expected.value, expected.digits);

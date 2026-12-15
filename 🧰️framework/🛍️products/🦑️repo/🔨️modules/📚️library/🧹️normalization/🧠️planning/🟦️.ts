@@ -21,7 +21,7 @@ import { inventoryCaptures } from "../🔗️reference-inventory/🟦️.ts";
 import { destinationAncestorPreimages, plannedAffectedStateDigests, taxonomyPlanDigest } from "../🗃️affected-state/🟦️.ts";
 import { projectionStaleViolations } from "../♻️projection-staleness/🟦️.ts";
 import { referenceEditCompare } from "../🪞️artifact-reference-projection/🟦️.ts";
-import { mutationIndex, packageGeneratorActivated, planEmbeddedTicketRoots, planExactGeneratedOwnerRemovals, planMoveReferenceAuthority, planNestedCargoGeneratedSourceRemovals, planTicketImportantRemovals, planTrailingEvidenceRemovals, sortedSubtree } from "../🛫️embedded-roots/🟦️.ts";
+import { mutationIndex, packageGeneratorActivated, planEmbeddedTicketRoots, planExactGeneratedOwnerRemovals, planMoveReferenceAuthority, planNestedCargoGeneratedSourceRemovals, planTrailingEvidenceRemovals, sortedSubtree } from "../🛫️embedded-roots/🟦️.ts";
 import { generatorPreviewProjection, invokeGeneratorPreview } from "../🔍️inventory-planning/🟦️.ts";
 import { planSymlinkTargetEdits } from "../🪢️symlink-target-edits/🟦️.ts";
 
@@ -127,10 +127,8 @@ export function planTaxonomy(inventory: TaxonomyInventory, options: TaxonomyPlan
   checkCancellation(inventory.repoRoot, options.cancelFile);
   const embedded = planEmbeddedTicketRoots(inventory, taxonomy);
   const trailingRemovals = planTrailingEvidenceRemovals(inventory);
-  const ticketImportantRemovals = planTicketImportantRemovals(inventory, taxonomy);
   const generatedOwnerRemovals = [...planExactGeneratedOwnerRemovals(inventory, taxonomy), ...planNestedCargoGeneratedSourceRemovals(inventory, taxonomy)];
-  const ticketImportantSources = new Set(ticketImportantRemovals.removals.map((entry) => entry.sourcePath));
-  const evidenceRemovals = [...embedded.removals, ...trailingRemovals.filter((entry) => !ticketImportantSources.has(entry.sourcePath)), ...ticketImportantRemovals.removals, ...generatedOwnerRemovals].sort((left, right) => generatorPathCompare(left.sourcePath, right.sourcePath));
+  const evidenceRemovals = [...embedded.removals, ...trailingRemovals, ...generatedOwnerRemovals].sort((left, right) => generatorPathCompare(left.sourcePath, right.sourcePath));
   const ownedRemovals = new Set(evidenceRemovals.map((entry) => entry.sourcePath));
   const embeddedPrefixes = embedded.roots.map((root) => root.sourceMetadataRoot);
   const isEmbedded = (path: string): boolean => embeddedPrefixes.some((root) => path === root || path.startsWith(`${root}/`));
@@ -147,7 +145,6 @@ export function planTaxonomy(inventory: TaxonomyInventory, options: TaxonomyPlan
     ...generators.violations,
     ...symlinks.violations,
     ...embedded.violations,
-    ...ticketImportantRemovals.violations,
   ];
   for (const group of references.collisionGroups) if (group.sources.some((source) => !isEmbedded(source))) unresolved.push(violation(`collision-${group.comparison}`, requireTaxonomyValue(group.paths[0],"group.paths[0]") ?? group.sources[0], `Normalization collision ${group.id}: ${group.sources.join(", ")}`));
   for (const digest of options.excludedTreeDigests) {

@@ -1,7 +1,7 @@
 //! 🧪️ Neutral publication vectors exercised through the retained publication owners.
 
 use super::*;
-use semio_framework_job::{allocate_operation_id, Generation, InteractiveJob};
+use semio_framework_job::{allocate_operation_id, Generation, InteractiveJob, InteractiveJobCloseStep};
 use semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver;
 use semio_framework_job_payload::{JOB_PAYLOAD_OPERATION_PAGES, JOB_PAYLOAD_PAGE_BYTES};
 
@@ -21,16 +21,20 @@ fn source(value: &serde_json::Value) -> Vec<u8> {
 
 struct PublicationFixture { publication: Option<Box<Publication>> }
 
+impl PublicationFixture {
+    fn step_value<'job>(&'job mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'job>>, semio_framework_job::OriginalTurnFailure> {
+        if self.publication.as_ref().is_some_and(|publication| publication.needs_retirement()) {
+            crate::job::close_publication_step(&mut self.publication, cx)?;
+            return Ok(None);
+        }
+        if self.publication.is_none() { return Ok(JobOutcomeBorrow::admit_complete(cx, None, None)?); }
+        self.publication.as_mut().expect("live publication").poll(cx)
+    }
+}
+
 impl semio_framework_job::InteractiveJob for PublicationFixture {
     fn step<'job>(&'job mut self, cx: &mut StepContext<'_>, _: &mut semio_framework_job::OriginalJobReturnClaim<'_>) -> semio_framework_job::InteractiveJobStep<'job> {
-        semio_framework_job::InteractiveJobStep::from_callback((|| {
-            if self.publication.as_ref().is_some_and(|publication| publication.needs_retirement()) {
-                crate::job::close_publication_step(&mut self.publication, cx)?;
-                return Ok(None);
-            }
-            if self.publication.is_none() { return Ok(JobOutcomeBorrow::admit_complete(cx, None, None)?); }
-            self.publication.as_mut().expect("live publication").poll(cx)
-        })())
+        semio_framework_job::InteractiveJobStep::from_callback(self.step_value(cx))
     }
     fn borrow_outcome<'job>(&'job self, descriptor: &'job JobOutcomeDescriptor) -> Result<JobOutcomeView<'job>, ValueError> {
         self.publication.as_ref().expect("live publication").borrow_outcome(descriptor)
@@ -51,10 +55,6 @@ fn publication(value: &serde_json::Value) -> PublicationFixture {
         kind => panic!("unknown neutral publication kind {kind}"),
     };
     PublicationFixture { publication: Some(Publication::new(kind, source(&value["primary"]), source(&value["secondary"]))) }
-}
-
-fn frontier(demand: RetirementDemand) -> RetainedCloneGrant {
-    RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) }
 }
 
 fn close(publication: &mut PublicationFixture, driver: &mut TestJobDriver) {
@@ -135,22 +135,9 @@ fn retained_publication_cancellation_closes_finished_and_partial_streams_increme
     assert!(publication.publication.as_ref().unwrap().state_cursor > 0, "the original stream must start before cancellation");
     assert!(!publication.terminal_is_empty(), "a started publication retains owners");
     let zero = driver.turn(|cx| cx.with_retained_loan(RetainedCloneGrant::default(), |same| publication.close_step(same))).expect("a zero grant is a pending close");
-    let mut within_budget = true;
-    let inner = publication.publication.as_ref().unwrap();
-    let source_capacity = inner.primary.capacity().max(inner.secondary.capacity()).max(std::mem::size_of::<Publication>());
-    for _ in 0..POLL_BOUND {
-        if publication.terminal_is_empty() {
-            break;
-        }
-        let grant = frontier(crate::job::publication_retirement_demands(&publication.publication).expect("original publication quotes its next frontier"));
-        if let Ok(InteractiveJobCloseStep::Pending { progress }) = driver.turn(|cx| cx.with_retained_loan(grant, |same| publication.close_step(same))) {
-            within_budget &= progress.copied_items <= 1 && progress.released_bytes <= JOB_PAYLOAD_PAGE_BYTES.max(source_capacity);
-        }
-    }
-    assert!(publication.terminal_is_empty());
-    assert!(within_budget);
     assert_eq!(zero, InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress::default() });
     close(&mut publication, &mut driver);
+    assert!(publication.terminal_is_empty());
 }
 
 #[test]

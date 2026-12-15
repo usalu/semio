@@ -1,6 +1,6 @@
 /** 🔎️ One literal reference of a source text: a module specifier, or a file or directory named with `new URL("./…", import.meta.url)`.
  * @see ./🧬️schema/🔣️.json */
-export type ModuleReferenceV1=Readonly<{kind:"module"|"file-url"|"directory-url";specifier:string}>;
+export type ModuleReferenceV1=Readonly<{kind:"module"|"file-url"|"directory-url";specifier:string;optional?:true}>;
 
 const EOF=1,OTHER=0,WORD=2,STR=3,NOSUB=4,HEAD=5,MIDDLE=6,TAIL=7,LBRACE=8,RBRACE=9,LPAREN=10,RPAREN=11,LBRACKET=12,RBRACKET=13,COMMA=14,DOT=15,EQUALS=16,STAR=17,VALUE=18;
 const OPERATORS=["**=","...","!==","===","&&=","||=","??=","<<=","=>","==","!=","<=","<<","+=","-=","*=","/=","%=","&=","|=","^=","++","--","&&","||","??","**"];
@@ -270,11 +270,47 @@ export function scanUrlReferencesV1(text:string):readonly string[]{
  return urls;
 }
 
-/** 🔎️ Classifies the exact literal module and URL references of one source text as portable source facts, each pair once, modules before URLs.
+/** 🛟️ How often each specifier is imported as `import("x").catch(callback)` with no callback that rethrows (a `throw` statement outside a nested `.catch(...)` call): such an import is optional, its absence is handled where it is asked for. Read as tokens, so a comment, a string or a regular expression never counts; twin of the TypeScript compiler oracle of the tests.
+ * @see ./🧪️tests/🔭️oracle/🟦️.ts `guardedImports` */
+export function optionalModuleSpecifiersV1(text:string):ReadonlyMap<string,number>{
+ const counts=new Map<string,number>();
+ if(!text.includes("catch"))return counts;
+ const scanner=createTokenizerV1(text,true),tokens:Token[]=[],stack:number[]=[];
+ for(let kind=scanner.scan();kind!==EOF;kind=scanner.scan()){
+  tokens.push({kind,value:scanner.value,start:scanner.start,end:scanner.end});
+  if(kind===HEAD||kind===LBRACE)stack.push(kind);
+  else if(kind===RBRACE){
+   if(stack[stack.length-1]===HEAD){const rescanned=scanner.rescanTemplate();tokens[tokens.length-1]={kind:rescanned,value:scanner.value,start:scanner.start,end:scanner.end};if(rescanned===TAIL)stack.pop();}
+   else stack.pop();
+  }
+ }
+ const close=new Map<number,number>(),open:number[]=[];
+ tokens.forEach((token,index)=>{if(token.kind===LPAREN)open.push(index);else if(token.kind===RPAREN){const from=open.pop();if(from!==undefined)close.set(from,index);}});
+ const is=(index:number,kind:number,value?:string)=>tokens[index]?.kind===kind&&(value===undefined||tokens[index]!.value===value);
+ const rethrows=(from:number,to:number):boolean=>{
+  for(let index=from;index<to;index++){
+   if(is(index,DOT)&&is(index+1,WORD,"catch")&&is(index+2,LPAREN)&&close.has(index+2)){index=close.get(index+2)!;continue;}
+   if(is(index,WORD,"throw")&&!is(index-1,DOT))return true;
+  }
+  return false;
+ };
+ for(let index=0;index<tokens.length;index++){
+  if(!(is(index,WORD,"import")&&!is(index-1,DOT)&&is(index+1,LPAREN)&&(is(index+2,STR)||is(index+2,NOSUB))))continue;
+  const after=is(index+3,COMMA)?index+4:index+3;
+  if(!(is(after,RPAREN)&&is(after+1,DOT)&&is(after+2,WORD,"catch")&&is(after+3,LPAREN)&&close.has(after+3)))continue;
+  const end=close.get(after+3)!;
+  if(!rethrows(after+4,end)){const specifier=tokens[index+2]!.value;counts.set(specifier,(counts.get(specifier)??0)+1);}
+ }
+ return counts;
+}
+
+/** 🔎️ Classifies the exact literal module and URL references of one source text as portable source facts, each pair once, modules before URLs; a module whose every import is a guarded dynamic import is `optional`.
  * @see ./🧬️schema/🔣️.json */
 export function classifyModuleReferencesV1(text:string):readonly ModuleReferenceV1[]{
- const rows:ModuleReferenceV1[]=[],seen=new Set<string>(),add=(kind:ModuleReferenceV1["kind"],specifier:string)=>{const identity=kind+"\0"+specifier;if(seen.has(identity))return;seen.add(identity);rows.push({kind,specifier});};
- for(const specifier of scanModuleSpecifiersV1(text))add("module",specifier);
+ const rows:ModuleReferenceV1[]=[],seen=new Set<string>(),add=(kind:ModuleReferenceV1["kind"],specifier:string,optional=false)=>{const identity=kind+"\0"+specifier;if(seen.has(identity))return;seen.add(identity);rows.push(optional?{kind,specifier,optional}:{kind,specifier});};
+ const imported=scanModuleSpecifiersV1(text),total=new Map<string,number>(),guarded=optionalModuleSpecifiersV1(text);
+ for(const specifier of imported)total.set(specifier,(total.get(specifier)??0)+1);
+ for(const specifier of imported)add("module",specifier,guarded.get(specifier)===total.get(specifier));
  for(const specifier of scanUrlReferencesV1(text))add(new URL(specifier,"file:///engine.ts").pathname.endsWith("/")?"directory-url":"file-url",specifier);
  return rows;
 }

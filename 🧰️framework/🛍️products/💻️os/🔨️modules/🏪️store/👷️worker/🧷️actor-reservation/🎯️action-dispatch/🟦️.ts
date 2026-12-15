@@ -14,7 +14,8 @@ declare module "../🧩️hub/🟦️.ts" {
 /** 🎯️ Applies one authenticated action in issue order on the turn lane. */
 export class ReservationActionDispatch {
   private readonly session: ReservationSession;
-  constructor(private readonly hub: ReservationHub) { this.session = hub.session; }
+  private readonly hub: ReservationHub;
+  constructor(hub: ReservationHub) {this.hub=hub; this.session = hub.session; }
 
   /** ⏳️ Resolves once no patch offer awaits the main thread and no host view refresh is outstanding — poll-free, by
    * wrapping the promises those two already own. It MUST run outside the turn lane: `refreshHostView` settles by

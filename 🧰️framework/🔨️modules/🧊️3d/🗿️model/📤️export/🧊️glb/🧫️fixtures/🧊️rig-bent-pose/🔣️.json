@@ -537,17 +537,22 @@
         },
         "durationS": 1,
         "loop": true,
-        "channels": [
+        "times": [
+          0,
+          0.5,
+          1
+        ],
+        "tracks": [
           {
             "target": {
               "node": "arm",
               "path": "rotation"
             },
             "interpolation": "linear",
-            "times": [
+            "keys": [
               0,
-              0.5,
-              1
+              1,
+              2
             ],
             "values": [
               0,
@@ -570,9 +575,9 @@
               "path": "translation"
             },
             "interpolation": "step",
-            "times": [
+            "keys": [
               0,
-              1
+              2
             ],
             "values": [
               0,
@@ -589,9 +594,9 @@
               "path": "scale"
             },
             "interpolation": "linear",
-            "times": [
+            "keys": [
               0,
-              1
+              2
             ],
             "values": [
               1,
@@ -608,9 +613,9 @@
               "path": "baseColor"
             },
             "interpolation": "linear",
-            "times": [
+            "keys": [
               0,
-              1
+              2
             ],
             "values": [
               0.9,
@@ -629,9 +634,9 @@
               "path": "emissive"
             },
             "interpolation": "step",
-            "times": [
+            "keys": [
               0,
-              0.5
+              1
             ],
             "values": [
               0,

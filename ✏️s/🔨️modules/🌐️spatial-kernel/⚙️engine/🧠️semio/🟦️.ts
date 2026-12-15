@@ -202,7 +202,8 @@ async function shellSolidHandle(invokeBrep: SemioGeometrySession["invoke"], mode
 // #region 🧠️SemioBrepEngine
 class SemioBrepEngine {
   async close(): Promise<void> { await this.session.close(); this.resetDerivedPipeline(); }
-  constructor(private readonly session = new SemioGeometrySession()) {}
+  private readonly session: SemioGeometrySession;
+  constructor(session = new SemioGeometrySession()) {this.session=session;}
   private readonly invokeBrep = <T>(method:string,args:Record<string,unknown>) => this.session.invoke<T>(method,args);
   private seq = 0;
   private readonly solids = new Map<SolidRef, string>();

@@ -1,7 +1,7 @@
 /** 🪞️ The path projection contracts, owned file projections, reference consumers and the mutation catalog projection. */
 import { requireExactKeys, requireRecord, requireString, requireStringArray, type UnknownRecord } from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { canonicalJson } from "../../../🧾️serialization/🔣️json/🟦️.ts";
-import type { FileKindSpec, FixedFilenameContract, SemanticDirectoryKindSpec, SemanticDirectoryMemberKindSpec, SemanticProjectedMemberKindSpec } from "../📐️kind-specs/🟦️.ts";
+import type { FileKindSpec, SemanticDirectoryKindSpec, SemanticDirectoryMemberKindSpec, SemanticProjectedMemberKindSpec } from "../📐️kind-specs/🟦️.ts";
 import { normalizeRelative } from "../../🛣️path/🟦️.ts";
 import type { MutationCatalogProjectionContractIds, SemanticPathProjectionCatalogContract, SemanticPathProjectionContract, SemanticPathProjectionProfileRenderer, SemanticPathProjectionReferenceConsumerContract, SemanticProjectionCaptureField, SemanticProjectionDestinationSegment, SemanticProjectionSourceSegment } from "../🧭️path-projection/🟦️.ts";
 import type { SemanticDescendantContract, SemanticDescendantKindNode } from "../🌳️descendants/🟦️.ts";
@@ -10,7 +10,7 @@ import { parseCurrentSourceApprovals, parseSemanticOwnedDocumentCorrections } fr
 import type { MutationFixtureCoverageContract, SemanticPathProjectionReferenceConsumerForm } from "../../../🔍️discovery/📜️taxonomy-contracts/🟦️.ts";
 
 /** 🧭 Parses the semantic path projection contracts and the owned file projection contracts. */
-export function parsePathProjections({ allDirectoryContextIds, semanticDirectoryMemberKinds, semanticProjectedMemberKinds, captureFields, projectionRows, semanticPathProjectionProfileRenderers, semanticDescendantContracts, semanticPathProjectionCatalogContracts, ownedFileProjectionRows, generatorRows, fileKinds, semanticDirectoryKinds, fixedDirectoryRows, fixedFilenameContracts }: {
+export function parsePathProjections({ allDirectoryContextIds, semanticDirectoryMemberKinds, semanticProjectedMemberKinds, captureFields, projectionRows, semanticPathProjectionProfileRenderers, semanticDescendantContracts, semanticPathProjectionCatalogContracts, ownedFileProjectionRows, generatorRows, fileKinds, semanticDirectoryKinds, fixedDirectoryRows }: {
   readonly allDirectoryContextIds: Set<string>;
   readonly semanticDirectoryMemberKinds: Record<string, SemanticDirectoryMemberKindSpec>;
   readonly semanticProjectedMemberKinds: Record<string, SemanticProjectedMemberKindSpec>;
@@ -24,7 +24,6 @@ export function parsePathProjections({ allDirectoryContextIds, semanticDirectory
   readonly fileKinds: Record<string, FileKindSpec>;
   readonly semanticDirectoryKinds: Record<string, SemanticDirectoryKindSpec>;
   readonly fixedDirectoryRows: UnknownRecord;
-  readonly fixedFilenameContracts: Record<string, FixedFilenameContract>;
 }) {
   const parseProjectionSegment = (value: unknown, name: string, destination: boolean): SemanticProjectionSourceSegment | SemanticProjectionDestinationSegment => {
     const spec = requireRecord(value, name);
@@ -152,28 +151,9 @@ export function parsePathProjections({ allDirectoryContextIds, semanticDirectory
       semanticOwnedFileProjectionContracts[id] = contract;
       continue;
     }
-    const ownerFixedDirectoryContractId = requireString(spec.ownerFixedDirectoryContractId, `${name}.ownerFixedDirectoryContractId`);
-    const sourceFileKindId = requireString(spec.sourceFileKindId, `${name}.sourceFileKindId`);
-    const destinationDirectoryKindId = requireString(spec.destinationDirectoryKindId, `${name}.destinationDirectoryKindId`);
-    if (!fixedDirectoryRows[ownerFixedDirectoryContractId] || !fileKinds[sourceFileKindId] || semanticDirectoryKinds[destinationDirectoryKindId]?.projectionOnly !== true) throw new Error(`Taxonomy v7 ${name} references unknown or non-projection authority`);
-    const common = { ownerFixedDirectoryContractId, sourceFileKindId, sourceFilename: requireString(spec.sourceFilename, `${name}.sourceFilename`), destinationDirectoryKindId, destinationDirectoryName: requireString(spec.destinationDirectoryName, `${name}.destinationDirectoryName`), destinationFilename: requireString(spec.destinationFilename, `${name}.destinationFilename`) };
-    if (spec.contractKind === "owner-sibling-manifest-file") {
-      requireExactKeys(spec, ["contractKind", "ownerFixedDirectoryContractId", "requiredSiblingFixedFilenameContractId", "manifestAdapter", "manifestStatusLocation", "allowedStatuses", "sourceFileKindId", "sourceFilename", "destinationDirectoryKindId", "destinationDirectoryName", "destinationFilename", "emptyContentRule", "statusDispositions", "rationaleRule"], name);
-      const allowedStatuses = requireStringArray(spec.allowedStatuses, `${name}.allowedStatuses`);
-      const statusDispositions = requireRecord(spec.statusDispositions, `${name}.statusDispositions`);
-      requireExactKeys(statusDispositions, ["open", "closed-empty", "closed-nonempty", "invalid"], `${name}.statusDispositions`);
-      const requiredSiblingFixedFilenameContractId = requireString(spec.requiredSiblingFixedFilenameContractId, `${name}.requiredSiblingFixedFilenameContractId`);
-      if (spec.manifestAdapter !== "json" || spec.manifestStatusLocation !== "status" || canonicalJson(allowedStatuses) !== canonicalJson(["closed", "open"]) || spec.emptyContentRule !== "zero-byte" || spec.rationaleRule !== "ticket-important-markdown-projection-v1" || canonicalJson(statusDispositions) !== canonicalJson({ open: "project", "closed-empty": "remove", "closed-nonempty": "problem", invalid: "problem" }) || !fixedFilenameContracts[requiredSiblingFixedFilenameContractId]) throw new Error(`Taxonomy v7 ${name} does not use the exact active owner-file projection grammar`);
-      semanticOwnedFileProjectionContracts[id] = { contractKind: "owner-sibling-manifest-file", ...common, requiredSiblingFixedFilenameContractId, manifestAdapter: "json", manifestStatusLocation: "status", allowedStatuses: ["closed", "open"], emptyContentRule: "zero-byte", statusDispositions: { open: "project", "closed-empty": "remove", "closed-nonempty": "problem", invalid: "problem" }, rationaleRule: "ticket-important-markdown-projection-v1" };
-    } else if (spec.contractKind === "owner-optional-sibling-manifest-file") {
-      requireExactKeys(spec, ["contractKind", "ownerFixedDirectoryContractId", "optionalSiblingFixedFilenameContractId", "manifestAdapter", "manifestStatusLocation", "sourceFileKindId", "sourceFilename", "destinationDirectoryKindId", "destinationDirectoryName", "destinationFilename", "admittedDispositions", "rationaleRule"], name);
-      const optionalSiblingFixedFilenameContractId = requireString(spec.optionalSiblingFixedFilenameContractId, `${name}.optionalSiblingFixedFilenameContractId`);
-      const admittedDispositions = requireStringArray(spec.admittedDispositions, `${name}.admittedDispositions`);
-      if (spec.manifestAdapter !== "json" || spec.manifestStatusLocation !== "status" || spec.rationaleRule !== "ticket-important-history-markdown-v1" || canonicalJson(admittedDispositions) !== canonicalJson(["closed-nonzero", "invalid-manifest", "missing-manifest"]) || !fixedFilenameContracts[optionalSiblingFixedFilenameContractId]) throw new Error(`Taxonomy v7 ${name} does not use the exact historical owner-file projection grammar`);
-      semanticOwnedFileProjectionContracts[id] = { contractKind: "owner-optional-sibling-manifest-file", ...common, optionalSiblingFixedFilenameContractId, manifestAdapter: "json", manifestStatusLocation: "status", admittedDispositions: ["closed-nonzero", "invalid-manifest", "missing-manifest"], rationaleRule: "ticket-important-history-markdown-v1" };
-    } else throw new Error(`Taxonomy v7 ${name}.contractKind is invalid`);
+    throw new Error(`Taxonomy v7 ${name}.contractKind is invalid`);
   }
-  if (canonicalJson(Object.keys(semanticOwnedFileProjectionContracts)) !== canonicalJson(["artifact-empty-facet-primary-markdown-v1", "readme-license-owner-leaves-v1", "ticket-document-primary-markdown-v1", "ticket-important-history-markdown-v1", "ticket-important-markdown-v1"])) throw new Error("Taxonomy v7 semanticOwnedFileProjectionContracts must contain the exact artifact-facet, README/LICENSE, ticket-document, active, and history contracts");
+  if (canonicalJson(Object.keys(semanticOwnedFileProjectionContracts)) !== canonicalJson(["artifact-empty-facet-primary-markdown-v1", "readme-license-owner-leaves-v1", "ticket-document-primary-markdown-v1"])) throw new Error("Taxonomy v7 semanticOwnedFileProjectionContracts must contain the exact artifact-facet, README/LICENSE, and ticket-document contracts");
   return { semanticPathProjectionContracts, parseProjectionSegment, semanticOwnedFileProjectionContracts };
 }
 

@@ -2,7 +2,8 @@
 import {inflateRawSync} from "node:zlib";
 class Reader{
  position=0;
- constructor(readonly bytes:Uint8Array){}
+ readonly bytes:Uint8Array;
+ constructor(bytes:Uint8Array){this.bytes=bytes;}
  byte(){if(this.position===this.bytes.length)throw Error("Truncated independent Pack");return this.bytes[this.position++]!;}
  span(length:number){if(!Number.isSafeInteger(length)||length<0||length>this.bytes.length-this.position)throw Error("Invalid independent span");const output=this.bytes.subarray(this.position,this.position+length);this.position+=length;return output;}
  unsigned(){let output=0n;for(let index=0;index<10;index++){const byte=this.byte();if(index===9&&byte>1)throw Error("Independent unsigned word overflow");output|=BigInt(byte&127)<<BigInt(index*7);if(byte<128)return output;}throw Error("Invalid independent varint");}

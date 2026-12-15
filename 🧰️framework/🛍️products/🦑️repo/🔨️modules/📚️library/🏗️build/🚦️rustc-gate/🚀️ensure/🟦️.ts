@@ -15,13 +15,19 @@ export function repositoryRoot(from: string): string {
   }
 }
 
+/** 🔏️ The digest of the std-only source and of the policy the gate is built from: the identity a stored or tracked gate binary is checked against.
+ * @see ../🦀️.rs */
+export function sourceDigest(): string {
+  return createHash("sha256").update(readFileSync(source)).update(readFileSync(policy)).digest("hex");
+}
+
 /** 🔨️ Builds `.cache/rustc-gate/rustc-gate` (`.exe` on Windows) from the std-only source when the stored source digest differs; the compile is one plain `rustc` run (never Cargo, so never gated) written beside the target and renamed into place, so concurrent callers and running compilers are never disturbed.
  * @see ../🦀️.rs */
 export function ensureRustcGate(root: string = repositoryRoot(module)): string {
   const directory = join(root, ".cache", "rustc-gate");
   const binary = join(directory, process.platform === "win32" ? "rustc-gate.exe" : "rustc-gate");
   const digestFile = binary + ".source-sha256";
-  const digest = createHash("sha256").update(readFileSync(source)).update(readFileSync(policy)).digest("hex");
+  const digest = sourceDigest();
   if (existsSync(binary) && existsSync(digestFile) && readFileSync(digestFile, "utf8") === digest) return binary;
   mkdirSync(directory, {recursive: true});
   const staged = binary + ".tmp-" + process.pid + (process.platform === "win32" ? ".exe" : "");

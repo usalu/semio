@@ -14,4 +14,8 @@ impl ArtifactPack for SpaceHistorySnapshot {
         let value = pack_rt::decode_pack_value(bytes)?;
         FromValue::from_value(renormalize_whole_number_floats(value)).map_err(PackError::from)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, _options: &PackDecodeOptions) -> Result<Self, PackError> {
+        let value = pack_rt::decode_pack_value_from_source(source)?;
+        FromValue::from_value(renormalize_whole_number_floats(value)).map_err(PackError::from)
+    }
 }

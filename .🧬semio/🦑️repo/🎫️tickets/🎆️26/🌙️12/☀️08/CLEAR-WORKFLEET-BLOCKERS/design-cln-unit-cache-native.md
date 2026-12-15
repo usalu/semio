@@ -1,0 +1,27 @@
+# CLN round 2: the unit cache in the native `repo cargo` session (design, draft only, nothing run)
+
+## Finding (confirmed)
+The Rust session (`🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs`, `Launch::attach`) sets `RUSTC_WRAPPER=<repo exe>` + `SEMIO_CARGO_WRAPPER=1` + broker variables; the child env of a running leaf check has no `SEMIO_UNIT_CACHE_*`. The chain exists elsewhere: `artifactCompilerEnvironmentV1` (native-build admission, `🏗️artifact/🟦️.ts`) and `compilerWrapperEnvironmentV1` do `RUSTC_WRAPPER=SEMIO_UNIT_CACHE_WRAPPER`, `SEMIO_UNIT_CACHE_INNER=[scheduler, rustc]`, `SEMIO_UNIT_CACHE_BROKER_REPLAY=on` whenever `SEMIO_UNIT_CACHE_ROOT` and `SEMIO_UNIT_CACHE_WRAPPER` are in the environment and `SEMIO_UNIT_CACHE!=off`; the block of variables is assembled in one place, `unitCacheChainEnvironmentV1` (🚪️launch). The Rust seed (`🌱️seeded-lane`) is already written for this ("the Cargo session supplies the ports") but has no caller.
+
+## Wiring (three small steps, each test-first)
+1. Provision: a TS verb `repo cargo shim` (or the existing operation hook) that answers the sealed wrapper path for a cache root (`unitCacheWrapperV1(cacheRoot)`), so the Rust session can ask once per launch; refusal text is the existing bilingual notice and means "cache off", never half-working.
+2. Environment: a pure Rust function `unit_cache_chain(wrapper, cache_root, lane_id, lane_root, scheduler=self exe, compiler, toolchain, focus, slots, workspace_root)` returning exactly the variables of `unitCacheChainEnvironmentV1` (+ `SEMIO_UNIT_CACHE_BROKER_REPLAY=on` as the artifact path). Language-agnostic vectors: a JSON file produced from the TS function and read by both the TS and the Rust test (and an independent Python assembly), the same pattern as the pool corpus. `attach()` calls it after the lane is placed (lane id and root are known there) and before `RUSTC_WRAPPER` is set; the scheduler stays the inner program, still marked by `SEMIO_CARGO_WRAPPER=1`.
+3. Seed: call the seeded-lane prefetch (fleet closure record) before Cargo starts, and `record_slot` is already called by the wrapper.
+Focus: the `-p` crates of the command (workspace units compile incrementally and are never published), empty for the leaf passes (`--manifest-path` without `-p`), so every unit of a leaf is served from the cache first.
+
+## Test that proves it (two leaves, second hits every shared unit)
+Fixture workspaces A and B (temp dirs, two tiny path crates + one shared dependency crate, registry-free), same toolchain. Run A through the session with a private cache root, then B with another lane; assert from `y/lookups.jsonl` (outcome `localHit`/`hit` per crate) that every unit of the shared closure of B is a hit and only B's own crate is a miss; oracle: Cargo `Fresh`/`Compiling` lines of B and the unit counters delta (`localHit` +N, `miss` +1). Third-party cross-check: the same two leaves with plain cargo (shared CARGO_TARGET_DIR) give the same set of freshly reused crates.
+
+## Open points for RCU (key and fleet)
+- Keys must be equal for the same crate in two leaf workspaces at different depths: path crates reach the framework by different relative paths, so the canonical metadata/extra-filename (`withCanonicalMetadataV1`) and the workspace frame remap must make `-C metadata`, `--remap-path-prefix` and the source path neutral; round 12/13 results say they are. Needs one leaf pair test in the fleet corpus (`🌍️cross-root` has registry/workspace/OUT_DIR crates under three roots).
+- Fleet sharing needs `fleetRemoteEnvironmentV1` in the Rust-assembled block (tier endpoint, group, token paths); the Rust function must call it through the TS verb of step 1 rather than copy it.
+- Build scripts: the main unit-cache test is 29/30 (build_script_build scoped key differs between lanes); wiring must not enable `SEMIO_UNIT_CACHE_BUILD_SCRIPTS` for the native path until that is green.
+
+## Why not done now
+Everything it touches is closure (repo-cli session, sealed build library, TS launch) and the quiet window forbids new cargo runs; the shim provisioning verb and the fixture need compiles. Apply order after LANDED: kin-lanes, fleet-cargo-check (green each), then this in the three steps above, measuring three leaves (seconds per leaf, lookup outcomes) before and after.
+
+## Round 2b: drafted code (coordinator: build scripts on, write now, TS and Python single-file, cargo after LANDED)
+- `unit-cache/🔗️native-chain/🟦️.ts`: `nativeSessionChainEnvironmentV1` (pure, one assembly through `unitCacheChainEnvironmentV1`, scheduler as inner, `buildScripts` and `brokerReplay` on) and `nativeSessionChainV1` (seals the wrapper through `unitCacheEnvironmentV1`; off-block on refusal or `SEMIO_UNIT_CACHE=off`). `🏁️entry.ts` is the verb the session runs: `<bun> entry.ts '<json request>'` prints the block.
+- Tests (`🧪️tests/`): corpus `🔣️.json` (5 cases, `expect` written by the independent oracle `🐍️.py`), TS test comparing production, oracle and corpus, the refusal test, the two-leaf test with the real wrapper and rustc (second leaf: `local-hit, local-hit, miss`; first: `miss x3`; different Cargo hashes and lanes).
+- Rust: `session/🔗️unit-cache/🦀️.rs` (`Chain`, `request`, `variables`, `runtime`, `block`, corpus-driven tests) and `Launch::unit_cache` called from `attach` after the scheduler variables (cargo test after LANDED). Focus is empty (leaf passes), lane id and root are those of `CARGO_TARGET_DIR`.
+- Open: `runtime()` repeats the sidecar convention (extract into a base crate after LANDED).

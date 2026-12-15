@@ -3,6 +3,7 @@ import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} fr
 import {tmpdir} from "node:os";
 import {dirname,join,relative,sep} from "node:path";
 import ts from "typescript";
+import {guardedImports} from "../../../🏗️build/🧮️task-model/🔎️module-references/🧪️tests/🔭️oracle/🟦️.ts";
 import {ImportClosureRefusedV1,importClosureGateV1,type ImportClosurePortV1} from "../🟦️.ts";
 import {reportBoundaryErrorV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
 import {nxBuildEngineClosureOfV1,nxBuildEngineSourceFileV1} from "../../../🟨️.mjs";
@@ -12,9 +13,9 @@ import cases from "./🧫️fixtures/🔣️cases.json" with {type:"json"};
  * @see ./🧫️fixtures/🔣️cases.json */
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
-const make=(files:Record<string,string>)=>{
+const make=(files:Readonly<Record<string,string|undefined>>)=>{
  const base=realpathSync(mkdtempSync(join(tmpdir(),"import-gate-"))),root=join(base,"tree");scratch.push(base);
- for(const [path,text] of Object.entries(files)){mkdirSync(join(root,dirname(path)),{recursive:true});writeFileSync(join(root,path),text);}
+ for(const [path,text] of Object.entries(files)){if(text===undefined)continue;mkdirSync(join(root,dirname(path)),{recursive:true});writeFileSync(join(root,path),text);}
  return {root,state:join(base,"state")};
 };
 const walk=(root:string,entries:readonly string[],base:string,counter?:{walks:number}):ImportClosurePortV1=>({root,files:()=>{if(counter)counter.walks++;return nxBuildEngineClosureOfV1({root,entries:entries.map(entry=>join(root,entry)),memoDirectory:join(base,"memo")}).files;}});
@@ -28,8 +29,11 @@ function oracle(root:string,entries:readonly string[]):{importer:string;missing:
  const options:ts.CompilerOptions={moduleResolution:ts.ModuleResolutionKind.Bundler,module:ts.ModuleKind.ESNext,allowImportingTsExtensions:true,resolveJsonModule:true},seen=new Set<string>(),pending=entries.map(entry=>join(root,entry));
  while(pending.length){
   const path=pending.pop()!;if(seen.has(path))continue;seen.add(path);if(path.endsWith(".json"))continue;
-  for(const row of ts.preProcessFile(readFileSync(path,"utf8"),true,true).importedFiles){
+  const text=readFileSync(path,"utf8"),guarded=guardedImports(text),total=new Map<string,number>(),imported=ts.preProcessFile(text,true,true).importedFiles;
+  for(const row of imported)total.set(row.fileName,(total.get(row.fileName)??0)+1);
+  for(const row of imported){
    const resolved=ts.resolveModuleName(row.fileName,path,options,ts.sys).resolvedModule?.resolvedFileName;
+   if(resolved===undefined&&guarded.get(row.fileName)===total.get(row.fileName))continue;
    if(resolved===undefined&&ignored(join(dirname(path),row.fileName)))continue;
    if(resolved===undefined)return {importer:relative(root,path).split("\\").join("/"),missing:relative(root,join(dirname(path),row.fileName)).split("\\").join("/")};
    pending.push(resolved);

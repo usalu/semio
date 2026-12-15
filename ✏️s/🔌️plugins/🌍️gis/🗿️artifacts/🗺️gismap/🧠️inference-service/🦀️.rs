@@ -82,6 +82,9 @@ pub fn infer_gis_map_controlled(
         if work > request.budgets.work_units {
             return Err(semio_plugin::ArtifactInferenceExecutionError::new("gis.gismap.inference.budget", "inference work budget exhausted"));
         }
+        if request.cancelled || cx.is_cancelled() {
+            return Err(semio_plugin::ArtifactInferenceExecutionError::new("gis.gismap.inference.cancelled", "inference was cancelled between work units"));
+        }
         checkpoint(work)
     })?;
     let inference = GisMapInference { position_count: snapshot.positions.len(), route_count: snapshot.routes.len(), region_count: snapshot.regions.len(), bounds };

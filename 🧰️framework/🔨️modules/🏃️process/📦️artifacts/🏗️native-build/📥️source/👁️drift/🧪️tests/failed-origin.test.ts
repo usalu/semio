@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import limits from "../🔣️.json" with {type:"json"};
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
@@ -15,7 +16,7 @@ test("cancellation while observing prevents drift",async()=>{const snapshot=reso
 
 test("stable physical live bytes prove a failed dependency mismatch",async()=>{
  const {mkdtemp,mkdir,writeFile,rm}=await import("node:fs/promises"),{observePhysicalFileV1}=await import("../../../../../../📁️filesystem/🧾️observation/🟦️.ts");
- const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Original diagnostic fixture directory required");const root=await mkdtemp(join(resolve(base),"failed-origin-")),snapshot=join(root,"snapshot"),live=join(root,"live"),tail="dependency/pack-value.rs",digest=hash("old");
+ const base=hermeticScratchRootV1("native-build");if(!base)throw Error("Original diagnostic fixture directory required");const root=await mkdtemp(join(resolve(base),"failed-origin-")),snapshot=join(root,"snapshot"),live=join(root,"live"),tail="dependency/pack-value.rs",digest=hash("old");
  try{await mkdir(join(live,"dependency"),{recursive:true});await writeFile(join(live,tail),"new");const control={maxBytes:1024,maxWork:32,chunkBytes:128,cancelled:()=>false,remainingMs:()=>10000,onProgress:()=>{}};const actual=await failedLiveCargoSourceV1(snapshot,live,new Map([[join(snapshot,tail),digest]]),new Map([[tail,digest]]),[],new Set(),()=>false,path=>observePhysicalFileV1(path,control));expect(actual).toEqual({path:join(live,tail),expected:digest,observed:hash("new")});}finally{await rm(root,{recursive:true,force:true});}
 });
 

@@ -328,6 +328,7 @@ impl pack::snapshot::ArtifactPack for Puzzle3dConfig {
         let value = semio_framework_value::DslValue::decode_pack_with(bytes, options)?;
         semio_framework_value::FromValue::from_value(value).map_err(|error| store::PackError::from(error))
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> { Self::decode_pack_from_source_owned(source, options) }
 }
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Puzzle3dConfig {
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}

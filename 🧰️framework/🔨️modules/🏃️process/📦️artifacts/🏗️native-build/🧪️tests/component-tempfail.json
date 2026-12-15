@@ -1,0 +1,104 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "one tempfail pass",
+   "failed": [
+    true
+   ],
+   "cancelled": false,
+   "driverFailed": false,
+   "stageFailed": false,
+   "jobFailed": false,
+   "tempfailOnly": true
+  },
+  {
+   "name": "two tempfail passes",
+   "failed": [
+    true,
+    true
+   ],
+   "cancelled": false,
+   "driverFailed": false,
+   "stageFailed": false,
+   "jobFailed": false,
+   "tempfailOnly": true
+  },
+  {
+   "name": "no failed pass",
+   "failed": [],
+   "cancelled": false,
+   "driverFailed": false,
+   "stageFailed": false,
+   "jobFailed": false,
+   "tempfailOnly": false
+  },
+  {
+   "name": "tempfail and other failure",
+   "failed": [
+    true,
+    false
+   ],
+   "cancelled": false,
+   "driverFailed": false,
+   "stageFailed": false,
+   "jobFailed": false,
+   "tempfailOnly": false
+  },
+  {
+   "name": "only other failure",
+   "failed": [
+    false
+   ],
+   "cancelled": false,
+   "driverFailed": false,
+   "stageFailed": false,
+   "jobFailed": false,
+   "tempfailOnly": false
+  },
+  {
+   "name": "tempfail but cancelled",
+   "failed": [
+    true
+   ],
+   "cancelled": true,
+   "driverFailed": false,
+   "stageFailed": false,
+   "jobFailed": false,
+   "tempfailOnly": false
+  },
+  {
+   "name": "tempfail but driverFailed",
+   "failed": [
+    true
+   ],
+   "cancelled": false,
+   "driverFailed": true,
+   "stageFailed": false,
+   "jobFailed": false,
+   "tempfailOnly": false
+  },
+  {
+   "name": "tempfail but stageFailed",
+   "failed": [
+    true
+   ],
+   "cancelled": false,
+   "driverFailed": false,
+   "stageFailed": true,
+   "jobFailed": false,
+   "tempfailOnly": false
+  },
+  {
+   "name": "tempfail but jobFailed",
+   "failed": [
+    true
+   ],
+   "cancelled": false,
+   "driverFailed": false,
+   "stageFailed": false,
+   "jobFailed": true,
+   "tempfailOnly": false
+  }
+ ]
+}

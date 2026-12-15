@@ -103,7 +103,7 @@ export async function sliceClosureV1({owners,fragment,selection,roots=[],provide
   if(typeof input==="string"){const group=input.startsWith("^")?input.slice(1):input;for(const owner of input.startsWith("^")?await imported(name):[name]){const key=owner+"\0"+group,values=(await get(owner)).node?.namedInputs?.[group];if(!Array.isArray(values)||groups.has(key))continue;groups.add(key);await reach(owner,values);}}
   else if(input&&typeof input==="object"&&(typeof input.input==="string"||input.projects!==undefined))for(const owner of input.dependencies===true?await imported(name):input.projects===undefined?[name]:typeof input.projects==="string"?[input.projects]:Array.isArray(input.projects)?input.projects:[]){if(!known.has(owner))continue;await admit(owner);if(typeof input.input==="string")await reach(owner,[input.input]);}
  }};
- if(selection.kind==="tasks")for(const row of selection.tasks)await task(row.project,row.target,false);else{for(const name of roots)await admit(name);for(const name of roots)for(const target of selection.targets??[])await task(name,target,true);}
+ if(selection.kind==="tasks"||selection.kind==="closure")for(const row of selection.kind==="tasks"?selection.tasks:selection.roots)await task(row.project,row.target,false);else{for(const name of roots)await admit(name);for(const name of roots)for(const target of selection.targets??[])await task(name,target,true);}
  while(queue.length){
   const[name,target]=queue.shift(),row=await get(name),operation=row.node?.targets?.[target];if(!operation)continue;
   const dependencies=[...new Set(row.edges.map(edge=>edge.target))].filter(value=>known.has(value));
@@ -563,7 +563,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
  const currentRead=policy==="current"&&(lean&&catalogue!==undefined||sealedOnly&&project!==undefined);
  const currentPhase=(name,body)=>currentRead?profilePhaseV1("graph.current."+name,body):body();
  if(overlayOnly){
-  const tasks=selection?.kind==="tasks"&&Array.isArray(selection.tasks)?selection.tasks:[],valid=tasks.length>0&&tasks.every(task=>task&&typeof task.project==="string"&&task.project&&typeof task.target==="string"&&task.target);
+  const rows=selection?.kind==="closure"?selection.roots:selection?.tasks,tasks=(selection?.kind==="tasks"||selection?.kind==="closure")&&Array.isArray(rows)?rows:[],valid=tasks.length>0&&tasks.every(task=>task&&typeof task.project==="string"&&task.project&&typeof task.target==="string"&&task.target);
   const roots=valid?[...new Set(tasks.map(task=>task.project))].sort(compareCodePointsV1):[];
   if(policy!=="fresh"||sealedOnly||rowsOnly||lean||pin!==undefined||!valid||!slice||!Array.isArray(slice.roots)||canonicalJsonV1(slice.selection)!==canonicalJsonV1(selection)||canonicalJsonV1([...new Set(slice.roots)].sort(compareCodePointsV1))!==canonicalJsonV1(roots)||typeof host.withOverlay!=="function")throw Object.assign(Error("A fresh selected task overlay is required"),{code:"GENERATION_OVERLAY_ONLY_REFUSED"});
  }

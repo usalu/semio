@@ -34,7 +34,9 @@ class BoundedCompletionQueue {
   readonly ready: Completion[] = [];
   private inFlight = 0;
 
-  constructor(private readonly capacity: number) {
+  private readonly capacity: number;
+  constructor(capacity: number) {
+    this.capacity = capacity;
     if (capacity <= 1) throw new Error("completion mailbox needs an interaction reserve");
   }
 

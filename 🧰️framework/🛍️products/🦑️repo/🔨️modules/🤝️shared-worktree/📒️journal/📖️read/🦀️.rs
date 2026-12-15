@@ -155,16 +155,16 @@ pub fn salvage_corrupt_line(line: &str) -> Vec<Event> {
 
 /// 📖️ The events behind a cursor and the cursor just behind each of them.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Spans { pub events: Vec<Event>, pub ends: Vec<Cursor>, pub cursor: Cursor }
+pub struct Spans { pub events: Vec<Event>, pub ends: Vec<Cursor>, pub cursor: Cursor, pub marks: Vec<Option<(String, u64)>> }
 
 /// 📏️ Reads complete event lines after `after`, trusting only `head.bytes` of the head segment. With `segments` at most that many segments are read; with `max_events` it stops after that many events, the cursor right behind the last one; with `known` the head is not read again.
 pub fn read_event_spans(store_root: &Path, origin: &str, after: Option<Cursor>, segments: Option<u64>, known: Option<Head>, max_events: Option<usize>, cancelled: Cancelled<'_>) -> Result<Spans, Error> {
     check(cancelled)?;
     let start = after.unwrap_or_default();
     let head = match known { Some(head) => Some(head), None => read_head(store_root, origin)? };
-    let Some(head) = head.filter(|head| !(start.segment > head.segment || (start.segment == head.segment && start.bytes >= head.bytes))) else { return Ok(Spans { events: Vec::new(), ends: Vec::new(), cursor: start }); };
+    let Some(head) = head.filter(|head| !(start.segment > head.segment || (start.segment == head.segment && start.bytes >= head.bytes))) else { return Ok(Spans { events: Vec::new(), ends: Vec::new(), cursor: start, marks: Vec::new() }); };
     let directory = store::store_paths(store_root).origins.join(origin).join("segments");
-    let (mut events, mut ends, mut cursor) = (Vec::new(), Vec::new(), start);
+    let (mut events, mut ends, mut cursor, mut marks) = (Vec::new(), Vec::new(), start, Vec::new());
     let last = segments.map_or(head.segment, |count| head.segment.min(start.segment + count - 1));
     for segment in start.segment..=last {
         check(cancelled)?;
@@ -178,14 +178,14 @@ pub fn read_event_spans(store_root: &Path, origin: &str, after: Option<Cursor>, 
             if !line.is_empty() {
                 let value = serde_json::from_str::<Value>(&line);
                 match value.as_ref().map_err(|error| Error::Refused("event", error.to_string())).and_then(Event::from_value) {
-                    Ok(event) => events.push(event),
+                    Ok(event) => { marks.push(value.as_ref().ok().and_then(super::event::set_mark_of)); events.push(event); }
                     Err(_) if is_kept(&data[local..newline]) => {
                         let found = salvage_corrupt_line(&line);
                         let (at, end) = (Cursor { segment, bytes: from + local as u64 }, Cursor { segment, bytes: from + newline as u64 + 1 });
                         let count = found.len();
-                        for (index, event) in found.into_iter().enumerate() { events.push(event); ends.push(if index + 1 == count { end } else { at }); }
+                        for (index, event) in found.into_iter().enumerate() { marks.push(None); events.push(event); ends.push(if index + 1 == count { end } else { at }); }
                         local = newline + 1;
-                        if count > 0 && max_events.is_some_and(|limit| events.len() >= limit) { return Ok(Spans { events, ends, cursor: end }); }
+                        if count > 0 && max_events.is_some_and(|limit| events.len() >= limit) { return Ok(Spans { events, ends, cursor: end, marks }); }
                         continue;
                     }
                     Err(error) => {
@@ -194,7 +194,7 @@ pub fn read_event_spans(store_root: &Path, origin: &str, after: Option<Cursor>, 
                     }
                 }
                 ends.push(Cursor { segment, bytes: from + newline as u64 + 1 });
-                if max_events.is_some_and(|limit| events.len() >= limit) { return Ok(Spans { events, ends, cursor: Cursor { segment, bytes: from + newline as u64 + 1 } }); }
+                if max_events.is_some_and(|limit| events.len() >= limit) { return Ok(Spans { events, ends, cursor: Cursor { segment, bytes: from + newline as u64 + 1 }, marks }); }
             }
             local = newline + 1;
         }
@@ -202,5 +202,5 @@ pub fn read_event_spans(store_root: &Path, origin: &str, after: Option<Cursor>, 
         if segment < head.segment && local < data.len() { break; }
         if segment == last && last < head.segment { cursor = Cursor { segment: segment + 1, bytes: 0 }; }
     }
-    Ok(Spans { events, ends, cursor })
+    Ok(Spans { events, ends, cursor, marks })
 }

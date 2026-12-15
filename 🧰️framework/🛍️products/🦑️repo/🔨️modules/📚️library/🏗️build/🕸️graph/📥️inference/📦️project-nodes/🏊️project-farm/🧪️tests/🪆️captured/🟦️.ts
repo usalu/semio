@@ -67,7 +67,8 @@ test("a worker of another implementation or another record identity is refused, 
 /** 🧪️ A scripted child that announces the identity it is given and answers every job with an empty reply. */
 class ScriptedChild extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;
- constructor(readonly identity:unknown){super();setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:this.identity}));}
+ readonly identity:unknown;
+ constructor(identity:unknown){super();this.identity=identity;setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:this.identity}));}
  send(message:{type:string;id?:number}){
   if(message.type==="run")setImmediate(()=>this.emit("message",{type:"result",id:message.id,reply:{names:[],cpuMilliseconds:1},rssMegabytes:1}));
   else if(message.type==="shutdown"){this.exitCode=0;setImmediate(()=>this.emit("exit"));}

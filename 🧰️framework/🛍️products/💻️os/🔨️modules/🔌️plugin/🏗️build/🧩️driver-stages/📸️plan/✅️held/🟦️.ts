@@ -8,7 +8,13 @@ import {preparedWgpuCargoSelectionV1} from "../../../../../../../🦑️repo/�
 import {requireHeldCargoPreparationV1,requirePendingCargoPreparationBatchV1,requireCompletedCargoPreparationBatchV1,type HeldCargoPreparationV1,type CargoPreparationBatchV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
 import {cargoPreparationInputV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
 import {assertCargoPreparationCutBytesV1,assertCargoPreparationCutInputsV1,assertCargoPreparationCutObservationsV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts";
-import {componentSnapshotPlanV1,independentComponentSelectionsV1} from "../🟦️.ts";
+import {playgroundCatalog} from "../../../📋️plan/🟦️.ts";
+import {loadDevContribution} from "../../../../../🧑‍💻dev/🧩️contribution/📥️loading/🟦️.ts";
+import type {DevPrototypeComponentV1} from "../../../../../🧑‍💻dev/🧩️contribution/🧬️schema/🟦️.ts";
+import {componentSnapshotPlanV1,componentSnapshotFactoryRostersV1,independentComponentSelectionsV1,type ComponentFactoryRosterV1} from "../🟦️.ts";
+import {verifyFactoryShardManifestsV1} from "../../../../📇️registry/🔎️discovery/🧩️factory-shards/🟦️.ts";
+import {componentStageTargetV1} from "../../../../🖨️describe/🧩️component-stage/🟦️.ts";
+import {runtimeParseTomlV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import {descriptorEmitterPreparedSelectionV1} from "../../../../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import {concurrentEditV1,ConcurrentEditErrorV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
@@ -37,6 +43,14 @@ export function requirePreparedComponentCutDeclarationV1(value:unknown,invocatio
  if(!scope.declarations.includes(JSON.stringify([manifest,packageName])))throw Error("Prepared component declaration required");
  return cut;
 }
+/** 🧪️ Reads the prototype component the prepared cut's variant declares, or `undefined` when its contribution declares none or does not list the variant. The alternate crate must be a declaration of the prepared source plan. */
+export function requirePreparedPrototypeComponentV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl):DevPrototypeComponentV1|undefined{
+ const cut=requirePreparedComponentCutV1(value,invocation,control),scope=scopes.get(value as object)!,variant=requireOwnedPlaygroundSourceCutRequestV1(invocation,cut).variant,row=playgroundCatalog().find(entry=>entry.variant===variant);
+ const declared=row?.devContribution?loadDevContribution(scope.workspace,row)?.prototypeComponent:undefined;
+ if(!declared||!declared.variants.includes(variant))return undefined;
+ if(!scope.declarations.includes(JSON.stringify([declared.manifest,declared.alternatePackage])))throw Error("Prepared component declaration required");
+ return declared;
+}
 /** 🧭️ Projects a selected subset and verifies its prepared declarations. */
 function projectPreparedComponentCutPlanV1(scope:Scope,cut:ReturnType<typeof requirePreparedComponentCutV1>,invocation:ScriptInvocation,pluginIds:ReadonlySet<string>){
  const selection=new Set(pluginIds);
@@ -55,6 +69,17 @@ export function requirePreparedIndependentComponentSelectionsV1(value:unknown,in
  const cut=requirePreparedComponentCutV1(value,invocation,control),scope=scopes.get(value as object)!;
  return independentComponentSelectionsV1(pluginIds,ids=>projectPreparedComponentCutPlanV1(scope,cut,invocation,ids));
 }
+/** 🏭️ Requires physically verified factory members in the exact held cut and selected plan. */
+export async function requirePreparedComponentFactoryRostersV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,pluginIds:ReadonlySet<string>):Promise<readonly ComponentFactoryRosterV1[]>{
+ const cut=requirePreparedComponentCutV1(value,invocation,control),scope=scopes.get(value as object)!;
+ projectPreparedComponentCutPlanV1(scope,cut,invocation,pluginIds);
+ const rosters=componentSnapshotFactoryRostersV1(cut.sourceRoot,pluginIds);
+ for(const row of rosters){await verifyFactoryShardManifestsV1(cut.sourceRoot,row.shards,runtimeParseTomlV1);const root=componentStageTargetV1(cut.sourceRoot,join(cut.sourceRoot,...row.owner.manifest.split("/")));if(root.pluginId!==row.plugin||root.packageName!==row.owner.name)throw Error("Exact prepared factory catalog root required");for(const shard of row.shards){if(!scope.declarations.includes(JSON.stringify([join(scope.workspace,...shard.manifest.split("/")),shard.package])))throw Error("Prepared factory member required");const target=componentStageTargetV1(cut.sourceRoot,join(cut.sourceRoot,...shard.manifest.split("/")));if(target.packageName!==shard.package||target.pluginId!==root.pluginId||target.packageId!==root.packageId||target.role!==root.role)throw Error("Exact prepared factory source identity required");}}
+ requirePreparedComponentCutV1(value,invocation,control);
+ if(JSON.stringify(rosters)!==JSON.stringify(componentSnapshotFactoryRostersV1(cut.sourceRoot,pluginIds)))throw Error("Factory declaration changed during held verification");
+ return rosters;
+}
+
 /** 🔏️ Binds the complete selected cut plan to its actual held owner preparations. */
 export async function withPreparedComponentCutV1<T>(invocation:ScriptInvocation,cut:unknown,control:ResourceLeaseControl,held:readonly HeldCargoPreparationV1[],pluginIds:ReadonlySet<string>,body:(proof:PreparedComponentCutV1)=>Promise<T>,overlay?:PlaygroundSourceOverlayV1):Promise<T>{
  requireIssuedResourceControlInvocationV1(control,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),source=requireOwnedPlaygroundSourceCutV1(invocation,cut),request=requireOwnedPlaygroundSourceCutRequestV1(invocation,cut);if(!pluginIds.size||typeof body!=="function")throw Error("Selected component cut required");const plan=componentSnapshotPlanV1(authority.repositoryRoot,source.sourceRoot,pluginIds,authority.original.buildMode),expected=plan.passes.map(pass=>key(relative(authority.repositoryRoot,pass.manifest).split(sep).join("/"),pass.packages.map(row=>row.name)));if((request.variant==="generation3d"||request.variant==="raster")&&request.renderer==="wgpu"){const renderer=preparedWgpuCargoSelectionV1();expected.push(key(renderer.manifest,renderer.packages));}const emitter=descriptorEmitterPreparedSelectionV1(request.profile,request.publishedEmitter!==undefined,request.variant);if(emitter)expected.push(key(emitter.manifest,emitter.packages));if(preparedRendererRequestV1(request))for(const renderer of preparedRendererCargoSelectionsV1(source.sourceRoot,request))expected.push(key(renderer.manifest,renderer.packages));expected.sort();const declarations=plan.passes.flatMap(pass=>pass.packages.map(row=>JSON.stringify([row.manifest,row.name])));const scope:Scope={invocation,control,cut,held:[...held],expected,declarations,plugins:Object.freeze([...pluginIds].sort()),workspace:authority.repositoryRoot,...overlay?{overlay}:{}};check(scope,invocation,control);const proof=Object.freeze({}) as PreparedComponentCutV1;scopes.set(proof,scope);try{const result=await body(proof);check(scope,invocation,control);return result;}finally{scopes.delete(proof);}

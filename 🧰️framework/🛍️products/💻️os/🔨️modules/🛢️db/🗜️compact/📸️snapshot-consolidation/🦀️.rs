@@ -96,7 +96,7 @@ static COMPACTION_RETIREMENT_RESERVATIONS: [std::sync::atomic::AtomicU64; 3] = [
 pub(super) static COMPACTION_PAGE_RETIREMENT_PRESSURE_FAULT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 #[derive(Clone, Copy)]
-struct CompactionRetirementReservation {
+pub(crate) struct CompactionRetirementReservation {
     pub(super) tier: u8,
     pub(super) index: u8,
 }

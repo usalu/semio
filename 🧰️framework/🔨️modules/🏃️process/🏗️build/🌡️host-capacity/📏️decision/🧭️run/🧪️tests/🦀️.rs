@@ -13,6 +13,7 @@ fn label(error: &Error) -> &str {
         Error::Positive(flag) => flag.trim_start_matches('-'),
         Error::InteractiveMemory => "interactive-memory",
         Error::UnknownOperation(_) => "unknown-operation",
+        Error::UnknownClass(_) => "unknown-class",
         Error::InvalidRequest(_) => "request-bounds",
         _ => panic!("{error}"),
     }
@@ -267,4 +268,29 @@ fn a_cargo_request_carries_the_duration_its_class_learned_so_the_head_of_the_lin
     let learned:Value=serde_json::from_str(&sized.request.clone().expecting(Some(95_000)).wire().unwrap()).unwrap();
     assert_eq!(learned["expectedMilliseconds"],95_000);
     assert_eq!(learned["rampMilliseconds"],plain["rampMilliseconds"]);
+}
+
+/// 🏷️ The class and pausable flags of `capacity run` against the shared vectors (the TypeScript command reads the same flags).
+/// @see ./class-flags.json
+#[test]
+fn class_and_pausable_flags_equal_the_shared_vectors() {
+    let policy = policy();
+    let cases: Vec<Value> = serde_json::from_str(include_str!("class-flags.json")).unwrap();
+    let cwd = std::env::temp_dir().join("capacity cwd");
+    for row in cases {
+        let name = row["name"].as_str().unwrap();
+        let args = row["args"].as_array().unwrap().iter().map(|arg| OsString::from(arg.as_str().unwrap())).collect::<Vec<_>>();
+        let priority = row["priority"].as_str().map(OsStr::new);
+        match prepare(&args, &cwd, "fixture-1234", priority, &policy) {
+            Err(error) => {
+                assert_eq!(row["error"], label(&error), "{name}");
+                for language in ["en", "de"] { assert_eq!(row["message"][language], error.usage_message(language).unwrap(), "{name}"); }
+            }
+            Ok(prepared) => {
+                let wire: Value = serde_json::from_str(&prepared.request.wire().unwrap()).unwrap();
+                assert_eq!(row["expect"]["priority"], wire["priority"], "{name}");
+                assert_eq!(row["expect"]["pausable"].as_bool().unwrap(), wire["pausable"].as_bool().unwrap_or(false), "{name}");
+            }
+        }
+    }
 }

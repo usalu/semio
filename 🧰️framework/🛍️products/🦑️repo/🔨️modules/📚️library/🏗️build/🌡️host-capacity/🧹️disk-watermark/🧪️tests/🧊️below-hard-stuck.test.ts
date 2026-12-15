@@ -36,7 +36,7 @@ test("a worker below the hard mark with nothing new to collect doubles its pause
  expect(unknown.starts()).toBeGreaterThanOrEqual(15);
  await unknown.controller.stop();
  const falling=worker({free:7*G,collectable:"a"});
- for(let at=0;at<=300000;at+=1000){falling.at(at);falling.state.free=Math.max(1,7*G-at);await falling.tick();}
+ for(let at=0;at<=300000;at+=1000){falling.at(at);falling.state.free=Math.max(1,7*G-at*21000);await falling.tick();}
  expect(falling.starts()).toBeGreaterThanOrEqual(15);
  await falling.controller.stop();
 });

@@ -84,6 +84,32 @@ type Grid3dCell {
   z: Int!
 }
 
+enum Grid3dHeuristic {
+  WEIGHTED_ENTROPY
+  MRV
+  SCANLINE
+}
+
+enum Grid3dRestartKind {
+  NEVER
+  FIXED
+  GEOMETRIC
+  LUBY
+}
+
+type Grid3dRestart {
+  kind: Grid3dRestartKind!
+  base: Int
+  factor: Float
+}
+
+type Grid3dSolver {
+  heuristic: Grid3dHeuristic!
+  maxBacktracks: Int
+  restart: Grid3dRestart!
+  maxAttempts: Int!
+}
+
 type Grid3dSnapshot {
   schema: String!
   seed: Int!
@@ -100,4 +126,5 @@ type Grid3dSnapshot {
   rules: [Grid3dRule!]!
   pinned: [Grid3dPinnedCell!]!
   masked: [Grid3dCell!]!
+  solver: Grid3dSolver!
 }

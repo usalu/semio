@@ -34,6 +34,10 @@ pub enum Grid3dMutation {
     UnpinCell(crate::standards::v1::subsets::any::schema::mutations::unpin_cell::UnpinCell),
     MaskCell(crate::standards::v1::subsets::any::schema::mutations::mask_cell::MaskCell),
     UnmaskCell(crate::standards::v1::subsets::any::schema::mutations::unmask_cell::UnmaskCell),
+    ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
+    ChangeTileLabel(crate::standards::v1::subsets::any::schema::mutations::change_tile_label::ChangeTileLabel),
+    RenameTile(crate::standards::v1::subsets::any::schema::mutations::rename_tile::RenameTile),
+    ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
 }
 
 //#region 🏷️Kinds
@@ -56,6 +60,10 @@ pub const KINDS: &[&str] = &[
     "unpin-cell",
     "mask-cell",
     "unmask-cell",
+    "change-rule",
+    "change-tile-label",
+    "rename-tile",
+    "change-solver",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -138,5 +146,24 @@ pub fn unmask_cell(x: u32, y: u32, z: u32) -> Grid3dMutation {
 /// 🏗️ Builder of the `unpin_cell` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn unpin_cell(x: u32, y: u32, z: u32) -> Grid3dMutation {
     crate::standards::v1::subsets::any::schema::mutations::unpin_cell::unpin_cell::<Grid3dMutation>(x, y, z)
+}
+/// 🏗️ Builder of the `change_rule` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn change_rule(id: String, tile_a_id: String, tile_b_id: String, direction: crate::schema::snapshot::Grid3dDirection, allowed: bool) -> Grid3dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_rule::change_rule::<Grid3dMutation>(id, tile_a_id, tile_b_id, direction, allowed)
+}
+
+/// 🏗️ Builder of the `change_tile_label` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn change_tile_label(id: String, label: Option<String>) -> Grid3dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_tile_label::change_tile_label::<Grid3dMutation>(id, label)
+}
+
+/// 🏗️ Builder of the `rename_tile` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn rename_tile(id: String, new_id: String) -> Grid3dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::rename_tile::rename_tile::<Grid3dMutation>(id, new_id)
+}
+
+/// 🏗️ Builder of the `change_solver` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn change_solver(solver: crate::schema::snapshot::Grid3dSolver) -> Grid3dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_solver::change_solver::<Grid3dMutation>(solver)
 }
 //#endregion 🔖️ConcreteBuilders

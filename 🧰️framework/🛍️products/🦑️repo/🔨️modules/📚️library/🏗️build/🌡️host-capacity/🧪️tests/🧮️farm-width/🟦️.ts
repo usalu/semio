@@ -38,12 +38,13 @@ test("a request that is not essential never takes the host below the floor, at a
  }
 });
 
-test("a reservation is released to what the job uses: a read that reserved 14336 MB and holds 1875 MB for minutes is charged at three gigabytes, a young or busy one in full",()=>{
+test("a reservation is released to what the job uses: a read that reserved 14336 MB and holds 1875 MB for minutes is charged at its observed memory times `rampIdleKeepBasisPoints` (never below `rampIdleKeepMegabytes`), a young or busy one in full",()=>{
  const grant=(observed:number,age:number)=>({...parent(observed,14336),admittedAtMs:now-age});
- expect(keptHostMegabytesV1(policy,grant(1875,600_000),now)).toBe(3072);
+ const kept=(observed:number)=>Math.min(14336,Math.max(policy.memory.rampIdleKeepMegabytes,Math.ceil(observed*policy.memory.rampIdleKeepBasisPoints/10000)));
+ expect(keptHostMegabytesV1(policy,grant(1875,600_000),now)).toBe(kept(1875));
  expect(keptHostMegabytesV1(policy,grant(1875,5_000),now)).toBe(14336);
  expect(keptHostMegabytesV1(policy,grant(9000,600_000),now)).toBe(14336);
- expect(keptHostMegabytesV1(policy,grant(2800,600_000),now)).toBe(4200);
+ expect(keptHostMegabytesV1(policy,grant(2800,600_000),now)).toBe(kept(2800));
  expect(jobs(sample(32,10,17),[grant(1875,600_000)],ask(10,{essential:true}))).toBeGreaterThanOrEqual(7);
 });
 

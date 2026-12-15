@@ -85,6 +85,28 @@ message Wfc2dSetSlotPositions {
   repeated Wfc2dSlotPosition positions = 1;
 }
 
+message Wfc2dChangeTileLabel {
+  string tile_id = 1;
+  optional string label = 2;
+}
+
+message Wfc2dChangeRule {
+  string id = 1;
+  string tile_a_id = 2;
+  string tile_b_id = 3;
+  optional string relation = 4;
+  bool allowed = 5;
+}
+
+message Wfc2dChangeEdgeRelation {
+  string id = 1;
+  string relation = 2;
+}
+
+message Wfc2dChangeSolver {
+  Wfc2dSolver solver = 1;
+}
+
 message Wfc2dMutation {
   oneof mutation {
     Wfc2dChangeSeed change_seed = 1;
@@ -104,5 +126,9 @@ message Wfc2dMutation {
     Wfc2dDeleteRule delete_rule = 15;
     Wfc2dDragSlots drag_slots = 16;
     Wfc2dSetSlotPositions set_slot_positions = 17;
+    Wfc2dChangeTileLabel change_tile_label = 18;
+    Wfc2dChangeRule change_rule = 19;
+    Wfc2dChangeEdgeRelation change_edge_relation = 20;
+    Wfc2dChangeSolver change_solver = 21;
   }
 }

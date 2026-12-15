@@ -3,7 +3,9 @@ import imageSchema from"../../🧬️schema/🔣️.json" with { type: "json" };
 import sparseSchema from"../🪶️sparse/🧬️schema/🔣️.json" with { type: "json" };
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{nativeImageGrowRetryV1,nativeImageSparseAdmissionBytesV1}from"../🪶️sparse/🟦️.ts";
-import{createNativeImageDarwinReclaimPortV1,nativeImageBoundedRunnerV1,type NativeImageReclaimHooksV1,type NativeImageReclaimPortV1}from"../♻️reclaim/🟦️.ts";
+import{createNativeImageBackingProbeV1,nativeImageDetachBusyV1,nativeImageDetachSleepV1,nativeImageHolderCountV1,waitNativeImageBackingFreeV1}from"../🔁️detach/🟦️.ts";
+import{detachDiskImageAsyncV1,imageRunOfThrowingV1,requireImageDetachedV1}from"../../../../../💿️image-detach/🟦️.ts";
+import{createNativeImageDarwinReclaimPortV1,guardDetachedNativeImageMountV1,nativeImageBoundedRunnerV1,type NativeImageReclaimHooksV1,type NativeImageReclaimPortV1}from"../♻️reclaim/🟦️.ts";
 import{invalidateNativeImageRosterV1}from"../📡️roster/🟦️.ts";
 import{nativeImageProgramV1}from"../🛠️hdiutil/🟦️.ts";
 const protocol=schema.definitions.Protocol.const,image=imageSchema.definitions.ImageProtocol.const,sparse=sparseSchema.definitions.Protocol.const;
@@ -25,12 +27,22 @@ export function nativeImageGrowArgumentsV1(filesystemBytes:number,backing:string
 export function nativeImageGrownReceiptV1(receipt:Readonly<Record<string,unknown>>,filesystemBytes:number):Readonly<Record<string,unknown>>{
  return Object.freeze({...receipt,size:filesystemBytes+protocol.trailerBytes,filesystemBytes,maximumPhysicalBytes:filesystemBytes+image.unitBytes});
 }
-/** 🔌️ Is a reclaim port that can also stretch the backing of its image while it is detached. */
-export type NativeImageGrowPortV1=NativeImageReclaimPortV1&Readonly<{resize(filesystemBytes:number):Promise<void>}>;
+/** 🚧️ The image is mounted and in use (a process holds a file of it or the kernel refused the unmount): nothing was detached and nothing changed, so a caller treats it as `held`, never as a failure. */
+export class NativeImageGrowBusyV1 extends Error{constructor(message:string,options?:{cause?:unknown}){super(message,options);this.name="NativeImageGrowBusyV1";}}
+/** 🔌️ Is a reclaim port that can also stretch the backing of its image while it is detached; `holders` counts the processes (other than this one) that hold a file of the mounted image. */
+export type NativeImageGrowPortV1=NativeImageReclaimPortV1&Readonly<{resize(filesystemBytes:number):Promise<void>;holders?():Promise<number>}>;
 /** 🍎️ Builds the macOS port: the reclaim port (attach through `diskutil`, detach through `hdiutil`) plus `hdiutil resize`, retried while another image operation holds the backing (status 35). */
 export function createNativeImageDarwinGrowPortV1(given:Parameters<typeof createNativeImageDarwinReclaimPortV1>[0]):NativeImageGrowPortV1{
- const run:CommandRunnerV1=nativeImageBoundedRunnerV1(given.run,{milliseconds:given.commandMilliseconds,...given.signal===undefined?{}:{signal:given.signal}});
- return Object.freeze({...createNativeImageDarwinReclaimPortV1(given),async resize(filesystemBytes:number){await nativeImageGrowRetryV1(async()=>{await run(nativeImageProgramV1(protocol.resizeProgram),[...nativeImageGrowArgumentsV1(filesystemBytes,given.image)]);});}});
+ const run:CommandRunnerV1=nativeImageBoundedRunnerV1(given.run,{milliseconds:given.commandMilliseconds,...given.signal===undefined?{}:{signal:given.signal}}),probe:CommandRunnerV1=nativeImageBoundedRunnerV1(given.cleanupRun??given.run,{milliseconds:given.commandMilliseconds}),base=createNativeImageDarwinReclaimPortV1(given);
+ return Object.freeze({...base,
+  async holders(){if(given.mountPoint===undefined)return 0;return nativeImageHolderCountV1(probe,given.mountPoint);},
+  async detach(device:string,phase?:"cleanup"){
+   if(phase!==undefined)return base.detach(device,phase);
+   try{const request={image:given.image,device,deviceAttachedByCaller:true,force:"never"} as const;requireImageDetachedV1(await detachDiskImageAsyncV1(request,{run:imageRunOfThrowingV1((program,args)=>probe(program,args))}),request);}
+   catch(error){if(nativeImageDetachBusyV1(error))throw new NativeImageGrowBusyV1("Image "+given.image+" is busy and stays attached / Image "+given.image+" ist belegt und bleibt angehängt",{cause:error});throw error;}
+   guardDetachedNativeImageMountV1(given.mountPoint);
+  },
+  async resize(filesystemBytes:number){const check=()=>{if(given.signal?.aborted===true)throw given.signal.reason instanceof Error?given.signal.reason:new Error("Cancelled");};await waitNativeImageBackingFreeV1({port:{held:()=>createNativeImageBackingProbeV1({image:given.image,run:probe}).held(),now:Date.now,sleep:nativeImageDetachSleepV1(check)},check,image:given.image});await nativeImageGrowRetryV1(async()=>{await run(nativeImageProgramV1(protocol.resizeProgram),[...nativeImageGrowArgumentsV1(filesystemBytes,given.image)]);});}});
 }
 /** 📊️ Reports the backing size before and after one grow cycle. */
 export type NativeImageGrowOutcomeV1=Readonly<{beforeBytes:number;afterBytes:number}>;
@@ -39,6 +51,7 @@ export async function growNativeImageV1(port:NativeImageGrowPortV1,hooks:NativeI
  const total=protocol.progressSteps,progress=hooks.progress??(()=>{});
  hooks.check();progress(0,total);
  const beforeBytes=hooks.backingBytes(),prior=await port.attachedDevice();
+ if(prior!==null&&port.holders!==undefined){let holding=1;try{holding=await port.holders();}catch{}if(holding>0)throw new NativeImageGrowBusyV1("Image is in use by "+holding+" process(es), nothing was detached / Image wird von "+holding+" Prozess(en) benutzt, nichts wurde abgehängt");}
  if(prior!==null){await port.detach(prior);invalidateNativeImageRosterV1();}
  const failures:unknown[]=[];
  try{

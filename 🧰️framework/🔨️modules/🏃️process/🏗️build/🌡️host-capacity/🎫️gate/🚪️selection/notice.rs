@@ -187,6 +187,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_holders_of_a_refusal_equal_the_shared_vectors_and_the_named_refusal_has_both_languages() {
+        let vectors: Value = serde_json::from_str(include_str!("../../🧪️tests/🫙️holders/🧬️vectors.json")).unwrap();
+        for case in vectors["cases"].as_array().unwrap() {
+            assert_eq!(holders(Some(&serde_json::json!({"others": case["others"]}))), case["holders"].as_str().unwrap(), "{case}");
+        }
+        assert_eq!(holders(None), "");
+        let facts = Unreachable { least: 2048., possible: 1333., floor: 3276., total: 16384., foreign: 11775. };
+        let named = unreachable_refusal("repo run", &facts, 180_000, "Claude 2963 MB");
+        assert!(named.contains("mainly Claude 2963 MB") && named.contains("vor allem von Claude 2963 MB"), "{named}");
+        assert!(!unreachable_refusal("repo run", &facts, 180_000, "").contains("mainly"));
+    }
+
+    #[test]
     fn waiting_lines_equal_the_retired_ts_client_in_both_languages() {
         let neutral: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
         let stored: Value = serde_json::from_str(include_str!("../../🧪️tests/🔼️upgrade/🧫️fixtures/🔣️.json")).unwrap();
@@ -296,8 +309,19 @@ pub fn unreachable(full: &Value, host: &Value, least: u64) -> Option<Unreachable
     (least as f64 > possible).then(|| Unreachable { least: least as f64, possible, floor, total, foreign: (total - floor - possible).max(0.) })
 }
 
-/// 🛑️ The final refusal of an unreachable request in both catalogue languages, English first.
-pub fn unreachable_refusal(operation: &str, facts: &Unreachable, waited_milliseconds: u64) -> String {
-    ["en", "de"].map(|language| fill(messages(language)["errors"]["memoryUnreachable"].as_str().unwrap_or_default(), &[("operation", operation.to_owned()), ("minimum", number(facts.least)), ("possible", number(facts.possible)),
-        ("floor", number(facts.floor)), ("total", number(facts.total)), ("foreign", number(facts.foreign)), ("needed", number(facts.least + facts.floor)), ("seconds", (waited_milliseconds / 1000).to_string())])).join(" / ")
+/// 🫙️ The largest memory holders the host warden does not own, named for a refusal: at most `RefusalHolders.maximum` of its `others` by megabytes (ties by command), each as the command cut to `commandCharacters` and its megabytes, joined by `, `; empty when none is known.
+/// @see ../../🧪️tests/🫙️holders/🐍️.py the independent reading of the same rule
+pub fn holders(warden: Option<&Value>) -> String {
+    let limit = &sampling::SCHEMA["definitions"]["RefusalHolders"]["const"];
+    let (maximum, characters) = (limit["maximum"].as_u64().unwrap_or_default() as usize, limit["commandCharacters"].as_u64().unwrap_or_default() as usize);
+    let mut rows: Vec<(String, f64)> = warden.and_then(|state| state["others"].as_array()).map(|rows| rows.iter().filter_map(|row| Some((row["command"].as_str()?.to_owned(), row["megabytes"].as_f64()?))).collect()).unwrap_or_default();
+    rows.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.0.cmp(&b.0)));
+    rows.iter().take(maximum).map(|(command, megabytes)| format!("{} {} MB", command.chars().take(characters).collect::<String>(), number(megabytes.round()))).collect::<Vec<_>>().join(", ")
+}
+
+/// 🛑️ The final refusal of an unreachable request in both catalogue languages, English first; with named `holders` the message that names them, else the plain one.
+pub fn unreachable_refusal(operation: &str, facts: &Unreachable, waited_milliseconds: u64, holders: &str) -> String {
+    let key = if holders.is_empty() { "memoryUnreachable" } else { "memoryUnreachableNamed" };
+    ["en", "de"].map(|language| fill(messages(language)["errors"][key].as_str().unwrap_or_default(), &[("operation", operation.to_owned()), ("minimum", number(facts.least)), ("possible", number(facts.possible)),
+        ("floor", number(facts.floor)), ("total", number(facts.total)), ("foreign", number(facts.foreign)), ("needed", number(facts.least + facts.floor)), ("seconds", (waited_milliseconds / 1000).to_string()), ("holders", holders.to_owned())])).join(" / ")
 }

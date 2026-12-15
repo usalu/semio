@@ -1,0 +1,7 @@
+{
+  "ChangeRule": {
+    "id": "rule-right-straight-straight",
+    "direction": "RIGHT",
+    "allowed": false
+  }
+}

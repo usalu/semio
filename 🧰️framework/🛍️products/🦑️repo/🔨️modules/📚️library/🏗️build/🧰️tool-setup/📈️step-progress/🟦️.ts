@@ -39,9 +39,13 @@ export function toolStepLineV1(language:"en"|"de",row:Readonly<{tool:string;step
 /** 🚫️ The typed refusal of a step that made no progress for its bound: names the tool, the step, the bound and what was handled in English and German, rendered by the CLI boundary as itself (class `tool-step-stalled`). */
 export class ToolStepStalledV1 extends Error{
  readonly texts:Readonly<{en:string;de:string}>;
- constructor(readonly tool:string,readonly step:ToolStepNameV1,readonly boundSeconds:number,readonly progress:ToolStepProgressV1={}){
+ readonly tool: string;
+ readonly step: ToolStepNameV1;
+ readonly boundSeconds: number;
+ readonly progress: ToolStepProgressV1;
+ constructor(tool:string,step:ToolStepNameV1,boundSeconds:number,progress:ToolStepProgressV1={}){
   const declared=TOOL_STEP_POLICY_V1.steps[step],build=(language:"en"|"de"):string=>fill(texts.stalled[language],{tool,step:declared[language],bound:boundSeconds,detail:toolStepDetailV1(language,progress)});
-  super(build("en"));this.name="ToolStepStalled";
+  super(build("en")); this.tool=tool;this.step=step;this.boundSeconds=boundSeconds;this.progress=progress;this.name="ToolStepStalled";
   this.texts=Object.freeze({en:build("en"),de:build("de")});
  }
 }

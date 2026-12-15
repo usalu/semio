@@ -89,7 +89,7 @@ export async function collectTemporariesV1(root:string,options:CargoGcControlV1&
    if(active(file.lane)){heldLanes.add(file.lane);continue;}
    let info;try{info=lstatSync(file.path);}catch{continue;}
    if(Math.floor(info.mtimeMs)!==file.lastUsedMs||nowMs-Math.floor(info.mtimeMs)<policy.minimumAgeMilliseconds)continue;
-   await removeCargoGcTreeV1(file.path,options);
+   await removeCargoGcTreeV1(file.path,options,root);
    pruneEmptyDirectories(lanePathsV1(root,file.lane).temporaries,file.path);
   }
   removedFiles++;freedBytes+=file.bytes;

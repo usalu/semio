@@ -1,6 +1,8 @@
 //! ♻️ Counts and reclaims the shared session's test sandboxes.
 
 use super::{alive, number, physical, rows, text, Environment, SpawnCommand};
+#[cfg(target_os = "macos")]
+use semio_framework_image_detach as image_detach;
 use serde_json::Value;
 use std::fs;
 use std::io;
@@ -64,7 +66,6 @@ fn authorized(home: &Path, root: &Path, env: Environment<'_>) -> bool {
 
 #[cfg(target_os = "macos")]
 fn detach_images(root: &Path, spawn_command: SpawnCommand) -> Option<()> {
-    use super::ancestry::output;
     let extensions = ["dmg", "sparseimage", "sparsebundle", "img", "cdr", "iso"];
     let mut directories = vec![root.to_owned()];
     let mut seen = 0;
@@ -82,23 +83,35 @@ fn detach_images(root: &Path, spawn_command: SpawnCommand) -> Option<()> {
         }
     }
     if !scan { return Some(()); }
-    let (0, plist) = output(spawn_command("/usr/bin/hdiutil").args(["info", "-plist"]), None)? else { return None };
-    let (0, json) = output(spawn_command("/usr/bin/plutil").args(["-convert","json","-o","-","-"]), Some(plist))? else { return None };
-    let document: Value = serde_json::from_slice(&json).ok()?;
-    let mut images: Vec<_> = document["images"].as_array()?.iter().filter_map(|row| {
-        let image = physical(Path::new(row["image-path"].as_str()?));
-        if !image.starts_with(root) { return None; }
-        let entities = row["system-entities"].as_array()?;
-        let mount = entities.iter().find_map(|value| value["mount-point"].as_str());
-        let device = mount.or_else(|| entities.first()?["dev-entry"].as_str())?;
-        Some((image, device, mount))
-    }).collect();
-    images.sort_by_key(|(image, _, _)| std::cmp::Reverse(image.components().count()));
-    for (_, device, mount) in images {
-        if output(spawn_command("/usr/bin/hdiutil").args(["detach",device]), None)?.0 == 0 { continue; }
-        let (code, holders) = output(spawn_command("/usr/sbin/lsof").args(["-F","pc","+f","--",mount?]), None)?;
-        if code != 1 || !holders.is_empty() { return None; }
-        if output(spawn_command("/usr/bin/hdiutil").args(["detach","-force",device]), None)?.0 != 0 { return None; }
+    fn attached(spawn_command: SpawnCommand) -> Option<Vec<(PathBuf, String)>> {
+        use super::ancestry::output;
+        let (0, plist) = output(spawn_command("/usr/bin/hdiutil").args(["info", "-plist"]), None)? else { return None };
+        let (0, json) = output(spawn_command("/usr/bin/plutil").args(["-convert","json","-o","-","-"]), Some(plist))? else { return None };
+        let document: Value = serde_json::from_slice(&json).ok()?;
+        Some(document["images"].as_array()?.iter().filter_map(|row| {
+            let image = physical(Path::new(row["image-path"].as_str()?));
+            let mount = row["system-entities"].as_array()?.iter().find_map(|value| value["mount-point"].as_str())?;
+            Some((image, mount.to_owned()))
+        }).collect())
+    }
+    let mut images: Vec<_> = attached(spawn_command)?.into_iter().filter(|(image, mount)| image.starts_with(root) && physical(Path::new(mount)).starts_with(root)).collect();
+    images.sort_by_key(|(image, _)| std::cmp::Reverse(image.components().count()));
+    struct Spawned(SpawnCommand);
+    impl image_detach::Ports for Spawned {
+        fn run(&self, program: &str, args: &[String]) -> image_detach::Ran {
+            match super::ancestry::output(self.0(program).args(args), None) {
+                Some((status, stdout)) => image_detach::Ran { status: Some(status), stdout: String::from_utf8_lossy(&stdout).into_owned(), message: String::new() },
+                None => image_detach::Ran { status: None, stdout: String::new(), message: String::new() },
+            }
+        }
+    }
+    let ports = Spawned(spawn_command);
+    let root_text = root.to_string_lossy().into_owned();
+    for (image, mount) in images {
+        let image_text = image.to_string_lossy().into_owned();
+        let request = image_detach::Request { image: &image_text, mount: Some(&mount), device: None, device_attached_by_caller: false, root: Some(&root_text), force: image_detach::Force::Unheld };
+        let outcome = image_detach::detach(&ports, &request, None, &image_detach::real_path, &|| false);
+        if !outcome.detached && outcome.reason.as_deref() != Some("unlisted") && outcome.reason.as_deref() != Some("other-image") { return None; }
     }
     Some(())
 }
@@ -144,3 +157,7 @@ pub fn reclaim(root: &Path, home: &Path, time: u64, env: Environment<'_>, spawn_
     }
     (released, kept)
 }
+
+#[cfg(test)]
+#[path = "../🧪️tests/🦀️.rs"]
+mod tests;

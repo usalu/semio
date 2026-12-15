@@ -21913,6 +21913,110 @@
      }
     }
    ]
+  },
+  {
+   "name": "playground stage: a stage child of the dev playground is its own subject, the server below the root does not carry its megabytes, a cargo below the stage is its own subject",
+   "rows": [
+    {
+     "pid": 1,
+     "parent": 0,
+     "group": 1,
+     "memoryKilobytes": 1024,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 02:01:00 2026",
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 160,
+     "parent": 1,
+     "group": 160,
+     "memoryKilobytes": 153600,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 02:40:00 2026",
+     "command": "/work/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun /work/semio/📜️script.ts dev playground bim react prototype"
+    },
+    {
+     "pid": 161,
+     "parent": 160,
+     "group": 161,
+     "memoryKilobytes": 921600,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 02:41:00 2026",
+     "command": "/work/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun /work/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧱️stages/📜️script.ts /tmp/request.json /tmp/result.json"
+    },
+    {
+     "pid": 162,
+     "parent": 161,
+     "group": 162,
+     "memoryKilobytes": 307200,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 02:42:00 2026",
+     "command": "/work/semio/.cache/cargo/bin/cargo build --manifest-path /work/semio/Cargo.toml"
+    }
+   ],
+   "expect": [
+    {
+     "id": "160.e53d077f",
+     "pid": 160,
+     "parent": 1,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 60,
+     "megabytes": 150,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "start": "Tue Nov 24 02:40:00 2026",
+     "owner": "bun /work/semio/📜️script.ts dev playground bim react prototype",
+     "scope": "tree",
+     "signal": "SIGTERM",
+     "capMegabytes": 4096,
+     "capBasisPoints": 2500,
+     "admission": 512
+    },
+    {
+     "id": "161.0c1596d7",
+     "pid": 161,
+     "parent": 160,
+     "kind": "playground-stage",
+     "rank": 42,
+     "elapsedSeconds": 60,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "start": "Tue Nov 24 02:41:00 2026",
+     "owner": "bun /work/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/",
+     "scope": "tree",
+     "signal": "SIGTERM",
+     "capMegabytes": 4096
+    },
+    {
+     "id": "162.8b2988b2",
+     "pid": 162,
+     "parent": 161,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 60,
+     "megabytes": 300,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "start": "Tue Nov 24 02:42:00 2026",
+     "owner": "bun /work/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/",
+     "scope": "tree",
+     "signal": "SIGTERM",
+     "capMegabytes": 10240,
+     "admission": 1536
+    }
+   ]
   }
  ],
  "tables": {
@@ -23220,6 +23324,337 @@
      "canSuspend": false,
      "canCancel": true,
      "grantMegabytes": 2000
+    }
+   ]
+  },
+  {
+   "name": "nested grants: a stage child holds a grant of its own below the grant of its root, the tree of the root leaves the trees of granted descendants out and a cargo below the stage is judged against the stage grant",
+   "nowMs": 1795800000000,
+   "rows": [
+    {
+     "pid": 1,
+     "parent": 0,
+     "group": 1,
+     "memoryKilobytes": 1000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 80,
+     "parent": 1,
+     "group": 80,
+     "memoryKilobytes": 61440,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/bin/zsh"
+    },
+    {
+     "pid": 81,
+     "parent": 80,
+     "group": 81,
+     "memoryKilobytes": 307200,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/bin/zsh stage"
+    },
+    {
+     "pid": 82,
+     "parent": 81,
+     "group": 82,
+     "memoryKilobytes": 512000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/bin/sleep 1"
+    },
+    {
+     "pid": 83,
+     "parent": 80,
+     "group": 83,
+     "memoryKilobytes": 204800,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/bin/sleep 2"
+    }
+   ],
+   "subjects": [
+    {
+     "id": "p82",
+     "pid": 82,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 300,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true
+    }
+   ],
+   "grants": [
+    {
+     "id": "root",
+     "pid": 80,
+     "reservedMegabytes": 1280,
+     "startMs": 1795799940000
+    },
+    {
+     "id": "stage",
+     "pid": 81,
+     "reservedMegabytes": 1536,
+     "startMs": 1795799940000
+    }
+   ],
+   "expect": [
+    {
+     "id": "p82",
+     "pid": 82,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 300,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "grantMegabytes": 2556
+    },
+    {
+     "id": "80.64e4dc75",
+     "pid": 80,
+     "parent": 1,
+     "kind": "granted",
+     "rank": 70,
+     "elapsedSeconds": 60,
+     "megabytes": 260,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "keepsProgress": true,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "owner": "zsh",
+     "scope": "tree",
+     "signal": "SIGTERM",
+     "lastResort": true,
+     "grantMegabytes": 1280
+    },
+    {
+     "id": "81.64e4dc75",
+     "pid": 81,
+     "parent": 80,
+     "kind": "granted",
+     "rank": 70,
+     "elapsedSeconds": 60,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "keepsProgress": true,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "owner": "zsh stage",
+     "scope": "tree",
+     "signal": "SIGTERM",
+     "lastResort": true,
+     "grantMegabytes": 2556
+    }
+   ]
+  },
+  {
+   "name": "nested grants: a stage child whose own request is still unbooked never shelters in the grant of its root, it is judged against the own grant of its kind and the root holds only itself",
+   "nowMs": 1795800000000,
+   "rows": [
+    {
+     "pid": 1,
+     "parent": 0,
+     "group": 1,
+     "memoryKilobytes": 1000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 80,
+     "parent": 1,
+     "group": 80,
+     "memoryKilobytes": 61440,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/bin/zsh root"
+    },
+    {
+     "pid": 81,
+     "parent": 80,
+     "group": 81,
+     "memoryKilobytes": 870400,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/bin/zsh stage"
+    }
+   ],
+   "subjects": [
+    {
+     "id": "p81",
+     "pid": 81,
+     "kind": "playground-stage",
+     "rank": 42,
+     "elapsedSeconds": 300,
+     "megabytes": 850,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true
+    }
+   ],
+   "grants": [
+    {
+     "id": "root",
+     "pid": 80,
+     "reservedMegabytes": 1280,
+     "startMs": 1795799940000
+    }
+   ],
+   "expect": [
+    {
+     "id": "p81",
+     "pid": 81,
+     "kind": "playground-stage",
+     "rank": 42,
+     "elapsedSeconds": 300,
+     "megabytes": 850,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "grantMegabytes": 2048
+    },
+    {
+     "id": "80.64e4dc75",
+     "pid": 80,
+     "parent": 1,
+     "kind": "granted",
+     "rank": 70,
+     "elapsedSeconds": 60,
+     "megabytes": 60,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "keepsProgress": true,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "owner": "zsh root",
+     "scope": "tree",
+     "signal": "SIGTERM",
+     "lastResort": true,
+     "grantMegabytes": 1280
+    }
+   ]
+  },
+  {
+   "name": "nested grants: a stage child holds a grant below the grant of its root (the gate credits it the unused part of the grant of its root): it is covered by its own reservation and that unused part, and the root carries only itself",
+   "nowMs": 1795800000000,
+   "rows": [
+    {
+     "pid": 1,
+     "parent": 0,
+     "group": 1,
+     "memoryKilobytes": 1000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 80,
+     "parent": 1,
+     "group": 80,
+     "memoryKilobytes": 61440,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/bin/zsh root"
+    },
+    {
+     "pid": 81,
+     "parent": 80,
+     "group": 81,
+     "memoryKilobytes": 454656,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/bin/zsh stage"
+    }
+   ],
+   "subjects": [
+    {
+     "id": "p81",
+     "pid": 81,
+     "kind": "playground-stage",
+     "rank": 42,
+     "elapsedSeconds": 300,
+     "megabytes": 444,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true
+    }
+   ],
+   "grants": [
+    {
+     "id": "root",
+     "pid": 80,
+     "reservedMegabytes": 1280,
+     "startMs": 1795799940000
+    },
+    {
+     "id": "lease",
+     "pid": 81,
+     "reservedMegabytes": 369,
+     "startMs": 1795799940000
+    }
+   ],
+   "expect": [
+    {
+     "id": "p81",
+     "pid": 81,
+     "kind": "playground-stage",
+     "rank": 42,
+     "elapsedSeconds": 300,
+     "megabytes": 444,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "grantMegabytes": 1589
+    },
+    {
+     "id": "80.64e4dc75",
+     "pid": 80,
+     "parent": 1,
+     "kind": "granted",
+     "rank": 70,
+     "elapsedSeconds": 60,
+     "megabytes": 60,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "keepsProgress": true,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "owner": "zsh root",
+     "scope": "tree",
+     "signal": "SIGTERM",
+     "lastResort": true,
+     "grantMegabytes": 1280
     }
    ]
   }

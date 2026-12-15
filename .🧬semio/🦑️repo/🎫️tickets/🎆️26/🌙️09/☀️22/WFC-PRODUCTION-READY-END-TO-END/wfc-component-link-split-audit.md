@@ -1,0 +1,17 @@
+# WFC component export and link audit
+
+## Source audit
+
+The WFC component is a thin cdylib invoking plugin_exports! with WfcApps. The macro owns one persistent PluginRuntime<WfcApps>, its bundle installation, component export anchor, WIT Guest implementations and owned exports. The actor poll and checkpoint/restore exports call generic reactor functions with that concrete runtime. Their monomorphization can therefore be emitted in the component; source alone does not establish which phase dominates memory. The component anchor and actual WIT/no-mangle exports must remain retained in the cdylib, and runtime state must remain singular.
+
+The existing app dispatch and registration crate split is the closest precedent for moving concrete generic work out of the hub; there is no established separately compiled actor-export adapter. If the component rustc phase exceeds the cap, the smallest further candidate is specialized, externally compiled non-generic forwarding functions for the expensive reactor operation families, accepting the existing borrowed PluginRuntime<WfcApps>, turn state and budgets. Keep WIT implementations, exported symbols, initialization and the single runtime in the component. Split poll versus checkpoint/restore only where measurements justify it, and replace rather than duplicate generic calls at the export boundary. Preserve the existing custody, cancellation and ownership contracts. A single wrapper may simply move the same peak to another crate, so measure each unit.
+
+If wasm-ld itself exceeds the cap, splitting Rust crates does not by itself bound the final single-component link: all reachable code still has to be linked. First measure rustc and linker process RSS separately and record exact link arguments and object sizes. A multi-component partition changes the product architecture and routing, not merely this compilation boundary. The wasm32-wasip2 max-memory link argument controls guest linear memory, not host linker RSS.
+
+The source owners are the WFC component at 🌎️hub/🧩️compositions/🀄️wfc/🧩️component/🦀️.rs, plugin export macros at 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📣️macros/⚛️wp4-reactor/🦀️.rs, and generic actor exports at 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🎭️exports/🦀️.rs. The target flags are in .cargo/config.toml.
+
+## Measured compile state
+
+The prior successful unsplit component used dev opt-level s, 16 codegen units and LTO off. Its recorded component unit peak RSS was approximately 4.34 GiB; its unsplit hub library recorded approximately 5.34–6.10 GiB. Those unit measurements do not separate rustc from descendant linker memory and do not predict the new split build. The earlier opt-level 0 / 128-CGU high-memory cancellation was before the factory split and does not establish the behavior of the present component.
+
+At this audit, the stock split-factories log had reached 69,937 lines and was still reporting dependency compilation and warnings; it had no final component result. There is no demonstrated WFC component success at opt-level s / 64 CGUs. More CGUs may reduce individual LLVM module size but can increase object count and final-link work; they do not eliminate type checking or monomorphization. Changing the profile also changes Cargo fingerprints and telemetry keys. Wait for the current result and obtain phase-specific RSS before selecting that experiment.

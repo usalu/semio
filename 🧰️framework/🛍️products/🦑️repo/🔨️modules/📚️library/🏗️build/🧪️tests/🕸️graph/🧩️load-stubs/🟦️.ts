@@ -15,7 +15,7 @@ export const inertLoadPortsV1=()=>({
  seedFromSiblingMemosV1:async()=>({owners:0}),seedPartialSegmentsV1:async()=>({segments:0,owners:0}),
  createPartialSegmentWriterV1:()=>({append:async()=>({fresh:0,owners:0,published:undefined}),compact:async()=>0}),
  publishPartialAdmissionMemoV1:async()=>({owners:0,fresh:0}),partialAdmissionMemoTextV1:()=>"",GRAPH_PARTIAL_MEMO_INTERVAL_MILLISECONDS_V1:Number.MAX_SAFE_INTEGER,
- createOwnerRecycleV1:()=>({afterOwner:()=>undefined,flush:()=>undefined}),inventoryHandoverV1:()=>undefined,
+ createSiblingReseedV1:()=>undefined,createOwnerRecycleV1:()=>({afterOwner:()=>undefined,flush:()=>undefined}),inventoryHandoverV1:()=>undefined,
  registryAskV1:()=>({}),buildGraphProjectSourceViewV1:()=>undefined,scopeBudgetGuardV1:()=>undefined,
  buildGraphPresentMembersV1:async(_root:string,files:readonly string[])=>({kept:files,absent:[]as string[]}),
  packRowListV1:()=>undefined,admissionMemoObservationDigestV1:()=>"",

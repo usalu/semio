@@ -14,8 +14,12 @@ export type FormatResolutionV1 = Readonly<{ format: FormatClaimsV1; basis: Forma
 
 /** 🚫️ A resolution that must not guess. */
 export class FormatResolutionErrorV1 extends Error {
-  constructor(readonly code: "unknownExplicit" | "ambiguous", readonly claim: string, readonly kindIds: readonly string[]) {
+  readonly code: "unknownExplicit" | "ambiguous";readonly claim: string;readonly kindIds: readonly string[];
+  constructor(code: "unknownExplicit" | "ambiguous", claim: string, kindIds: readonly string[]) {
     super(`format-resolution.${code}: ${claim}`);
+    this.code = code;
+    this.claim = claim;
+    this.kindIds = kindIds;
   }
 }
 

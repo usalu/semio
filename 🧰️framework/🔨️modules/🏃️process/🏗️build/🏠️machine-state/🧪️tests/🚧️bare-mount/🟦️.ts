@@ -17,7 +17,7 @@ test("every vector: a path below an unmounted cache image mount point is refused
     const directory=join(root,".cache","b","r");mkdirSync(directory,{recursive:true});
     if(row.image)writeFileSync(join(directory,"fixed.dmg"),"");
     if(row.mountDirectory)mkdirSync(join(directory,"m"));
-    if(row.refused){
+    if(row.refused||(row.refusedOnDarwin&&process.platform==="darwin")){
      let caught:(Error&{code?:string})|undefined;try{machinePathV1(root,...row.segments);}catch(error){caught=error as Error;}
      expect(caught?.code,row.id).toBe("image-not-mounted");
      expect(caught?.message,row.id).toContain(" / ");

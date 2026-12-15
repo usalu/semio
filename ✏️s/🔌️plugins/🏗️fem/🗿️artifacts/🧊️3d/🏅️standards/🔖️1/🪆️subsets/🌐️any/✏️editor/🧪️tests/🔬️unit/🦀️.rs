@@ -72,6 +72,7 @@ fn fem3d_window_config_retained_command_fixture_matches_exact_routes_and_value_c
                 ArtifactToolPublicationLane::Child => "Child",
                 ArtifactToolPublicationLane::HostOnly => "HostOnly",
                 ArtifactToolPublicationLane::Interaction => "Interaction",
+                ArtifactToolPublicationLane::EphemeralWrite => "EphemeralWrite",
             })
             .collect();
         assert_eq!(declared, actual, "publication lanes drifted for {}", contract.tool_id);

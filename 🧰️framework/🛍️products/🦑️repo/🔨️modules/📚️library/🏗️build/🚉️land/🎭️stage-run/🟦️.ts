@@ -1,9 +1,11 @@
 import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {createHash} from "node:crypto";
-import {existsSync,lstatSync,mkdirSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {existsSync,lstatSync,mkdirSync,realpathSync,renameSync,rmSync,statSync,unlinkSync,writeFileSync} from "node:fs";
 import {basename,dirname,join,resolve} from "node:path";
-import {landCacheDirectoryV1,landBaseProblemsV1,landChangesetV1,landOverlayBaseV1,landPathV1,readLandPolicyV1,readLandStageV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
-import {landBuildOverlayV1,landOverlayMarkerV1,landUpdateTreeV1} from "../🪟️overlay/🟦️.ts";
+import {landCacheDirectoryV1,landBaseProblemsV1,landChangesetV1,landPathV1,readLandPolicyV1,readLandStageV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
+import {landOverlayBaseV1} from "../🏠️overlay-base/🟦️.ts";
+import {landBuildOverlayV1,landOverlayMarkerV1,landRemoveOverlayV1,landUpdateTreeV1} from "../🪟️overlay/🟦️.ts";
+import {readPatchStageV1} from "./🩹️patch/🟦️.ts";
 import {connectChangeJournalV1} from "../../🏡️resident/📜️journal/🟦️.ts";
 import {STAGE_SYNC_POLICY_V1,readStageSyncManifestV1,stageKeepSyncManifestV1,stagePlanSyncV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,type StageSyncJournalV1,type StageSyncPlanV1} from "./🔁️change-sync/🟦️.ts";
 import {landIncompleteTestLinesV1,landAffectedTestsV1,landCheckedScriptsV1,landDeclaredTestsV1,landTypecheckV1,landTestsV1,type LandGatePortsV1,type LandTestOutcomeV1} from "../🔬️gates/🟦️.ts";
@@ -56,29 +58,36 @@ export function stageMirrorTreeV1(source:string,target:string,skip:readonly stri
 
 const cancelFault=():Error=>refuseStageRunV1("cancelled","cancelled");
 
+/** 🆔️ The physical identity (device and inode) of a folder, `undefined` when it is gone. */
+const physicalIdentityV1=(path:string):string|undefined=>{const stat=lstatSync(path,{throwIfNoEntry:false});return stat===undefined?undefined:stat.dev+":"+stat.ino;};
+
 /** 🧱️ Makes the sibling folders of the live checkout that the land overlay only links (`realFolders`) real folders of the overlay and puts the staged writes and deletes below them on top; the real folders of an earlier run are set aside while the land build runs (it removes what it does not clone) and put back before they are brought up to date, by the rows of the change journal or by a walk (`plan`). */
-function stageRealFoldersV1(root:string,overlay:string,changeset:LandChangesetV1,rule:typeof STAGE_RUN_PROTOCOL_V1,plan:StageSyncPlanV1,signal:AbortSignal|undefined,notice:(line:string)=>void,language:StageRunLanguageV1):Readonly<{outside:LandChangesetV1;restore:()=>void}>{
+function stageRealFoldersV1(root:string,overlay:string,changeset:LandChangesetV1,rule:typeof STAGE_RUN_PROTOCOL_V1,plan:StageSyncPlanV1,signal:AbortSignal|undefined,notice:(line:string)=>void,language:StageRunLanguageV1,exclusive:boolean=false):Readonly<{outside:LandChangesetV1;restore:()=>void}>{
  const keep=overlay+".real",inside=(path:string):boolean=>rule.realFolders.includes(path.split("/")[0]!);
  const outside=Object.freeze({...changeset,entries:Object.freeze(changeset.entries.filter(entry=>!inside(entry.path)))}) as LandChangesetV1;
- rmSync(keep,{recursive:true,force:true});mkdirSync(keep,{recursive:true});
+ if(exclusive){mkdirSync(dirname(keep),{recursive:true});mkdirSync(keep);}else{rmSync(keep,{recursive:true,force:true});mkdirSync(keep,{recursive:true});}
+ const identity=exclusive?physicalIdentityV1(keep):undefined;
  for(const name of rule.realFolders)if(lstatSync(join(overlay,name),{throwIfNoEntry:false})?.isDirectory())renameSync(join(overlay,name),join(keep,name));
  return {outside,restore:()=>{
-  for(const name of rule.realFolders){
-   const source=join(root,name),target=join(overlay,name),held=lstatSync(target,{throwIfNoEntry:false});
-   if(held?.isSymbolicLink())rmSync(target,{force:true});
-   if(!existsSync(join(keep,name))&&!existsSync(target)&&!existsSync(source))continue;
-   const warm=existsSync(join(keep,name));
-   if(warm){rmSync(target,{recursive:true,force:true});renameSync(join(keep,name),target);}
-   if(existsSync(source)&&statSync(source).isDirectory()){
-    notice(stageRunTextV1(language,"progress.mirror",{folder:name}));
-    if(plan.mode==="journal"&&warm){stageSyncRowsV1(root,overlay,name,plan.rows,plan.linked,cancelFault,signal);for(const walk of plan.walk)if(walk.split("/")[0]===name)stageSyncTreeV1(join(root,walk),join(overlay,walk),walk,plan.linked,cancelFault,signal);}
-    else stageSyncTreeV1(source,target,name,plan.linked,cancelFault,signal);
+  if(identity!==undefined&&physicalIdentityV1(keep)!==identity)throw Error("patch real identity changed");
+  try{
+   for(const name of rule.realFolders){
+    const source=join(root,name),target=join(overlay,name),held=lstatSync(target,{throwIfNoEntry:false});
+    if(held?.isSymbolicLink())rmSync(target,{force:true});
+    if(!existsSync(join(keep,name))&&!existsSync(target)&&!existsSync(source))continue;
+    const warm=existsSync(join(keep,name));
+    if(warm){rmSync(target,{recursive:true,force:true});renameSync(join(keep,name),target);}
+    if(existsSync(source)&&statSync(source).isDirectory()){
+     notice(stageRunTextV1(language,"progress.mirror",{folder:name}));
+     if(plan.mode==="journal"&&warm){stageSyncRowsV1(root,overlay,name,plan.rows,plan.linked,cancelFault,signal);for(const walk of plan.walk)if(walk.split("/")[0]===name)stageSyncTreeV1(join(root,walk),join(overlay,walk),walk,plan.linked,cancelFault,signal);}
+     else stageSyncTreeV1(source,target,name,plan.linked,cancelFault,signal);
+    }
    }
-  }
-  for(const entry of changeset.entries)if(inside(entry.path)){
-   const path=join(overlay,entry.path);
-   if(entry.op==="write"){mkdirSync(dirname(path),{recursive:true});rmSync(path,{force:true});writeFileSync(path,changeset.bytes.get(entry.path)!);}else rmSync(path,{force:true});
-  }
+   for(const entry of changeset.entries)if(inside(entry.path)){
+    const path=join(overlay,entry.path);
+    if(entry.op==="write"){mkdirSync(dirname(path),{recursive:true});rmSync(path,{force:true});writeFileSync(path,changeset.bytes.get(entry.path)!);}else rmSync(path,{force:true});
+   }
+  }finally{if(identity!==undefined)rmSync(keep,{recursive:true,force:true});}
   rmSync(keep,{recursive:true,force:true});
  }};
 }
@@ -119,6 +128,42 @@ export async function withStageOverlayV1<T>(request:StageRunRequestV1,ports:Stag
   writeStageSyncManifestV1(manifest,plan.cursor===undefined?undefined:{version:1,epoch:plan.cursor.epoch,seq:plan.cursor.seq,at:now(),roots:STAGE_RUN_PROTOCOL_V1.realFolders,staged});
   notice(text("progress.sync.done",{seconds:seconds(begin,now)}));
   return await body(overlay,changeset,policy);
+ }finally{release();}
+}
+
+/** 🩹️ What a patch overlay hands its body: the read patch stage and whether the live door of the checkout compiled it (then the cache and tickets folders of `patchLiveOmit` are not in the overlay). */
+export type StagePatchOverlayV1=Readonly<{patch:ReturnType<typeof readPatchStageV1>;live:boolean}>;
+
+/** 🩹️ Builds the owned, throw-away overlay of a patch stage (`patch-stage.json`, never `stage.json` as well): the stage is read and its pinned inputs and preimages are checked before anything is written, the overlay folder must not exist yet and its `.real` sibling is created exclusively and kept by physical identity, the live checkout is mirrored with the patched files on top (the folders `patchLiveOmit` are left out when the live door runs it, and the run is refused when the door changed meanwhile), and the sources and the pinned inputs are checked again, in the overlay too, before `body` runs; the overlay is removed afterwards, whatever happened, and a foreign folder is never touched.
+ * @see ./🩹️patch/🟦️.ts the patch stage
+ * @see ./🧬️schema/🔣️.json `patchLiveOmit` */
+export async function withPatchOverlayV1<T>(request:StageRunRequestV1,ports:StageRunPortsV1,door:(overlay:string)=>"live"|"overlay",body:(overlay:string,stage:StagePatchOverlayV1,policy:LandPolicyV1)=>Promise<T>):Promise<T>{
+ const policy=ports.policy??readLandPolicyV1(),notice=request.notice??(()=>{}),text=(key:StageRunTextKeyV1,values:Record<string,string|number>={})=>stageRunTextV1(request.language,key,values),now=ports.now??Date.now,rule=ports.rule??STAGE_RUN_PROTOCOL_V1;
+ if(!existsSync(request.directory)||!statSync(request.directory).isDirectory())throw refuseStageRunV1("missing","stage.missing",{directory:request.directory});
+ const directory=realpathSync(request.directory),patch=readPatchStageV1(request.root,directory,policy);
+ if(ports.overlayBase===undefined)machineStateUnindexedV1(landOverlayBaseV1(request.root,request.environment));
+ const overlay=stageOverlayPathV1(ports.overlayBase??landOverlayBaseV1(request.root,request.environment),directory,patch.changeset.stage.lane,ports.rule),release=stageOverlayLockV1(overlay);
+ try{
+  if(lstatSync(overlay,{throwIfNoEntry:false})!==undefined)throw Error("patch overlay is not owned");
+  try{
+   const live=door(overlay)==="live",omitted=new Set<string>(live?rule.patchLiveOmit:[]),begin=now();
+   notice(text("progress.overlay",{directory:overlay,mode:text("mode.cold")}));
+   throwIfCancelled(request.signal);
+   const reason=(code:string,detail?:string):string=>stageRunReasonV1(request.language,code,detail);
+   const walked=await stagePlanSyncV1({manifest:overlay+STAGE_SYNC_POLICY_V1.manifestSuffix,journal:null,warm:false,resync:true,names:rule.mirrorSkip,walked:[],now,render:reason,...request.signal?{signal:request.signal}:{}});
+   const plan=Object.freeze({...walked,linked:(relative:string):boolean=>omitted.has(relative.replaceAll("\\","/"))||walked.linked(relative)}) as StageSyncPlanV1;
+   notice(text("progress.sync.full",{reason:plan.mode==="full"?plan.reason:""}));
+   throwIfCancelled(request.signal);
+   const real=stageRealFoldersV1(request.root,overlay,patch.changeset,rule,plan,request.signal,notice,request.language,true);
+   try{await (ports.build??landBuildOverlayV1)(request.root,overlay,real.outside,{...request.signal?{signal:request.signal}:{}},{...policy,overlay:{...policy.overlay,links:policy.overlay.links.filter(name=>!rule.realFolders.includes(name))}} as LandPolicyV1);}
+   finally{real.restore();}
+   throwIfCancelled(request.signal);
+   for(const path of omitted){const target=join(overlay,path),held=lstatSync(target,{throwIfNoEntry:false});if(held?.isSymbolicLink())unlinkSync(target);else if(held!==undefined)rmSync(target,{recursive:true,force:true});}
+   notice(text("progress.sync.done",{seconds:seconds(begin,now)}));
+   patch.verify();patch.verifyInputs(overlay);
+   if((door(overlay)==="live")!==live)throw Error("patch live door changed");
+   return await body(overlay,{patch,live},policy);
+  }finally{await landRemoveOverlayV1(overlay,{},policy);}
  }finally{release();}
 }
 

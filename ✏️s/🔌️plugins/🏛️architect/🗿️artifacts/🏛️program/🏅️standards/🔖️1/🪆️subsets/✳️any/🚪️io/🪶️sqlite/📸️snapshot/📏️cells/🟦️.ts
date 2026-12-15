@@ -19,7 +19,8 @@ export const symbol=<T extends string>(value:T,members:readonly T[]):Cells=>text
 export const timestamp=(value:TimestampMeta):Cells=>[...text(value.created),...text(value.updated),...optional(value.createdBy??null,1,text),...optional(value.updatedBy??null,1,text)];
 export class Cursor{
  private index:number;
- constructor(private readonly row:SqliteRow,index:number=1){this.index=index}
+ private readonly row:SqliteRow;
+ constructor(row:SqliteRow,index:number=1){this.row=row;this.index=index}
  next():SqliteValue{if(this.index>=this.row.values.length)return fail("scalar is absent");return this.row.values[this.index++]!}
  text():string{const value=this.next();return typeof value==="string"?value:fail("requires TEXT")}
  integer():bigint{const value=this.next();return typeof value==="bigint"?value:fail("requires INTEGER")}

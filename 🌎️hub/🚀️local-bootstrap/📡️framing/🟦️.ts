@@ -9,11 +9,17 @@ export class LocalFrameReader {
   private terminalFailure:Error|undefined;
   private readonly waiters: Array<{ resolve: (value: Record<string, any>) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }> = [];
 
+  private readonly pipe: Duplex;
+  private readonly frameMaximumBytes: number;
+  private readonly label: string;
   constructor(
-    private readonly pipe: Duplex,
-    private readonly frameMaximumBytes = LOCAL_BOOTSTRAP_FRAME_MAX,
-    private readonly label = "local bootstrap",
+    pipe: Duplex,
+    frameMaximumBytes = LOCAL_BOOTSTRAP_FRAME_MAX,
+    label = "local bootstrap",
   ) {
+    this.pipe = pipe;
+    this.frameMaximumBytes = frameMaximumBytes;
+    this.label = label;
     pipe.on("data", (chunk: Buffer) => {
       if (this.retained.length + chunk.length > this.frameMaximumBytes * 2) return this.fail(new Error(`${this.label} retained input exceeded fixed bound`));
       this.retained = Buffer.concat([this.retained, chunk]);

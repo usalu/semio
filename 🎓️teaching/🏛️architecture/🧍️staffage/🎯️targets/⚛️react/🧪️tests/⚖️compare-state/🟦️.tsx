@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { StaffageClock } from "../../🔨️modules/⏱️clock/🟦️.ts";
 import { clockSpan, defaultPanes, differentAssetsSameView, nextPane, sameAssetAcrossViews, selectionFromKey, selectionKey, swapFirstTwo } from "../../🔨️modules/⚖️compare/🧮️panes/🟦️.ts";
-import { compareFromParams, compareToParams, formatAddress, parseAddress, type CompareState } from "../../🔨️modules/🗺️routing/🟦️.ts";
+import { addressProblems, compareFromParams, compareToParams, formatAddress, parseAddress, type CompareState } from "../../🔨️modules/🗺️routing/🟦️.ts";
 
 const four: CompareState = {
   panes: [
@@ -34,6 +34,33 @@ describe("compare address", () => {
     expect(state.panes.map((pane) => [pane.asset, pane.view])).toEqual([["a-b", "dark-line"], ["c-d", "moments"], ["e", "dark-line"], ["f", "dark-line"]]);
     expect(state.scale).toBe(100);
     expect(state.timeS).toBeNull();
+  });
+});
+
+describe("deep links", () => {
+  it("restores every selected asset and writes the same address", () => {
+    const hash = "#/compare?p=walking-commuter~thermal&p=jogger~dark-line";
+    const { route, params } = parseAddress(hash);
+    const state = compareFromParams(params);
+    expect(state.panes.map((pane) => [pane.asset, pane.view])).toEqual([["walking-commuter", "thermal"], ["jogger", "dark-line"]]);
+    const written = formatAddress(route, compareToParams(state));
+    expect(written).toBe("#/compare?p=walking-commuter%7Ethermal&p=jogger%7Edark-line");
+    expect(compareFromParams(parseAddress(written).params)).toEqual(state);
+    expect(formatAddress(route, compareToParams(compareFromParams(parseAddress(written).params)))).toBe(written);
+    expect(addressProblems(params, "compare")).toEqual([]);
+  });
+
+  it("reports unreadable panes in both languages, never silently", () => {
+    const params = parseAddress("#/compare?p=walking-commuter,jogger").params;
+    expect(compareFromParams(params).panes).toEqual([]);
+    const [problem, ...rest] = addressProblems(params, "compare");
+    expect(rest).toEqual([]);
+    expect(problem!.en).toContain("walking-commuter,jogger");
+    expect(problem!.en).toContain("p=<asset>~<view>");
+    expect(problem!.de).toContain("walking-commuter,jogger");
+    expect(problem!.de).not.toBe(problem!.en);
+    expect(addressProblems(new URLSearchParams("p=a~dark-line&p=b~nope"), "compare")).toHaveLength(1);
+    expect(addressProblems(new URLSearchParams("p=a&p=b&p=c&p=d&p=e"), "compare")).toHaveLength(1);
   });
 });
 

@@ -67,9 +67,11 @@ test("the standard library source is remapped for every unit: the rule is stated
  const base=realpathSync(mkdtempSync(join(realpathSync(tmpdir()),"rust-src-")));
  try{
   writeFileSync(join(base,"l.rs"),"pub fn f(x:u32)->u32{ x.wrapping_pow(3).rotate_left(5).saturating_add(x.pow(2)) }\npub fn g(v:&[u32])->u32{ v.iter().map(|x|x.wrapping_mul(3)).sum() }\n");
-  const build=(extra:readonly string[],out:string)=>{mkdirSync(join(base,out));const run=spawnSync("rustc",["--crate-name","l","--edition=2021","l.rs","--crate-type","lib","--emit=link","-C","debuginfo=2","-C","opt-level=1","-C","metadata=a","-C","extra-filename=-a","--remap-path-scope=all",`--remap-path-prefix=${base}=.`,...extra,"--out-dir",out],{cwd:base,encoding:"utf8",env:environment});expect(run.status,run.stderr).toBe(0);return readFileSync(join(base,out,"libl-a.rlib"));};
+  const build=(extra:readonly string[],out:string,scope:readonly string[]=["--remap-path-scope=all"])=>{mkdirSync(join(base,out));const run=spawnSync("rustc",["--crate-name","l","--edition=2021","l.rs","--crate-type","lib","--emit=link","-C","debuginfo=2","-C","opt-level=1","-C","metadata=a","-C","extra-filename=-a",...scope,`--remap-path-prefix=${base}=.`,...extra,"--out-dir",out],{cwd:base,encoding:"utf8",env:environment});expect(run.status,run.stderr).toBe(0);return readFileSync(join(base,out,"libl-a.rlib"));};
   const plain=build([],"plain"),mapped=build(rustSourceRemapArgumentsV1([],real,hash),"mapped");
   expect(plain.includes(Buffer.from(real)),"without the flag the sysroot path is in the unit").toBe(true);expect(mapped.includes(Buffer.from(real)),"with the flag no path of the machine is left").toBe(false);
+  const bare=build([],"bare-plain",[]),bareMapped=build(rustSourceRemapArgumentsV1([],real,hash),"bare-mapped",[]);
+  expect(bare.includes(Buffer.from(real)),"a command line without a remap scope (a profile without trim-paths) holds the sysroot path as well").toBe(true);expect(bareMapped.includes(Buffer.from(real)),"and the flag removes it there too, so the wrapper adds it whether or not Cargo gave a scope").toBe(false);
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 

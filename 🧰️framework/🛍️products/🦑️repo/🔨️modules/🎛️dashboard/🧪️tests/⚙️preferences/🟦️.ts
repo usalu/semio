@@ -89,7 +89,8 @@ function resolver(ctx: AdapterContext, supported: string[]) {
 
 /** 📼️ An event journal written and read by this oracle: one JSON line per change with consecutive revisions, compacted into a snapshot when it would outgrow its limit. */
 class Journal {
-  constructor(private readonly path: string, private readonly valid: (change: unknown) => boolean) {}
+  private readonly path: string;private readonly valid: (change: unknown) => boolean;
+  constructor(path: string, valid: (change: unknown) => boolean) {this.path=path;this.valid=valid;}
 
   /** 🔎️ Folds the complete lines over the defaults; returns the last revision and whether any event chose a language. */
   read(start: Effective): { preferences: Effective; revision: number; chose: boolean } {

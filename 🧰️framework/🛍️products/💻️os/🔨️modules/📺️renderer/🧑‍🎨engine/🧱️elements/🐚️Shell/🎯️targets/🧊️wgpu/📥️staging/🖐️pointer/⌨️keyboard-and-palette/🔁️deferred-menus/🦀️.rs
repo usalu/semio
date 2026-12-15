@@ -104,9 +104,11 @@ impl<'ctx> PointerCtx<'ctx> {
                 break;
             }
             worked = worked.saturating_add(actions.len()).saturating_add(invocations.len()).saturating_add(file_opens.len());
-            for action in actions {
-                let id = action.action.clone();
-                if let Err(error) = self.as_actions().dispatch_action(action).await {
+            for entry in actions {
+                let id = entry.action.action.clone();
+                let owned = entry.owner.is_some();
+                if let Err(error) = self.as_actions().dispatch_action_for_owner(entry.action, entry.owner).await {
+                    if owned { self.prefs.note_dispatch_fault(&error, self.chrome); }
                     debug_log(&format!("[TRACE] wgpu-shell deferred action {id} failed: {error}"));
                 }
             }

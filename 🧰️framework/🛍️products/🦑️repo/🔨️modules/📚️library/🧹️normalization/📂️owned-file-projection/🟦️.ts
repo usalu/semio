@@ -2,13 +2,13 @@ import { type LoadedTaxonomy } from "../🔣️taxonomy/📚️loaded/🟦️.ts
 import { type SemanticPathProjectionContract } from "../🔣️taxonomy/🧭️path-projection/🟦️.ts";
 import { normalizeRelative } from "../🛣️path/🟦️.ts";
 import { assertLexicalInputOutsideOpaque, lstatOrNull, assertNoFollowAncestors } from "../📁️input/🟦️.ts";
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { canonicalJson } from "../../🧾️serialization/🔣️json/🟦️.ts";
 import { semanticOwnedInputFileSnapshot, semanticExactOwnedFileProjectionAuthority } from "../../🔍️discovery/✅️owned-file-approvals/🟦️.ts";
 import { artifactPathProjectionCatalogRoots, renderArtifactPathProjectionRoot } from "../../🔍️discovery/🔐️taxonomy-authority/🟦️.ts";
 import { reservedDocumentationBasename } from "../../../../../../📦️packages/🟦️typescript/🪪️identity/🛣️path/🟦️.ts";
 import { basename, dirname, posix } from "node:path";
-import { semanticArtifactEmptyFacetProjectionAuthority, semanticOwnedFileHistoryProjectionAuthority, semanticOwnedFileProjectionAuthority, semanticOwnedPrimaryFileProjectionAuthority } from "../../🔍️discovery/🗃️owned-file-projection/🟦️.ts";
+import { semanticArtifactEmptyFacetProjectionAuthority, semanticOwnedPrimaryFileProjectionAuthority } from "../../🔍️discovery/🗃️owned-file-projection/🟦️.ts";
 import { semanticPathProjectionAuthority } from "../../🔍️discovery/🪞️path-projection/🟦️.ts";
 import { type TaxonomyInventoryEntry, type TaxonomyMoveSourceAuthority, requireTaxonomyValue } from "../📜️plan-contracts/🟦️.ts";
 import { absolutePath, violation } from "../🏷️file-kind-matching/🟦️.ts";
@@ -16,7 +16,7 @@ import { generatorPathCompare } from "../🧾️plan-parsing/🟦️.ts";
 import { collisionKey } from "../🏭️generator-inputs/🟦️.ts";
 import { type MutableInventoryEntry, packageLocation } from "../📸️repository-capture/🟦️.ts";
 import { entrySubtree } from "../👥️mutation-projection/🟦️.ts";
-import { type ArtifactProjectionLocation, type ArtifactProjectionRationale, type ExactOwnedCatalogSnapshot, applyArtifactProjectionPath, artifactProjectionAuthorityNodes, artifactProjectionContracts, artifactProjectionDirectoryMappings, exactOwnedCatalogSnapshot, exactOwnedCurrentRawPath, exactOwnedCurrentRevisions, exactOwnedEvidenceProblems, ticketImportantExactMutationAuthority } from "../🗺️artifact-projection-catalogs/🟦️.ts";
+import { type ArtifactProjectionLocation, type ArtifactProjectionRationale, type ExactOwnedCatalogSnapshot, applyArtifactProjectionPath, artifactProjectionAuthorityNodes, artifactProjectionContracts, artifactProjectionDirectoryMappings, exactOwnedCatalogSnapshot, exactOwnedCurrentRawPath, exactOwnedCurrentRevisions, exactOwnedEvidenceProblems } from "../🗺️artifact-projection-catalogs/🟦️.ts";
 import { canonicalDirectoryName, inventoryLeafPreimage, leafPreimage } from "../🧐️preimage-assertions/🟦️.ts";
 
 export function artifactProjectionSourceLocation(path: string, contract: SemanticPathProjectionContract & { readonly sourceArtifactMemberName: string }, taxonomy: LoadedTaxonomy): ArtifactProjectionLocation | null {
@@ -235,34 +235,5 @@ export function projectTicketDocumentFiles(repoRoot: string, entries: Map<string
     assertNoFollowAncestors(repoRoot, owner, "Ticket document owner", true);
     const destinationName = basename(authority.destinationPath);
     if (readdirSync(owner).some((name) => collisionKey(name, "vs16-fold") === collisionKey(destinationName, "vs16-fold"))) entry.violations.push(violation("projection-destination-occupied", entry.sourcePath, "Ticket document primary destination is occupied or folded-colliding"));
-  }
-}
-
-export function projectTicketImportantFiles(repoRoot: string, entries: Map<string, MutableInventoryEntry>, fixedDirectoryContractByPath: ReadonlyMap<string, string>, taxonomy: LoadedTaxonomy): void {
-  for (const entry of [...entries.values()].filter((candidate) => candidate.nodeKind === "file" && basename(candidate.sourcePath) === "📌️important.md").sort((left, right) => generatorPathCompare(left.sourcePath, right.sourcePath))) {
-    const ownerPath = dirname(entry.sourcePath);
-    const manifestPath = `${ownerPath}/🎫️ticket.json`;
-    const manifest = entries.get(manifestPath);
-    const manifestClaimed = manifest?.nodeKind === "file" && manifest.fixedContractId === "ticket-manifest";
-    const manifestContent = manifestClaimed ? readFileSync(absolutePath(repoRoot, manifestPath), "utf8") : undefined;
-    if (manifestContent !== undefined) {
-      const active = semanticOwnedFileProjectionAuthority({ ownerPath, ownerFixedDirectoryContractIds: fixedDirectoryContractByPath.get(ownerPath) === "ticket-slug" ? ["ticket-slug"] : [], manifestPath, manifestFixedFilenameContractIds: ["ticket-manifest"], manifestContent, sourcePath: entry.sourcePath, sourceFileKindId: entry.fileKind ?? "", sourceByteLength: entry.size }, taxonomy.discoverySchema);
-      if (active.disposition === "project" && active.destinationPath) {
-        applyArtifactProjectionPath(entry, active.destinationPath, taxonomy);
-        continue;
-      }
-      if (active.disposition === "remove") {
-        applyArtifactProjectionPath(entry, entry.sourcePath, taxonomy);
-        continue;
-      }
-    }
-    const history = semanticOwnedFileHistoryProjectionAuthority({ ownerPath, ownerFixedDirectoryContractIds: fixedDirectoryContractByPath.get(ownerPath) === "ticket-slug" ? ["ticket-slug"] : [], manifestPath: manifestClaimed ? manifestPath : undefined, manifestFixedFilenameContractIds: manifestClaimed ? ["ticket-manifest"] : [], manifestContent, sourcePath: entry.sourcePath, sourceFileKindId: entry.fileKind ?? "", sourceByteLength: entry.size }, taxonomy.discoverySchema);
-    if (history.disposition === "project" && history.destinationPath) {
-      applyArtifactProjectionPath(entry, history.destinationPath, taxonomy);
-      continue;
-    }
-    const exact = ticketImportantExactMutationAuthority(repoRoot, entry.sourcePath, inventoryLeafPreimage(entry));
-    if (exact?.disposition === "move" && exact.destinationPath) applyArtifactProjectionPath(entry, exact.destinationPath, taxonomy);
-    else if (exact?.disposition === "remove") applyArtifactProjectionPath(entry, entry.sourcePath, taxonomy);
   }
 }

@@ -51,7 +51,7 @@ const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number
  const lines:string[]=[],writes:string[]=[],stack:Map<string,Row>[]=[],observed:Record<string,number>={},counts={closes:0,discovered:0,holds:0,memoWrites:0,memberships:0,memoReads:0,memoCloses:0,seeds:0},memo=new Map<string,{facts:unknown;rows:readonly unknown[]}>(),packedStore=createPackedRowStoreV1();
  let readingProof=false;
  const record=(path:string)=>{const row:Row={kind:"file",path,fact:{version:tree.get(path)??0}};for(const each of stack)each.set(path,row);};
-  const observation={sourceAnalysisCountersV1:()=>({}),shareObservationRowsV1:(rows:unknown[])=>rows,
+  const observation={sourceAnalysisCountersV1:()=>({}),
   observedFs:{readFileSync:(path:string|URL)=>{record(typeof path==="string"?path:path.pathname);return"";}},
   captureObservedSourceInputsV1:async(body:()=>Promise<unknown>,_failure?:unknown,authority=true)=>{const mine=new Map<string,Row>(),parent=stack.at(-1);stack.push(mine);try{const value=await body();return{value,observations:[...mine.values()],authorityObservations:authority?[]:[]};}catch(error){if(typeof _failure==="function")_failure([...mine.values()],[]);throw error;}finally{stack.pop();if(parent)for(const[path,row]of mine)parent.set(path,row);}},
   settleObservedComputationV1:async(body:()=>Promise<unknown>,options?:{onRound?:(round:{round:number})=>void})=>{for(let round=0;round<(scenario.settleRounds??0);round++){await body();options?.onRound?.({round});}return body();},
@@ -64,7 +64,7 @@ const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number
   readBuildOwnerRegistrySourceV1:()=>JSON.stringify(registry),libraryBootstrap:Promise.resolve(),prepareSourceAnalysesV1:()=>{},
   ownerBoundaryFailureV1:()=>undefined,
   ownerFactsFarmV1:()=>scenario.farm,
-  mergeOwnerAdmissionFactsV1:(base:unknown)=>base,EMPTY_OWNER_INPUT_EFFECTS_V1:{requested:false,names:[],carets:[],projects:[],entries:[]},discoverBuildOwnerAdmissionFactsV1:async(owner:{name:string})=>{observed[owner.name]=(observed[owner.name]??0)+1;const failure=scenario.discoveryFailure?.(owner.name,observed[owner.name]!,tree);if(failure)throw failure;observation.observedFs.readFileSync(owner.name+"/manifest");observation.observedFs.readFileSync("tooling/shared.ts");return{project:{name:owner.name,targets:{}},files:[],dependencies:[]};},
+  mergeOwnerAdmissionFactsV1:(base:unknown)=>base,commandResourcesOfV1:()=>({resources:{},generated:{},closures:{}}),prepareOwnerRowsV1:async()=>undefined,EMPTY_OWNER_INPUT_EFFECTS_V1:{requested:false,names:[],carets:[],projects:[],entries:[]},discoverBuildOwnerAdmissionFactsV1:async(owner:{name:string})=>{observed[owner.name]=(observed[owner.name]??0)+1;const failure=scenario.discoveryFailure?.(owner.name,observed[owner.name]!,tree);if(failure)throw failure;observation.observedFs.readFileSync(owner.name+"/manifest");observation.observedFs.readFileSync("tooling/shared.ts");return{project:{name:owner.name,targets:{}},files:[],dependencies:[]};},
  };
  const bindings={...inertLoadPortsV1(),registryAskV1:()=>({registryDigest:"registry"}),scopeBudgetGuardV1,distinctObservationRowsV1,decodeAuthorityObservationsV1,encodeAuthorityObservationsV1,verifiedSelectionMissV1:Symbol("verified selection miss"),sourceAuthoritySchema:authoritySchema,sliceReportSchema,
   importMetaV1:{url:"file:///owned/graph.ts"},graphSelfUrlsV1:()=>[],physicalSourceOriginV1:(url:string)=>new URL(url),observationV1:observation,

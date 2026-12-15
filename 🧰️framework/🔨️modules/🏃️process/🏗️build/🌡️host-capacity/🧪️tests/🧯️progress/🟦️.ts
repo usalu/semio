@@ -36,7 +36,7 @@ test("Only a completed run on a calm host teaches; a run the gate stopped at its
 test("A learned 200 % request is shrunk to the room the host has when the room covers the declared minimum, waits otherwise and is refused past the starved bound, as the Python oracle says on 8, 16 and 32 GB hosts",()=>{
  const reached=new Set<string>();
  for(const row of fixture.admissions){
-  const request=learned(row.totalMegabytes),waiter={request,arrivedAtMs:now-row.waited,pid:2,startMs:1},holder:HostGrantV1={id:"bbbbbbbb1",operation:"command",jobs:1,cpu:1,reservedMegabytes:row.holder,admittedAtMs:now-3_600_000,observedMegabytes:row.holder,pid:3,startMs:1,bootAtMs:0};
+  const request=learned(row.totalMegabytes),waiter={request,arrivedAtMs:now-row.waited,priority:"batch",pid:2,startMs:1},holder:HostGrantV1={id:"bbbbbbbb1",operation:"command",jobs:1,cpu:1,reservedMegabytes:row.holder,admittedAtMs:now-3_600_000,observedMegabytes:row.holder,pid:3,startMs:1,bootAtMs:0};
   const decision=evaluateHostCapacityV1(policy,sample(row.totalMegabytes,row.available,row.hard?"critical":"normal"),[holder],[waiter as never],now).decisions[0]!;
   expect<unknown>([decision.verdict,decision.reservedMegabytes,decision.reason],JSON.stringify(row)).toEqual(row.expect);
   reached.add(String(row.expect[2]));

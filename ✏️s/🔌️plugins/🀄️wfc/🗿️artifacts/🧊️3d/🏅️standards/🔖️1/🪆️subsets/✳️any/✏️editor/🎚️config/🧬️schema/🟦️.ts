@@ -9,4 +9,16 @@ export interface Wfc3dConfig {
   cameraZoom: number;
   /** @state config */
   activeTileId: string;
+  /** @state config */
+  orbitTargetX: number;
+  /** @state config */
+  orbitTargetY: number;
+  /** @state config */
+  orbitTargetZ: number;
+  /** @state config */
+  orbitYaw: number;
+  /** @state config */
+  orbitPitch: number;
+  /** @state config */
+  orbitDistance: number;
 }

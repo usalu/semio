@@ -33,7 +33,8 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {repositoryCompilerLaunchEnvironmentV1} from "./🚪️ingress/🟦️.ts";
 import {withRepositoryNativeCompilerV1} from "./🛠️native-compiler/🟦️.ts";
 import {ensureRepositoryWindowsCompilerV1,withRepositoryWindowsCompilerV1} from "./🛠️native-compiler/🪟️windows/🟦️.ts";
-import {unitCacheRootV1,unitCacheWrapperV1} from "../../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
+import{collectGarbageNativeV1}from"../../../🦀️cargo/🗃️unit-cache/🧹️gc/🚰️single-flight/🟦️.ts";
+import {unitCacheCapacityBytesV1,unitCacheRootV1,unitCacheWrapperV1} from "../../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
 import {laneFlavourV1} from "../../../🦀️cargo/🗃️unit-cache/🧵️lane/🟦️.ts";
 import {withCompilerLaneViewV1,withCompilerProductViewV1,type CompilerLaneRequestV1} from "./🛤️lane/🟦️.ts";
 import {compilerProductKeyV1,compilerProductToolchainDigestV1} from "./🎯️product/🟦️.ts";
@@ -71,8 +72,15 @@ async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:strin
  const owner:CompilerStoreOwner={partition:opened,policy,storage,control:reservationControl,invocation:original,workspace,host,mode,live:true};compilerStoreOwners.set(store,owner);try{return await profilePhaseV1("cargo.compiler.workspace-scope",()=>withCompilerWorkspaceLifetimeV1(storage,reservationControl,actualControl=>profilePhaseV1("cargo.compiler.workspace-body",()=>body(store,actualControl)),actualControl=>recoverCompactCompilerHeadroomV1(host,mode,original,actualControl,storage),demandBytes=>relieveUnitCacheHeadroomV1(storage,demandBytes),!producer));}finally{owner.live=false;}})));});
  };
  if(!producer)return withImage(consume);
+ let relievedAt=-Infinity;
  return withCompilerImageAdmissionV1({root:repositoryCachePartitionRootV1(host,"rust"),maximumPhysicalBytes:declaration.capacityBytes},
-  imageControl,declaration.maximumWorkspaceBytes,withImage,consume);
+  imageControl,declaration.maximumWorkspaceBytes,withImage,consume,undefined,async missingBytes=>{
+   if(Date.now()-relievedAt<60000)return;relievedAt=Date.now();
+   const root=repositoryCachePartitionRootV1(host,"rust");
+   await collectGarbageNativeV1(unitCacheRootV1(root),unitCacheCapacityBytesV1({capacityBytes:declaration.capacityBytes,maximumWorkspaceBytes:declaration.maximumWorkspaceBytes}),{demandBytes:missingBytes});
+   const {recoverRepositoryRustPassStorageV1}=await import("../📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts");
+   await recoverRepositoryRustPassStorageV1(original,control,declaration.maximumWorkspaceBytes);
+  });
  });
 }
 

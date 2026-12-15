@@ -36,7 +36,7 @@ test("an hour-long walk of the measured shape (7 700 steps per second falling to
 });
 
 test("the human line is English and German and carries every number",()=>{
- const report={operation:"frontier",completedOperations:477056,elapsedSeconds:62,perSecond:7694,recentPerSecond:5000};
+ const report={operation:"frontier",completedOperations:477056,elapsedSeconds:62,perSecond:7694,recentPerSecond:5000,checkpointSeconds:0};
  expect(ownershipWalkLineV1(report,"en")).toBe("Ownership walk: 477056 steps in 62 s, 7694 per second since the start and 5000 per second lately (frontier).");
  expect(ownershipWalkLineV1(report,"de")).toContain("477056 Schritte in 62 s");
 });

@@ -13403,7 +13403,11 @@
      "pump-foot-0",
      "pump-foot-1",
      "pump-foot-2",
-     "pump-foot-3"
+     "pump-foot-3",
+     "pallet-ground-0",
+     "pallet-ground-1",
+     "pallet-ground-2",
+     "pallet-ground-3"
     ],
     "thermal": {
      "operating": {
@@ -13526,7 +13530,11 @@
      "pump-foot-0",
      "pump-foot-1",
      "pump-foot-2",
-     "pump-foot-3"
+     "pump-foot-3",
+     "pallet-ground-0",
+     "pallet-ground-1",
+     "pallet-ground-2",
+     "pallet-ground-3"
     ],
     "thermal": {
      "operating": {
@@ -13781,6 +13789,26 @@
      },
      {
       "anchor": "pump-foot-3",
+      "fromS": 0,
+      "toS": 1800
+     },
+     {
+      "anchor": "pallet-ground-0",
+      "fromS": 0,
+      "toS": 1800
+     },
+     {
+      "anchor": "pallet-ground-1",
+      "fromS": 0,
+      "toS": 1800
+     },
+     {
+      "anchor": "pallet-ground-2",
+      "fromS": 0,
+      "toS": 1800
+     },
+     {
+      "anchor": "pallet-ground-3",
       "fromS": 0,
       "toS": 1800
      }
@@ -14272,8 +14300,8 @@
      "de": "Kein Auflager ist dauerhaft: jede Pose nennt ihre Kontakte. Gelagert steht die 81 kg schwere Pumpe mit ihrem gegossenen Fuß zwischen zwei Keilhölzern auf der Halbpalette, deren drei Bodenbretter auf dem Boden liegen (vier Kontakte, Reibung 0,5); gehoben hängen die zwei Ösen der Laterne sie mit ihren Blindscheiben in ein Zweistranggehänge (Gelenke); eingebaut stehen die vier Ecken des Fußes auf dem Boden der Heizzentrale (Kontakte, Reibung 0,4)."
     },
     {
-     "en": "The solver treats the whole asset as one rigid body: in the lifted pose the 12.9 kg of pallet left on the floor are counted in the sling reactions, and in the reinstalled poses pallet and blanking plates are carried by the pump foot (19.6 % of the asset weight).",
-     "de": "Der Löser behandelt das ganze Asset als einen starren Körper: in der gehobenen Pose gehen die 12.9 kg der am Boden stehenden Palette in die Reaktionen des Gehänges ein, in den Einbauposen trägt der Pumpenfuß Palette und Blindscheiben (19.6 % des Assetgewichts)."
+     "en": "The solver treats the whole asset as one rigid body: in the lifted pose the 12.9 kg of pallet left on the floor are counted in the sling reactions; in the reinstalled poses the pump stands on its four foot corners and the pallet with the blanking plates on it rests 1.2 m aside on its own four floor contacts, so the eight contacts share the weight as those of one body.",
+     "de": "Der Löser behandelt das ganze Asset als einen starren Körper: in der gehobenen Pose gehen die 12.9 kg der am Boden stehenden Palette in die Reaktionen des Gehänges ein; in den Einbauposen steht die Pumpe auf ihren vier Fußecken und die Palette mit den Blindscheiben darauf 1,2 m daneben auf ihren eigenen vier Bodenkontakten, sodass die acht Kontakte das Gewicht wie die eines Körpers teilen."
     },
     {
      "en": "Reinstalled, the housing carries 5 l of heating water (49 N) and the weight of the riser pipework on both flanges (0.25 kN each, below the nozzle loads of EN ISO 5199, the riser being supported on its own); housing, lantern and motor are one rigid member chain on the foot.",

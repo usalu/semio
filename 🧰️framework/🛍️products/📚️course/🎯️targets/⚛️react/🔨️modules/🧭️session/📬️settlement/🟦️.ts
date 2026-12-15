@@ -17,14 +17,20 @@ import { type Deputising } from "../🫡️deputising/🟦️.ts";
 export class Settlement {
   private readonly unconfirmed = new Set<Id>();
 
+  private readonly state: HeldState;
+  private readonly link: ProctorLink;
+  private readonly outbox: Outbox;
+  private readonly routing: DecisionRouting;
+  private readonly reads: ProctorReads;
+  private readonly deputising: Deputising;
   constructor(
-    private readonly state: HeldState,
-    private readonly link: ProctorLink,
-    private readonly outbox: Outbox,
-    private readonly routing: DecisionRouting,
-    private readonly reads: ProctorReads,
-    private readonly deputising: Deputising,
-  ) {}
+    state: HeldState,
+    link: ProctorLink,
+    outbox: Outbox,
+    routing: DecisionRouting,
+    reads: ProctorReads,
+    deputising: Deputising,
+  ) {this.state = state;this.link = link;this.outbox = outbox;this.routing = routing;this.reads = reads;this.deputising = deputising;}
 
   /** 🚚️ Delivers one queued command to the proctor. A spent sign-up allowance and a full roster are waited out, never
    * given up on: the learner goes on playing on the device meanwhile. A registration is only delivered once the

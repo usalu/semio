@@ -94,7 +94,7 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants> OriginalOperationReceiving
     let binding=self.binding.as_mut().ok_or_else(||ValueError::invariant("binding absent"))?;
     match binding.select_advance(&self.generic.value,body,effect.maximum_work_units())?{
      OwnedAdvanceSelection::Local{..}=>unpoll(binding.advance_local(&mut self.generic.value,body,&mut effect.nested(child))).result,
-     OwnedAdvanceSelection::Nested=>{let witness=native.source_witness()?;unpoll(binding.advance_nested(&mut self.generic.value,native,witness,body,effect.maximum_work_units(),child)).result},
+     OwnedAdvanceSelection::Nested{..}=>{let witness=native.source_witness()?;unpoll(binding.advance_nested(&mut self.generic.value,native,witness,body,effect.maximum_work_units(),child)).result},
     }
    },
    3=>{let(_,spec)=self.spec()?;let turn=RetainedRecordReceiving::admit(source,(self.position,self.range.1),spec,semio_os_pack::PackLimits::default(),child);perform(effect,turn.work)?;Ok(match turn.result?{Some((owner,progress))=>{self.record=Some(owner);self.phase=4;progress},None=>Default::default()})},
@@ -156,9 +156,12 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants+OpBinaryReceiving<DomainFai
  fn demands(&self,source:&[u8],body:usize)->Result<RetirementDemand,ValueError>{self.demands_inner(source,body)}
  fn step_work_demand(&self,_source:&[u8],body:usize)->Result<u64,ValueError>{
   match self.binding_selection(body)?{
-   Some(OwnedAdvanceSelection::Local{work})=>Ok(work.max(1)),
+   Some(OwnedAdvanceSelection::Local{work}|OwnedAdvanceSelection::Nested{work,..})=>Ok(work.max(1)),
    _=>Ok(Self::STEP_WORK),
   }
+ }
+ fn step_item_demand(&self,_source:&[u8],body:usize)->Result<usize,ValueError>{
+  match self.binding_selection(body)?{Some(OwnedAdvanceSelection::Nested{items,..})=>Ok(items),_=>Ok(1)}
  }
  fn step(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
   let selection=match self.binding_selection(body){
@@ -166,13 +169,13 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants+OpBinaryReceiving<DomainFai
    Err(error)=>return RetainedWorkOutcome{result:Err(error.into()),work:0},
   };
   let work=match selection{
-   Some(OwnedAdvanceSelection::Nested)=>{
+   Some(OwnedAdvanceSelection::Nested{work,..})=>{
     let begun=(||{
      let demand=self.demands_inner(source,body)?;
      if !funded(grant,demand){return Ok(None)}
      let witness=native.source_witness()?;
      let binding=self.binding.as_mut().ok_or_else(||ValueError::invariant("nested operation binding absent"))?;
-     Ok::<_,ValueError>(Some(unpoll(binding.advance_nested(&mut self.generic.value,native,witness,body,Self::STEP_WORK,grant_child(grant)))))
+     Ok::<_,ValueError>(Some(unpoll(binding.advance_nested(&mut self.generic.value,native,witness,body,work.max(1),grant_child(grant)))))
     })();
     let turn=match begun{
      Ok(Some(turn))=>turn,

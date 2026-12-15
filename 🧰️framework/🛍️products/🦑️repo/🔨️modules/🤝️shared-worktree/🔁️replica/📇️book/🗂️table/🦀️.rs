@@ -165,7 +165,7 @@ impl Table {
             _ => Operation::Delete,
         };
         let local = self.local;
-        Entry { hlc: self.hlc_at(book, id), operation, mtime_ms: local.then(|| self.mtime[at]), seen_ms: (local && self.flags[at] & 16 != 0).then(|| self.seen[at]) }
+        Entry { hlc: self.hlc_at(book, id), operation, mtime_ms: local.then(|| self.mtime[at]), seen_ms: (local && self.flags[at] & 16 != 0).then(|| self.seen[at]), unverified: local && self.flags[at] & 32 == 0 }
     }
 
     /// ✍️ Writes the entry of a path id.
@@ -192,6 +192,7 @@ impl Table {
         if self.local {
             self.mtime[at] = entry.mtime_ms.unwrap_or(0.0);
             if let Some(seen) = entry.seen_ms { flag |= 16; self.seen[at] = seen; }
+            if !entry.unverified { flag |= 32; }
         }
         if !self.live(id) { self.size += 1; }
         self.flags[at] = flag; self.ms[at] = ms; self.counter[at] = counter; self.origin[at] = origin;
@@ -204,7 +205,7 @@ impl Table {
         self.grow(id as usize + 1, None);
         let (before, was, at) = (self.term(book, id), self.counted(id), id as usize);
         if !self.live(id) { self.size += 1; }
-        self.flags[at] = (from.flags[at] & !16) | if self.local && from.local { from.flags[at] & 16 } else { 0 };
+        self.flags[at] = (from.flags[at] & !48) | if self.local && from.local { from.flags[at] & 48 } else { 0 };
         self.ms[at] = from.ms[at]; self.counter[at] = from.counter[at]; self.origin[at] = from.origin[at]; self.bytes[at] = from.bytes[at];
         self.sha[at * 32..at * 32 + 32].copy_from_slice(&from.sha[at * 32..at * 32 + 32]);
         match from.targets.get(&id) { Some(target) => { self.targets.insert(id, target.clone()); } None => { self.targets.remove(&id); } }
@@ -268,7 +269,7 @@ impl Table {
                 continue;
             }
             if self.flags[at] & 1 == 0 { self.size += 1; }
-            self.flags[at] = from.flags[at] & !16; self.ms[at] = from.ms[at]; self.counter[at] = from.counter[at]; self.origin[at] = from.origin[at]; self.bytes[at] = from.bytes[at];
+            self.flags[at] = from.flags[at] & !48; self.ms[at] = from.ms[at]; self.counter[at] = from.counter[at]; self.origin[at] = from.origin[at]; self.bytes[at] = from.bytes[at];
             self.sha[at * 32..at * 32 + 32].copy_from_slice(&from.sha[at * 32..at * 32 + 32]);
             match from.targets.get(&id) { Some(target) => { self.targets.insert(id, target.clone()); } None => { self.targets.remove(&id); } }
         }

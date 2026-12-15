@@ -19,6 +19,7 @@ import { verifySemanticDescriptorPairBytesV1 } from "../../📇️registry/✅�
 import { DESCRIPTOR_JSON_FILENAME, DESCRIPTOR_PACK_FILENAME } from "../🏗️component-build/🟦️.ts";
 import { emitSemanticDescriptorV1, type DescriptorEmissionControlV1, type SemanticDescriptorEmissionV1 } from "../🛂️descriptor-emission/🟦️.ts";
 import { actorPreparationPolicyV1, readOptionalActorImageV1 } from "../../📦️model/🌱️actor-preparation/🟦️.ts";
+import type { DevPrototypeComponentV1 } from "../../../🧑‍💻dev/🧩️contribution/🧬️schema/🟦️.ts";
 import describeArgumentsSchema from "./🧬️schema/🔣️arguments.json" with {type:"json"};
 
 //#region 🔖️ComponentStage
@@ -26,10 +27,11 @@ import describeArgumentsSchema from "./🧬️schema/🔣️arguments.json" with
  * crate root its deliverables live under and the owner root its committed semantic descriptor pair lives at. */
 export type ComponentStageTargetV1 = ComponentSourceOwnerV1 & Readonly<{ manifestPath: string; crateRoot: string; ownerRoot: string }>;
 
-/** 🔍️ Admits one component manifest through registry discovery, the single source of component identity. */
-export function componentStageTargetV1(repoRoot: string, manifest: string): ComponentStageTargetV1 {
-  const manifestPath = resolve(repoRoot, manifest);
+/** 🔍️ Admits one component manifest through registry discovery, the single source of component identity. A prototype declaration substitutes its alternate crate for the production manifest and must keep the plugin identity, the declared package and the declared wasm output. */
+export function componentStageTargetV1(repoRoot: string, manifest: string, prototype?: DevPrototypeComponentV1): ComponentStageTargetV1 {
+  const manifestPath = resolve(repoRoot, prototype ? prototype.manifest : manifest);
   const source = parseComponentSourceOwnerV1(manifestPath, repoRoot);
+  if (prototype && (source.pluginId !== prototype.pluginId || source.packageId !== prototype.componentPackageId || source.packageName !== prototype.alternatePackage || source.wasmOut !== prototype.outputName)) throw new Error(`${prototype.pluginId}: the alternate crate ${source.packageName} differs from its prototype component declaration`);
   const crateRoot = dirname(manifestPath);
   return Object.freeze({ ...source, manifestPath, crateRoot, ownerRoot: dirname(resolve(repoRoot, source.cratePath, ...DESCRIPTOR_JSON_REL_PATH)) });
 }

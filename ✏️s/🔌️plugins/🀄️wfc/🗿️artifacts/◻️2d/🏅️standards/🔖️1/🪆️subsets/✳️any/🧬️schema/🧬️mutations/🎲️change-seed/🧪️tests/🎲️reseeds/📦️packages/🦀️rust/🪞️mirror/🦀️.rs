@@ -41,6 +41,21 @@ pub mod standards {
                             pub mod tests_reseeds_the_solve_from_7_to_99;
                         }
                         #[path = "."]
+                        pub mod change_solver {
+                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::*;
+                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::diff;
+                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../../../../⚙️change-solver/🧪️tests/⚙️retunes/🦀️.rs"]
+                            pub mod tests_retunes;
+                            #[cfg(test)]
+                            #[path = "../../../../../../⚙️change-solver/🧪️tests/⛔️rejects-zero-attempts/🦀️.rs"]
+                            pub mod tests_rejects_zero_attempts;
+                            #[cfg(test)]
+                            #[path = "../../../../../../⚙️change-solver/🧪️tests/💤️keeps-the-default-solver/🦀️.rs"]
+                            pub mod tests_keeps_the_default_solver;
+                        }
+                        #[path = "."]
                         pub mod create_slot {
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_slot::*;
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_slot::diff;
@@ -173,6 +188,33 @@ pub mod standards {
                             pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_tile_media::*;
                             pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_tile_media::diff;
                             pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_tile_media::inverse;
+                        }
+                        #[path = "."]
+                        pub mod change_tile_label {
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_tile_label::*;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_tile_label::diff;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_tile_label::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../../../../📛️change-tile-label/🧪️tests/📛️relabels/🦀️.rs"]
+                            pub mod tests_relabels_the_roof_tile;
+                        }
+                        #[path = "."]
+                        pub mod change_rule {
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_rule::*;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_rule::diff;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_rule::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🔀️change-rule/🧪️tests/🔀️forbids/🦀️.rs"]
+                            pub mod tests_forbids_roof_over_wall;
+                        }
+                        #[path = "."]
+                        pub mod change_edge_relation {
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_edge_relation::*;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_edge_relation::diff;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::change_edge_relation::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🧷️change-edge-relation/🧪️tests/🧷️reclassifies/🦀️.rs"]
+                            pub mod tests_reclassifies_edge_ab;
                         }
                         #[path = "."]
                         pub mod create_rule {

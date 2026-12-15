@@ -36,6 +36,15 @@ export function fleetArgumentsV1(args:readonly string[]):FleetArgumentsV1{
 /** 🎛️ What the command touches besides the checkout: the readers, the clock and the output; tests replace them. */
 export type FleetCommandPortsV1=Readonly<{readers?:FleetReadersV1;now?:()=>number;hostname?:Readonly<{interactive?:boolean;answer?:(question:string)=>Promise<string>;run?:(command:string,args:readonly string[])=>Promise<number>;platform?:string}>;refuse?:(text:string)=>void}>;
 
+/** 🎯️ The sections that observe one origin: those a reader of `Policy.summary.originReaders` feeds; every other section is local to the machine that runs the command. */
+export function originScopedSectionsV1():readonly string[]{
+ const summary=schema.definitions.Policy.const.summary,readers=summary.sectionReaders as Readonly<Record<string,readonly string[]>>;
+ return Object.keys(readers).filter(section=>readers[section]!.some(reader=>summary.originReaders.includes(reader)));
+}
+
+/** 🎯️ Whether a section observes one origin (see `originScopedSectionsV1`). */
+export const originScopedSectionV1=(section:string):boolean=>originScopedSectionsV1().includes(section);
+
 /** ▶️ Runs `repo fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]`: reads the existing status readers in parallel, aggregates, validates the report against its closed schema and prints by default the summary (under 16 KB) as compact text in the chosen language or as one JSON document; the full report is behind `--detail`, a part of it behind `--origin` and `--section`. It takes no lease, loads no graph and writes nothing. */
 export async function runFleetCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:FleetCommandPortsV1={}):Promise<number>{
   if(args[0]==="run"){const {runFleetRunCliV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🟦️.ts");return runFleetRunCliV1(root,args,environment,write);}
@@ -61,6 +70,7 @@ export async function runFleetCliV1(root:string,args:readonly string[],environme
  const parsed=fleetArgumentsV1(args),language:FleetLanguageV1=resolveLanguageV1(["en","de"] as const,args,environment).language,now=ports.now??Date.now;
  const sectionReaders=parsed.section!==undefined?(schema.definitions.Policy.const.summary.sectionReaders as Readonly<Record<string,readonly string[]>>)[parsed.section]:undefined;
  const readers=sectionReaders===undefined||parsed.origin===undefined?sectionReaders:[...new Set([...sectionReaders,...schema.definitions.Policy.const.summary.originReaders])];
+ if(parsed.origin!==undefined&&parsed.section!==undefined&&sectionReaders!==undefined&&!originScopedSectionV1(parsed.section)){const values={section:parsed.section,list:originScopedSectionsV1().join(", ")};throw Error(fleetTextV1("en","error.originSection",values)+"\n"+fleetTextV1("de","error.originSection",values));}
  const workerOrigin=parsed.section==="workers"?parsed.origin:undefined;
  const context={root,environment,language,now,origin:parsed.origin,workerOrigin},read=ports.readers??FLEET_READERS_V1;
  const began=performance.now(),timeout=schema.definitions.Policy.const.readers.timeoutMilliseconds;

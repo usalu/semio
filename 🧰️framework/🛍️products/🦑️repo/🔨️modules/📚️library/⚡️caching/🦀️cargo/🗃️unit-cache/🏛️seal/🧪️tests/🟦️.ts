@@ -2,14 +2,14 @@
  * @see ../🟦️.ts */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {dirname,join,relative,resolve} from "node:path";
 import {requirePinnedTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {renderRepoErrorV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
-import {ensureUnitCacheShimV1,unitCacheWrapperV1,sealedUnitCacheV1,UNIT_CACHE_ENTRY_V1,UNIT_CACHE_SCRIPT_V1} from "../../🚪️launch/🟦️.ts";
+import {ensureUnitCacheShimV1,unitCacheWrapperV1,unitCacheSealedShimIdV1,unitCacheShimPathV1,sealedUnitCacheV1,UNIT_CACHE_ENTRY_V1,UNIT_CACHE_SCRIPT_V1} from "../../🚪️launch/🟦️.ts";
 import {leaseSealedV1,sealModulesV1,sealStoreV1,supersedingSealV1} from "../🟦️.ts";
 import ts from "typescript";
 import importCases from "./🧫️fixtures/imports.json" with {type:"json"};
@@ -85,7 +85,7 @@ test("a half-finished edit is never sealed: the last good snapshot serves and th
 
 test("without a good snapshot a tree that does not parse refuses with the first blocking place", () => sandbox((live,cache,entry) => {
  write(live,"set/lib/x.ts","export const value=;\n");
- const refusal=thrown(()=>sealModulesV1(cache,[entry],{...instant,attempts:2}));
+ const refusal=thrown(()=>sealModulesV1(cache,[entry],{...instant,attempts:2})) as unknown as Parameters<typeof renderRepoErrorV1>[0];
  expect(renderRepoErrorV1(refusal,"en")).toMatch(/after 2 attempt\(s\): .*x\.ts:\d+:\d+/u);expect(renderRepoErrorV1(refusal,"de")).toMatch(/Nach 2 Versuch\(en\).*x\.ts:\d+:\d+/u);
  expect(existsSync(join(cache,policy.directory,fixture.digest))).toBe(false);
 }));
@@ -124,7 +124,7 @@ test("the compiler wrapper stand-in names the sealed copy, never the live toolin
  try{
   const cache=join(root,"u"),shim=ensureUnitCacheShimV1(cache),sealed=sealedUnitCacheV1(cache),script=sealed.entries[0]!;
   expect(unitCacheWrapperV1(cache)).toBe(shim);expect(script).toBe(sealed.entries[0]!);expect(script.startsWith(join(cache,policy.directory))).toBe(true);expect(script).not.toBe(UNIT_CACHE_SCRIPT_V1);
-  if(process.platform!=="win32"){const text=readFileSync(shim,"utf8");expect(text).toContain(script);expect(text).not.toContain(UNIT_CACHE_SCRIPT_V1);expect(shim.endsWith(sealed.digest)).toBe(true);}
+  if(process.platform!=="win32"){const text=readFileSync(shim,"utf8");expect(text).toContain(script);expect(text).not.toContain(UNIT_CACHE_SCRIPT_V1);expect(shim,"the stand-in is named by the rule of the launcher: the sealed digest and the runtime").toBe(unitCacheShimPathV1(cache,process.platform,unitCacheSealedShimIdV1(sealed.digest,process.execPath)));}
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
 
@@ -224,5 +224,19 @@ test("a snapshot root that is relative or a source checkout is refused and nothi
   expect(()=>leaseSealedV1("rel","a".repeat(policy.digestCharacters))).toThrow();
   expect(existsSync(join(cwd,policy.directory))).toBe(false);expect(existsSync(join(checkout,policy.directory))).toBe(false);
   expect(sealStoreV1(join(root,"cache"))).toBe(join(root,"cache",policy.directory));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a stand-in made through a link to the cache root names the real sealed script, so a lane link that is removed later never breaks it",()=>{
+ const root=realpathSync(scratch()),cache=join(root,"u"),lane=join(root,"lane");
+ try{
+  mkdirSync(cache,{recursive:true});mkdirSync(lane);symlinkSync(cache,join(lane,"u"));
+  const viaLink=ensureUnitCacheShimV1(join(lane,"u"),process.execPath),direct=ensureUnitCacheShimV1(cache,process.execPath);
+  expect(viaLink,"one stand-in per cache, whichever way the cache was reached").toBe(direct);
+  rmSync(lane,{recursive:true,force:true});
+  const text=readFileSync(direct,"utf8");
+  expect(text).not.toContain(lane);
+  const script=/'([^']*📜️script\.ts)'/u.exec(text)?.[1];
+  expect(script&&existsSync(script),"the script the stand-in runs exists after the link is gone: "+script).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -2,6 +2,7 @@
 //! @see ./🟦️.ts `growNativeImageShardPlannedV1`
 //! @see ../🧩️shard/🟦️.ts
 
+use semio_framework_image_detach as image_detach;
 use semio_framework_io_ordered_json::Json;
 use semio_framework_native_image_attach::{attach as attach_image, attempt_of, program};
 use semio_framework_native_image_grow::{at, Control, ImageLease, Leased, Row};
@@ -243,15 +244,21 @@ impl Darwin<'_> {
         control.check()
     }
 
+    fn guarded_detach(&self, layout: &Layout, force: image_detach::Force) -> Result<(), String> {
+        let (image, mount) = (layout.image.to_string_lossy().into_owned(), layout.mount_point.to_string_lossy().into_owned());
+        let ports = image_detach::ThrowingPorts(|program: &str, args: &[String]| call(self.run, program, args));
+        let request = image_detach::Request { image: &image, mount: Some(&mount), device: None, device_attached_by_caller: false, root: None, force };
+        let outcome = image_detach::detach(&ports, &request, None, &image_detach::real_path, &|| false);
+        if outcome.detached { Ok(()) } else { Err(image_detach::failure_text(&outcome, &[("image", &image), ("mount", &mount)])) }
+    }
+
     fn detach_politely(&self, layout: &Layout, control: &Control<'_>) -> Result<(), String> {
         let policy = at(&DETACH, &["definitions", "Policy", "const"]);
         let (attempts, steps) = (int(at(policy, &["maximumAttempts"])), policy.get("backoffMilliseconds").map_or(&[][..], Json::as_array));
         let mount = layout.mount_point.to_string_lossy().into_owned();
         for attempt in 0..attempts {
             control.check()?;
-            let lifecycle = at(&SHARD, &["lifecycle", "darwin"]);
-            let arguments = fill(at(lifecycle, &["detachArguments"]), &[("mountPoint", mount.clone())]);
-            let error = match call(self.run, &program(at(lifecycle, &["detachProgram"]).as_str().unwrap_or("")), &arguments) { Ok(_) => return Ok(()), Err(error) => error };
+            let error = match self.guarded_detach(layout, image_detach::Force::Never) { Ok(()) => return Ok(()), Err(error) => error };
             control.check()?;
             if !detach_busy(&error) { return Err(error); }
             if !mounted(&layout.mount_point) { return Ok(()); }
@@ -275,9 +282,7 @@ impl Darwin<'_> {
         if !mounted(&layout.mount_point) { return Ok(()); }
         if let Err(error) = self.detach_politely(layout, control) {
             if error == "cancelled" || detach_busy(&error) { return Err(error); }
-            let lifecycle = at(&SHARD, &["lifecycle", "darwin"]);
-            let arguments = fill(at(lifecycle, &["forceDetachArguments"]), &[("mountPoint", layout.mount_point.to_string_lossy().into_owned())]);
-            call(self.run, &program(at(lifecycle, &["detachProgram"]).as_str().unwrap_or("")), &arguments).map_err(|_| error)?;
+            self.guarded_detach(layout, image_detach::Force::Direct).map_err(|_| error)?;
         }
         if mounted(&layout.mount_point) { return Err(format!("Shard {} is still mounted at {}", layout.id, layout.mount_point.display())); }
         Ok(())

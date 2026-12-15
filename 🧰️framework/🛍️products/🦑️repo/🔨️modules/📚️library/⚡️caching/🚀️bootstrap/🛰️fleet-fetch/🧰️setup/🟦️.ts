@@ -8,6 +8,7 @@ import {fleetFetchSettleV1,type FleetFetchContextV1} from "../🟦️.ts";
 import {fleetInstallAcquireV1,fleetInstallHostV1,fleetInstallKeyV1,fleetInstallPublishV1,type FleetInstallEventV1,type FleetInstallRequestV1,type FleetInstallRuntimeV1,type FleetInstallShapeV1} from "../📦️install/🟦️.ts";
 import {platformClassV1} from "../../../../🏗️build/🪪️graph-state/🌍️platform-class/🟦️.ts";
 import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
+import{isRepoErrorV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 
 /** 📐️ The authored policy of setup records: space, retention, staging place. @see ./🧬️schema/🔣️.json */
 export const FLEET_SETUP_POLICY_V1=schema.definitions.Policy.const;
@@ -113,7 +114,12 @@ export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupO
   context,projectionSha256:parts.projectionSha256,runtime:parts.runtime,directory:staging,lockFile:"",lock:{packages:spec.roots.length,sha256:parts.projectionSha256},space:policy.space,keep:policy.keepStates,
   storeRoot:spec.base,roots:[out],check,scan:()=>shapeOf(staging,out),remove:async path=>{await rm(path,{recursive:true,force:true});},installed:()=>parts.projectionSha256,
   ...(options.owner===undefined?{}:{owner:options.owner}),
-  event:event=>{events.push(event);if(event.stage==="wait")say(setupTextV1("waiting",{task:spec.task},environment));},
+  event:event=>{
+   events.push(event);
+   const seconds=Math.round((event.milliseconds??0)/1000);
+   if(event.stage==="wait")say(setupTextV1(seconds===0?"waiting":"waitingStill",{task:spec.task,seconds},environment));
+   if(event.stage==="fallback")say(setupTextV1(event.detail==="stored-unrestorable"?"fallbackStored":"fallbackTimeout",{task:spec.task,seconds},environment));
+  },
  };
  const stage=async(from:string,to:string):Promise<void>=>{for(const root of spec.roots){const source=join(from,...root.split("/"));if(!existsSync(source))throw refuseCachingV1("failed","bootstrap.missing",{root:String(root)});await mkdir(dirname(join(to,...root.split("/"))),{recursive:true});await cp(source,join(to,...root.split("/")),{recursive:true,verbatimSymlinks:true,preserveTimestamps:true});}};
  await mkdir(staging,{recursive:true});
@@ -155,7 +161,7 @@ export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupO
    published=replace?await fleetInstallPublishV1(request,true):await acquisition!.publish();
    if(!published)reason=skip()??reasons["no-identity"]!;
   }catch(error){
-   check();reason=error instanceof Error&&error.message.startsWith("missing ")?`${reasons["no-output"]}: ${error.message}`:`${reasons["not-relocatable"]}: ${error instanceof Error?error.message:String(error)}`;
+   check();reason=isRepoErrorV1(error)&&error.key==="caching.bootstrap.missing"?`${reasons["no-output"]}: ${error.message}`:`${reasons["not-relocatable"]}: ${error instanceof Error?error.message:String(error)}`;
   }
   say(setupTextV1(published?"built":"local",{task:spec.task,reason:published?reasons["miss"]!:reason,class:klass!.tag,key:parts.key.slice(5,17),published},environment));
   return {source:published?"built":"local",key:parts.key,class:klass!.tag,published,...(published?{}:{reason}),files:shape.files,bytes:0};

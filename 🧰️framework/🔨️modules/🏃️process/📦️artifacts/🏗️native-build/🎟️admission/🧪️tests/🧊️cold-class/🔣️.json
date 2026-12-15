@@ -110,6 +110,7 @@
   "trees": [
     {
       "id": "closure-follows-modules",
+      "lines": 380,
       "files": [
         [
           "lib.rs",
@@ -145,6 +146,7 @@
     },
     {
       "id": "taxonomy-siblings-are-excluded",
+      "lines": 399,
       "files": [
         [
           "lib.rs",
@@ -167,6 +169,7 @@
     },
     {
       "id": "missing-module-falls-back-to-the-directory-walk",
+      "lines": 50,
       "files": [
         [
           "lib.rs",

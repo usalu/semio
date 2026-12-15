@@ -6,6 +6,7 @@ import {spawnSync} from "node:child_process";
 import {createConnection} from "node:net";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {expect,test} from "bun:test";
 import {ADMISSION_POLICY_V1,brokerEndpointV1,formatListenerV1,removeStaleBrokerEndpointsV1,staleBrokerEndpointsV1,startAdmissionBrokerV1} from "../../🟦️.ts";
 import cases from "./🔣️.json" with {type:"json"};
@@ -69,7 +70,7 @@ test("messages exist in both languages and the retry pauses of the scheduler out
 
 test("closing the broker retires clients that have not completed a request",async()=>{
  const row=cases.shutdown;
- const oracle=spawnSync("python3",["-I","-c",`import json,sqlite3,sys; row=json.load(sys.stdin); print(json.dumps(sqlite3.connect(':memory:').execute("select count(*), coalesce(sum(case when json_valid(value) then length(value) else 0 end), 0) from json_each(?)",(json.dumps(row['requests']),)).fetchone()))`],{input:JSON.stringify(row),encoding:"utf8"});
+ const oracle=spawnSync(requireTestToolV1("python"),["-I","-c",`import json,sqlite3,sys; row=json.load(sys.stdin); print(json.dumps(sqlite3.connect(':memory:').execute("select count(*), coalesce(sum(case when json_valid(value) then length(value) else 0 end), 0) from json_each(?)",(json.dumps(row['requests']),)).fetchone()))`],{input:JSON.stringify(row),encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);
  expect(JSON.parse(oracle.stdout)).toEqual([row.closed,row.replyBytes]);
  const broker=await startAdmissionBrokerV1({physicalBytes:1024*MiB,reserveBytes:0,...common});

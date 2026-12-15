@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
-import type {BuildGraphSelectionV1} from "../🟦️.ts";
+import {closeBuildOwnerAdmissionV1,type BuildGraphSelectionV1,type BuildOwnerRegistryV1,type BuildOwnerAdmissionV1} from "../🟦️.ts";
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 📇️ One owner as its manifest declares it: project dependencies, task prerequisites, generated producers. */
@@ -116,7 +116,7 @@ export const verdictFromTraceV1=(target:string,trace:{owners:number;kinds:Record
 /** 🎯️ The budget of a selection: undefined for the whole graph; otherwise the declared rows of its `project:target` names summed, and the schema default as the one shared ceiling when any name has no row. Owner selections without targets are named `project:*`. */
 export function budgetOfSelectionV1(selection:BuildGraphSelectionV1,rows:readonly {project:string;target:string;owners?:number;aggregate?:readonly string[]}[]=schema.budgets as any,fallback:number=schema.defaultOwners):{target:string;limit:number}|undefined{
  if(selection.kind==="all")return undefined;
- const names=selection.kind==="tasks"?selection.tasks.map(task=>task.project+":"+task.target):selection.projects.flatMap(project=>(selection.targets??["*"]).map(target=>project+":"+target));
+ const names=selection.kind==="tasks"||selection.kind==="closure"?(selection.kind==="tasks"?selection.tasks:selection.roots).map(task=>task.project+":"+task.target):selection.projects.flatMap(project=>(selection.targets??["*"]).map(target=>project+":"+target));
  const declared=names.map(name=>declaredBudgetV1(name,rows,fallback)),sum=declared.reduce<number>((total,value)=>total+(value??0),0);
  return{target:names.join(" "),limit:Math.max(sum,declared.includes(undefined)?fallback:0)};
 }
@@ -125,4 +125,9 @@ export function budgetOfSelectionV1(selection:BuildGraphSelectionV1,rows:readonl
 export function scopeBudgetGuardV1(selection:BuildGraphSelectionV1,rows?:readonly {project:string;target:string;owners?:number;aggregate?:readonly string[]}[],fallback?:number):{limit:number;refuse:(trace:{owners:number;kinds:Record<string,number>;top:{owner:string;admitted:number}[]})=>never}|undefined{
  const budget=budgetOfSelectionV1(selection,rows,fallback);
  return budget===undefined?undefined:{limit:budget.limit,refuse:trace=>{throw refuseOverBudgetV1(verdictFromTraceV1(budget.target,trace,budget.limit));}};
+}
+
+/** 🧮️ Closes the owners of a selection with the budget guard of that selection always applied, so no caller can walk without it. */
+export function admitSelectedBuildOwnersV1(selection:BuildGraphSelectionV1,registry:BuildOwnerRegistryV1,inspect:Parameters<typeof closeBuildOwnerAdmissionV1>[2],report?:Parameters<typeof closeBuildOwnerAdmissionV1>[3],declares?:Parameters<typeof closeBuildOwnerAdmissionV1>[4],trace?:Parameters<typeof closeBuildOwnerAdmissionV1>[5],width?:Parameters<typeof closeBuildOwnerAdmissionV1>[6],seal?:Parameters<typeof closeBuildOwnerAdmissionV1>[8],heavy?:Parameters<typeof closeBuildOwnerAdmissionV1>[9]):Promise<BuildOwnerAdmissionV1>{
+ return closeBuildOwnerAdmissionV1(selection,registry,inspect,report,declares,trace,width,scopeBudgetGuardV1(selection),seal,heavy);
 }

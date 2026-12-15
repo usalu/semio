@@ -45,14 +45,32 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
    }
    return false
   }
-  let cursor=&mut*self.mutation_receiving;let output=&mut*self.mutation_output.value;let failure=&mut*self.original_failure;let grant=cx.retained_grant();let body=grant.maximum_copy_bytes;
+  let cursor=self.mutation_receiving.as_mut().expect("admitted mutation receiving cursor");
+  let output=&mut*self.mutation_output.value;
+  let failure=&mut*self.original_failure;
+  let outer_grant=cx.retained_grant();
+  let body=outer_grant.maximum_copy_bytes;
+  let ready=cursor.is_ready();
+  let quoted=(|| -> Result<_, ValueError> {
+   if ready {return Ok(None)}
+   let demand=cursor.demands(source,body)?;
+   let work=cursor.step_work_demand(source,body)?;
+   let items=cursor.step_item_demand(source,body)?;
+   let grant=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+   Ok(Some((grant,semio_framework_value::invocation_extent(grant,work)?)))
+  })();
+  let quote=match quoted{Ok(quote)=>quote,Err(error)=>{*failure=Some(error.into());return false}};
   let mut taken=None;
-  let mut scope=None;let result=cx.with_native_receiving(&mut scope,|native,_|{
-   let cursor=cursor.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"mutation receiving cursor is absent"))?;
-   if !cursor.is_ready(){let turn=cursor.step(source,native,body,grant);if let Err(error)=turn.result{*failure=Some(OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(error)))}}
-   else{taken=Some(cursor.take_into(output,grant))}
-   Ok(())
-  });
+  let mut scope=None;
+  let result=if let Some((grant,scope_quote))=quote{
+   cx.with_native_receiving_exact(&mut scope,scope_quote,|native,_|{
+    let turn=cursor.step(source,native,body,grant);
+    if let Err(error)=turn.result{*failure=Some(OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(error)))}
+    Ok(())
+   })
+  }else{
+   cx.with_native_receiving(&mut scope,|_,grant|{taken=Some(cursor.take_into(output,grant));Ok(())})
+  };
   if matches!(result,Ok(true)){if let Some(turn)=taken{if let Err(error)=semio_framework_job::receive_original_receiving_work(cx,semio_framework_value::RetainedWorkOutcome{result:turn.result.map(RetainedCloneStep::Progress),work:u128::from(turn.work)}){*self.original_failure=Some(error)}}}
   self.settle_original_receiving_scope(cx,scope,result);
   false

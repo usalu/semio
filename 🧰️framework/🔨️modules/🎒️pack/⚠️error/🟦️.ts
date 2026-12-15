@@ -69,8 +69,10 @@ export function packErrorRefusalKind(data: PackErrorData): ValueRefusalKind {
 
 /** 🪪️ Owns one explicit error payload and retains a typed refusal as its original cause. */
 export class PackError extends Error {
-  constructor(public readonly data: PackErrorData) {
+  public readonly data: PackErrorData;
+  constructor(data: PackErrorData) {
     super(packErrorMessage(data), {cause: data.kind === "ValueRefusal" || data.kind === "TextRefusal" || data.kind === "Io" ? data.error : undefined});
+    this.data = data;
     this.name = "PackError";
   }
   /** 🔎️ The semantic kind of this refusal. */

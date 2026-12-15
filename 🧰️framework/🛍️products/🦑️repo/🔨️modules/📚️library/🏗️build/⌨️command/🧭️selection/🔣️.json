@@ -40,6 +40,24 @@
       "cache-ledger"
     ]
   },
+  "nesting": {
+    "kinds": ["runtime", "task", "utility"]
+  },
+  "nestingCases": [
+    {"args": ["test-file", "x/🥒️.feature"], "nests": true},
+    {"args": ["typecheck", "x"], "nests": true},
+    {"args": ["run", "example:test"], "nests": true},
+    {"args": ["exec", "--", "cargo", "check"], "nests": true},
+    {"args": ["units", "plan"], "nests": true},
+    {"args": ["cargo", "--", "check"], "nests": true},
+    {"args": ["graph"], "nests": false},
+    {"args": ["show", "projects"], "nests": false},
+    {"args": ["preflight"], "nests": false},
+    {"args": ["cargo", "--help"], "nests": false},
+    {"args": ["dependencies", "sync"], "nests": false},
+    {"args": ["cache", "verify"], "nests": false},
+    {"args": ["cache", "verify", "--tasks"], "nests": false}
+  ],
   "cases": [
     {
       "args": ["graph"],

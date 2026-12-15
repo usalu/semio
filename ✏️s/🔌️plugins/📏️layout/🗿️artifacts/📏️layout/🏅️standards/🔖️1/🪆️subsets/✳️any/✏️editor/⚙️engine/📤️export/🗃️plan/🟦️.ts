@@ -3,7 +3,8 @@ import {RetainedWorkBuffer,RetainedWorkLedger,RetainedWorkRetirement,RetainedWor
 /** 🎟️ Each append reports its actual defining work; a query or refused grant creates no CPU. */
 export class ExportPlanList<T>{
  #rows:RetainedWorkBuffer<T>;#fault:T|undefined;#hasFault=false;#closing=false;#counter=new RetainedWorkTurnCounter();#last=0;#view:Iterable<T>;
- constructor(bytes:number,private readonly closePayload:(value:T,work:RetainedWorkLedger,turn:RetainedWorkTurn)=>boolean){this.#rows=new RetainedWorkBuffer<T>(bytes);const owner=this;this.#view=Object.freeze({*[Symbol.iterator](){if(owner.#closing)throw Error("Layout plan borrow expired");for(let at=0;at<owner.#rows.length;at++){if(owner.#closing)throw Error("Layout plan borrow expired");yield owner.#rows.get(at)!;}}});}
+ private readonly closePayload:(value:T,work:RetainedWorkLedger,turn:RetainedWorkTurn)=>boolean;
+ constructor(bytes:number,closePayload:(value:T,work:RetainedWorkLedger,turn:RetainedWorkTurn)=>boolean){this.closePayload=closePayload;this.#rows=new RetainedWorkBuffer<T>(bytes);const owner=this;this.#view=Object.freeze({*[Symbol.iterator](){if(owner.#closing)throw Error("Layout plan borrow expired");for(let at=0;at<owner.#rows.length;at++){if(owner.#closing)throw Error("Layout plan borrow expired");yield owner.#rows.get(at)!;}}});}
  get length(){return this.#rows.length;}get(index:number){if(this.#closing)throw Error("Layout plan borrow expired");return this.#rows.get(index);}values():Iterable<T>{if(this.#closing)throw Error("Layout plan borrow expired");return this.#view;}
  nextAppendDemand(){const demand=this.#rows.nextSlotDemand();return{...demand,depth:demand.depth+1};}lastTurnWork(){return this.#last;}
  reserveOneIn(work:RetainedWorkLedger,turn:RetainedWorkTurn):boolean{assertRetainedWorkTurn(turn);if(this.#closing||this.#hasFault)throw Error("Layout plan closed or faulted");return work.slot(this.#rows,turn);}

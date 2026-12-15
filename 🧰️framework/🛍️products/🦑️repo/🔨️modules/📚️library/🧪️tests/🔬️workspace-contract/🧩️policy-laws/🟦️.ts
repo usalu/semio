@@ -179,7 +179,7 @@ describe("composition policy (ticket 26/08/12/UNIFIED-COMPOSABLE-ARTIFACT-SYSTEM
       expect(policyCanonicalArtifactKindBreaches(root)).toEqual([]);
 
       // 🩹 Doc-comment prose quoting the pattern must not trip the rule (the exact false-positive
-      // class flagged in the UCAS ticket's own 📌️important.md sweep-the-pattern lesson).
+      // class flagged in the UCAS ticket's sweep-the-pattern lesson).
       writeFileSync(join(artifact, "🦀️.rs"), '/// see `ArtifactKindSpec { id: "3d.mesh" }` for the old shape\n');
       expect(policyCanonicalArtifactKindBreaches(root)).toEqual([]);
     } finally {

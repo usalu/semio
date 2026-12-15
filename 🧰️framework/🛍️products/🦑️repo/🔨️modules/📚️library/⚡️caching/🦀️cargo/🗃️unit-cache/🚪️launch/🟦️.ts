@@ -2,7 +2,7 @@ import {availableParallelism,setPriority} from "node:os";
 import {spawn,spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {physicalSourceOriginV1,type PhysicalSourceModuleMetaV1} from "../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
-import {appendFileSync,chmodSync,closeSync,existsSync,mkdirSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {appendFileSync,chmodSync,closeSync,existsSync,mkdirSync,openSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import {createHash,randomBytes} from "node:crypto";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
@@ -43,8 +43,11 @@ export function focusFromCargoArgumentsV1(args:readonly string[]):string[]{
  return[...new Set(names)].sort();
 }
 
+/** 🧭️ The cache root with every link resolved (as given when it cannot be): a snapshot lane reaches the machine cache through a link (`<lane>/.cache/b/r/m/u`), and the stand-in of the compiler wrapper is one file per cache that names its sealed script by path, so the path must not depend on the lane that wrote it last, a lane that is pruned later would leave every other build with a stand-in that runs a script that is not there. */
+export function canonicalCacheRootV1(cacheRoot:string):string{const given=resolve(cacheRoot);try{return realpathSync(given);}catch{return given;}}
+
 /** 🏛️ Seals the module set the compiler wrapper runs (script and native entry, with every file they import) into the cache root and answers the sealed copies: every process of one build session runs this snapshot, which this process leases for as long as it lives ({@link leaseSealedV1}: the collector of a peer never retires a snapshot a running build uses), so a concurrent edit of the live tooling reaches the next session only, and a tree that is mid-edit is retried and never sealed (see {@link sealModulesV1}). */
-export function sealedUnitCacheV1(cacheRoot:string,runtime:string=unitCacheRuntimeV1()):SealedModulesV1{return sealModulesV1(cacheRoot,[UNIT_CACHE_SCRIPT_V1,UNIT_CACHE_ENTRY_V1],{checked:[UNIT_CACHE_SCRIPT_V1],runtime,lease:{}});}
+export function sealedUnitCacheV1(cacheRoot:string,runtime:string=unitCacheRuntimeV1()):SealedModulesV1{return sealModulesV1(canonicalCacheRootV1(cacheRoot),[UNIT_CACHE_SCRIPT_V1,UNIT_CACHE_ENTRY_V1],{checked:[UNIT_CACHE_SCRIPT_V1],runtime,lease:{}});}
 
 /** 📜️ The executable compiler wrapper of a process that names it in its environment (`SEMIO_UNIT_CACHE_WRAPPER`, the one `RUSTC_WRAPPER` convention of {@link unitCacheEnvironmentV1}), or `undefined` after a bilingual notice when no wrapper could be made (the unit cache is then off for that process, never half-working). `RUSTC` is never the wrapper. */
 export function unitCacheWrapperV1(cacheRoot:string,report:(line:string)=>void=line=>{process.stderr.write(line+"\n");}):string|undefined{
@@ -59,8 +62,8 @@ export function unitCacheShimSourceV1(runtime:string,script:string):string{
  return["#!/bin/sh",...jobserverProbeShellV1(),`exec ${shellQuoteV1(runtime)} ${shellQuoteV1(script)} "$@"`,""].join("\n");
 }
 
-/** 🏗️ How a native wrapper is made: `bundle` answers the code the executable would embed (its digest names the executable), `compile` writes the executable. Injectable so a test can count and fail the steps. */
-export type UnitCacheNativeBuildV1=Readonly<{bundle:(runtime:string,entry:string)=>string;compile:(runtime:string,entry:string,outfile:string)=>void}>;
+/** 🏗️ How a native wrapper is made: `bundle` answers the code the executable would embed (its digest names the executable), `compile` writes the executable from that same code, so what is embedded is what was digested. Injectable so a test can count and fail the steps. */
+export type UnitCacheNativeBuildV1=Readonly<{bundle:(runtime:string,entry:string)=>string;compile:(runtime:string,entry:string,outfile:string,bundle:string)=>void}>;
 
 /** ⚙️ The real build: the runtime's own bundler and `--compile`, so the executable embeds the runtime and needs no `PATH` entry, no batch file and no interpreter lookup at run time. */
 export const UNIT_CACHE_NATIVE_BUILD_V1:UnitCacheNativeBuildV1=Object.freeze({
@@ -69,9 +72,13 @@ export const UNIT_CACHE_NATIVE_BUILD_V1:UnitCacheNativeBuildV1=Object.freeze({
   if(run.status!==0||!run.stdout)throw Error(String(run.error?.message??run.stderr??"bundler failed").trim()||"bundler failed");
   return run.stdout;
  },
- compile(runtime,entry,outfile){
-  const run=spawnSync(runtime,["build","--compile",entry,"--outfile",outfile],{encoding:"utf8",maxBuffer:1<<26,windowsHide:true});
-  if(run.status!==0)throw Error(String(run.error?.message??run.stderr??"compiler failed").trim()||"compiler failed");
+ compile(runtime,_entry,outfile,bundle){
+  const source=outfile+".bundle.js";
+  try{
+   writeFileSync(source,bundle);
+   const run=spawnSync(runtime,["build","--compile",source,"--outfile",outfile],{encoding:"utf8",maxBuffer:1<<26,windowsHide:true});
+   if(run.status!==0)throw Error(String(run.error?.message??run.stderr??"compiler failed").trim()||"compiler failed");
+  }finally{rmSync(source,{force:true});}
  },
 });
 
@@ -80,18 +87,18 @@ export function unitCacheWrapperRefusalV1(reason:string):string{return (["en","d
 
 /** 🪟️ Publishes a digest-addressed executable from its own stage and retains every peer-owned generation. */
 function ensureNativeWrapperV1(cacheRoot:string,runtime:string,entry:string,platform:NodeJS.Platform,build:UnitCacheNativeBuildV1):string{
- const digest=createHash("sha256").update(build.bundle(runtime,entry)).digest("hex").slice(0,16),path=unitCacheShimPathV1(cacheRoot,platform,digest);
+ const code=build.bundle(runtime,entry),digest=createHash("sha256").update(code).digest("hex").slice(0,16),path=unitCacheShimPathV1(cacheRoot,platform,digest);
  if(existsSync(path))return path;
  mkdirSync(dirname(path),{recursive:true});
  const temporary=path+"."+randomBytes(4).toString("hex")+".tmp.exe";
- try{build.compile(runtime,entry,temporary);chmodSync(temporary,0o755);renameSync(temporary,path);}
+ try{build.compile(runtime,entry,temporary,code);chmodSync(temporary,0o755);renameSync(temporary,path);}
  catch(error){rmSync(temporary,{force:true});if(!existsSync(path))throw error;}
  return path;
 }
 
 /** 🛠️ Writes the stand-in once (atomically, executable) and returns its path. Unless the caller names `script` and `entry` itself, both are the sealed copies of this session ({@link sealedUnitCacheV1}), so neither the stand-in nor the native executable ever runs or embeds a live file that a peer is editing. POSIX: a `/bin/sh` script named by the snapshot digest. Windows: a native executable built from the sealed `🏁️entry.ts`; a build or seal that fails throws, and {@link unitCacheEnvironmentV1} turns that into a bilingual refusal. Build scripts that run `$RUSTC` reach the real compiler; only Cargo's own compiler calls go through the wrapper. */
 export function ensureUnitCacheShimV1(cacheRoot:string,runtime:string=unitCacheRuntimeV1(),script?:string,platform:NodeJS.Platform=process.platform,build:UnitCacheNativeBuildV1=UNIT_CACHE_NATIVE_BUILD_V1,entry?:string):string{
- cacheRoot=resolve(cacheRoot);
+ cacheRoot=canonicalCacheRootV1(cacheRoot);
  const sealed=(platform==="win32"?entry:script)===undefined?sealedUnitCacheV1(cacheRoot,runtime):undefined;
  script??=sealed?.entries[0];entry??=sealed?.entries[1];
  for(const digest of sealed?.removed??[]){

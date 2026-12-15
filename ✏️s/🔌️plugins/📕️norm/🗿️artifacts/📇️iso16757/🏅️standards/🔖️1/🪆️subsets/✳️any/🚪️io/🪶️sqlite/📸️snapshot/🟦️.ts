@@ -117,7 +117,8 @@ function readBool(r:SqliteRow,i:number):boolean{const v=artifactSqliteInteger(r,
 function active(r:SqliteRow,count:number,allowed:readonly number[],floats:readonly Ieee754Column[]):void{for(let i=2;i<count;i++)if(!allowed.includes(i)&&!nullable(r,i,floats))throw Error("ISO16757 enum inactive field differs")}
 class Reader{
  readonly rows=new Map<string,Map<bigint,SqliteRow>>();readonly groups=new Map<string,Map<bigint,SqliteRow[]>>();units=0;
- constructor(readonly options:ArtifactSqliteOptions){}
+ readonly options:ArtifactSqliteOptions;
+ constructor(options:ArtifactSqliteOptions){this.options=options;}
  async step():Promise<void>{if(this.units++%256===0)await artifactSqliteCheckpoint(this.options,"reconstructSnapshot",this.units-1,0)}
  static async create(d:SqliteDatabase,o:ArtifactSqliteOptions):Promise<Reader>{const tables=await artifactSqliteTables(d,sql,o),reader=new Reader(o);for(let index=0;index<SPECS.length;index++){const[name,count,floats,group]=SPECS[index]!,rows=new Map<bigint,SqliteRow>(),groups=new Map<bigint,SqliteRow[]>();for(const row of tables[index]!){await reader.step();if(row.rowid<=0n||row.values.length!==count+floats.length*2||artifactSqliteInteger(row,0)!==row.rowid||rows.has(row.rowid))throw Error("ISO16757 row identity or column shape differs");for(const f of floats)if(!nullable(row,f.index,floats))readBinary64(row,f.index,floats);rows.set(row.rowid,row);if(group){const parent=artifactSqliteInteger(row,1);if(parent<=0n)throw Error("ISO16757 owning parent must be positive");const children=groups.get(parent)??[];children.push(row);groups.set(parent,children)}}reader.rows.set(name,rows);reader.groups.set(name,groups)}return reader}
  take(table:string,id:bigint):SqliteRow{const rows=this.rows.get(table),row=rows?.get(id);if(!rows||!row)throw Error("ISO16757 missing or multiply owned "+table);rows.delete(id);return row}

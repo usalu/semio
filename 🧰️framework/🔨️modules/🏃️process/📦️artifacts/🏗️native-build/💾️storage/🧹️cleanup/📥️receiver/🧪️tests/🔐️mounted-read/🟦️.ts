@@ -1,3 +1,5 @@
+import{detachTestMountV1}from"../../../../../../../💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
+import {hermeticScratchRootV1} from "../../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
@@ -15,12 +17,12 @@ import fixture from "../📎️existing/🔣️.json" with {type:"json"};
 declareBuildTestEnvelopeV1({owner:"test:existing-native-readonly",maximumElapsedMilliseconds:180000,capabilities:{artifacts:true}});
 
 test.skipIf(process.platform!=="darwin")("strict mounted read holds the real image and journal without rewriting them",()=>withBuildTestInvocationV1(async original=>{
- const scratch=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"er-"))),directory=join(scratch,"i"),leaseDirectory=join(scratch,"l"),root=join(directory,"m"),file=join(directory,"fixed.dmg");
+ const scratch=realpathSync(mkdtempSync(join(hermeticScratchRootV1("native-build")!,"er-"))),directory=join(scratch,"i"),leaseDirectory=join(scratch,"l"),root=join(directory,"m"),file=join(directory,"fixed.dmg");
  mkdirSync(leaseDirectory);
  const control=createIssuedResourceControlV1(original,"cache:existing-mounted-read",120000);
  const options={directory,leaseDirectory,filesystemBytes:fixture.filesystemBytes,maximumPhysicalBytes:fixture.maximumPhysicalBytes,control};
  const policy={version:1 as const,root,leaseDirectory,capacityBytes:fixture.maximumPhysicalBytes,maximumWorkspaceBytes:fixture.filesystemBytes,maximumArtifactBytes:fixture.filesystemBytes};
- const detach=()=>spawnSync("repo",["tools","exec","--light","hdiutil","--","detach",root],{encoding:"utf8"});
+ const detach=()=>detachTestMountV1(root);
  const exclusive=()=>acquireResourceLease({directory:leaseDirectory,resource:"native-fixed-image:"+directory,mode:"exclusive",control,signal:control.signal,timeoutMs:0});
  try{
   const born=await openNativePlatformStorageV1(options);
@@ -64,7 +66,7 @@ test.skipIf(process.platform!=="darwin")("strict mounted read holds the real ima
 }),150000);
 
 test.skipIf(process.platform!=="darwin")("strict mounted State holds the real Products and child journals together",()=>withBuildTestInvocationV1(async invocation=>{
- const scratch=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"es-"))),directory=join(scratch,"i"),leaseDirectory=join(scratch,"l"),root=join(directory,"m"),file=join(directory,"fixed.dmg");
+ const scratch=realpathSync(mkdtempSync(join(hermeticScratchRootV1("native-build")!,"es-"))),directory=join(scratch,"i"),leaseDirectory=join(scratch,"l"),root=join(directory,"m"),file=join(directory,"fixed.dmg");
  mkdirSync(leaseDirectory);
  const control=createIssuedResourceControlV1(invocation,"cache:existing-mounted-state",140000);
  const filesystemBytes=1536*1024*1024,maximumPhysicalBytes=filesystemBytes+1024*1024;
@@ -73,7 +75,7 @@ test.skipIf(process.platform!=="darwin")("strict mounted State holds the real Pr
  const layout=persistentStateLayoutV1(root),childBacking=join(layout.directory,"fixed.dmg");
  const detach=(mount:string,backing:string)=>{
   if(!existsSync(mount)||!existsSync(backing)||lstatSync(mount).dev===lstatSync(backing).dev)return;
-  const result=spawnSync("repo",["tools","exec","--light","hdiutil","--","detach",mount],{encoding:"utf8"});
+  const result=detachTestMountV1(mount);
   expect(result.status,result.stderr).toBe(0);
  };
  try{

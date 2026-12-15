@@ -72,7 +72,7 @@ impl Host for Hosted<'_> {
         for event in &stamped {
             let entry = event.entry();
             replica.manifest.insert(event.path.clone(), entry.clone());
-            replica.files.insert(event.path.clone(), Known { entry, mtime_ms: 0.0, seen_ms: None });
+            replica.files.insert(event.path.clone(), Known { entry, mtime_ms: 0.0, seen_ms: None, unverified: true });
         }
         Some(stamped.into_iter().map(|event| event.hlc).collect())
     }
@@ -80,7 +80,7 @@ impl Host for Hosted<'_> {
         let mut replica = self.replica.borrow_mut();
         for path in paths {
             let Some(entry) = replica.manifest.get(path).cloned() else { continue };
-            replica.files.insert(path.clone(), Known { entry, mtime_ms: 0.0, seen_ms: None });
+            replica.files.insert(path.clone(), Known { entry, mtime_ms: 0.0, seen_ms: None, unverified: true });
             replica.queue.remove(path);
         }
     }
@@ -159,6 +159,9 @@ const ABSORB_MINIMUM: usize = 64;
 /// 🧺️ How long a finished absorb pass waits before it looks at the arrivals of the queue.
 const ABSORB_RESWEEP_MILLISECONDS: u64 = 5_000;
 
+/// 🧺️ A finished absorb pass whose inputs did not change (no event folded, no loose object more or less) is started again after this long only, as a safety net.
+const ABSORB_UNCHANGED_RESWEEP_MILLISECONDS: u64 = 300_000;
+
 impl Replica {
     /// 🧾️ The stems of `.git/objects/pack` that may witness loose objects here: `.pack`, `.idx` and `.keep` held as puts, `.pack` and `.idx` applied at the register's version or published by this origin, the `.pack` of the register's size on disk, not authorised to retire.
     pub fn loose_witness_stems(&self) -> Vec<String> {
@@ -218,7 +221,7 @@ impl Replica {
     fn absorb_row(&mut self, path: &str) -> bool {
         let Some(entry) = self.manifest.get(path).filter(|entry| matches!(entry.operation, Operation::Put { .. })) else { return false };
         if self.files.get(path).is_some_and(|known| matches!(known.entry.operation, Operation::Delete) && known.entry.hlc == entry.hlc) { return false; }
-        let row = Known { entry: Entry { hlc: entry.hlc.clone(), operation: Operation::Delete }, mtime_ms: 0.0, seen_ms: None };
+        let row = Known { entry: Entry { hlc: entry.hlc.clone(), operation: Operation::Delete }, mtime_ms: 0.0, seen_ms: None, unverified: true };
         self.files.insert(path.to_owned(), row);
         true
     }
@@ -236,12 +239,16 @@ impl Replica {
     pub fn absorb_queued_loose(&mut self, budget: std::time::Duration) -> usize {
         if self.queue.is_empty() { return 0; }
         let now = wall(&self.settings);
+        if self.loose.absorb_cursor.is_none() {
+            if let Some(((generation, _), at)) = self.loose.absorb_sealed {
+                let waited = now.saturating_sub(at);
+                let unchanged = generation == self.stats.folded_events as usize;
+                if waited < ABSORB_RESWEEP_MILLISECONDS || (unchanged && waited < ABSORB_UNCHANGED_RESWEEP_MILLISECONDS) { return 0; }
+            }
+        }
         self.loose_witness_at(now);
         let (local, worktree) = (self.local_witness_stems(), self.settings.worktree.clone());
         self.loose.local.load(&worktree, &local);
-        if self.loose.absorb_cursor.is_none() {
-            if let Some((_, at)) = self.loose.absorb_sealed { if now.saturating_sub(at) < ABSORB_RESWEEP_MILLISECONDS { return 0; } }
-        }
         let started = std::time::Instant::now();
         let mut taken = 0;
         let mut examined = 0usize;
@@ -254,7 +261,7 @@ impl Replica {
             if chunk.is_empty() { finished = true; break; }
             for path in chunk {
                 visited += 1;
-                if (examined >= ABSORB_MINIMUM || visited >= 8 * ABSORB_MINIMUM) && started.elapsed() >= budget { break 'pass; }
+                if (examined >= ABSORB_MINIMUM && taken == 0) || ((examined >= ABSORB_MINIMUM || visited >= 8 * ABSORB_MINIMUM) && started.elapsed() >= budget) { break 'pass; }
                 self.loose.absorb_cursor = Some(path.clone());
                 let Some(oid) = loose_object_id(&path) else { continue };
                 let Some(entry) = self.manifest.get(&path).filter(|entry| matches!(entry.operation, Operation::Put { .. })).cloned() else { continue };
@@ -267,7 +274,7 @@ impl Replica {
                 match fs::symlink_metadata(absolute(&self.settings.worktree, &path)) {
                     Err(_) if witnessed => { if self.absorb_row(&path) { self.loose.absorbed += 1; } self.queue.remove(&path); self.loose.left.remove(&path); taken += 1; self.stats.absorb_settled += 1; }
                     Ok(meta) if witnessed || (meta.is_file() && meta.len() == *bytes && zlib_header(&absolute(&self.settings.worktree, &path))) => {
-                        self.files.insert(path.clone(), Known { entry, mtime_ms: super::mtime_of(&meta), seen_ms: Some(now as f64) });
+                        self.files.insert(path.clone(), Known { entry, mtime_ms: super::mtime_of(&meta), seen_ms: Some(now as f64), unverified: false });
                         self.queue.remove(&path);
                         self.stuck.remove(&path);
                         self.loose.left.remove(&path);
@@ -282,7 +289,7 @@ impl Replica {
             let queue = &self.queue;
             self.loose.left.retain(|path, _| queue.contains(path));
             self.loose.absorb_cursor = None;
-            self.loose.absorb_sealed = Some(((self.queue.len(), self.loose.witness.objects() + self.loose.local.objects()), now));
+            self.loose.absorb_sealed = Some(((self.stats.folded_events as usize, self.loose.witness.objects() + self.loose.local.objects()), now));
         }
         taken
     }

@@ -250,7 +250,7 @@ fn a_chrome_dialog_stages_every_editor_kind_by_keyboard() {
 
     focus(&mut shell, ChromeDialogStop::Confirm);
     press(&mut shell, semio_ui_wgpu_input::KeyAction::Enter);
-    let submit = shell.settle.deferred_actions.pop().expect("the submit dispatched");
+    let submit = shell.settle.deferred_actions.pop().expect("the submit dispatched").action;
     assert_eq!(submit.action, "apply");
     assert_eq!(args_of(&submit), serde_json::json!({ "count": 2.0, "angle": 45.0, "mode": "cut", "offset": [0.0, 7.0, 0.0], "targets": ["n2"] }));
 }

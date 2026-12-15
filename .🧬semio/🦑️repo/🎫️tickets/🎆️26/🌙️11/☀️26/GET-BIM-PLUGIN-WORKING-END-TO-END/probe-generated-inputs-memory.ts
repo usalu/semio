@@ -1,0 +1,16 @@
+const mb = () => { const m = process.memoryUsage(); return `rss=${(m.rss/1048576)|0} heap=${(m.heapUsed/1048576)|0} ext=${(m.external/1048576)|0} ab=${(m.arrayBuffers/1048576)|0}`; };
+let peak = 0;
+setInterval(() => { const r = process.memoryUsage().rss / 1048576; if (r > peak) peak = r; if (r > 1500) { console.log("ABORT rss", r|0, "last", label); process.exit(3); } }, 50);
+let label = "start";
+const step = (name: string) => { label = name; console.log(name.padEnd(28), mb(), "peak", peak|0); };
+const root = process.cwd();
+const cat = await import("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts");
+const pg = await import("../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts");
+const { generatedScanPortsV1 } = await import("../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📡️scan-feed/🟦️.ts");
+step("imports");
+const mode = process.argv[2] ?? "full";
+const ports = mode === "nofeed" ? {} : generatedScanPortsV1(root);
+const out = await pg.reactPlaygroundGeneratedArgumentsV1(root, "bim", cat.runtimeCatalogProjectionRootV1(), ports as any);
+step("done " + out.length);
+console.log("PEAK", peak | 0);
+process.exit(0);

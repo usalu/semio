@@ -311,7 +311,7 @@ fn validate_value_at_depth(value: &DslValue, path: &str, depth: usize) -> Result
     }
 }
 
-/// 🟰️ Whether two snapshot values denote the same JSON document: object members are unordered, integral numbers equal their exact float, and an octet string equals the JSON array of its octets (the only form JSON can spell it in).
+/// 🟰️ Whether two snapshot values denote the same JSON document: object members are unordered, integral numbers equal their exact float, and an octet string equals its padded Base64 JSON text and the JSON array of its octets (the two ways JSON spells octets).
 pub fn values_equivalent(left: &DslValue, right: &DslValue) -> bool {
     match (left, right) {
         (DslValue::Object(left), DslValue::Object(right)) => {
@@ -333,6 +333,7 @@ pub fn values_equivalent(left: &DslValue, right: &DslValue) -> bool {
         (DslValue::Bytes(bytes), DslValue::Array(items)) | (DslValue::Array(items), DslValue::Bytes(bytes)) => {
             bytes.len() == items.len() && bytes.iter().zip(items).all(|(byte, item)| values_equivalent(&DslValue::Number(semio_framework_value::Number::UInt(u64::from(*byte))), item))
         }
+        (DslValue::Bytes(bytes), DslValue::String(text)) | (DslValue::String(text), DslValue::Bytes(bytes)) => semio_framework_value::bytes::encode_base64(bytes.as_slice()) == *text,
         (DslValue::Number(semio_framework_value::Number::Float(float)), DslValue::Number(semio_framework_value::Number::UInt(integer))) | (DslValue::Number(semio_framework_value::Number::UInt(integer)), DslValue::Number(semio_framework_value::Number::Float(float))) => {
             *integer <= 9_007_199_254_740_991 && *float == *integer as f64
         }

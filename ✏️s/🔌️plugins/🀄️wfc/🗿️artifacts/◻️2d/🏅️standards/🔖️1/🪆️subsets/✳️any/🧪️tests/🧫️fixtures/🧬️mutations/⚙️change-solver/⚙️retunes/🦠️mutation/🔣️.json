@@ -1,0 +1,13 @@
+{
+  "ChangeSolver": {
+    "solver": {
+      "heuristic": "mrv",
+      "maxBacktracks": 1000,
+      "restart": {
+        "kind": "luby",
+        "base": 8
+      },
+      "maxAttempts": 3
+    }
+  }
+}

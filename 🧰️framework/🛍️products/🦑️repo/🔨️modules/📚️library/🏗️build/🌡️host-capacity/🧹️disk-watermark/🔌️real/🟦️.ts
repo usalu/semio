@@ -25,6 +25,7 @@ import {readFreeSpaceV1} from "../../../../../../../../🔨️modules/🏃️pro
 import {casRootV1} from "../../../🗄️cas/🗃️store/🟦️.ts";
 import {nativeRepoLayoutV1} from "../../../../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
 import {DISK_WATERMARK_POLICY_V1,diskWatermarkStatePathV1,diskWatermarkTextV1,DISK_WATERMARK_DISPATCHER_FILE_V1,type DiskWatermarkRoleV1,type DiskWatermarkDispatcherV1,readDiskWatermarkOverrideV1,diskHostBoundV1,type DiskImageFactsV1,type DiskWatermarkFactsV1,type DiskWatermarkOverrideV1,type DiskWatermarkPolicyV1} from "../🟦️.ts";
+import {isDiskWatermarkStateV1} from "../🟦️.ts";
 import {createDiskWatermarkV1,type DiskWatermarkControllerV1,type DiskWatermarkRunRequestV1} from "../🎛️controller/🟦️.ts";
 import {diskReliefScopeV1,enableDiskReliefV1,pendingDiskReliefV1,publishDiskReliefAuthorityV1} from "../📬️relief/🟦️.ts";
 
@@ -246,6 +247,7 @@ export function createRealDiskWatermarkV1(input:Readonly<{workspace:string;warde
   images:()=>measureDiskImageFactsV1(input.workspace),
   sparseImages:()=>measureSparseImageFactsV1(policy,home),
   override,
+  previous:()=>{try{const value=JSON.parse(readFileSync(state,"utf8")) as unknown;return isDiskWatermarkStateV1(value)?value:undefined;}catch{return undefined;}},
   run:request=>runDiskWatermarkReclaimV1({workspace:input.workspace,environment,log:join(input.wardenDirectory,"disk-watermark.reclaim.log")},request),
   lease:()=>takeDiskWatermarkLeaseV1(lease),
   idleCollectorAlive:()=>liveIdleCollectorV1(hostCapacityDirectoryV1(environment))!==undefined,

@@ -3,7 +3,8 @@
 
 use semio_framework_repo_cli_replica_verbs::{both, identity::{locked, Identity}, locate, machine_of, notice_languages, parse, Context, Voice};
 use semio_framework_replica_boundary::{hash::hash_file, policy::shared, scan::scan_shared};
-use semio_framework_replica_engine::{absolute, stage::Hosted, Replica};
+use semio_framework_replica_engine::{stage::Hosted, Replica};
+use semio_framework_replica_engine_base::absolute;
 use semio_framework_replica_journal::event::Operation;
 use semio_framework_replica_lock::{acquire, paths, wall_ms, Refusal};
 use semio_framework_replica_git::{runner::Process, stage::Stage};

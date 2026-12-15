@@ -4,7 +4,7 @@ name = "semio-framework-repo-tickets"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "semio repo tickets: the ticket id and path scheme, the 🎫️ticket.json codec, the open/close/reopen/change lifecycle, the important-document transaction, issue synchronisation through the providers issue-tracker port and plan/spec source resolution"
+description = "semio repo tickets: the ticket id and path scheme, the 🎫️ticket.json codec, the open/close/reopen/change lifecycle, issue synchronisation through the providers issue-tracker port and plan/spec source resolution"
 
 [package.metadata.semio]
 role = "library"

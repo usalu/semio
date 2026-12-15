@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/rename-tile/schema.json",
+  "title": "RenameTile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "newId"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Tile",
+          "de": "Kachel"
+        },
+        "ref": {
+          "kind": "tile"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newId": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "New ID",
+          "de": "Neue ID"
+        },
+        "description": {
+          "en": "Unique new id; rules and pins that name the tile follow.",
+          "de": "Neue eindeutige ID; Regeln und Anheftungen, die die Kachel nennen, folgen."
+        },
+        "group": "identity",
+        "order": 20
+      }
+    }
+  }
+}

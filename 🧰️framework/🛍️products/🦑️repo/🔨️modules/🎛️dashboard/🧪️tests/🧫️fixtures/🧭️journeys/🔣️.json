@@ -585,7 +585,6 @@
       "expectedLine": "reopened 26/09/23/HUMAN-REOPEN -> open",
       "commandId": "repo:ticket.reopen:26/09/23/HUMAN-REOPEN",
       "documentPath": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️23/HUMAN-REOPEN/🎫️ticket.json",
-      "importantPath": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️23/HUMAN-REOPEN/📌️important/📝️.md",
       "document": {
         "goal": "TEST",
         "interactions": [

@@ -1,0 +1,392 @@
+{
+ "format": "f1",
+ "registryDigest": "r1",
+ "rows": [
+  {
+   "kind": "file",
+   "path": "/w/b.ts",
+   "fact": {
+    "sha256": "bb",
+    "size": 2
+   }
+  },
+  {
+   "kind": "file",
+   "path": "/w/a.ts",
+   "fact": {
+    "size": 1,
+    "sha256": "aa"
+   }
+  },
+  {
+   "kind": "analysis",
+   "path": "/w/a.ts",
+   "fact": {
+    "provider": "p",
+    "items": [
+     "x",
+     "é",
+     "𝒳"
+    ]
+   }
+  }
+ ],
+ "rowDigestCases": [
+  {
+   "name": "key order and row order do not matter",
+   "rows": [
+    {
+     "kind": "file",
+     "path": "/w/a.ts",
+     "fact": {
+      "size": 1,
+      "sha256": "aa"
+     }
+    },
+    {
+     "kind": "file",
+     "path": "/w/b.ts",
+     "fact": {
+      "sha256": "bb",
+      "size": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "astral and accented text",
+   "rows": [
+    {
+     "kind": "analysis",
+     "path": "/w/𝒳.ts",
+     "fact": {
+      "é": 1,
+      "𝒳": [
+       1,
+       null,
+       true,
+       "q\"\n"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "no rows",
+   "rows": []
+  }
+ ],
+ "records": [
+  {
+   "name": "valid",
+   "mutate": "none",
+   "holds": true,
+   "expect": "hit"
+  },
+  {
+   "name": "inputs changed",
+   "mutate": "none",
+   "holds": false,
+   "expect": "stale"
+  },
+  {
+   "name": "format changed",
+   "mutate": "format",
+   "holds": true,
+   "expect": "format"
+  },
+  {
+   "name": "registry changed",
+   "mutate": "registry",
+   "holds": true,
+   "expect": "registry"
+  },
+  {
+   "name": "another question",
+   "mutate": "question",
+   "holds": true,
+   "expect": "absent"
+  },
+  {
+   "name": "row edited in the file",
+   "mutate": "row",
+   "holds": true,
+   "expect": "corrupt"
+  },
+  {
+   "name": "file truncated",
+   "mutate": "truncate",
+   "holds": true,
+   "expect": "corrupt"
+  },
+  {
+   "name": "no file",
+   "mutate": "delete",
+   "holds": true,
+   "expect": "absent"
+  }
+ ],
+ "seal": {
+  "sourceDigest": "s1",
+  "membershipDigest": "m1",
+  "owners": [
+   {
+    "owner": "b",
+    "recordSha": "2222222222222222222222222222222222222222222222222222222222222222",
+    "question": "q-b"
+   },
+   {
+    "owner": "a",
+    "recordSha": "1111111111111111111111111111111111111111111111111111111111111111",
+    "question": "q-a"
+   },
+   {
+    "owner": "𝒳",
+    "recordSha": "3333333333333333333333333333333333333333333333333333333333333333",
+    "question": "q-x"
+   },
+   {
+    "owner": "a",
+    "question": "q-0",
+    "recordSha": "4444444444444444444444444444444444444444444444444444444444444444"
+   }
+  ],
+  "cases": [
+   {
+    "name": "sealed and adopted",
+    "mutate": "none",
+    "ask": {
+     "sourceDigest": "s1",
+     "registryDigest": "r1"
+    },
+    "expect": "hit"
+   },
+   {
+    "name": "owner hash tampered",
+    "mutate": "owner",
+    "ask": {
+     "sourceDigest": "s1",
+     "registryDigest": "r1"
+    },
+    "expect": "seal-tampered"
+   },
+   {
+    "name": "digest tampered",
+    "mutate": "digest",
+    "ask": {
+     "sourceDigest": "s1",
+     "registryDigest": "r1"
+    },
+    "expect": "seal-tampered"
+   },
+   {
+    "name": "another registry",
+    "mutate": "none",
+    "ask": {
+     "sourceDigest": "s1",
+     "registryDigest": "r2"
+    },
+    "expect": "seal-other"
+   },
+   {
+    "name": "another source",
+    "mutate": "none",
+    "ask": {
+     "sourceDigest": "s2",
+     "registryDigest": "r1"
+    },
+    "expect": "seal-absent"
+   }
+  ]
+ },
+ "closures": [
+  {
+   "name": "chain",
+   "reach": {
+    "a": [
+     "b"
+    ],
+    "b": [
+     "c"
+    ],
+    "c": [],
+    "z": []
+   },
+   "roots": [
+    "a"
+   ],
+   "expect": [
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  {
+   "name": "cycle",
+   "reach": {
+    "a": [
+     "b"
+    ],
+    "b": [
+     "a"
+    ],
+    "z": [
+     "a"
+    ]
+   },
+   "roots": [
+    "b"
+   ],
+   "expect": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "name": "diamond with two roots",
+   "reach": {
+    "a": [
+     "b",
+     "c"
+    ],
+    "b": [
+     "d"
+    ],
+    "c": [
+     "d"
+    ],
+    "d": [],
+    "e": [
+     "d"
+    ],
+    "f": []
+   },
+   "roots": [
+    "a",
+    "e"
+   ],
+   "expect": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ]
+  },
+  {
+   "name": "astral order",
+   "reach": {
+    "𝒳": [
+     "￿"
+    ],
+    "￿": []
+   },
+   "roots": [
+    "𝒳"
+   ],
+   "expect": [
+    "𝒳",
+    "￿"
+   ]
+  },
+  {
+   "name": "unknown root",
+   "reach": {
+    "a": []
+   },
+   "roots": [
+    "q"
+   ],
+   "expect": "refused"
+  },
+  {
+   "name": "unknown reached owner",
+   "reach": {
+    "a": [
+     "q"
+    ]
+   },
+   "roots": [
+    "a"
+   ],
+   "expect": "refused"
+  }
+ ],
+ "builders": [
+  {
+   "name": "largest ready wins",
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "liveness": "ready",
+     "availableMegabytes": 8000
+    },
+    {
+     "origin": "g1-m02",
+     "liveness": "ready",
+     "totalMegabytes": 32768,
+     "availableMegabytes": 3000
+    },
+    {
+     "origin": "g1-m03",
+     "liveness": "working",
+     "totalMegabytes": 65536
+    }
+   ],
+   "expect": "g1-m02"
+  },
+  {
+   "name": "execute-only counts",
+   "workers": [
+    {
+     "origin": "g1-m05",
+     "liveness": "execute-only",
+     "totalMegabytes": 16384
+    },
+    {
+     "origin": "g1-m04",
+     "liveness": "ready",
+     "totalMegabytes": 8192
+    }
+   ],
+   "expect": "g1-m05"
+  },
+  {
+   "name": "tie goes to the first name",
+   "workers": [
+    {
+     "origin": "g1-m09",
+     "liveness": "ready",
+     "totalMegabytes": 16384
+    },
+    {
+     "origin": "g1-m07",
+     "liveness": "ready",
+     "totalMegabytes": 16384
+    }
+   ],
+   "expect": "g1-m07"
+  },
+  {
+   "name": "nobody qualifies falls back",
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "liveness": "offline",
+     "totalMegabytes": 99999
+    },
+    {
+     "origin": "g1-m02",
+     "liveness": "silent",
+     "totalMegabytes": 99999
+    }
+   ],
+   "expect": "g1-server"
+  },
+  {
+   "name": "no workers falls back",
+   "workers": [],
+   "expect": "g1-server"
+  }
+ ]
+}

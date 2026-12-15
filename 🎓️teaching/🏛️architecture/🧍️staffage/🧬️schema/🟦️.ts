@@ -134,7 +134,7 @@ export const JOINT_TYPES = ["fixed", "revolute", "prismatic"] as const;
 /** 🔗️ One of {@link JOINT_TYPES}. */
 export type JointType = (typeof JOINT_TYPES)[number];
 
-/** 🦾️ A joint and its limits; revolute limits are angle offsets from rest, prismatic limits are offsets along `axisDeg` (bone-parent frame). A continuous twist denotes a shaft whose only degree of freedom is unlimited longitudinal rotation. */
+/** 🦾️ A joint and its limits; revolute limits are angle offsets from rest, prismatic limits are offsets along `axisDeg` (bone-parent frame). `swayMinM` and `swayMaxM` open the sideways channel of a revolute or prismatic joint: a translation `dz` of the bone along the joint axis `w` of its parent (left is +) within these limits, so a pelvis can sway over its standing foot while its legs keep the feet where they stand; a joint without them cannot travel sideways. A continuous twist denotes a shaft whose only degree of freedom is unlimited longitudinal rotation. */
 export type Joint = {
   readonly type: JointType;
   readonly minDeg?: number;
@@ -143,6 +143,8 @@ export type Joint = {
   readonly twistMinDeg?: number;
   readonly twistMaxDeg?: number;
   readonly axisDeg?: number;
+  readonly swayMinM?: number;
+  readonly swayMaxM?: number;
   readonly minM?: number;
   readonly maxM?: number;
 };
@@ -561,8 +563,8 @@ export type PrintProfileDocument = { readonly $schema: string; readonly version:
 //#endregion 🖨️Representations
 
 //#region 🧍️Poses
-/** 🎚️ An offset from rest for one bone: rotation deltas and the translation delta along the parent frame (prismatic joints). The rotations follow the rest placement and turn the bone about its own rest axes: `angleDeg` about its joint axis `w`, then `abductionDeg` about its normal `v`, then `twistDeg` about its axis `u`. `abductionDeg` is the lateral spread of a revolute bone: the bone turns out of its rest plane about its own normal (positive towards its joint axis: the left of the asset, +z, for a sagittal bone). `twistDeg` turns the bone and its subtree about its own longitudinal axis (a yaw for a vertical bone: slew, swivel, steering; positive counter-clockwise seen from above for a bone pointing up). Children ride on the offset bone; the chain is three-dimensional and the side elevation, the front elevation and the plan (top view) are its orthographic projections. */
-export type BoneOffset = { readonly angleDeg?: number; readonly abductionDeg?: number; readonly twistDeg?: number; readonly dx?: number; readonly dy?: number };
+/** 🎚️ An offset from rest for one bone: rotation deltas and the translation delta along the parent frame (prismatic joints). The rotations follow the rest placement and turn the bone about its own rest axes: `angleDeg` about its joint axis `w`, then `abductionDeg` about its normal `v`, then `twistDeg` about its axis `u`. `abductionDeg` is the lateral spread of a revolute bone: the bone turns out of its rest plane about its own normal (positive towards its joint axis: the left of the asset, +z, for a sagittal bone). `twistDeg` turns the bone and its subtree about its own longitudinal axis (a yaw for a vertical bone: slew, swivel, steering; positive counter-clockwise seen from above for a bone pointing up). `dz` is the sideways travel along the parent's `w` (left is +, metres) of a joint that opens the channel with `swayMinM`/`swayMaxM`. Children ride on the offset bone; the chain is three-dimensional and the side elevation, the front elevation and the plan (top view) are its orthographic projections. */
+export type BoneOffset = { readonly angleDeg?: number; readonly abductionDeg?: number; readonly twistDeg?: number; readonly dx?: number; readonly dy?: number; readonly dz?: number };
 
 /** 🧲️ A load applied at an anchor or a bone point, in world newtons; `distributed` spreads `wyNPerM` along a bone segment instead. */
 export type AppliedLoad = {

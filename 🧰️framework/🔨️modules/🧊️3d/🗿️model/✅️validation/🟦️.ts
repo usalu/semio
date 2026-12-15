@@ -40,7 +40,7 @@ const MESSAGES: Record<string, Text> = {
   "weight-sum": { en: "The vertex weights do not sum to one.", de: "Die Eckpunktgewichte ergeben nicht eins." },
   "bad-skin": { en: "The inverse bind matrices do not match the joints.", de: "Die inversen Bindematrizen passen nicht zu den Gelenken." },
   "bad-color": { en: "A colour component is out of range.", de: "Eine Farbkomponente liegt außerhalb des Bereichs." },
-  "bad-channel": { en: "The channel keys and values are inconsistent.", de: "Die Kanalschlüssel und -werte sind inkonsistent." },
+  "bad-track": { en: "The track keys and values are inconsistent.", de: "Die Spurschlüssel und -werte sind inkonsistent." },
   "bad-times": { en: "Key times must strictly increase and lie within the duration.", de: "Schlüsselzeiten müssen streng steigen und in der Dauer liegen." },
   "unscened-node": { en: "The node carries solids or a mesh but belongs to no scene.", de: "Der Knoten trägt Solids oder ein Mesh, gehört aber zu keiner Szene." },
   "empty-scene": { en: "A scene needs at least one node.", de: "Eine Szene braucht mindestens einen Knoten." },
@@ -292,17 +292,18 @@ export function validateModel(document: ModelDocument, operation: Operation = si
   document.animations.forEach((a, i) => {
     const p = `/animations/${i}`;
     if (!(a.durationS > 0)) error("bad-duration", `${p}/durationS`);
-    a.channels.forEach((c, k) => {
-      const cp = `${p}/channels/${k}`;
+    if (!Array.isArray(a.times) || a.times.some((t, q) => !Number.isFinite(t) || t < 0 || (q > 0 && t <= a.times[q - 1]!))) error("bad-times", `${p}/times`);
+    else if (a.durationS > 0 && a.times.length > 0 && a.times[a.times.length - 1]! > a.durationS + 1e-9) error("bad-times", `${p}/times`);
+    a.tracks.forEach((c, k) => {
+      const cp = `${p}/tracks/${k}`;
       const target = c.target as { node?: Slug; material?: Slug; path: keyof typeof COMPONENTS };
       if (target.node !== undefined && !nodeIds.has(target.node)) error("unknown-node", `${cp}/target/node`);
       if (target.material !== undefined && !materialIds.has(target.material)) error("unknown-material", `${cp}/target/material`);
       const width = COMPONENTS[target.path];
-      if (!width || c.values.length !== c.times.length * width || !c.values.every(Number.isFinite)) error("bad-channel", cp);
-      if (c.cycleTranslation !== undefined && (!a.loop || target.node === undefined || target.path !== "translation" || !Array.isArray(c.cycleTranslation) || c.cycleTranslation.length !== 3 || !c.cycleTranslation.every(Number.isFinite))) error("bad-channel", `${cp}/cycleTranslation`);
-      if (c.times.some((t, q) => !Number.isFinite(t) || t < 0 || (q > 0 && t <= c.times[q - 1]!))) error("bad-times", `${cp}/times`);
-      else if (a.durationS > 0 && c.times.length > 0 && c.times[c.times.length - 1]! > a.durationS + 1e-9) error("bad-times", `${cp}/times`);
-      if (target.path === "rotation" && width === 4) for (let q = 0; q < c.times.length; q++) if (Math.abs(portable.hypot(c.values[q * 4]!, c.values[q * 4 + 1]!, c.values[q * 4 + 2]!, c.values[q * 4 + 3]!) - 1) > 1e-3) { error("non-unit-quaternion", `${cp}/values`); break; }
+      if (!width || c.keys.length === 0 || c.values.length !== c.keys.length * width || !c.values.every(Number.isFinite)) error("bad-track", cp);
+      if (c.cycleTranslation !== undefined && (!a.loop || target.node === undefined || target.path !== "translation" || !Array.isArray(c.cycleTranslation) || c.cycleTranslation.length !== 3 || !c.cycleTranslation.every(Number.isFinite))) error("bad-track", `${cp}/cycleTranslation`);
+      if (c.keys.some((key, q) => !Number.isInteger(key) || key < 0 || key >= a.times.length || (q > 0 && key <= c.keys[q - 1]!))) error("bad-times", `${cp}/keys`);
+      if (target.path === "rotation" && width === 4) for (let q = 0; q < c.keys.length; q++) if (Math.abs(portable.hypot(c.values[q * 4]!, c.values[q * 4 + 1]!, c.values[q * 4 + 2]!, c.values[q * 4 + 3]!) - 1) > 1e-3) { error("non-unit-quaternion", `${cp}/values`); break; }
     });
     a.events.forEach((e, k) => { if (!(e.t >= 0 && e.t <= a.durationS + 1e-9)) error("bad-times", `${p}/events/${k}/t`); });
   });

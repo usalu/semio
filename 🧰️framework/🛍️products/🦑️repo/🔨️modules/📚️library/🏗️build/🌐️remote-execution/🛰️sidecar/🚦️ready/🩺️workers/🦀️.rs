@@ -68,7 +68,7 @@ mod tests {
 
     #[test]
     fn exact_origin_reads_physical_selected_files() {
-        let directory = PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("test artifact directory"));
+        let directory = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
         let fixture = Fixture(directory.join(format!("fleet-named-{}", std::process::id())));
         fs::create_dir_all(&fixture.0).unwrap();
         let policy: Value = serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).unwrap();

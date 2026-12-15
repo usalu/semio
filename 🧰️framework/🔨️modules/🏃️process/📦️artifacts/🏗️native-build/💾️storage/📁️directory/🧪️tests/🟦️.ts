@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {loadProductFunctionsV1} from "../../../../../🧪️testing/🧩️extracted-function/🟦️.ts";
 import {testPythonV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
@@ -13,7 +14,7 @@ import {activateNativeDirectoryV1,admitNativeDirectoryCapacityV1,allocateNativeD
 import {createNativeDirectoryExchangePortV1} from "../🔀️exchange/🟦️.ts";
 
 const protocol=nativeDirectoryProtocolV1(),oracle=new Ajv({strict:true});
-const scratch=()=>{const base=process.env.SEMIO_TEST_ARTIFACT_DIR?resolve(process.env.SEMIO_TEST_ARTIFACT_DIR):tmpdir();mkdirSync(base,{recursive:true});return mkdtempSync(join(base,"dir-"));};
+const scratch=()=>{const base=hermeticScratchRootV1("native-build")?resolve(hermeticScratchRootV1("native-build")):tmpdir();mkdirSync(base,{recursive:true});return mkdtempSync(join(base,"dir-"));};
 const sensitive=()=>true;
 const partition=(base:string,name:string)=>{const directory=join(base,name);mkdirSync(directory,{recursive:true});mkdirSync(join(directory,"m"));allocateNativeDirectoryV1({directory,filesystemBytes:33554432,maximumPhysicalBytes:34603008},sensitive);return directory;};
 const sh=(...args:string[])=>Bun.spawnSync(args,{stdout:"pipe",stderr:"pipe"});

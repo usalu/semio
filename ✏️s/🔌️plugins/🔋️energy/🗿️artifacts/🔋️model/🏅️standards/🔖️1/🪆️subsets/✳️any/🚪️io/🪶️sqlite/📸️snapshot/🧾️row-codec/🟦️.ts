@@ -34,7 +34,8 @@ export async function vertices(out:ArtifactSqliteProjection,table:string,parent:
 export async function ids(out:ArtifactSqliteProjection,table:string,parent:bigint,values:readonly number[],options:Options):Promise<void>{for(let n=0;n<values.length;n++)await emit(out,table,n,[uint(values[n]!)],[],options,parent)}
 
 export class Row{
- constructor(readonly row:SqliteRow,readonly floats:Columns,base:number){if(row.values.length!==base+2*floats.length||artifactSqliteInteger(row,0)!==row.rowid||row.rowid<=0n)throw Error("Energy row identity or owned column count differs")}
+ readonly row:SqliteRow;readonly floats:Columns;
+ constructor(row:SqliteRow,floats:Columns,base:number){this.row=row;this.floats=floats;if(row.values.length!==base+2*floats.length||artifactSqliteInteger(row,0)!==row.rowid||row.rowid<=0n)throw Error("Energy row identity or owned column count differs")}
  get id():bigint{return this.row.rowid}
  integer(n:number):bigint{return artifactSqliteInteger(this.row,n)}
  u(n:number,maximum=4294967295n):number{const v=this.integer(n);if(v<0n||v>maximum)throw Error("Energy unsigned native width differs");return Number(v)}
@@ -46,7 +47,7 @@ export class Row{
 }
 
 export class Reader{
- private readonly groups=new Map<string,Map<bigint,Row[]>>();private used=0;private visited=0;private constructor(private readonly tables:ReadonlyMap<string,SqliteTable>,readonly options:Options){}
+ private readonly groups=new Map<string,Map<bigint,Row[]>>();private used=0;private visited=0;private readonly tables:ReadonlyMap<string,SqliteTable>;readonly options:Options;private constructor(tables:ReadonlyMap<string,SqliteTable>,options:Options){this.tables=tables;this.options=options;}
  static async create(database:SqliteDatabase,options:Options):Promise<Reader>{await artifactSqliteTables(database,sql,options);return new Reader(new Map(database.tables.map(table=>[table.name.toLowerCase(),table])),options)}
  async tick():Promise<void>{this.visited++;if(this.visited%256===0)await artifactSqliteCheckpoint(this.options,"reconstructSnapshot",this.visited,0,true)}
  async rows(table:string,parent:bigint,base:number,floats:Columns):Promise<Row[]>{if(!this.groups.has(table)){const groups=new Map<bigint,SqliteRow[]>(),ids=new Set<bigint>();for(const row of this.tables.get(table)!.rows){await this.tick();new Row(row,floats,base);if(ids.has(row.rowid))throw Error("Energy duplicate surrogate identity");ids.add(row.rowid);const owner=artifactSqliteInteger(row,1);const group=groups.get(owner)??[];group.push(row);groups.set(owner,group)}const ordered=new Map<bigint,Row[]>();for(const[parent,group]of groups)ordered.set(parent,(await artifactSqliteOrderedRowsControlled(group,2,this.options)).map(row=>new Row(row,floats,base)));this.groups.set(table,ordered)}const groups=this.groups.get(table)!,values=groups.get(parent)??[];groups.delete(parent);this.used+=values.length;return values}

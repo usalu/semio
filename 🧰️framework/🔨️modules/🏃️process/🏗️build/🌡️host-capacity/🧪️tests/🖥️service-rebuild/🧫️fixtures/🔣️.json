@@ -1,0 +1,203 @@
+{
+ "_comment": "Hand-authored from the deadlock of 2026-12-15: a site build waited two hours in graph.host.plan for the resident graph service, whose rebuild (an upgrade quote of its serving grant, 1536 MB, asked 5 s ago) queued behind a top-marked 2048 MB request that itself waited for the memory of that build. The room fits the service in every case; expectations are the verdicts the contract demands, authored by hand.",
+ "nowMs": 1000000000,
+ "host": {
+  "version": 1,
+  "atMs": 1000000000,
+  "platform": "darwin",
+  "cores": 10,
+  "totalMegabytes": 16384,
+  "availableMegabytes": 6500,
+  "pressure": "normal",
+  "swapUsedMegabytes": 0,
+  "swapOutMegabytesPerSecond": 0,
+  "load": 3,
+  "openFiles": 1000,
+  "openFilesMaximum": 245760,
+  "attachedImages": 0,
+  "unmanagedMegabytes": 6654
+ },
+ "ledger": [
+  {
+   "id": "build",
+   "operation": "run",
+   "jobs": 1,
+   "cpu": 1,
+   "reservedMegabytes": 1119,
+   "admittedAtMs": 993000000,
+   "observedMegabytes": 1119,
+   "pid": 77479,
+   "startMs": 1,
+   "bootAtMs": 0,
+   "session": "s1"
+  },
+  {
+   "id": "test",
+   "operation": "test-file",
+   "jobs": 1,
+   "cpu": 1,
+   "reservedMegabytes": 1858,
+   "admittedAtMs": 999900000,
+   "observedMegabytes": 1858,
+   "pid": 832,
+   "startMs": 1,
+   "bootAtMs": 0,
+   "session": "d"
+  },
+  {
+   "id": "service",
+   "operation": "interactive-service",
+   "priority": "interactive",
+   "jobs": 1,
+   "cpu": 1,
+   "reservedMegabytes": 1536,
+   "admittedAtMs": 997000000,
+   "observedMegabytes": 253,
+   "pid": 2,
+   "startMs": 1,
+   "bootAtMs": 0,
+   "session": "s1",
+   "retainReservation": true,
+   "rebuildScope": "s",
+   "lowSinceMs": 998000000,
+   "childlessSinceMs": 998000000
+  }
+ ],
+ "cases": [
+  {
+   "name": "the head waited 40 s: the service rebuild is admitted ahead of it",
+   "verdicts": {
+    "wgpu": "wait",
+    "service": "admit"
+   },
+   "waiters": [
+    {
+     "request": {
+      "id": "wgpu",
+      "operation": "command",
+      "priority": "top",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 2048,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "arrivedAtMs": 999960000,
+     "pid": 1,
+     "startMs": 1,
+     "session": "a"
+    },
+    {
+     "request": {
+      "id": "service",
+      "operation": "interactive-service",
+      "priority": "interactive",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 1536,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1,
+      "retainReservation": true,
+      "minimumMegabytes": 1536
+     },
+     "arrivedAtMs": 999995000,
+     "pid": 2,
+     "startMs": 1,
+     "session": "s1",
+     "upgrade": true,
+     "rebuild": "s"
+    }
+   ]
+  },
+  {
+   "name": "the head waited 120 s",
+   "verdicts": {
+    "wgpu": "wait",
+    "service": "admit"
+   },
+   "waiters": [
+    {
+     "request": {
+      "id": "wgpu",
+      "operation": "command",
+      "priority": "top",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 2048,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "arrivedAtMs": 999880000,
+     "pid": 1,
+     "startMs": 1,
+     "session": "a"
+    },
+    {
+     "request": {
+      "id": "service",
+      "operation": "interactive-service",
+      "priority": "interactive",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 1536,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1,
+      "retainReservation": true,
+      "minimumMegabytes": 1536
+     },
+     "arrivedAtMs": 999995000,
+     "pid": 2,
+     "startMs": 1,
+     "session": "s1",
+     "upgrade": true,
+     "rebuild": "s"
+    }
+   ]
+  },
+  {
+   "name": "the head waited 250 s, just short of the aging bound",
+   "verdicts": {
+    "wgpu": "wait",
+    "service": "admit"
+   },
+   "waiters": [
+    {
+     "request": {
+      "id": "wgpu",
+      "operation": "command",
+      "priority": "top",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 2048,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "arrivedAtMs": 999750000,
+     "pid": 1,
+     "startMs": 1,
+     "session": "a"
+    },
+    {
+     "request": {
+      "id": "service",
+      "operation": "interactive-service",
+      "priority": "interactive",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 1536,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1,
+      "retainReservation": true,
+      "minimumMegabytes": 1536
+     },
+     "arrivedAtMs": 999995000,
+     "pid": 2,
+     "startMs": 1,
+     "session": "s1",
+     "upgrade": true,
+     "rebuild": "s"
+    }
+   ]
+  }
+ ]
+}

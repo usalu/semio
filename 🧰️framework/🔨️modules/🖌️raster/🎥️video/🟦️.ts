@@ -60,11 +60,13 @@ export function avcLevelIdc(parameters: VideoStreamParameters): number {
 
 /** 🚨️ Everything the video tier refuses, in the Rust twin's vocabulary. */
 export class VideoEncodeError extends Error {
+  readonly code: "dimensions" | "frameRate" | "frameBytes" | "containerTooLarge" | "empty" | "nothingToRepeat" | "cancelled";
   constructor(
-    readonly code: "dimensions" | "frameRate" | "frameBytes" | "containerTooLarge" | "empty" | "nothingToRepeat" | "cancelled",
+    code: "dimensions" | "frameRate" | "frameBytes" | "containerTooLarge" | "empty" | "nothingToRepeat" | "cancelled",
     message: string,
   ) {
     super(message);
+    this.code = code;
   }
 }
 
@@ -359,7 +361,9 @@ export class AvcPcmEncoder implements VideoEncoderPort {
   private idrPicId = 0;
   private frameNum: number | null = null;
 
-  constructor(readonly parameters: VideoStreamParameters) {
+  readonly parameters: VideoStreamParameters;
+  constructor(parameters: VideoStreamParameters) {
+    this.parameters = parameters;
     validateVideoStreamParameters(parameters);
     this.config = { sps: sequenceParameterSet(parameters), pps: pictureParameterSet() };
   }

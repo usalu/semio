@@ -10,7 +10,7 @@ import fixture from "./🔣️.json";
 const now=1_000_000_000,shipped=(buildPolicy as unknown as {hostCapacity:{load:object}}).hostCapacity,policy=readHostCapacityPolicyV1({...shipped,load:{...shipped.load,perCoreCeiling:fixture.perCoreCeiling}} as never);
 
 test.each(fixture.cases)("$name",row=>{
- const ledger:HostGrantV1[]=Array.from({length:fixture.holders},(_,at)=>({id:`holder${at}xxxxxxx`,operation:"command",jobs:fixture.holderCpu,cpu:fixture.holderCpu,reservedMegabytes:fixture.holderReservedMegabytes,admittedAtMs:now-fixture.idleAgeMilliseconds,observedMegabytes:row.observedMegabytes,lowSinceMs:row.observedMegabytes===0?now-fixture.idleAgeMilliseconds:undefined,pid:at+10,startMs:1,bootAtMs:0}) as HostGrantV1);
+ const ledger:HostGrantV1[]=Array.from({length:fixture.holders},(_,at)=>({id:`holder${at}xxxxxxx`,operation:"command",jobs:fixture.holderCpu,cpu:fixture.holderCpu,reservedMegabytes:fixture.holderReservedMegabytes,admittedAtMs:now-fixture.idleAgeMilliseconds,observedMegabytes:row.observedMegabytes,lowSinceMs:row.observedMegabytes===0?now-fixture.idleAgeMilliseconds:undefined,priority:"batch",pid:at+10,startMs:1,bootAtMs:0}) as HostGrantV1);
  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:fixture.cores,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:fixture.busyCores,openFiles:1000,openFilesMaximum:245760,attachedImages:0},ledger);
  const waiter:HostWaiterV1={request:fixture.request as HostWaiterV1["request"],arrivedAtMs:now-1000,pid:1,startMs:1};
  const decision=evaluateHostCapacityV1(policy,host,ledger,[waiter],now).decisions.find(row=>row.id===fixture.request.id)!;

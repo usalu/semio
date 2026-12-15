@@ -12,6 +12,7 @@ import {holderStartV1,readWaiters,requesterOfV1} from "../../🎫️gate/📖️
 import {hostRampSlotsV1} from "../../📏️decision/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+import {manualHostScheduleV1} from "../⏱️manual-schedule/🟦️.ts";
 import requesterFixture from "./requester.json" with {type:"json"};
 
 const base=readHostCapacityPolicyV1(decisionFixture.policy),policy=readHostCapacityPolicyV1({...decisionFixture.policy,load:{...decisionFixture.policy.load,overrideAfterMilliseconds:150},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
@@ -126,7 +127,7 @@ test("A grant of a dead process is reclaimed instead of blocking the machine",as
  const directory=fresh(),dead=spawnSync(process.execPath,["--eval","process.exit(0)"]),id=newHostCapacityIdV1();
  mkdirSync(join(directory,"grants"),{recursive:true});
  const bootAt=Math.round((Date.now()-require("node:os").uptime()*1000)/1000)*1000;
- writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:Date.now(),observedMegabytes:null,pid:dead.pid,startMs:Date.now()-60000,bootAtMs:bootAt}));
+ writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:Date.now(),observedMegabytes:null,priority:"interactive",pid:dead.pid,startMs:Date.now()-60000,bootAtMs:bootAt}));
  const started=Date.now();
  await withHostCapacityV1(options(directory),async()=>undefined);
  expect(Date.now()-started).toBeLessThan(2000);
@@ -136,7 +137,7 @@ test("A grant of a dead process is reclaimed instead of blocking the machine",as
 test("A grant from before a reboot is reclaimed even when its pid is alive again",async()=>{
  const directory=fresh(),id=newHostCapacityIdV1();
  mkdirSync(join(directory,"grants"),{recursive:true});
- writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1000}));
+ writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,priority:"interactive",pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1000}));
  await withHostCapacityV1(options(directory),async()=>undefined);
  expect(existsSync(join(directory,"grants",`${id}.json`))).toBe(false);
 });
@@ -144,7 +145,7 @@ test("A grant from before a reboot is reclaimed even when its pid is alive again
 test("Status excludes a stale grant and leaves its file for admission to reclaim",async()=>{
  const directory=fresh(),id=newHostCapacityIdV1(),path=join(directory,"grants",`${id}.json`);
  mkdirSync(join(directory,"grants"),{recursive:true});
- writeFileSync(path,JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1000}));
+ writeFileSync(path,JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,priority:"interactive",pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1000}));
  expect((await readHostCapacityStatusV1(options(directory))).grants).toEqual([]);
  expect(existsSync(path)).toBe(true);
  await withHostCapacityV1(options(directory),async()=>undefined);
@@ -164,7 +165,7 @@ test("A stale waiter cannot exhaust the queue before admission reclaims it",asyn
 test.skipIf(process.platform!=="win32")("Admission ignores a stale grant held open without Windows delete sharing",async()=>{
  const directory=fresh(),id=newHostCapacityIdV1(),path=join(directory,"grants",`${id}.json`);
  mkdirSync(join(directory,"grants"),{recursive:true});
- writeFileSync(path,JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1000}));
+ writeFileSync(path,JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,priority:"interactive",pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1000}));
  const powershell=String.raw`$file=[IO.File]::Open($env:SEMIO_CAPACITY_TEST_RECORD,'Open','Read','ReadWrite'); try { [Console]::WriteLine('held'); [Console]::Out.Flush(); [Console]::ReadLine() | Out-Null } finally { $file.Dispose() }`;
  const reader=Bun.spawn(["powershell.exe","-NoProfile","-NonInteractive","-Command",powershell],{
   env:{...process.env,SEMIO_CAPACITY_TEST_RECORD:path},stdin:"pipe",stdout:"pipe",stderr:"inherit",
@@ -227,21 +228,28 @@ test("The heartbeat records what the owner's process tree holds",async()=>{
  });
 });
 
-test("Foreign load never makes a request wait: it scales jobs down, a request wider than the core ceiling still overrides when nothing of ours runs, and memory pressure at the hard level blocks",async()=>{
- const directory=fresh(),lines:string[]=[];
- const started=Date.now();
- await withHostCapacityV1(options(directory,{sample:sampler(()=>({load:33})),write:line=>lines.push(line),request:request({fixedMegabytes:5120,cpuPerJob:2})}),async handle=>expect(handle).toMatchObject({jobs:1,reservedMegabytes:5120}));
- expect(Date.now()-started).toBeLessThan(140);
+test("Foreign load never makes a request wait: it scales jobs down",async()=>{
+ const directory=fresh(),lines:string[]=[],clock=manualHostScheduleV1(),stepped=(over:Partial<HostCapacityOptionsV1>)=>options(directory,{schedule:clock.schedule,now:clock.now,...over});
+ const started=clock.now();
+ await clock.drive(withHostCapacityV1(stepped({sample:sampler(()=>({load:33})),write:line=>lines.push(line),request:request({fixedMegabytes:5120,cpuPerJob:2})}),async handle=>expect(handle).toMatchObject({jobs:1,reservedMegabytes:5120})));
+ expect(clock.now()-started).toBeLessThan(140);
  expect(lines.at(-1)).toMatch(/^\[capacity\] admitted run: 1 job\(s\), 5120 MB reserved/u);
- lines.length=0;
- const wide=Date.now();
- await withHostCapacityV1(options(directory,{sample:sampler(()=>({load:1})),write:line=>lines.push(line),request:request({cpuPerJob:25})}),async handle=>expect(handle.jobs).toBe(1));
- expect(Date.now()-wide).toBeGreaterThanOrEqual(140);
+});
+
+test("Foreign load: a request wider than the core ceiling still overrides when nothing of ours runs",async()=>{
+ const directory=fresh(),lines:string[]=[],clock=manualHostScheduleV1(),stepped=(over:Partial<HostCapacityOptionsV1>)=>options(directory,{schedule:clock.schedule,now:clock.now,...over});
+ const wide=clock.now();
+ await clock.drive(withHostCapacityV1(stepped({sample:sampler(()=>({load:1})),write:line=>lines.push(line),request:request({cpuPerJob:25})}),async handle=>expect(handle.jobs).toBe(1)));
+ expect(clock.now()-wide).toBeGreaterThanOrEqual(140);
  expect(lines.some(line=>line.includes("waiting")&&line.includes("the cores are busy: the processes we observe use them, or our running grants book them"))).toBe(true);
  expect(lines.at(-1)).toMatch(/admitted run after \d+s although the cores are busy: the processes we observe use them, or our running grants book them/u);
- const controller=new AbortController();setTimeout(()=>controller.abort(Error("gave up")),250);
- await expect(withHostCapacityV1(options(directory,{control:control(controller.signal).value,sample:sampler(()=>({pressure:"critical"}))}),async()=>"never")).rejects.toThrow("gave up");
-},30000);
+});
+
+test("Foreign load: memory pressure at the hard level blocks",async()=>{
+ const directory=fresh(),lines:string[]=[],clock=manualHostScheduleV1(),stepped=(over:Partial<HostCapacityOptionsV1>)=>options(directory,{schedule:clock.schedule,now:clock.now,...over});
+ const controller=new AbortController();clock.schedule.after(()=>controller.abort(Error("gave up")),250);
+ await expect(clock.drive(withHostCapacityV1(stepped({control:control(controller.signal).value,sample:sampler(()=>({pressure:"critical"}))}),async()=>"never"))).rejects.toThrow("gave up");
+});
 
 test("Leaked disk images and an exhausted file table hold a request back, say why, and are overridden only when nothing of ours runs",async()=>{
  const directory=fresh(),lines:string[]=[];
@@ -339,7 +347,7 @@ await withHostCapacityV1({directory,policy,request:{id,operation:"run",priority:
 test("A grant whose process only waits in queues is lent back so a blocked admission gets through, and it ramps again when the process continues",async()=>{
  const directory=fresh();let episode=0,skew=0;
  await withHostCapacityV1(options(directory,{request:request({fixedMegabytes:8000}),observe:async()=>100,waited:()=>episode,children:()=>[],now:()=>Date.now()+skew}),async first=>{
-  let second="pending";const waiting=withHostCapacityV1(options(directory),async()=>{second="admitted";});
+  let second="pending";const waiting=withHostCapacityV1(options(directory,{pid:process.ppid}),async()=>{second="admitted";});
   await sleep(200);expect(second,"while the first grant works, its unrealized ramp keeps the second out").toBe("pending");
   expect(JSON.parse(readFileSync(join(directory,"grants",`${first.id}.json`),"utf8")).lentSinceMs).toBeUndefined();
   episode=40000;await sleep(150);expect(JSON.parse(readFileSync(join(directory,"grants",`${first.id}.json`),"utf8")).lentSinceMs,"a wait that began before the grant does not lend it at once").toBeUndefined();skew=40000;await waiting;expect(second).toBe("admitted");
@@ -356,7 +364,7 @@ test("A retained grant (a graph plan) whose child is blocked in a declared wait 
  await withHostCapacityV1(options(directory,{request:request({operation:"graph-plan",fixedMegabytes:8000,minimumMegabytes:8000,retainReservation:true}),observe:async()=>100,waited:()=>40000,children:()=>children,tree,markers:()=>markers,now:()=>Date.now()+skew}),async first=>{
   const read=()=>JSON.parse(readFileSync(join(directory,"grants",`${first.id}.json`),"utf8"));
   skew=40000;await sleep(250);expect(read().lentSinceMs,"its own queue wait or an idle child is no declared wait: the reservation stays").toBeUndefined();
-  let second="pending";const waiting=withHostCapacityV1(options(directory),async()=>{second="admitted";});
+  let second="pending";const waiting=withHostCapacityV1(options(directory,{pid:process.ppid}),async()=>{second="admitted";});
   await sleep(200);expect(second).toBe("pending");
   markers=new Map([[4242,Date.now()+skew-30000]]);await waiting;expect(second,"the blocked attach of the child lends the reservation to the queue").toBe("admitted");
   expect(typeof read().lentSinceMs).toBe("number");
@@ -425,16 +433,16 @@ test("In a real process a grant is lent only while the process is inside declare
 
 test("A finished grant reports its peak tree megabytes and its active time without the time it was lent to a queue wait, and a grant that was never observed reports nothing",async()=>{
  const directory=fresh(),runs:{jobs:number;peakMegabytes:number;activeMilliseconds:number;endedAtMs:number}[]=[];
- let step=0;const series=[400,2600,900];
- await withHostCapacityV1(options(directory,{policy:readHostCapacityPolicyV1({...policy,wait:{...policy.wait,lendAfterMilliseconds:1000}}),request:request({fixedMegabytes:100}),learn:run=>{runs.push(run);},observe:async()=>series[Math.min(step++,series.length-1)]!,waited:()=>1_000_000,children:()=>[]}),async()=>sleep(1800));
+ const clock=manualHostScheduleV1(),pace=(milliseconds:number)=>clock.schedule.delay(milliseconds,new AbortController().signal);let step=0;const series=[400,2600,900];
+ await clock.drive(withHostCapacityV1(options(directory,{schedule:clock.schedule,now:clock.now,policy:readHostCapacityPolicyV1({...policy,wait:{...policy.wait,lendAfterMilliseconds:1000}}),request:request({fixedMegabytes:100}),learn:run=>{runs.push(run);},observe:async()=>series[Math.min(step++,series.length-1)]!,waited:()=>1_000_000,children:()=>[]}),async()=>pace(1800)));
  expect(runs.length).toBe(1);
  expect(runs[0]).toMatchObject({jobs:1,peakMegabytes:2600});
  expect(runs[0]!.activeMilliseconds).toBeGreaterThan(800);expect(runs[0]!.activeMilliseconds).toBeLessThan(1400);
  const silent:unknown[]=[];
- await withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100}),learn:run=>{silent.push(run);},observe:async()=>null}),async()=>sleep(80));
+ await clock.drive(withHostCapacityV1(options(directory,{schedule:clock.schedule,now:clock.now,request:request({fixedMegabytes:100}),learn:run=>{silent.push(run);},observe:async()=>null}),async()=>pace(80)));
  expect(silent).toEqual([]);
- await expect(withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100}),learn:()=>{throw Error("store gone");},observe:async()=>500}),async()=>{await sleep(80);return "kept";})).resolves.toBe("kept");
-},30000);
+ await expect(clock.drive(withHostCapacityV1(options(directory,{schedule:clock.schedule,now:clock.now,request:request({fixedMegabytes:100}),learn:()=>{throw Error("store gone");},observe:async()=>500}),async()=>{await pace(80);return "kept";}))).resolves.toBe("kept");
+});
 
 test("Law: a finished grant reports when its tree first came within 5 % of its peak, so a late peak is learned as late, and how its body ended",async()=>{
  const directory=fresh(),runs:{peakMegabytes:number;peakAtMilliseconds:number;activeMilliseconds:number;status:string}[]=[];
@@ -456,31 +464,31 @@ test("Law: a finished grant reports when its tree first came within 5 % of its p
 },30000);
 
 test("Law: the grant carries the time to peak and the ramp slot of its request, the request is refused for a slot while the slots are taken, and the status line says why in English and German",async()=>{
- const directory=fresh(),shrunk={rampMilliseconds:900000,rampSlot:true};
- const hold=(index:number)=>withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100,...shrunk}),pid:process.pid}),async handle=>{
+ const directory=fresh(),clock=manualHostScheduleV1(),st=(over:Partial<HostCapacityOptionsV1>)=>options(directory,{schedule:clock.schedule,now:clock.now,...over}),shrunk={rampMilliseconds:900000,rampSlot:true};
+ const hold=(index:number)=>withHostCapacityV1(st({request:request({fixedMegabytes:100,...shrunk}),pid:process.pid}),async handle=>{
   const grant=JSON.parse(readFileSync(join(directory,"grants",`${handle.id}.json`),"utf8"));
   expect(grant,`grant ${index}`).toMatchObject(shrunk);
   return handle.id;
  });
- await hold(0);
+ await clock.drive(hold(0));
  const lines:string[]=[],taken=hostRampSlotsV1(policy,host());
- const running=Array.from({length:taken},()=>{let release=()=>{};const done=new Promise<void>(accept=>{release=accept;});const started=new Promise<void>(accept=>{void withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100,...shrunk})}),async()=>{accept();await done;});});return {started,release,done};});
- await Promise.all(running.map(row=>row.started));
- const abort=new AbortController(),waiting=withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100,...shrunk}),control:control(abort.signal).value,write:line=>lines.push(line)}),async()=>"never").catch(error=>error);
- const settle=async(ready:()=>boolean|Promise<boolean>)=>{for(let round=0;round<100&&!(await ready());round++)await sleep(100);};
+ const running=Array.from({length:taken},()=>{let release=()=>{};const done=new Promise<void>(accept=>{release=accept;});const started=new Promise<void>(accept=>{void withHostCapacityV1(st({request:request({fixedMegabytes:100,...shrunk})}),async()=>{accept();await done;});});return {started,release,done};});
+ await clock.drive(Promise.all(running.map(row=>row.started)));
+ const abort=new AbortController(),waiting=withHostCapacityV1(st({request:request({fixedMegabytes:100,...shrunk}),control:control(abort.signal).value,write:line=>lines.push(line)}),async()=>"never").catch(error=>error);
+ const settle=async(ready:()=>boolean|Promise<boolean>)=>{for(let round=0;round<100000&&!(await ready());round++){clock.step();await new Promise<void>(next=>setImmediate(next));}};
  const read=()=>readHostCapacityStatusV1({directory,policy,control:control().value,sample:sampler(()=>({}))});
- await settle(async()=>lines.length>0&&(await read()).evaluation.decisions.length>0);
- const status=await read();
+ let status=await read();
+ await settle(async()=>{status=await read();return lines.length>0&&status.evaluation.decisions.length>0;});
  expect(status.evaluation.decisions.map(row=>row.reason)).toEqual(["ramp"]);
  expect(lines.at(-1)).toContain("too many learned reservations are still growing to their peak");
  const german:string[]=[];
- const abortGerman=new AbortController(),waitingGerman=withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100,...shrunk}),environment:{SEMIO_LANGUAGE:"de"},control:control(abortGerman.signal).value,write:line=>german.push(line)}),async()=>"never").catch(error=>error);
+ const abortGerman=new AbortController(),waitingGerman=withHostCapacityV1(st({request:request({fixedMegabytes:100,...shrunk}),environment:{SEMIO_LANGUAGE:"de"},control:control(abortGerman.signal).value,write:line=>german.push(line)}),async()=>"never").catch(error=>error);
  await settle(()=>german.length>0);
  expect(german.at(-1)).toContain("zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an");
- abort.abort();abortGerman.abort();await waiting;await waitingGerman;
- for(const row of running)row.release();await Promise.all(running.map(row=>row.done));
+ abort.abort();abortGerman.abort();await clock.drive(waiting);await clock.drive(waitingGerman);
+ for(const row of running)row.release();await clock.drive(Promise.all(running.map(row=>row.done)));
  const plain:string[]=[];
- await withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100,rampMilliseconds:300000}),write:line=>plain.push(line)}),async handle=>{expect(JSON.parse(readFileSync(join(directory,"grants",`${handle.id}.json`),"utf8")).rampSlot,"an unshrunk request takes no slot").toBeUndefined();});
+ await withHostCapacityV1(st({request:request({fixedMegabytes:100,rampMilliseconds:300000}),write:line=>plain.push(line)}),async handle=>{expect(JSON.parse(readFileSync(join(directory,"grants",`${handle.id}.json`),"utf8")).rampSlot,"an unshrunk request takes no slot").toBeUndefined();});
 },30000);
 
 

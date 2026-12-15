@@ -7,7 +7,10 @@ const farmSource=await Bun.file(new URL("../../🟨️.mjs",import.meta.url)).te
 
 class Child extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;
- constructor(readonly pid:number,readonly identity:string,readonly log:number[]){super();setImmediate(()=>this.emit("message",{type:"ready",pid,identity}));}
+ readonly pid: number;
+ readonly identity: string;
+ readonly log: number[];
+ constructor(pid:number,identity:string,log:number[]){super(); this.pid=pid;this.identity=identity;this.log=log;setImmediate(()=>this.emit("message",{type:"ready",pid,identity}));}
  send(message:{type:string;id?:number}){
   if(message.type==="shutdown")this.end();
   if(message.type==="run"){this.log.push(this.pid);setTimeout(()=>this.emit("message",{type:"result",id:message.id,reply:{pid:this.pid,weight:1},rssMegabytes:10}),30);}

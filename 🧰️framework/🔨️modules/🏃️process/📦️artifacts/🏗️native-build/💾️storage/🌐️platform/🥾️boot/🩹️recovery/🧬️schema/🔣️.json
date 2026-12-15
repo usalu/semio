@@ -49,9 +49,6 @@
           "partitionPattern": "^(.+)/\\.cache/b/[a-z]/fixed\\.dmg$",
           "leaseResourcePrefix": "native-fixed-image:",
           "detach": {
-            "arguments": [
-              "detach"
-            ],
             "maximumBytes": 65536
           }
         },

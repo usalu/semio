@@ -35,5 +35,238 @@
       "browserEntry": "app/dev/entry.ts",
       "unknown": true
     }
+  ],
+  "validPrototype": {
+    "ownerRoot": "app/dev",
+    "viteConfig": "app/dev/builder/🟦️.ts",
+    "browserEntry": "app/dev/entry/🟦️.ts",
+    "browserSessionFactories": [
+      {
+        "module": "@owner/board",
+        "engine": "./owners/board/package"
+      }
+    ],
+    "prototypeComponent": {
+      "version": 1,
+      "pluginId": "owner-plugin",
+      "componentPackageId": "semio:owner-plugin",
+      "productionPackage": "owner-plugin-component",
+      "alternatePackage": "owner-plugin-prototype-component",
+      "manifest": "owners/plugin/prototype/Cargo.toml",
+      "outputName": "owner_plugin_prototype_component.wasm",
+      "variants": [
+        "owner-variant"
+      ],
+      "apps": [
+        "owner.app#editor"
+      ]
+    }
+  },
+  "invalidPrototype": [
+    {
+      "ownerRoot": "app/dev",
+      "viteConfig": "app/dev/builder/🟦️.ts",
+      "browserEntry": "app/dev/entry/🟦️.ts",
+      "browserSessionFactories": [
+        {
+          "module": "@owner/board",
+          "engine": "./owners/board/package"
+        }
+      ],
+      "prototypeComponent": {
+        "version": 2,
+        "pluginId": "owner-plugin",
+        "componentPackageId": "semio:owner-plugin",
+        "productionPackage": "owner-plugin-component",
+        "alternatePackage": "owner-plugin-prototype-component",
+        "manifest": "owners/plugin/prototype/Cargo.toml",
+        "outputName": "owner_plugin_prototype_component.wasm",
+        "variants": [
+          "owner-variant"
+        ],
+        "apps": [
+          "owner.app#editor"
+        ]
+      }
+    },
+    {
+      "ownerRoot": "app/dev",
+      "viteConfig": "app/dev/builder/🟦️.ts",
+      "browserEntry": "app/dev/entry/🟦️.ts",
+      "browserSessionFactories": [
+        {
+          "module": "@owner/board",
+          "engine": "./owners/board/package"
+        }
+      ],
+      "prototypeComponent": {
+        "version": 1,
+        "pluginId": "owner-plugin",
+        "componentPackageId": "semio:owner-plugin",
+        "productionPackage": "owner-plugin-component",
+        "alternatePackage": "owner-plugin-prototype-component",
+        "manifest": "owners/plugin/prototype/Cargo.toml",
+        "outputName": "owner_plugin_prototype_component.wasm",
+        "variants": [
+          "owner-variant"
+        ],
+        "apps": [
+          "owner.app#editor"
+        ],
+        "unknown": true
+      }
+    },
+    {
+      "ownerRoot": "app/dev",
+      "viteConfig": "app/dev/builder/🟦️.ts",
+      "browserEntry": "app/dev/entry/🟦️.ts",
+      "browserSessionFactories": [
+        {
+          "module": "@owner/board",
+          "engine": "./owners/board/package"
+        }
+      ],
+      "prototypeComponent": {
+        "version": 1,
+        "pluginId": "owner-plugin",
+        "componentPackageId": "semio:owner-plugin",
+        "productionPackage": "owner-plugin-component",
+        "alternatePackage": "owner-plugin-prototype-component",
+        "manifest": "owners/plugin/prototype/lib.rs",
+        "outputName": "owner_plugin_prototype_component.wasm",
+        "variants": [
+          "owner-variant"
+        ],
+        "apps": [
+          "owner.app#editor"
+        ]
+      }
+    },
+    {
+      "ownerRoot": "app/dev",
+      "viteConfig": "app/dev/builder/🟦️.ts",
+      "browserEntry": "app/dev/entry/🟦️.ts",
+      "browserSessionFactories": [
+        {
+          "module": "@owner/board",
+          "engine": "./owners/board/package"
+        }
+      ],
+      "prototypeComponent": {
+        "version": 1,
+        "pluginId": "owner-plugin",
+        "componentPackageId": "semio:owner-plugin",
+        "productionPackage": "owner-plugin-component",
+        "alternatePackage": "owner-plugin-prototype-component",
+        "manifest": "owners/plugin/prototype/Cargo.toml",
+        "outputName": "owner.bin",
+        "variants": [
+          "owner-variant"
+        ],
+        "apps": [
+          "owner.app#editor"
+        ]
+      }
+    },
+    {
+      "ownerRoot": "app/dev",
+      "viteConfig": "app/dev/builder/🟦️.ts",
+      "browserEntry": "app/dev/entry/🟦️.ts",
+      "browserSessionFactories": [
+        {
+          "module": "@owner/board",
+          "engine": "./owners/board/package"
+        }
+      ],
+      "prototypeComponent": {
+        "version": 1,
+        "pluginId": "owner-plugin",
+        "componentPackageId": "semio:owner-plugin",
+        "productionPackage": "owner-plugin-component",
+        "alternatePackage": "owner-plugin-prototype-component",
+        "manifest": "owners/plugin/prototype/Cargo.toml",
+        "outputName": "owner_plugin_prototype_component.wasm",
+        "variants": [],
+        "apps": [
+          "owner.app#editor"
+        ]
+      }
+    },
+    {
+      "ownerRoot": "app/dev",
+      "viteConfig": "app/dev/builder/🟦️.ts",
+      "browserEntry": "app/dev/entry/🟦️.ts",
+      "browserSessionFactories": [
+        {
+          "module": "@owner/board",
+          "engine": "./owners/board/package"
+        }
+      ],
+      "prototypeComponent": {
+        "version": 1,
+        "pluginId": "owner-plugin",
+        "componentPackageId": "semio:owner-plugin",
+        "productionPackage": "owner-plugin-component",
+        "alternatePackage": "owner-plugin-prototype-component",
+        "manifest": "owners/plugin/prototype/Cargo.toml",
+        "outputName": "owner_plugin_prototype_component.wasm",
+        "variants": [
+          "a",
+          "a"
+        ],
+        "apps": [
+          "owner.app#editor"
+        ]
+      }
+    },
+    {
+      "ownerRoot": "app/dev",
+      "viteConfig": "app/dev/builder/🟦️.ts",
+      "browserEntry": "app/dev/entry/🟦️.ts",
+      "browserSessionFactories": [
+        {
+          "module": "@owner/board",
+          "engine": "./owners/board/package"
+        }
+      ],
+      "prototypeComponent": {
+        "version": 1,
+        "pluginId": "owner-plugin",
+        "componentPackageId": "owner-plugin",
+        "productionPackage": "owner-plugin-component",
+        "alternatePackage": "owner-plugin-prototype-component",
+        "manifest": "owners/plugin/prototype/Cargo.toml",
+        "outputName": "owner_plugin_prototype_component.wasm",
+        "variants": [
+          "owner-variant"
+        ],
+        "apps": [
+          "owner.app#editor"
+        ]
+      }
+    },
+    {
+      "ownerRoot": "app/dev",
+      "viteConfig": "app/dev/builder/🟦️.ts",
+      "browserEntry": "app/dev/entry/🟦️.ts",
+      "browserSessionFactories": [
+        {
+          "module": "@owner/board",
+          "engine": "./owners/board/package"
+        }
+      ],
+      "prototypeComponent": {
+        "version": 1,
+        "pluginId": "owner-plugin",
+        "componentPackageId": "semio:owner-plugin",
+        "productionPackage": "owner-plugin-component",
+        "alternatePackage": "owner-plugin-prototype-component",
+        "manifest": "owners/plugin/prototype/Cargo.toml",
+        "outputName": "owner_plugin_prototype_component.wasm",
+        "variants": [
+          "owner-variant"
+        ]
+      }
+    }
   ]
 }

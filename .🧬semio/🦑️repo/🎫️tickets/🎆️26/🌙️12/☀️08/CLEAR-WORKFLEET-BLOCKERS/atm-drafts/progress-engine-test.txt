@@ -1,0 +1,3 @@
+Engine scenario to add after the apply (closure test file, draft): publish a 3-file set with a missing blob and read `replica.sets().counts()` after follow_once: {open:1, waiting:1}; restore the blob: {open:0}. Same shape as the TS test "the daemon progress counts the open sets by condition".
+Daemon beat: add `sets` to the progress notice from `replica.sets().counts()` (daemon/🦀️.rs, closure).
+Tiers: `SetCounts` definition in 🎣️tiers/🧬️schema/🔣️.json (en/de text) is documentation of the invariant waiting+staging+held<=open; no vector, the aggregation is covered by the engine-sets unit test and the TS test.

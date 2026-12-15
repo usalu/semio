@@ -24,6 +24,30 @@ export function laneBirthVerdictV1(input:Readonly<{outcome:"off"|"home"|"existin
  return input.outcome==="refused"||input.waitedMilliseconds<policy.birthWaitMilliseconds?"wait":"fail";
 }
 
+/** 🚦️ What a new lane of the pool does: `place` (it fits), `wait` (it fits alone but not beside the running lanes, which release their bytes when they end) or `refuse` (it can never fit); `reserveBytes` is what the volume must keep beside it. Pure; equal to `room_verdict` of the native lane pool.
+ * @see ../../../../../../../../🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs */
+export function lanePoolVerdictV1(input:Readonly<{wantedBytes:number;keptBytes:number;reclaimableBytes:number;capacityBytes:number;freeBytes:number|null;reserveBytes?:number}>):"place"|"wait"|"refuse"{
+ if(input.wantedBytes===0)return"place";
+ const demand=input.wantedBytes+(input.reserveBytes??0);
+ if(input.wantedBytes>input.capacityBytes||(input.freeBytes!==null&&demand>input.freeBytes+input.keptBytes+input.reclaimableBytes))return"refuse";
+ if(input.keptBytes+input.wantedBytes>input.capacityBytes||(input.freeBytes!==null&&demand>input.freeBytes+input.reclaimableBytes))return"wait";
+ return"place";
+}
+
+/** ⏳️ What a running lane is still expected to write: the final size it is expected to reach less what it already holds, the larger of its last recorded size and a live measure; never below 0. Pure; equal to `owed_bytes` of the native lane pool.
+ * @see ../../../../../../../../🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs */
+export function laneOwedBytesV1(input:Readonly<{expectedBytes:number;recordedBytes?:number;writtenBytes?:number}>):number{
+ return Math.max(0,input.expectedBytes-Math.max(input.recordedBytes??0,input.writtenBytes??0));
+}
+
+/** 💽️ The room of the pool on the host disk by a publication of the disk warden: its free bytes and the hard watermark the disk recovery keeps free; `undefined` when the publication is older (or newer) than `staleMilliseconds` or lacks a number. Pure; equal to `host_disk_of` of the native lane pool.
+ * @see ../../../../../../../../🏃️process/🦀️cargo/🛤️native/🛤️lanes/🧪️tests/🚦️host-room/🐍️.py */
+export function laneHostDiskV1(publication:Readonly<{atMs?:unknown;volume?:{freeBytes?:unknown};thresholds?:{hardBytes?:unknown}}>,nowMs:number,staleMilliseconds:number):Readonly<{freeBytes:number;floorBytes:number}>|undefined{
+ const at=publication.atMs,free=publication.volume?.freeBytes,floor=publication.thresholds?.hardBytes;
+ if(![at,free,floor].every(value=>Number.isSafeInteger(value))||Math.abs(nowMs-(at as number))>staleMilliseconds)return undefined;
+ return{freeBytes:free as number,floorBytes:floor as number};
+}
+
 /** 🧵️ What a lane does with the aside directory of an interrupted move: `none` without one, `complete` it into the image when the image exists or can be made, `restore` it into the lane directory otherwise; never rebuilt from scratch. Pure. */
 export function laneAsideActionV1(input:Readonly<{asideExists:boolean;imageReady:boolean}>):"none"|"complete"|"restore"{
  return!input.asideExists?"none":input.imageReady?"complete":"restore";

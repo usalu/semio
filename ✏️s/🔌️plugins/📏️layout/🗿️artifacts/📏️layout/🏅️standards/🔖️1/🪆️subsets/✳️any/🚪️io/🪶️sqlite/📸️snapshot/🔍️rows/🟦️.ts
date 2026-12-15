@@ -5,7 +5,8 @@ function invalid(message:string):never{throw new ValueError("invalidValue","Layo
 function words(operation:SqliteOperation,length:number):Uint32Array{if(!Number.isSafeInteger(length)||length<0||length>0xffffffff)throw new ValueError("workLimit","Layout row lookup extent");const bytes=operation.allocateBytes(length*4);return new Uint32Array(bytes.buffer,bytes.byteOffset,length)}
 /** 📍️ Sorts the actual row positions and resolves complete literal identities without deletion maps. */
 export class LayoutRows{
- private constructor(private readonly names:readonly string[],private readonly rows:readonly (readonly SqliteRow[])[],private readonly offsets:Uint32Array,private readonly positions:Uint32Array){}
+ private readonly names:readonly string[];private readonly rows:readonly (readonly SqliteRow[])[];private readonly offsets:Uint32Array;private readonly positions:Uint32Array;
+ private constructor(names:readonly string[],rows:readonly (readonly SqliteRow[])[],offsets:Uint32Array,positions:Uint32Array){this.names=names;this.rows=rows;this.offsets=offsets;this.positions=positions;}
  static async create(names:readonly string[],rows:readonly (readonly SqliteRow[])[],widths:readonly number[],operation:SqliteOperation):Promise<LayoutRows>{
   if(names.length!==rows.length||names.length!==widths.length)throw new ValueError("invariantViolated","Layout row table roles");
   let total=0;for(let table=0;table<rows.length;table++){total+=rows[table]!.length;if(!Number.isSafeInteger(total)||total>0xffffffff||total>(operation.maxRows??1000000))throw new ValueError("workLimit","Layout row lookup limit")}

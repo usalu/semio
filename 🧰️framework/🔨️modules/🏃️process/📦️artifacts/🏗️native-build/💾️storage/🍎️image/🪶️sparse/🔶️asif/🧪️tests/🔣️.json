@@ -1,0 +1,16 @@
+{
+ "cases": [
+  {"asif": false, "filesystemBytes": 33554432, "image": "/c/fixed.dmg", "seed": "/s", "staging": "/t"},
+  {"asif": false, "filesystemBytes": 1073741824, "image": "/c/fixed.dmg", "seed": "/s", "staging": "/t"},
+  {"asif": true, "filesystemBytes": 33554432, "image": "/c/fixed.dmg", "seed": "/s", "staging": "/t"},
+  {"asif": true, "filesystemBytes": 103079215104, "image": "/c/fixed.dmg", "seed": "/s", "staging": "/t"}
+ ],
+ "platforms": [
+  {"platform": "darwin", "darwinMajor": 24, "asif": false},
+  {"platform": "darwin", "darwinMajor": 25, "asif": true},
+  {"platform": "darwin", "darwinMajor": 27, "asif": true},
+  {"platform": "linux", "darwinMajor": 99, "asif": false},
+  {"platform": "win32", "darwinMajor": 99, "asif": false},
+  {"platform": "darwin", "darwinMajor": null, "asif": false}
+ ]
+}

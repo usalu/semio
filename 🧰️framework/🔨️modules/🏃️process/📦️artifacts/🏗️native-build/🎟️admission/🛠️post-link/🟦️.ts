@@ -29,6 +29,15 @@ export function postLinkColdMegabytesV1(tool:PostLinkToolV1,inputBytes:number,po
  return Math.min(budget,Math.ceil(tool.baseMegabytes+tool.megabytesPerInputMegabyte*Math.max(0,inputBytes)/1048576));
 }
 
+/** 🧮️ The exact cold bytes of a post-link tool on a `renderer-wgpu` input: its declared base plus its scaling with the input, bounded by the input size the forecast family declares, never capped by the worker class so the forecast stays an independent oracle input.
+ * @see ./🧬️schema/🔣️.json (`PostLinkPolicyV1.forecastFamilies`) */
+export function postLinkRendererColdBytesV1(name:keyof typeof POST_LINK_POLICY_V1.tools,inputBytes:number):number{
+ const family=POST_LINK_POLICY_V1.forecastFamilies["renderer-wgpu"],tool=POST_LINK_POLICY_V1.tools[name];
+ if(tool===undefined)throw refuseNativeBuildV1("invalid","admission.unknown-post-link-tool",{name:String(name)});
+ if(!Number.isInteger(inputBytes)||inputBytes<0||inputBytes>family.maximumInputBytes)throw refuseNativeBuildV1("invalid","admission.post-link-input-beyond-forecast",{bytes:String(inputBytes),maximum:String(family.maximumInputBytes),family:"renderer-wgpu"});
+ return tool.baseMegabytes*1048576+tool.megabytesPerInputMegabyte*inputBytes;
+}
+
 /** 🔗️ The environment variable that carries the real executable of a post-link tool to its scheduler copy. */
 export function postLinkToolVariableV1(name:string):string{
  return`SEMIO_POST_LINK_${name.toUpperCase().replaceAll("-","_")}`;

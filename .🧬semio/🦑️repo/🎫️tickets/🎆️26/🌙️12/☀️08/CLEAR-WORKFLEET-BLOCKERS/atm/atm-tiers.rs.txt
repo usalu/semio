@@ -1,0 +1,58 @@
+//! Draft of the Rust twin of `atm-tiers.ts`, to be appended to `🎣️tiers/🦀️.rs` after FLIGHT 84 VIEW READY (not compiled: no cargo before FLIGHT 84 LANDED).
+
+/// 🧳️ The change set policy (schema `SetPolicy`, twin of `SET_POLICY_V1`).
+pub const SET_WAIT_SECONDS: u64 = 60;
+pub const SET_ABANDON_SECONDS: u64 = 300;
+pub const SET_HORIZON_SECONDS: u64 = 900;
+pub const SET_MIN_MEMBERS: usize = 2;
+pub const SET_MAX_MEMBERS: usize = 256;
+pub const SET_MAX_BYTES: u64 = 64 * 1024 * 1024;
+
+/// 🔗️ How the applied version of a path stands to the base of an inbound entry in the lineage order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Relation { Same, Behind, Ahead }
+
+/// 🛡️ The verdict on one inbound put, link or delete (schema `BaseGuardCase`, twin of `baseGuardVerdictV1`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BaseGuard { Same, Apply, SetBack, Diverged, StaleBase, LocalDeleted }
+
+/// 🛡️ Content ids are sha-256 hex, `None` is absent. An entry applies when the machine already holds it, never saw the path, holds an untouched applied version that is not ahead of the base, or holds the base or a version the fleet published; a declared stale tree sets a diverged file back; everything else is a conflict and the local file stays.
+pub fn base_guard_verdict(local: Option<&str>, applied: Option<&str>, base: Option<&str>, incoming: Option<&str>, relation: Relation, published: bool, stale_tree: bool) -> BaseGuard {
+    if local == incoming { return BaseGuard::Same; }
+    match (local, applied) {
+        (None, None) => BaseGuard::Apply,
+        (None, Some(_)) => if stale_tree { BaseGuard::SetBack } else { BaseGuard::LocalDeleted },
+        (Some(_), _) if local == applied => if relation == Relation::Ahead { BaseGuard::StaleBase } else { BaseGuard::Apply },
+        _ if local == base || published => BaseGuard::Apply,
+        _ => if stale_tree { BaseGuard::SetBack } else { BaseGuard::Diverged },
+    }
+}
+
+/// 🧳️ What a receiver does with one change set (schema `SetVerdictCase`, twin of `setVerdictV1`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SetVerdict { Release, Conflict, Wait, Escalate, Abandon, Veto, Apply }
+
+pub fn set_verdict(size: u64, missing: u64, conflicts: u64, superseded: u64, foreign: u64, age_seconds: u64, hlc_age_seconds: u64, vetoed: bool) -> SetVerdict {
+    if size <= superseded + foreign || hlc_age_seconds > SET_HORIZON_SECONDS { return SetVerdict::Release; }
+    if conflicts > 0 { return SetVerdict::Conflict; }
+    if missing > 0 { return if age_seconds >= SET_ABANDON_SECONDS { SetVerdict::Abandon } else if age_seconds >= SET_WAIT_SECONDS { SetVerdict::Escalate } else { SetVerdict::Wait }; }
+    if vetoed { SetVerdict::Veto } else { SetVerdict::Apply }
+}
+
+/// 📦️ The publisher's grouping of one quiet window (schema `SetPlanCase`, twin of `setPlanV1`): (marked sets, unmarked paths).
+pub fn set_plan(files: &[(String, u64)], max_members: usize, max_bytes: u64) -> (Vec<Vec<String>>, Vec<String>) {
+    let (mut odd, mut members): (Vec<String>, Vec<(String, u64)>) = (Vec::new(), Vec::new());
+    for (path, bytes) in files { if path.starts_with(".git/") || path.starts_with(".cache/") || *bytes > max_bytes { odd.push(path.clone()); } else { members.push((path.clone(), *bytes)); } }
+    members.sort();
+    let mut chunks: Vec<Vec<String>> = vec![Vec::new()];
+    let mut used = 0u64;
+    for (path, bytes) in members {
+        if chunks.last().is_some_and(|last| !last.is_empty() && (last.len() == max_members || used + bytes > max_bytes)) { chunks.push(Vec::new()); used = 0; }
+        chunks.last_mut().expect("chunk").push(path);
+        used += bytes;
+    }
+    let (sets, rest): (Vec<_>, Vec<_>) = chunks.into_iter().partition(|chunk| chunk.len() >= SET_MIN_MEMBERS);
+    odd.extend(rest.into_iter().flatten());
+    odd.sort();
+    (sets, odd)
+}

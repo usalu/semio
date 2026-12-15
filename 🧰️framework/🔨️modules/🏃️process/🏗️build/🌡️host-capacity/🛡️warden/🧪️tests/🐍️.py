@@ -616,6 +616,8 @@ def granted(case):
     for row in case["rows"]:
         children.setdefault(row["parent"], []).append(row["pid"])
 
+    owning = set(s["pid"] for s in case["subjects"] if any(k["name"] == s["kind"] and k.get("ownGrant") is not None for k in KINDS))
+
     def tree(pid):
         total, seen, stack = 0, set(), [pid]
         while stack:
@@ -625,8 +627,28 @@ def granted(case):
             seen.add(at)
             if at in by_pid:
                 total += by_pid[at]["memoryKilobytes"]
-                stack.extend(children.get(at, []))
+                stack.extend(c for c in children.get(at, []) if c not in booked and c not in owning)
         return total // 1024
+
+    def above(pid):
+        seen, at = set(), by_pid[pid]["parent"] if pid in by_pid else None
+        while at is not None and at not in seen:
+            seen.add(at)
+            if at in booked:
+                return at
+            at = by_pid[at]["parent"] if at in by_pid else None
+        return None
+
+    own = dict(booked)
+    drawn = {}
+    for pid, megabytes in own.items():
+        parent = above(pid)
+        if parent is not None:
+            drawn[parent] = drawn.get(parent, 0) + megabytes
+    for pid, megabytes in own.items():
+        parent = above(pid)
+        if parent is not None:
+            booked[pid] = megabytes + max(0, own[parent] - tree(parent) - (drawn.get(parent, 0) - megabytes))
 
     def sheltering(pid):
         seen, at = set(), by_pid[pid]["parent"] if pid in by_pid else None
@@ -640,7 +662,8 @@ def granted(case):
     def carry(subject):
         if "grantMegabytes" in subject:
             return subject
-        grant = booked.get(subject["pid"], sheltering(subject["pid"]))
+        own = next((k.get("ownGrant") for k in KINDS if k["name"] == subject["kind"]), None)
+        grant = booked.get(subject["pid"], own if own is not None else sheltering(subject["pid"]))
         return subject if grant is None else dict(subject, grantMegabytes=grant)
 
     present = set(s["pid"] for s in case["subjects"])

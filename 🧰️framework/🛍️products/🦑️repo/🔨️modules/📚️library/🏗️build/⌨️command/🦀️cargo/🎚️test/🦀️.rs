@@ -90,8 +90,8 @@ pub(super) fn run(root: &Path, tail: &[&str]) -> i32 {
     };
     let cargo: Vec<String> = ["test", "--profile", mode.as_str()].into_iter().map(str::to_owned).chain(request.packages.iter().flat_map(|name| ["-p".to_owned(), name.clone()])).collect();
     let Some(interrupt) = crate::repo_cli::script_runtime::observe_cancellation() else { return 2; };
-    let mut launch = session::Launch::begin(root, &cargo, true);
-    let Some(lane) = session::place(&root.join(session::STORE), root, &cargo, false, &mode, &interrupt) else {
+    let mut launch = match session::Launch::begin(root, &cargo, true) { Ok(launch) => launch, Err(refusal) => { eprintln!("{refusal}"); return 2; } };
+    let Some(lane) = session::place(&session::store_of(root), root, &cargo, false, &mode, &interrupt) else {
         let code = if interrupt() { 130 } else { 2 };
         launch.finish();
         return code;
@@ -118,7 +118,7 @@ pub(super) fn run(root: &Path, tail: &[&str]) -> i32 {
     session::hooks::install_incremental(Some("test"));
     let registry = registry_words(&request.manifest_path);
     let context = session::hooks::Context { root, cwd: Path::new(&request.cwd), words: &registry, fresh: false, configuration: &mode, shared: true, compile: true, hold: false, stop: &interrupt };
-    if let Err(code) = session::hooks::ensure_registry(&context, &root.join(session::STORE)) { launch.finish(); lane.release(false); return code; }
+    if let Err(code) = session::hooks::ensure_registry(&context, &session::store_of(root)) { launch.finish(); lane.release(false); return code; }
     launch.install();
     let deadline = request.deadline_ms.as_deref().and_then(|text| text.parse::<u64>().ok()).map(|total| (Instant::now(), total));
     let cwd = Path::new(&request.cwd);

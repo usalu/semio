@@ -1,6 +1,13 @@
 {
   "schema": "s.wfc.bitmap",
   "seed": 99,
+  "solver": {
+    "heuristic": "weighted-entropy",
+    "restart": {
+      "kind": "never"
+    },
+    "maxAttempts": 1
+  },
   "input": {
     "width": 4,
     "height": 3,

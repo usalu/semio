@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:host-capacity:ladder",
+  "title": "Class ladder of host capacity admission",
+  "description": "Language-agnostic contract of the four service classes of the machine (critical, interactive, batch, speculative) and of the one decision a class makes beside the memory rules: whether a waiting request of a higher class takes grants of the speculative class back, and how. `critical` is the class of a request carrying a top mark or the install flag; its stored priority stays `top` (a process cannot claim it for itself: the environment names only batch, interactive and speculative). The numbers are `wait.classPreempt` of the host capacity policy; the rules that order, defer and exclude requests live in the decision (`speculative` behind every other class and only beside what they wait for, `wait.heavyBasisPoints` for whole-or-queue heavy requests, `memory.serving` for the release of a service after its build).",
+  "definitions": {
+    "Class": {
+      "enum": ["critical", "interactive", "batch", "speculative"],
+      "description": "The ladder from the most to the least served class; `lent` (work of another machine) is outside it."
+    },
+    "Action": {
+      "enum": ["pause", "cancel"],
+      "description": "pause: SIGSTOP of the whole process tree of a grant that declared itself pausable, only while the request waits for a core (a stop frees no memory); cancel: the preempt marker with a notice and a grace period, the finished units stay cached."
+    },
+    "Grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "class", "pausable", "paused", "admittedAtMs", "chargedMegabytes", "cpu"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{8,32}$"},
+        "class": {"$ref": "#/definitions/Class"},
+        "pausable": {"type": "boolean"},
+        "paused": {"type": "boolean"},
+        "admittedAtMs": {"type": "integer", "minimum": 0},
+        "chargedMegabytes": {"type": "integer", "minimum": 0},
+        "cpu": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spareMegabytes", "needMegabytes", "missingCores", "class", "waitedMilliseconds", "grants"],
+      "properties": {
+        "spareMegabytes": {"type": "integer", "minimum": 0, "description": "The memory free for the waiting request now."},
+        "needMegabytes": {"type": "integer", "minimum": 0, "description": "The least memory the waiting request needs."},
+        "missingCores": {"type": "integer", "minimum": 0, "description": "The cores the waiting request lacks now (0 when it waits for memory only)."},
+        "class": {"$ref": "#/definitions/Class", "description": "The class of the waiting request."},
+        "waitedMilliseconds": {"type": "integer", "minimum": 0},
+        "grants": {"type": "array", "items": {"$ref": "#/definitions/Grant"}}
+      }
+    },
+    "Victim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "action", "releasedMegabytes", "releasedCores"],
+      "properties": {
+        "id": {"type": "string"},
+        "action": {"$ref": "#/definitions/Action"},
+        "releasedMegabytes": {"type": "integer", "minimum": 0},
+        "releasedCores": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Verdict": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "reason"],
+          "properties": {"kind": {"const": "none"}, "reason": {"enum": ["disabled", "class", "young", "fits", "short"]}}
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "victims", "releasedMegabytes", "releasedCores"],
+          "properties": {"kind": {"const": "preempt"}, "victims": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Victim"}}, "releasedMegabytes": {"type": "integer", "minimum": 0}, "releasedCores": {"type": "integer", "minimum": 0}}
+        }
+      ]
+    },
+    "ResumeFacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pausedMilliseconds", "served"],
+      "properties": {
+        "pausedMilliseconds": {"type": "integer", "minimum": 0},
+        "served": {"type": "boolean", "description": "The request that paused the grant was admitted or is gone."}
+      }
+    },
+    "ResumeVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resume", "reason"],
+      "properties": {"resume": {"type": "boolean"}, "reason": {"enum": ["served", "limit", "holding"]}}
+    }
+  }
+}

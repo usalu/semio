@@ -20,7 +20,8 @@ declare module "../🧩️hub/🟦️.ts" { interface ReservationCollaborators {
 /** 🪪️ A caller-provided digest is checked against the trusted Hub result, never used as proof. */
 export class ReservationOriginalReads {
  private readonly session:ReservationSession; private entry:Entry|null=null;
- constructor(private readonly hub:ReservationHub){this.session=hub.session;this.session.abort.signal.addEventListener("abort",()=>this.cancel(),{once:true});}
+ private readonly hub:ReservationHub;
+ constructor(hub:ReservationHub){this.hub=hub;this.session=hub.session;this.session.abort.signal.addEventListener("abort",()=>this.cancel(),{once:true});}
  private scope(e:Entry){return {...this.session.scope,clientInstanceId:e.clientInstanceId,operationId:e.operationId};}
  private valid(e:Entry){return !this.session.closed&&!this.session.abort.signal.aborted&&this.session.child===e.child&&this.session.documentBindingGeneration===e.bindingGeneration&&this.session.artifact.openClientInstanceId===e.clientInstanceId;}
  private cancel(){const e=this.entry;if(!e)return;this.entry=null;e.wake?.();canvasOriginalRequest({kind:"canvas-original-cancel",...this.scope(e)},e.sink);}

@@ -2017,8 +2017,8 @@
         "version": "24.1.3"
       },
       "capabilities": [
-        "staffage-dimension-leader",
-        "staffage-dimension"
+        "staffage-dimension",
+        "staffage-dimension-leader"
       ],
       "comparisonProfiles": [
         "ordered-json-v1"
@@ -2431,7 +2431,8 @@
         "staffage-lateral-spread"
       ],
       "comparisonProfiles": [
-        "ordered-json-v1"
+        "ordered-json-v1",
+        "staffage-geometry-mm-v1"
       ],
       "license": "BSD-3-Clause",
       "testOnly": true,
@@ -2460,6 +2461,65 @@
           "license": "MIT",
           "homepage": "https://python-jsonschema.readthedocs.io",
           "role": "the validator rules as JSON Schema"
+        }
+      ]
+    },
+    {
+      "id": "numpy-scipy-shapely-staffage-loft-shape",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://numpy.org",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy and scipy rotations of the section axes, shapely unions of convex hulls and python-jsonschema",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-loft-shape"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1",
+        "staffage-structure-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The superelliptic sections of a loft are turned by the section quaternion with scipy Rotation and carried through the hand-written basis of the bone with numpy, shapely unites the convex hulls of consecutive section rings in each view, and python-jsonschema judges the schema; none of it shares code with the owned evaluation or the kernel tessellation.",
+      "packages": [
+        {
+          "package": "scipy",
+          "version": "1.18.1",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "section quaternions as rotations"
+        },
+        {
+          "package": "shapely",
+          "version": "2.1.2",
+          "license": "BSD-3-Clause",
+          "homepage": "https://shapely.readthedocs.io",
+          "role": "unions of the convex hulls of the section rings"
+        },
+        {
+          "package": "jsonschema",
+          "version": "4.26.0",
+          "license": "MIT",
+          "homepage": "https://python-jsonschema.readthedocs.io",
+          "role": "the schema of the loft shape"
         }
       ]
     },
@@ -3235,8 +3295,7 @@
         "version": "0.19.2"
       },
       "capabilities": [
-        "staffage-dwg-export",
-        "staffage-dwg-format"
+        "staffage-dwg-export"
       ],
       "comparisonProfiles": [
         "ordered-json-v1"
@@ -5169,28 +5228,63 @@
       ]
     },
     {
+      "id": "vite-staffage-browser-externalized",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "vite",
+      "version": "7.3.7",
+      "source": {
+        "repository": "https://github.com/vitejs/vite",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "vite",
+        "implementation": "Vite build, its warning for a Node built-in module in browser code",
+        "version": "7.3.7"
+      },
+      "capabilities": [
+        "staffage-browser-externalized"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://vite.dev",
+      "rationale": "The release build fails when browser code reaches a Node built-in module. Vite answers such an import with an empty stand-in and prints a warning that names the module and its importer; that warning, read from Vite's logger for the same build, is the reference the failure of the guarded build must equal.",
+      "packages": [
+        {
+          "package": "vite",
+          "version": "7.3.7",
+          "license": "MIT",
+          "homepage": "https://vite.dev",
+          "role": "warns of a Node built-in module externalized for the browser, naming module and importer"
+        }
+      ]
+    },
+    {
       "id": "numpy-staffage-clip-keys",
       "kind": "third-party-library",
       "ecosystem": "python",
       "package": "numpy",
-      "version": "2.5.0",
-      "packages": [
-        {
-          "package": "jsonschema",
-          "version": "4.26.0",
-          "license": "MIT",
-          "homepage": "https://python-jsonschema.readthedocs.io",
-          "role": "Validates the animation against the model schema."
-        }
-      ],
+      "version": "2.5.4",
       "source": {
         "repository": "https://github.com/numpy/numpy",
         "license": "BSD-3-Clause"
       },
       "engine": {
         "family": "numpy",
-        "implementation": "numpy interpolation (np.interp, slerp, step lookup) with python-jsonschema",
-        "version": "2.5.0"
+        "implementation": "numpy.interp, a numpy short-arc slerp and numpy array arithmetic",
+        "version": "2.5.4"
       },
       "capabilities": [
         "staffage-clip-keys"
@@ -5210,58 +5304,16 @@
         "win32-x64"
       ],
       "homepage": "https://numpy.org",
-      "rationale": "A clip keeps a key of a track only where interpolation of its neighbouring keys would miss the export tolerance. numpy evaluates the raw samples and the reduced keys again (np.interp for vectors and colours, a numpy slerp for rotations, a numpy step lookup for the golden keys) and python-jsonschema judges the animation against the schema, so the owned kernel never judges itself."
-    },
-    {
-      "id": "numpy-scipy-shapely-staffage-loft-shape",
-      "kind": "third-party-library",
-      "ecosystem": "python",
-      "package": "shapely",
-      "version": "2.1.2",
+      "rationale": "The owned key reduction keeps a key only where interpolation of its neighbours would miss the tolerance of the export. numpy evaluates the reduced keys again at every original frame (np.interp for vectors and colours, a numpy slerp for rotations, a step lookup for held tracks), measures rotations as the angle of the relative quaternion, replays the raw bone, glyph and colour samples of real clips against the exported tracks, and measures the largest turn between distant keys, the largest error and the strict order of the time table from the keys themselves; python-jsonschema judges the animation against the schema. None of it shares code with the owned reducer or evaluator.",
       "packages": [
         {
-          "package": "numpy",
-          "version": "2.5.0",
-          "license": "BSD-3-Clause",
-          "homepage": "https://numpy.org",
-          "role": "Rotation matrices of the three-dimensional bone chain."
-        },
-        {
-          "package": "scipy",
-          "version": "1.18.1",
-          "license": "BSD-3-Clause",
-          "homepage": "https://scipy.org",
-          "role": "Rotations and interpolation of the section frames."
+          "package": "jsonschema",
+          "version": "4.26.0",
+          "license": "MIT",
+          "homepage": "https://python-jsonschema.readthedocs.io",
+          "role": "Judges every reduced animation against the Animation definition of the model schema."
         }
-      ],
-      "source": {
-        "repository": "https://github.com/shapely/shapely",
-        "license": "BSD-3-Clause"
-      },
-      "engine": {
-        "family": "shapely",
-        "implementation": "numpy and scipy rotations of the section axes, shapely unions of the convex hulls of consecutive section rings",
-        "version": "2.1.2"
-      },
-      "capabilities": [
-        "staffage-loft-shape"
-      ],
-      "comparisonProfiles": [
-        "staffage-structure-v1"
-      ],
-      "license": "BSD-3-Clause",
-      "testOnly": true,
-      "productionReachable": false,
-      "networkDuringExecution": false,
-      "platforms": [
-        "darwin-arm64",
-        "darwin-x64",
-        "linux-x64",
-        "linux-arm64",
-        "win32-x64"
-      ],
-      "homepage": "https://shapely.readthedocs.io",
-      "rationale": "A loft is one body in the side elevation, the front elevation and the plan at every pose. numpy and scipy turn the section axes by the section quaternion and carry them through the hand-written basis of the bone, shapely forms the union of the convex hulls of consecutive section rings in each view, so the owned evaluation never judges itself."
+      ]
     },
     {
       "id": "three-staffage-clip-keys",
@@ -5270,12 +5322,12 @@
       "package": "three",
       "version": "0.182.0",
       "source": {
-        "repository": "https://threejs.org",
+        "repository": "https://github.com/mrdoob/three.js",
         "license": "MIT"
       },
       "engine": {
         "family": "three",
-        "implementation": "three",
+        "implementation": "three KeyframeTrack interpolants and FBXLoader, with assimp (assimpjs) as the second reader",
         "version": "0.182.0"
       },
       "capabilities": [
@@ -5296,7 +5348,16 @@
         "win32-x64"
       ],
       "homepage": "https://threejs.org",
-      "rationale": "The keys of a clip are what the model JSON, the FBX and the GLB carry. three keyframe interpolants evaluate the keys of the signals and three FBXLoader and assimp (assimpjs) read the FBX the owned writer wrote, so every frame is judged by readers that share no code with the owned key reduction."
+      "rationale": "three interpolates the reduced keys of the signals with its own linear and discrete interpolants and its Quaternion.slerp, FBXLoader reads back the FBX the owned writer wrote from the reduced keys of the sample-figure clips, and assimp (assimpjs) imports the same file and gives its animation channels, a reader that shares no code with the owned FBX writer or with three; so the owned evaluator and the owned FBX writer never judge themselves.",
+      "packages": [
+        {
+          "package": "assimpjs",
+          "version": "0.0.10",
+          "license": "MIT",
+          "homepage": "https://github.com/kovacsv/assimpjs",
+          "role": "Imports the same FBX with assimp and gives its node animation channels, which are interpolated here and compared with the original samples."
+        }
+      ]
     }
   ],
   "noOracleDecisions": [

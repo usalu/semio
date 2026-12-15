@@ -4,7 +4,7 @@ import {expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {snapshotPruneOrphansV1} from "../../🟦️.ts";
+import {snapshotPruneOrphansV1} from "../../🪨️lane-store/🟦️.ts";
 
 const lane=(parent:string,hash:string,liveRoot:string|undefined,owner?:number)=>{
  const base=join(parent,hash,"s");mkdirSync(join(base,"repo"),{recursive:true});

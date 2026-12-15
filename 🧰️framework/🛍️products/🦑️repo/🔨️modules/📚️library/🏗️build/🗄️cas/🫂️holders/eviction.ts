@@ -1,3 +1,4 @@
+import {readdirSync,readFileSync,statSync} from "node:fs";
 import {basename,dirname,isAbsolute,join} from "node:path";
 import unitSchema from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json" with {type:"json"};
 import type {CasHolderV1} from "./🟦️.ts";
@@ -34,4 +35,22 @@ export class UnitEvictionEvidenceV1{
  fields():Readonly<{unitKeys:string[];omittedUnitKeys:number}>{
   return{unitKeys:[...this.counts.keys()].sort(),omittedUnitKeys:this.omitted};
  }
+}
+
+/** 📌️ The entry files of unit-cache holders that a live session pinned (the keys in the fresh pin files of the holder's pin folder, `pins` of the unit-cache schema): the capacity eviction never takes them. A pin file older than its time to live belongs to a dead session and pins nothing. */
+export function pinnedUnitEntriesV1(held:Readonly<{holders:readonly CasHolderV1[];entries:readonly Readonly<{holder:string;file:string}>[]}>,nowMs:number):Set<string>{
+ const pinned=new Set<string>(),keysOf=new Map<string,Set<string>>();
+ for(const holder of held.holders){
+  if(holder.kind!=="unit-cache"||!isAbsolute(holder.root))continue;
+  const directory=join(holder.root,policy.layout.pins),keys=new Set<string>();
+  let names:string[];try{names=readdirSync(directory);}catch{continue;}
+  for(const name of names)try{
+   const file=join(directory,name),info=statSync(file);
+   if(!name.endsWith(".jsonl")||!info.isFile()||info.size>policy.pins.maximumFileBytes||nowMs-info.mtimeMs>policy.pins.ttlMilliseconds)continue;
+   for(const line of readFileSync(file,"utf8").split("\n"))if(unitKey.test(line))keys.add(line);
+  }catch{}
+  keysOf.set(holder.holder,keys);
+ }
+ for(const entry of held.entries)if(keysOf.get(entry.holder)?.has(basename(dirname(entry.file))))pinned.add(entry.file);
+ return pinned;
 }

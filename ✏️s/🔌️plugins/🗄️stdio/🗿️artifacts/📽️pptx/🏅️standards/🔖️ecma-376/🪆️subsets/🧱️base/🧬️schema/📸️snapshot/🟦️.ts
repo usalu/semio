@@ -31,7 +31,8 @@ export interface PptxSnapshot {
 
 /** 🚪️ A precise position and reason for refusing a malformed PPTX snapshot. */
 export class stdioPptxEcma376BaseSnapshotGuardRefusal extends Error {
-  constructor(readonly at: string, readonly why: string) { super(`${at}: ${why}`); }
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) { super(`${at}: ${why}`);this.at=at;this.why=why; }
 }
 function reject(at: string, why: string): never { throw new stdioPptxEcma376BaseSnapshotGuardRefusal(at, why); }
 export const pptxGuardObject = (value: unknown, at: string): Readonly<Record<string, unknown>> => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : reject(at, 'value is not an object');

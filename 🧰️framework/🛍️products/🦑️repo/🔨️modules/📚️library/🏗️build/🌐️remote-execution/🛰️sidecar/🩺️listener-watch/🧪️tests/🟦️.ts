@@ -28,7 +28,7 @@ if(process.env.TEST_MODE==="hang"){
 setInterval(()=>{},1000);
 `;
 const SCRIPT=(entry:string)=>`import {REMOTE_EXECUTION_SIDECAR_RESTART_V1,runRemoteExecutionSidecarLauncherV1} from ${JSON.stringify(LAUNCHER)};
-await runRemoteExecutionSidecarLauncherV1("cache",${JSON.stringify(entry)},process.env,{...REMOTE_EXECUTION_SIDECAR_RESTART_V1,initialMilliseconds:100,maximumMilliseconds:200,shutdownMilliseconds:2000});
+await runRemoteExecutionSidecarLauncherV1("cache",${JSON.stringify(entry)},process.env,{...REMOTE_EXECUTION_SIDECAR_RESTART_V1,ladderMilliseconds:[100,200],shutdownMilliseconds:2000});
 `;
 const rig=(mode:string)=>{
  const root=mkdtempSync(join(tmpdir(),"listener-watch-"));scratch.push(root);

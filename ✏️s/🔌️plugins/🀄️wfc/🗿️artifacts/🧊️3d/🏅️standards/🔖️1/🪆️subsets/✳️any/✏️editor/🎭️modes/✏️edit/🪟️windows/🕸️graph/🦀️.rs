@@ -1,6 +1,7 @@
 //! 🕸️ WFC `wfc-graph` window — the slot/adjacency canvas, on `SurfaceKind::NodeGraph`.
 //!
-//! ⚠️ **THIS FILE IS COPIED VERBATIM BY `wfc3d` (slice A5).** It is written to be copyable: it knows
+//! ⚠️ **THIS FILE WAS COPIED FROM `wfc2d` (slice A5)** and `wfc3d` now extends its command forms with the third axis
+//! (`z`, `depth`), the only divergence. It is written to be copyable: it knows
 //! NOTHING about `Wfc2dSnapshot`. Its whole view of a document is the local `SlotGraphView` trait
 //! plus the two plain `GraphSlotView`/`GraphEdgeView` structs below — "slots with id/x/y/width/
 //! height/pinned, and edges between them". `wfc3d` implements the same trait over `Wfc3dSnapshot`
@@ -22,6 +23,7 @@
 use semio_framework::InteractiveJobClassification;
 use semio_plugin::scene_surface;
 use semio_plugin::ActionArgDef;
+use semio_plugin::ActionArgOption;
 use semio_plugin::CommandDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
@@ -119,6 +121,22 @@ fn height_arg() -> ActionArgDef {
     ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).default_value(&1.0)
 }
 
+fn z_arg() -> ActionArgDef {
+    ActionArgDef::number("z", LocalizedLabel::native("Elevation (Z)", "Höhe über Grund (Z)")).default_value(&0.0)
+}
+
+fn keep_z_arg() -> ActionArgDef {
+    ActionArgDef::number("z", LocalizedLabel::native("Elevation (Z)", "Höhe über Grund (Z)"))
+}
+
+fn keep_depth_arg() -> ActionArgDef {
+    ActionArgDef::number("depth", LocalizedLabel::native("Depth", "Tiefe"))
+}
+
+fn depth_arg() -> ActionArgDef {
+    ActionArgDef::number("depth", LocalizedLabel::native("Depth", "Tiefe")).default_value(&1.0)
+}
+
 /// 🧱️ Stitched into the editor manifest by the artifact's own `create_*_editor`. Every verb is
 /// `Migrated`: a `BatchOnly` verb never reaches interactive dispatch and would be dead in the pane.
 pub fn definition() -> WindowKindDefinition {
@@ -144,10 +162,10 @@ pub fn definition() -> WindowKindDefinition {
 /// 🧱️ The graph verbs every window of the artifact resolves: whole-artifact commands, every one `Migrated`.
 pub fn commands() -> Vec<CommandDefinition> {
     let mut commands = vec![
-            command("create-slot", "Create Slot", "Slot erstellen", vec![slot_arg(), x_arg(), y_arg(), width_arg(), height_arg()]),
+            command("create-slot", "Create Slot", "Slot erstellen", vec![slot_arg(), x_arg(), y_arg(), z_arg(), width_arg(), height_arg(), depth_arg()]),
             command("delete-slot", "Delete Slot", "Slot löschen", vec![slot_arg()]),
-            command("move-slot", "Move Slot", "Slot verschieben", vec![slot_arg(), x_arg(), y_arg()]),
-            command("resize-slot", "Resize Slot", "Slot skalieren", vec![slot_arg(), width_arg(), height_arg()]),
+            command("move-slot", "Move Slot", "Slot verschieben", vec![slot_arg(), x_arg(), y_arg(), keep_z_arg()]),
+            command("resize-slot", "Resize Slot", "Slot skalieren", vec![slot_arg(), width_arg(), height_arg(), keep_depth_arg()]),
             command("connect-slots", "Connect Slots", "Slots verbinden", vec![
                 ActionArgDef::text("id", LocalizedLabel::native("Adjacency", "Nachbarschaft")).required(),
                 ActionArgDef::text("fromSlotId", LocalizedLabel::native("From Slot", "Von Slot")).required(),
@@ -158,6 +176,27 @@ pub fn commands() -> Vec<CommandDefinition> {
             command("pin-slot", "Pin Slot", "Slot festlegen", vec![slot_arg(), ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel"))]),
             command("unpin-slot", "Unpin Slot", "Slot freigeben", vec![slot_arg()]),
             command("change-seed", "Change Seed", "Seed ändern", vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).default_value(&0.0)]),
+            command("change-solver", "Change Solver", "Solver ändern", vec![
+                ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Heuristik"), vec![
+                    ActionArgOption::new("weighted-entropy", LocalizedLabel::native("Weighted entropy", "Gewichtete Entropie")),
+                    ActionArgOption::new("mrv", LocalizedLabel::native("Fewest candidates first", "Wenigste Kandidaten zuerst")),
+                    ActionArgOption::new("scanline", LocalizedLabel::native("Scanline", "Zeilenweise")),
+                ])
+                .required()
+                .default_value(&"weighted-entropy"),
+                ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack limit (empty = unlimited)", "Rücksprunglimit (leer = unbegrenzt)")),
+                ActionArgDef::select("restart", LocalizedLabel::native("Restart", "Neustart"), vec![
+                    ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
+                    ActionArgOption::new("fixed", LocalizedLabel::native("Fixed budget", "Festes Budget")),
+                    ActionArgOption::new("geometric", LocalizedLabel::native("Geometric budget", "Geometrisches Budget")),
+                    ActionArgOption::new("luby", LocalizedLabel::native("Luby budget", "Luby-Budget")),
+                ])
+                .required()
+                .default_value(&"never"),
+                ActionArgDef::number("restartBase", LocalizedLabel::native("Restart base (at least 1)", "Neustart-Basis (mindestens 1)")),
+                ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart factor (above 1, geometric only)", "Neustart-Faktor (über 1, nur geometrisch)")),
+                ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts (at least 1)", "Versuche (mindestens 1)")).required().default_value(&1.0),
+            ]),
     ];
     for command in &mut commands {
         command.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;

@@ -35,14 +35,29 @@ pub enum Wfc3dEditorCommand {
     DeleteTile { id: String },
     #[dsl(key = "change-tile-weight")]
     ChangeTileWeight { tile_id: String, weight: f64 },
+    /// 🏷️ A `None` label clears the tile's caption.
+    #[dsl(key = "change-tile-label")]
+    ChangeTileLabel { tile_id: String, label: Option<String> },
+    /// 🖼️ `shape` is one of [`WFC_3D_MEDIA_SHAPES`], `width`/`height`/`depth` the body's fraction of the slot box and `color` `#rrggbb[aa]` or empty for no tint.
     #[dsl(key = "change-tile-media")]
-    ChangeTileMedia { tile_id: String },
+    ChangeTileMedia { tile_id: String, shape: String, width: f64, height: f64, depth: f64, color: String },
     #[dsl(key = "create-rule")]
     CreateRule { id: String, tile_a_id: String, tile_b_id: String, relation: Option<String>, allowed: bool },
+    #[dsl(key = "change-rule")]
+    ChangeRule { id: String, relation: Option<String>, allowed: bool },
     #[dsl(key = "delete-rule")]
     DeleteRule { id: String },
+    /// 🔀️ Rewrites an existing adjacency edge's endpoints and relation in one edit.
+    #[dsl(key = "change-edge")]
+    ChangeEdge { id: String, from_slot_id: String, to_slot_id: String, relation: String },
+    /// ⚙️ The persisted solver settings in flat form: `heuristic` and `restart` are the kebab-case wire spellings, an absent `max_backtracks` means unlimited and `restart_base`/`restart_factor` belong to the restart kinds that need them.
+    #[dsl(key = "change-solver")]
+    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
     #[dsl(key = "change-camera")]
     ChangeCamera { x: f64, y: f64, zoom: f64 },
+    /// 🧭️ The 3d preview pane's orbit pose; a `distance` of `0` returns the pane to framing the document.
+    #[dsl(key = "change-orbit")]
+    ChangeOrbit { target_x: f64, target_y: f64, target_z: f64, yaw: f64, pitch: f64, distance: f64 },
     #[dsl(key = "change-active-tile")]
     ChangeActiveTile { tile_id: String },
     #[dsl(key = "solve")]
@@ -92,7 +107,12 @@ pub fn wfc3d_command_id(command: &Wfc3dEditorCommand) -> &'static str {
         Wfc3dEditorCommand::CreateTile { .. } => "create-tile",
         Wfc3dEditorCommand::DeleteTile { .. } => "delete-tile",
         Wfc3dEditorCommand::ChangeTileWeight { .. } => "change-tile-weight",
+        Wfc3dEditorCommand::ChangeTileLabel { .. } => "change-tile-label",
         Wfc3dEditorCommand::ChangeTileMedia { .. } => "change-tile-media",
+        Wfc3dEditorCommand::ChangeRule { .. } => "change-rule",
+        Wfc3dEditorCommand::ChangeEdge { .. } => "change-edge",
+        Wfc3dEditorCommand::ChangeSolver { .. } => "change-solver",
+        Wfc3dEditorCommand::ChangeOrbit { .. } => "change-orbit",
         Wfc3dEditorCommand::CreateRule { .. } => "create-rule",
         Wfc3dEditorCommand::DeleteRule { .. } => "delete-rule",
         Wfc3dEditorCommand::ChangeCamera { .. } => "change-camera",

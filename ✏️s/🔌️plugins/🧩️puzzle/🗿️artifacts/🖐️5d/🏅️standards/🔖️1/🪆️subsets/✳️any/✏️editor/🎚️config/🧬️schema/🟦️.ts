@@ -15,7 +15,8 @@ export interface Puzzle5dConfig {
 }
 
 export class Puzzle5dConfigGuardRefusal extends Error {
-  constructor(readonly at: string, readonly why: string) { super(`${at}: ${why}`); }
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) { super(`${at}: ${why}`);this.at=at;this.why=why; }
 }
 
 const record = (value: unknown, at: string): Readonly<Record<string, unknown>> => {

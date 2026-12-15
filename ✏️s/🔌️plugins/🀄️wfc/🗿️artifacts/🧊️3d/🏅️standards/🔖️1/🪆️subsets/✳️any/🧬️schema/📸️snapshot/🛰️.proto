@@ -77,6 +77,33 @@ message GraphRule {
   bool allowed = 5;
 }
 
+enum Wfc3dHeuristic {
+  WFC3D_HEURISTIC_WEIGHTED_ENTROPY = 0;
+  WFC3D_HEURISTIC_MRV = 1;
+  WFC3D_HEURISTIC_SCANLINE = 2;
+}
+
+enum Wfc3dRestartKind {
+  WFC3D_RESTART_KIND_NEVER = 0;
+  WFC3D_RESTART_KIND_FIXED = 1;
+  WFC3D_RESTART_KIND_GEOMETRIC = 2;
+  WFC3D_RESTART_KIND_LUBY = 3;
+}
+
+message Wfc3dRestart {
+  Wfc3dRestartKind kind = 1;
+  optional uint64 base = 2;
+  optional double factor = 3;
+}
+
+// ⚙️ The persisted solver settings; the default is omitted from the document. `max_attempts` is at least 1.
+message Wfc3dSolver {
+  Wfc3dHeuristic heuristic = 1;
+  optional uint64 max_backtracks = 2;
+  Wfc3dRestart restart = 3;
+  uint32 max_attempts = 4;
+}
+
 message Wfc3dSnapshot {
   string schema = 1;
   uint64 seed = 2;
@@ -84,4 +111,5 @@ message Wfc3dSnapshot {
   repeated SlotEdge edges = 4;
   repeated Tile tiles = 5;
   repeated GraphRule rules = 6;
+  optional Wfc3dSolver solver = 7;
 }

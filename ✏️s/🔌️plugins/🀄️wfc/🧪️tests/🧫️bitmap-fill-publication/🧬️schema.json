@@ -19,7 +19,8 @@
           "contradiction",
           "cancelled",
           "admitted",
-          "commit"
+          "publishPreview",
+          "pinAllowed"
         ],
         "additionalProperties": false,
         "properties": {
@@ -46,7 +47,10 @@
           "admitted": {
             "type": "boolean"
           },
-          "commit": {
+          "publishPreview": {
+            "type": "boolean"
+          },
+          "pinAllowed": {
             "type": "boolean"
           }
         }

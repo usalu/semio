@@ -1,6 +1,16 @@
 {
   "schema": "s.wfc.bitmap",
   "seed": "18446744073709551615",
+  "solver": {
+    "heuristic": "scanline",
+    "maxBacktracks": "18446744073709551615",
+    "restart": {
+      "kind": "geometric",
+      "base": "7",
+      "factor": 2.5
+    },
+    "maxAttempts": 4294967295
+  },
   "input": {
     "width": 2,
     "height": 1,

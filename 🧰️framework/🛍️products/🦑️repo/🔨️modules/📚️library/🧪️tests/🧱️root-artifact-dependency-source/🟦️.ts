@@ -135,11 +135,13 @@ test("admits the worker continuation through its schema, Nx cache and independen
   expect(profile.sourceModulePaths).toContain(continuation);
   expect(project.namedInputs.frameWorkerSources).toContain(`{workspaceRoot}/${continuation}`);
   const {renderWgpuBrowserBundles}=await import(resolve(repoRoot,wgpu,"📽️projection/🟦️.ts"));
-  const actual=await renderWgpuBrowserBundles(repoRoot,profile,{taxonomy,entryIds:["frame-worker"]});
-  expect(actual.inputs).toContain(continuation);
+  const actual=await renderWgpuBrowserBundles(repoRoot,profile,{taxonomy});
+  expect(actual.nodes).toHaveLength(profile.entries.length);
+  const worker=actual.entryInputs.find((entry:{id:string})=>entry.id==="frame-worker")!;
+  expect(worker.inputs).toContain(continuation);
+  const workerArtifact=actual.nodes.find((node:{path:string})=>node.path===worker.outputPath)!;
   const esbuild=await import("esbuild"),oracle=await esbuild.build({absWorkingDir:repoRoot,entryPoints:[`${wgpu}/🎞️frame-worker/🟦️.ts`],bundle:true,platform:"browser",format:"esm",write:false,metafile:true,logLevel:"silent",define:{"import.meta.vitest":"undefined"}});
   expect(Object.keys(oracle.metafile!.inputs)).toContain(continuation);
-  expect(actual.nodes).toHaveLength(1);
   expect(oracle.outputFiles).toHaveLength(1);
-  for(const code of [actual.nodes[0]!.content,oracle.outputFiles![0]!.text])expect(code).toContain("yieldContinuation");
+  for(const code of [workerArtifact.content,oracle.outputFiles![0]!.text])expect(code).toContain("yieldContinuation");
 },30_000);

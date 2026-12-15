@@ -38,6 +38,7 @@ impl pack::snapshot::ArtifactDsl for NoConfig {
 impl ArtifactPack for NoConfig {
  fn encode_pack_with(&self,options:&store::PackEncodeOptions)->Result<Vec<u8>,store::PackError>{let body=store::pack_rt::encode_document(&Self::__dsl_spec(),&self.__dsl_to_record(),options)?;let envelope=store::semio_format::SemioEnvelope::from_envelope_id(Self::__DSL_ENVELOPE_ID,store::semio_format::Component::Pack,1).map_err(|e|store::PackError::from(e.into_value_error()))?;Ok(store::semio_format::wrap_binary(&envelope,&body))}
  fn decode_pack_with(bytes:&[u8],options:&store::PackDecodeOptions)->Result<Self,store::PackError>{let(envelope,body)=store::semio_format::unwrap_binary(bytes).map_err(|e|store::PackError::from(e.into_value_error()))?;if !envelope.matches_identity(Self::__DSL_ENVELOPE_ID,store::semio_format::Component::Pack,1){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"empty lane Pack envelope differs").into())}let(record,_)=store::pack_rt::decode_document(&body,&Self::__dsl_spec(),options)?;Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)}
+ fn decode_pack_from_source<S:semio_framework_value::ByteReadSource+?Sized>(source:&S,options:&store::PackDecodeOptions)->Result<Self,store::PackError>{let(envelope,body)=store::semio_format::unwrap_binary_source(source).map_err(|e|store::PackError::from(e.into_value_error()))?;if !envelope.matches_identity(Self::__DSL_ENVELOPE_ID,store::semio_format::Component::Pack,1){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"empty lane Pack envelope differs").into())}let(record,_)=store::pack_rt::decode_document_from_source(&body,&Self::__dsl_spec(),options)?;Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)}
  fn record_spec()->Option<semio_framework_dsl_record::RecordSpec>{Some(Self::__dsl_spec())}
  fn record_spec_producer()->Option<store::RecordSpecProducer>{Some(Self::__artifact_record_spec_producer())}
 }
@@ -204,6 +205,13 @@ impl ArtifactPack for NoPresence {
             Err(store::PackError::from(ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "empty state must not contain bytes")))
         }
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, _options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        if source.byte_len() == 0 {
+            Ok(Self::default())
+        } else {
+            Err(store::PackError::from(ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "empty state must not contain bytes")))
+        }
+    }
 }
 
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for NoPresence {
@@ -315,6 +323,13 @@ impl ArtifactPack for NoTransient {
     }
     fn decode_pack_with(bytes: &[u8], _options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
         if bytes.is_empty() {
+            Ok(Self::default())
+        } else {
+            Err(store::PackError::from(ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "empty state must not contain bytes")))
+        }
+    }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, _options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        if source.byte_len() == 0 {
             Ok(Self::default())
         } else {
             Err(store::PackError::from(ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "empty state must not contain bytes")))

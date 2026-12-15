@@ -13,7 +13,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 const now=1000000000,policy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:object}).hostCapacity);
 type Row=(typeof fixture)["cases"][number];
 const setup=(row:Row)=>{
- const ledger:HostGrantV1[]=fixture.grants.map(grant=>({id:grant.id,operation:"command",jobs:1,cpu:1,reservedMegabytes:grant.reservedMegabytes,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:null,pid:1,startMs:1,bootAtMs:0}));
+ const ledger:HostGrantV1[]=fixture.grants.map(grant=>({id:grant.id,operation:"command",jobs:1,cpu:1,reservedMegabytes:grant.reservedMegabytes,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:null,priority:"batch",pid:1,startMs:1,bootAtMs:0}));
  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0},ledger);
  const queue:HostWaiterV1[]=row.waiters.map((entry,at)=>{const own=entry as typeof entry&{label?:string;growthOf?:string;holder?:string};return{request:{id:entry.id,operation:own.growthOf!==undefined?"cargo-growth":"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:entry.megabytes,perJobMegabytes:0,cpuPerJob:1,...own.label!==undefined?{label:own.label}:{},...own.growthOf!==undefined?{label:`unit-growth:${own.growthOf}`}:{},...own.holder!==undefined?{elastic:true,essential:true,holder:own.holder,label:"inner"}:{}},arrivedAtMs:now-entry.waitedSeconds*1000,pid:at+2,startMs:1} as HostWaiterV1;});
  return{ledger,host,queue};

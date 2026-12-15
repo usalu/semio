@@ -90,6 +90,12 @@ impl pack::snapshot::ArtifactPack for JsonSnapshot{
   let(record,_)=store::pack_rt::decode_document(&inner,&Snapshot::__dsl_spec(),options)?;
   Snapshot::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)?.try_into().map_err(|detail| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, detail)))
  }
+ fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S,options:&store::PackDecodeOptions)->Result<Self,store::PackError>{
+  let(envelope,inner)=store::semio_format::unwrap_binary_source(source).map_err(|error|store::PackError::from(error.into_value_error()))?;
+  if !envelope.matches_identity("stdio.json",store::semio_format::Component::Pack,1){return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "JSON logical pack identity differs")))}
+  let(record,_)=store::pack_rt::decode_document_from_source(&inner,&Snapshot::__dsl_spec(),options)?;
+  Snapshot::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)?.try_into().map_err(|detail| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, detail)))
+ }
 }
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for JsonSnapshot {
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}

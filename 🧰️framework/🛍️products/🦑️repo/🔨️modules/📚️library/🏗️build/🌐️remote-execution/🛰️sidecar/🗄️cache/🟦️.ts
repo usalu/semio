@@ -1,4 +1,5 @@
 import {homedir,networkInterfaces,tmpdir} from "node:os";
+import {execFile} from "node:child_process";
 import {join} from "node:path";
 import {fleetGroupViewV1,fleetNetworkV1,publishFleetCacheFactsV1} from "../../../🌐️remote-cache/🛰️fleet/📣️publication/🟦️.ts";
 import {fleetBindHostV1} from "../../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts";
@@ -15,6 +16,7 @@ import {createRealFleetCollectPickupV1} from "../../../🧺️fleet-collect/🔌
 import {remeasureStaleCasUsageV1} from "../../../🗄️cas/📏️remeasure/🟦️.ts";
 import {readRemoteCachePolicyV1} from "../../../🌐️remote-cache/🟦️.ts";
 import {RemoteCacheDirectoryBusyV1,startRemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
+import {remoteCacheSizingTextV1,startRemoteCacheSizingV1} from "../../../🌐️remote-cache/📏️sizing/🟦️.ts";
 import {sidecarRestartPolicyForV1,sidecarRestartTextV1} from "../🟦️.ts";
 import {cacheStatusMetricsSourcesV1,startFleetScopeMetricsV1} from "../📈️metrics/🟦️.ts";
 import {createActivityWakeV1,sidecarHandsOverV1,settleSidecarSuccessorV1,createLoopLagWatchV1,createStallProfilerV1,type RemoteExecutionSidecarContextV1,sleep} from "../🧰️shared/🟦️.ts";
@@ -49,7 +51,8 @@ export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<
  const pinned=Object.fromEntries(Object.entries(view?.links??{}).filter(([,link])=>link.serverKey!==undefined).map(([peer,link])=>[`${peer}-server`,link.serverKey!]));
  const served=await remoteCacheServedHomeV1(context.root),directory=served.directory,maximumBytes=served.maximumBytes,{createCasStoreV1,casRootV1}=await import("../../../🗄️cas/🗃️store/🟦️.ts");
  const hostCasRoot=casRootV1(environment);
- if(environment.SEMIO_CAS_ROOT===undefined){const{ensureCasVolumeV1,casVolumeRunV1}=await import("../../../🗄️cas/🧊️volume/🟦️.ts"),volumeSignal=new AbortController().signal;await ensureCasVolumeV1(casRootV1(environment),{run:casVolumeRunV1,say,signal:volumeSignal}).catch(error=>say(String(error)));}
+ const {createCasVolumeGateOfRootV1,casVolumeGateRefusalV1}=await import("../../../🗄️cas/🧊️volume/🚪️gate/🟦️.ts"),volumeGate=environment.SEMIO_CAS_ROOT===undefined?createCasVolumeGateOfRootV1(hostCasRoot):undefined;
+ if(environment.SEMIO_CAS_ROOT===undefined){const{ensureCasVolumeV1,casVolumeRunV1}=await import("../../../🗄️cas/🧊️volume/🟦️.ts");await ensureCasVolumeV1(casRootV1(environment),{run:casVolumeRunV1,say,signal:context.signal}).catch(error=>say(String(error)));}
  const chosen=environment[policy.environment.toolchains]?.split(",").map(row=>row.trim()).filter(row=>/^[0-9a-f]{64}$/u.test(row)),toolchains=chosen===undefined||chosen.length===0?undefined:new Set(chosen);
  let scanSaidMs=0,pressure:()=>RemoteCacheMemoryLevelV1=()=>0;
  let progress:SidecarProgressStateV1={ticks:0,sentMs:0,ready:false};
@@ -57,7 +60,7 @@ export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<
   const step=sidecarProgressSignalV1(progress,event,Date.now());progress=step.state;
   if(step.message!==undefined)try{process.send?.(step.message);}catch{}
  };
- const open=()=>startRemoteCacheServerV1({report:say,pressure:()=>pressure(),reusePort:true,successor:context.environment.SEMIO_SIDECAR_SUCCESSOR==="1",startupScan:"background",sliceMilliseconds:policy.responsiveness.sliceMilliseconds,closeMilliseconds:policy.responsiveness.closeSeconds*1000,stopGraceMilliseconds:policy.responsiveness.stopGraceSeconds*1000,onEvent:event=>{progressed(event);if(event.stage==="scan"&&Date.now()-scanSaidMs>=30_000){scanSaidMs=Date.now();say(sidecarRestartTextV1("scanning",{role:"cache",entries:event.entries}));}else if(event.stage==="ready"&&context.environment.SEMIO_SIDECAR_SUCCESSOR==="1")say(sidecarRestartTextV1("scanned",{role:"cache",entries:event.entries}));},onActivity:createActivityWakeV1(context.work),hostStore:createCasStoreV1({root:hostCasRoot,refuseOverCap:true,evicting:say}),relieveVolume:async request=>{const{relieveMachineVolumeV1}=await import("../../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts");await relieveMachineVolumeV1({workspace:context.root,home:homedir(),tmp:tmpdir(),uid:process.getuid?.()??0,environment,language:"both",report:say},request);},directory,host:bound??"127.0.0.1",additionalHosts,port,maximumBytes,maximumEntryBytes:Math.min(policy.maximumEntryBytes,Math.floor(maximumBytes/2)),maximumAgeDays:policy.maximumAgeDays,graceMilliseconds:policy.graceSeconds*1000,defaultInstance:all.defaults.instance,tokens:{},validation:policy.actionResults as "complete",maximumActionResultBytes:policy.maximumActionResultBytes,maintenanceSeconds:policy.maintenanceSeconds,blobSharePercent:policy.blobSharePercent,blobRoom:policy.blobRoom,retention:{minimumAgeMilliseconds:policy.retention.minimumAgeSeconds*1000,targetHours:policy.retention.targetHours,consistencyBatch:policy.retention.consistencyBatch,dropLogBytes:policy.retention.dropLogBytes},graph:policy.graph,staleness:{mode:policy.staleness.mode as "off"|"dry-run"|"enforce",workspace:context.root,recheckSeconds:policy.staleness.recheckSeconds,manifestNames:policy.staleness.manifestNames,examples:policy.staleness.examples,...toolchains===undefined?{}:{toolchains:()=>toolchains}},mirror:{directory:join(directory,"mirror")},fleet:{storeRoot:fleetStore,group:machine.group,root:context.root,inGroup,...(view?.enforceNetwork===true?{networks:declared}:{}),peerStores,pinned},peers:createFleetPeerReadThroughV1({transports}),signal:context.signal});
+ const open=()=>startRemoteCacheServerV1({report:say,writeGate:()=>volumeGate===undefined||volumeGate.open()?undefined:casVolumeGateRefusalV1(hostCasRoot),pressure:()=>pressure(),reusePort:true,successor:context.environment.SEMIO_SIDECAR_SUCCESSOR==="1",startupScan:"background",sliceMilliseconds:policy.responsiveness.sliceMilliseconds,closeMilliseconds:policy.responsiveness.closeSeconds*1000,stopGraceMilliseconds:policy.responsiveness.stopGraceSeconds*1000,onEvent:event=>{progressed(event);if(event.stage==="scan"&&Date.now()-scanSaidMs>=30_000){scanSaidMs=Date.now();say(sidecarRestartTextV1("scanning",{role:"cache",entries:event.entries}));}else if(event.stage==="ready"&&context.environment.SEMIO_SIDECAR_SUCCESSOR==="1")say(sidecarRestartTextV1("scanned",{role:"cache",entries:event.entries}));},onActivity:createActivityWakeV1(context.work),hostStore:createCasStoreV1({root:hostCasRoot,refuseOverCap:true,evicting:say}),relieveVolume:async request=>{const{relieveMachineVolumeV1}=await import("../../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts");await relieveMachineVolumeV1({workspace:context.root,home:homedir(),tmp:tmpdir(),uid:process.getuid?.()??0,environment,language:"both",report:say},request);},directory,host:bound??"127.0.0.1",additionalHosts,port,maximumBytes,maximumEntryBytes:Math.min(policy.maximumEntryBytes,Math.floor(maximumBytes/2)),maximumAgeDays:policy.maximumAgeDays,graceMilliseconds:policy.graceSeconds*1000,defaultInstance:all.defaults.instance,tokens:{},validation:policy.actionResults as "complete",maximumActionResultBytes:policy.maximumActionResultBytes,maintenanceSeconds:policy.maintenanceSeconds,blobSharePercent:policy.blobSharePercent,blobRoom:policy.blobRoom,retention:{minimumAgeMilliseconds:policy.retention.minimumAgeSeconds*1000,targetHours:policy.retention.targetHours,consistencyBatch:policy.retention.consistencyBatch,dropLogBytes:policy.retention.dropLogBytes},graph:policy.graph,staleness:{mode:policy.staleness.mode as "off"|"dry-run"|"enforce",workspace:context.root,recheckSeconds:policy.staleness.recheckSeconds,manifestNames:policy.staleness.manifestNames,examples:policy.staleness.examples,...toolchains===undefined?{}:{toolchains:()=>toolchains}},mirror:{directory:join(directory,"mirror")},fleet:{storeRoot:fleetStore,group:machine.group,root:context.root,inGroup,...(view?.enforceNetwork===true?{networks:declared}:{}),peerStores,pinned},peers:createFleetPeerReadThroughV1({transports}),signal:context.signal});
  const waits=sidecarRestartPolicyForV1("cache"),poll=waits.busyPollMilliseconds!,maximum=waits.busyWaitMilliseconds!,began=Date.now();
  let told=false;
  const server=await(async()=>{
@@ -72,6 +75,7 @@ export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<
  })();
  const leaving=new AbortController(),exchange=servePeerExchangeV1({ownGroup:machine.group,ownStore:machine.storeRoot,peers:peerStores,pollMilliseconds:1000,signal:AbortSignal.any([context.signal,leaving.signal]),answer:async path=>{const response=await signedRead(server.url+path,{headers:{[FLEET_HOP_HEADER_V1]:"1"}});if(response.status===200&&Number(response.headers.get("content-length"))>peerBytes){await response.body?.cancel();return{status:413};}return response.status===200?{status:200,bytes:new Uint8Array(await response.arrayBuffer())}:(await response.body?.cancel(),{status:response.status});}});
  const profile=await createStallProfilerV1(),lag=createLoopLagWatchV1({intervalMilliseconds:1000,thresholdMilliseconds:1500,attributeMilliseconds:400,...profile===undefined?{}:{profile},openFiles:()=>{try{return readdirSync(process.platform==="win32"?".":"/dev/fd").length;}catch{return undefined;}},report:say}),lagTimer=setInterval(()=>{lag.tick();},1000);lagTimer.unref();
+ startRemoteCacheSizingV1({store:server.store,directory,policy:policy.sizing,intervalMilliseconds:policy.maintenanceSeconds*1000,signal:context.signal,report:bytes=>say(remoteCacheSizingTextV1("sized",{bytes}))});
  say(`serving the cache on ${server.url}, index ${directory}`);
  try{process.send?.({type:"serving",url:server.url});}catch{}
  const stopMetrics=startFleetScopeMetricsV1(context,{source:"remote-cache",sources:cacheStatusMetricsSourcesV1({usage:()=>server.store.usage()})});
@@ -102,9 +106,30 @@ export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<
   }catch(error){say(`publishing the fleet facts failed: ${(error as Error).message}`);}
  };
  await publish();
- let measuring:Promise<boolean>|undefined;
+ let measuring:Promise<boolean>|undefined,compacting=false,healing=false;
+ const keepVolume=async():Promise<void>=>{
+  if(healing||compacting||process.platform!=="darwin"||environment.SEMIO_CAS_ROOT!==undefined)return;
+  healing=true;
+  try{const{healCasVolumeV1,casVolumeRunV1}=await import("../../../🗄️cas/🧊️volume/🟦️.ts");const outcome=await healCasVolumeV1(hostCasRoot,{run:casVolumeRunV1,say,signal:context.signal});volumeGate?.mark(outcome!=="failed");}
+  catch(error){volumeGate?.mark(false);say(`keeping the volume attached failed: ${(error as Error).message}`);}
+  finally{healing=false;}
+ };
+ const volumeTimer=setInterval(()=>{void keepVolume();},5000);volumeTimer.unref();
+ const compactOnRequest=async():Promise<void>=>{
+  if(compacting||process.platform!=="darwin"||environment.SEMIO_CAS_ROOT!==undefined)return;
+  const{readCasVolumeCompactRequestV1,clearCasVolumeCompactRequestV1,compactCasVolumeV1,casVolumeCompactTextV1}=await import("../../../🗄️cas/🧊️volume/🗜️compact/🟦️.ts"),{casVolumeRunV1}=await import("../../../🗄️cas/🧊️volume/🟦️.ts"),root=hostCasRoot,request=readCasVolumeCompactRequestV1(root);
+  if(request===undefined)return;
+  compacting=true;
+  try{
+   const GiB=1073741824,text=casVolumeCompactTextV1("requested",{root,free:Math.round(request.hostFreeBytes/GiB*10)/10,floor:Math.round(request.hostFloorBytes/GiB*10)/10,margin:Math.round(request.marginBytes/GiB*10)/10,low:Math.round(request.lowMarginBytes/GiB*10)/10});
+   say(text);
+   const result=await compactCasVolumeV1(root,{run:casVolumeRunV1,say:line=>say(line),signal:context.signal},{always:true});
+   if(result.state!=="held")clearCasVolumeCompactRequestV1(root);else if(Date.now()-request.atMs>86_400_000)clearCasVolumeCompactRequestV1(root);
+  }catch(error){say(`compaction failed: ${(error as Error).message}`);}
+  finally{compacting=false;}
+ };
  const collect=createRealFleetCollectPickupV1({root:context.root,environment:{...environment,SEMIO_FLEET_STORE_ROOT:machine.storeRoot},origin:machine.originId,say,signal:context.signal,cacheHostCasRoot:hostCasRoot,
   draining:()=>context.drain?.aborted===true});
- const retirement=createUnitRetirementScheduleV1({root:environment.SEMIO_UNIT_CACHE_ROOT||join(repositoryCachePartitionRootDataV1(context.root,"rust"),"u"),workspace:context.root,say,signal:context.signal,relieve:()=>server.store.collect()});
- try{while(!context.signal.aborted){await sleep(CAS_ADMISSION_V1.retirement.tickMilliseconds,context.signal);if(!context.signal.aborted){measuring??=remeasureStaleCasUsageV1(casRootV1(environment)).finally(()=>{measuring=undefined;});await retirement.tick().catch(()=>undefined);void collect?.tick();await publish();}}}finally{leaving.abort();memory.stop();stopMetrics();await collect?.stop();await retirement.settle().catch(()=>undefined);await measuring?.catch(()=>undefined);await server.stop().catch(()=>{});await exchange.catch(()=>{});}
+ const retirement=createUnitRetirementScheduleV1({root:environment.SEMIO_UNIT_CACHE_ROOT||join(repositoryCachePartitionRootDataV1(context.root,"rust"),"u"),workspace:context.root,say,signal:context.signal,relieve:()=>server.store.collect(),reclaim:bytes=>new Promise((done,fail)=>execFile(environment.SEMIO_REPO_BINARY||"repo",["cache","gc",`--reclaim=${bytes}`],{cwd:context.root,windowsHide:true,signal:context.signal,maxBuffer:1<<24,env:{...process.env,...environment}},error=>error===null?done(undefined):fail(error)))});
+ try{while(!context.signal.aborted){await sleep(CAS_ADMISSION_V1.retirement.tickMilliseconds,context.signal);if(!context.signal.aborted){await keepVolume();if(volumeGate===undefined||volumeGate.open()){measuring??=remeasureStaleCasUsageV1(casRootV1(environment)).finally(()=>{measuring=undefined;});await retirement.tick().catch(()=>undefined);void collect?.tick();await compactOnRequest();}await publish();}}}finally{leaving.abort();memory.stop();stopMetrics();await collect?.stop();await retirement.settle().catch(()=>undefined);await measuring?.catch(()=>undefined);await server.stop().catch(()=>{});await exchange.catch(()=>{});}
 }

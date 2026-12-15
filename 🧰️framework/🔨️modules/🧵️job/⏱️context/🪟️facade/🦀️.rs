@@ -22,7 +22,7 @@ pub use semio_framework_job_context_step::{
     ParkedState, ProcessKind, RUNTIME_DIAGNOSTICS_ENV, ReplacementIdentity, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep,
     RetainedJobPayload, RetainedPayloadBuilder, RetirementDemand, RevisionId, SUSTAINED_OVERRUN_QUARANTINE_STEPS, StepBudget, StepContext,
     StepOutcome, USER_VISIBLE_LANE_FUEL, USER_VISIBLE_LANE_WALL_US, WorkerPool, WorkerPoolConfig, admit_original_domain_failure,
-    allocate_operation_id, allocate_operation_id_in_slot, child_cancel_token, close_original_effect_step, close_original_granted_step,
+    LawHygiene, register_law_reset, allocate_operation_id, allocate_operation_id_in_slot, child_cancel_token, close_original_effect_step, close_original_granted_step,
     close_original_nested_step, close_original_quoted_retained_step, close_original_retained_effect_step, close_original_retained_step,
     close_original_retained_turn, close_original_source_effect_step, close_step_outcome_slot, default_now_ms, default_now_us,
     install_microsecond_clock, interactive_step_contract_violated, key_original_fault,

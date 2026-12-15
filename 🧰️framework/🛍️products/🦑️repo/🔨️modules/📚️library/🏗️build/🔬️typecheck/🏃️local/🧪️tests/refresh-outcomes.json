@@ -1,0 +1,10 @@
+[
+  {"name":"nothing stale","answers":[],"errors":0,"drift":0,"unrefreshed":[],"status":"passed"},
+  {"name":"every refresh answered","answers":[{"version":1,"error":null,"unrefreshed":[]}],"errors":0,"drift":0,"unrefreshed":[],"status":"passed"},
+  {"name":"a refresh that outlived its bound uses the output as it is and passes","answers":[{"version":1,"error":null,"unrefreshed":["ui-rs:generate"]}],"errors":0,"drift":0,"unrefreshed":["ui-rs:generate"],"status":"passed"},
+  {"name":"owners of both asks are gathered in order and pass together","answers":[{"version":1,"error":null,"unrefreshed":["a:generate","b:typegen"]},{"version":1,"error":null,"unrefreshed":["c:generate"]}],"errors":0,"drift":0,"unrefreshed":["a:generate","b:typegen","c:generate"],"status":"passed"},
+  {"name":"counted errors fail even when refreshed","answers":[{"version":1,"error":null,"unrefreshed":[]}],"errors":2,"drift":0,"unrefreshed":[],"status":"failed"},
+  {"name":"declaration drift fails","answers":[],"errors":0,"drift":1,"unrefreshed":[],"status":"failed"},
+  {"name":"counted errors fail also against outputs used as they are","answers":[{"version":1,"error":null,"unrefreshed":["ui-rs:generate"]}],"errors":1,"drift":0,"unrefreshed":["ui-rs:generate"],"status":"failed"},
+  {"name":"declaration drift fails also with outputs used as they are","answers":[{"version":1,"error":null,"unrefreshed":["ui-rs:generate"]}],"errors":0,"drift":1,"unrefreshed":["ui-rs:generate"],"status":"failed"}
+]

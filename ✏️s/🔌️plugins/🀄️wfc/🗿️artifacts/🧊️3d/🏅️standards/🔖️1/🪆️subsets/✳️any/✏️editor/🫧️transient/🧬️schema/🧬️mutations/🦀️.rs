@@ -64,16 +64,13 @@ impl protocol::ColdMutationDiff<Wfc3dTransient> for Wfc3dTransientDiff {
     }
 
     fn apply(&self, unpublished: &mut Wfc3dTransient, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
-        let base = &*unpublished;
-        let mut next = base.clone();
         if let Some(value) = &self.assignments {
-            next.assignments.clone_from(value);
+            unpublished.assignments.clone_from(value);
         }
         if let Some(value) = &self.contradiction {
-            next.contradiction.clone_from(value);
+            unpublished.contradiction.clone_from(value);
         }
-        if let Some(value) = &self.source_revision { next.source_revision.clone_from(value); }
-        *unpublished = next;
+        if let Some(value) = &self.source_revision { unpublished.source_revision.clone_from(value); }
         Ok(())
     }
 }

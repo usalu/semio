@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {verifyCapturedCargoArtifactsV1} from "../../🟦️.ts";
 import {CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1} from "../../🧾️receipt/🟦️.ts";
 import {expect,test} from "bun:test";
@@ -13,7 +14,7 @@ import{nativeStorageStateV1,nativeStorageEventV1,nativeStorageUsedBytesV1,type N
 import {buildCargoArtifacts} from "../../🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../🔒️leases/🟦️.ts";
 
-const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;
+const artifacts=hermeticScratchRootV1("native-build");
 if(!artifacts)throw Error("Original test artifact directory required");
 
 test("system image information uses complete bounded structured capture beyond the diagnostic tail",async()=>{

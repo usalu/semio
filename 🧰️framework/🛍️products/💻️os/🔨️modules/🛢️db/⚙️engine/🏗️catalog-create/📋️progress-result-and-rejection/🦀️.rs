@@ -106,7 +106,7 @@ impl Drop for DatabaseCreateCatalogResult {
     }
 }
 
-struct DatabaseCreateCatalogRejectedOwner {
+pub(crate) struct DatabaseCreateCatalogRejectedOwner {
     pub storage: Option<Arc<db_storage::DbBackend>>,
     pub document: Option<protocol::ArtifactId>,
 }
@@ -121,7 +121,7 @@ impl DatabaseCreateCatalogRejectedOwner {
     }
 }
 
-struct DatabaseCreateCatalogRejectedClose {
+pub(crate) struct DatabaseCreateCatalogRejectedClose {
     pub pool: Arc<WorkerPool>,
     pub owner: Mutex<Option<DatabaseCreateCatalogRejectedOwner>>,
     pub driver: std::sync::atomic::AtomicU8,

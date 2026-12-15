@@ -84,7 +84,7 @@ pub fn format_summary(language: &str, summary: &Json, around: &Surroundings<'_>)
             if row.is_defined("diskFreeBytes") { parts.push(say!(language, "summary.disk", free = disk_bytes(row.at("diskFreeBytes").num()))); }
             if row.is_defined("collectAgeSeconds") { parts.push(say!(language, "summary.collect", age = duration(row.at("collectAgeSeconds")), freed = disk_bytes(row.at("collectFreedBytes").num()))); }
             parts.retain(|part| !part.is_empty());
-            lines.push(say!(language, "summary.worker", origin = row.at("origin"), state = fill(language, &format!("workers.state.{}", row.at("liveness").text()), &[]), stage = row.at("stage").show_or("-"), index = row.at("stageIndex"), count = row.at("stageCount"),
+            lines.push(say!(language, "summary.worker", origin = row.at("origin"), state = fill(language, &format!("workers.state.{}", state_key(row)), &[]), stage = row.at("stage").show_or("-"), index = row.at("stageIndex"), count = row.at("stageCount"),
                 attempts = row.at("attempts"), record = if row.at("recordAgeSeconds").is_null() { "-".to_owned() } else { duration(row.at("recordAgeSeconds")) },
                 detail = if parts.is_empty() { String::new() } else { format!("; {}", parts.join("; ")) }));
         }
@@ -421,10 +421,16 @@ fn worker_lines(language: &str, workers: &Json, lines: &mut Vec<String>) {
             else if tree.at("verdict").text() == "stale" { say!(language, "workers.tree.old", files = tree.at("files")) }
             else if tree.at("files").num() == 0.0 { say!(language, "workers.tree.same", reference = tree.at("reference")) }
             else { say!(language, "workers.tree.differs", reference = tree.at("reference"), files = tree.at("files"), there = tree.at("onlyThere"), here = tree.at("onlyHere"), verdict = fill(language, &format!("workers.tree.verdict.{}", tree.at("verdict").text()), &[]), stale = if tree.at("stale").flag() { fill(language, "workers.tree.stale", &[]) } else { String::new() }) };
-        lines.push(say!(language, "workers.row", memory = memory, origin = row.at("origin"), platform = row.at("platform").show_or("-"), state = fill(language, &format!("workers.state.{}", row.at("liveness").text()), &[]), stage = row.at("stage").show_or("-"), index = row.at("stageIndex"), count = row.at("stageCount"), attempts = row.at("attempts"),
+        lines.push(say!(language, "workers.row", memory = memory, origin = row.at("origin"), platform = row.at("platform").show_or("-"), state = fill(language, &format!("workers.state.{}", state_key(row)), &[]), stage = row.at("stage").show_or("-"), index = row.at("stageIndex"), count = row.at("stageCount"), attempts = row.at("attempts"),
             record = if row.at("recordAgeSeconds").is_null() { "-".to_owned() } else { duration(row.at("recordAgeSeconds")) }, machine = if row.at("heartbeatAgeSeconds").is_null() { "-".to_owned() } else { duration(row.at("heartbeatAgeSeconds")) },
             tree = tree_text, mapping = mapping_text, recent = recent_text, host = host_text, disk = disk_text, collect = collect_text,
             refusal = if row.at("refusal").is_null() { String::new() } else { say!(language, "workers.refusal", reason = row.at("refusal").at(language)) },
             fault = if row.at("fault").is_null() { String::new() } else { say!(language, "workers.fault", fault = row.at("fault").text()) }));
     }
+}
+
+/// 🏷️ The text key of a worker's state: a ready worker whose tree verdict is `retired` keeps its checkout out of the fleet but still runs offloaded jobs, so the board says `readyRetired` instead of a plain ready.
+fn state_key(row: &Json) -> String {
+    let liveness = row.at("liveness").text();
+    if liveness == "ready" && row.at("tree").at("verdict").text() == "retired" { "readyRetired".to_owned() } else { liveness.to_string() }
 }

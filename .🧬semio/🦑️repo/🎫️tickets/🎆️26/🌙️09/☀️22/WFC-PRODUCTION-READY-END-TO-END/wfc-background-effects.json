@@ -1,0 +1,7 @@
+[
+  { "source": "isolated-job", "invocation": false, "action": "commit-fill", "unsolicited": 1, "reply": 0 },
+  { "source": "reserved-job", "invocation": true, "action": "commit-fill", "unsolicited": 0, "reply": 1 },
+  { "source": "detached-reserved-job", "invocation": false, "action": "commit-fill", "unsolicited": 1, "reply": 0 },
+  { "source": "typed-completion", "invocation": false, "action": "commit-fill", "unsolicited": 0, "reply": 0 },
+  { "source": "timer", "invocation": false, "action": "commit-fill-solve", "unsolicited": 1, "reply": 0 }
+]

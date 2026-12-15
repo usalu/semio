@@ -32,7 +32,8 @@ export async function process3dSnapshotToSqliteDatabase(s:Process3dSnapshot,opti
 }
 class Rows{
  readonly ids:Map<bigint,SqliteRow>[]=[];readonly groups:Map<bigint,SqliteRow[]>[]=[];
- private constructor(private readonly options:ArtifactSqliteOptions){}
+ private readonly options:ArtifactSqliteOptions;
+ private constructor(options:ArtifactSqliteOptions){this.options=options;}
  static async create(d:SqliteDatabase,options:ArtifactSqliteOptions):Promise<Rows>{const values=await artifactSqliteTables(d,sql,options),out=new Rows(options);let seen=0;for(let n=0;n<values.length;n++){const ids=new Map<bigint,SqliteRow>(),groups=new Map<bigint,SqliteRow[]>();out.ids.push(ids);out.groups.push(groups);for(const row of values[n]!){if(row.rowid<=0n||i(row,0)!==row.rowid||row.values.length!==widths[n]||ids.has(row.rowid))throw Error("Process3d alias/width differs");ids.set(row.rowid,row);const owner=n===0||n===4?0n:i(row,1);const group=groups.get(owner)??[];group.push(row);groups.set(owner,group);if(++seen%256===0)await artifactSqliteCheckpoint(options,"reconstructSnapshot",seen,0)}}return out}
  private consume(n:number,row:SqliteRow):SqliteRow{if(!this.ids[n]!.delete(row.rowid))throw Error("Process3d repeated entity ownership");return row}
  one(n:number,parent:bigint,required=true):SqliteRow|undefined{const rows=this.groups[n]!.get(parent)??[];this.groups[n]!.delete(parent);if(rows.length>1||required&&rows.length!==1)throw Error("Process3d singleton cardinality differs");return rows.length?this.consume(n,rows[0]!):undefined}

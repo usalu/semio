@@ -7,7 +7,7 @@ import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {ReplicaBookV1} from "../../🔁️replica/🟦️.ts";
-import {retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,retirementWatchVerdictV1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
+import {ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,LIFT_REASON_TEXTS_V1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
 
 const readAndAcknowledge=async(root:string,limit?:number):Promise<string[]>=>{
  const receipts=await readHintsV1(root,limit);
@@ -393,7 +393,7 @@ for(const row of fixture.publishSplits)test(`publish split vector: ${row.name}`,
 });
 
 for(const row of fixture.echoReverts)test(`echo revert vector: ${row.name}`,()=>{
- expect(echoRevertVerdictV1(row.record,row.sha256,row.nowMs,row.windowSeconds,row.held)).toBe((row.verdict) as never);
+ expect(echoRevertVerdictV1(row.record,row.sha256,row.writeMs,row.nowMs,row.windowSeconds,row.held)).toBe((row.verdict) as never);
 });
 
 for(const row of fixture.staleBases)test(`stale base vector: ${row.name}`,()=>{
@@ -405,7 +405,22 @@ for(const row of fixture.staleContents)test(`stale content vector: ${row.name}`,
 });
 
 for(const row of fixture.ringVerdicts)test(`ring vector: ${row.name}`,()=>{
- expect(ringVerdictV1(row.ring,row.head,row.sha256,row.base,row.sawHead,row.reassert)).toBe((row.verdict) as never);
+ expect(ringVerdictV1(row.ring,row.head,row.sha256,row.base)).toBe((row.verdict) as never);
+});
+
+test("the ancestry policy is bounded by the schema",()=>{
+ expect(ANCESTRY_POLICY_V1).toEqual({enabled:true,maxCommits:256,paths:4096,refs:["refs/heads/main","HEAD"]});
+});
+
+for(const row of fixture.ancestorPuts)test(`ancestry vector: ${row.name}`,()=>{
+ expect(ancestorPutVerdictV1(row.head,row.sha256,row.base,row.blob,new Set(row.ancestors),row.reassert)).toBe((row.verdict) as never);
+});
+
+for(const row of fixture.gitBlobs)test(`git blob vector: ${row.name}`,async()=>{
+ const bytes=new TextEncoder().encode(row.text),file=join(temp("blob"),"content");
+ writeFileSync(file,bytes);
+ expect(gitBlobIdV1(bytes)).toBe(row.blob);
+ expect(await gitBlobIdOfFileV1(file)).toBe(row.blob);
 });
 
 test("the re-judge policy is bounded by the schema",()=>{
@@ -416,6 +431,33 @@ for(const row of fixture.rejudgeVerdicts)test(`rejudge vector: ${row.name}`,()=>
  const got=rejudgeVerdictV1(row.headHlc,row.headPresent,row.waitedMs,row.candidates);
  expect(got.verdict).toBe(row.verdict as typeof got.verdict);
  expect(got.verdict==="adopt"?got.hlc:null).toBe(row.adopt);
+});
+
+for(const row of fixture.lineageRelations)test(`lineage relation vector: ${row.name}`,()=>{
+ expect(lineageRelationV1(row.chain,row.applied,row.base)).toBe(row.relation as never);
+});
+
+for(const row of fixture.baseGuards)test(`base guard vector: ${row.name}`,()=>{
+ expect(baseGuardVerdictV1(row.local,row.applied,row.base,row.incoming,row.relation as never,row.published,row.staleTree)).toBe(row.verdict as never);
+});
+
+for(const row of fixture.setVerdicts)test(`set verdict vector: ${row.name}`,()=>{
+ expect(setVerdictV1(row,fixture.setLimits)).toBe(row.verdict as never);
+});
+
+for(const row of fixture.setPlans)test(`set plan vector: ${row.name}`,()=>{
+ expect(setPlanV1(row.files,fixture.setLimits)).toEqual({sets:row.sets,unmarked:row.unmarked});
+});
+
+test("the change set policy of the schema is the one the vectors are written for, but for the plan limits",()=>{
+ expect(SET_POLICY_V1.waitSeconds).toBe(fixture.setLimits.waitSeconds);
+ expect(SET_POLICY_V1.abandonSeconds).toBe(fixture.setLimits.abandonSeconds);
+ expect(SET_POLICY_V1.horizonSeconds).toBe(fixture.setLimits.horizonSeconds);
+ expect(SET_POLICY_V1.minMembers).toBe(fixture.setLimits.minMembers);
+});
+
+for(const row of fixture.rebaselineEdits)test(`rebaseline edit vector: ${row.name}`,()=>{
+ expect(rebaselineEditVerdictV1(row.markerAtMs,row.mtimeMs,row.applied,row.headHlc)).toBe(row.verdict as never);
 });
 
 for(const row of fixture.rebaselineVerdicts)test(`rebaseline vector: ${row.name}`,()=>{
@@ -463,11 +505,42 @@ for(const row of fixture.publishGates)test(`publish gate vector: ${row.name}`,()
 for(const row of fixture.retiredPuts)test(`retired put vector: ${row.name}`,()=>{
  expect(retiredPutVerdictV1(row.retirement,row.hlc,row.pathHadHead)).toEqual({admit:row.admit,reason:row.reason as never});
 });
+for(const row of fixture.heldPuts)test(`held put vector: ${row.name}`,()=>{
+ expect(heldPutVerdictV1(row.heldHlc,row.heldSha256,row.head)).toBe(row.verdict as never);
+ expect(heldFastForwardV1(row.base,row.headAtHold)).toBe(row.fastForward);
+});
+
+/** 🎣️ The set-gate verdict a vector names; any other word is a malformed vector. */
+const gateVerdictOfV1=(word:string):ReturnType<typeof setGateVerdictV1>=>{if(word==="none"||word==="veto"||word==="pass")return word;throw Error("Closed set-gate verdict required: "+word);};
+/** 🎣️ The incoming fate a vector names; any other word is a malformed vector. */
+const incomingFateOfV1=(word:string):ReturnType<typeof incomingFateV1>=>{if(word==="apply"||word==="lost-apply"||word==="merge-or-hold")return word;throw Error("Closed incoming fate required: "+word);};
+
+for(const row of fixture.setGateRecords)test(`set gate vector: ${row.name}`,()=>{
+ expect(setGateVerdictV1(row.text,row.required)).toBe(gateVerdictOfV1(row.verdict));
+});
+
+for(const row of fixture.incomingFates)test(`incoming fate vector: ${row.name}`,()=>{
+ expect(incomingFateV1(row.differs,row.same,row.base,row.older)).toBe(incomingFateOfV1(row.fate));
+});
+
+for(const row of fixture.unprovenReverts)test(`unproven revert vector: ${row.name}`,()=>{
+ expect(unprovenRevertIsStaleV1(row.head,row.sha256,row.known,row.row,row.fileMtimeMs)).toBe(row.stale);
+});
+
 for(const row of fixture.probationPuts)test(`probation put vector: ${row.name}`,()=>{
- expect(probationPutVerdictV1(row.retirement,row.nowMs,row.hlc,row.head,row.sha256)).toEqual({admit:row.admit,reason:row.reason as never});
+ expect(probationPutVerdictV1(row.retirement,row.nowMs,row.hlc,row.head,row.sha256,row.base,row.baseHeld)).toEqual({admit:row.admit,reason:row.reason as never});
+});
+for(const row of fixture.breachAuthority)test(`breach authority vector: ${row.name}`,()=>{
+ expect(breachAuthorityVerdictV1(row.retired,row.syncComplete)).toEqual({authority:row.authority,reason:row.reason as never});
 });
 for(const row of fixture.retirementWatch)test(`retirement watch vector: ${row.name}`,()=>{
- expect(retirementWatchVerdictV1(row.record,row.attestation,row.nowMs)).toEqual({expect:row.expect as never,reason:row.reason as never});
+ expect(retirementWatchVerdictV1(row.record,row.attestation,row.head,row.nowMs)).toEqual({expect:row.expect as never,reason:row.reason as never});
+});
+test("every reason of the lift verdict has an English and a German text, and every vector reason is one of them",()=>{
+ const reasons=schema.definitions.RetirementWatchCase.properties.reason.enum;
+ expect(Object.keys(LIFT_REASON_TEXTS_V1).sort()).toEqual([...reasons].sort());
+ for(const reason of reasons){expect(LIFT_REASON_TEXTS_V1[reason as keyof typeof LIFT_REASON_TEXTS_V1].en.length).toBeGreaterThan(8);expect(LIFT_REASON_TEXTS_V1[reason as keyof typeof LIFT_REASON_TEXTS_V1].de.length).toBeGreaterThan(8);}
+ for(const row of fixture.retirementWatch)expect(reasons).toContain(row.reason);
 });
 test("the retirement policy comes from the schema",()=>{expect(RETIREMENT_POLICY_V1.incomingAtMost).toBe(200);expect(RETIREMENT_POLICY_V1.probationMilliseconds).toBe(3_600_000);});
 for(const row of fixture.newPathPuts)test(`new path put vector: ${row.name}`,()=>{

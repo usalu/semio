@@ -252,8 +252,7 @@
       "maxCommands": 150000,
       "maxSvgBytes": 3000000,
       "maxPdfBytes": 3000000,
-      "maxSeconds": 10,
-      "countTolerance": 0.0005
+      "maxSeconds": 10
     }
   }
 }

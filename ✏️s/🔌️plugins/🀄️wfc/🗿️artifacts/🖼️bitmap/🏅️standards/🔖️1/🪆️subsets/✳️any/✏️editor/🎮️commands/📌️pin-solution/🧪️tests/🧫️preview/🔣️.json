@@ -167,6 +167,16 @@
   ],
   "cursorCases": [
     {
+      "id": "mounted-keep-preview-64",
+      "width": 64,
+      "height": 64,
+      "paletteSequence": [
+        0,
+        1
+      ],
+      "complete": true
+    },
+    {
       "id": "bounded-completion",
       "width": 65,
       "height": 64,

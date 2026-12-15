@@ -199,6 +199,9 @@ impl LaunchReceipt {
 
 pub(super) fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(value: D) -> Result<Option<T>, D::Error> { T::deserialize(value).map(Some) }
 
+/// 🏷️ The label verb of a pre-launch check: the daemon starts nothing else of the launch until that process exits with code 0.
+pub const GATE_VERB: &str = dashboard_launch::prelaunch::GATE_VERB;
+
 /// 🧬️ A launch as the daemon starts it: the services that must be ready first, then the processes of
 /// the launch in order, all under one group identifier.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -23,6 +23,7 @@ const NOT_REEXECUTED: &str = "The new repo could not be started: {reason}. / Das
 const BACKGROUND_STARTED: &str = "The installed repo does not match the checkout's contract or schema version; this call is served with the contract the installed repo embeds. A reinstall now runs in the background (one per machine; log {log}). / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und dieser Aufruf wird mit dem Vertrag bedient, den das installierte repo einbettet. Eine Neuinstallation läuft jetzt im Hintergrund (eine pro Maschine; Protokoll {log}).";
 const BACKGROUND_RUNNING: &str = "The installed repo does not match the checkout's contract or schema version; this call is served with the contract the installed repo embeds. A reinstall is already running in the background (log {log}). / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und dieser Aufruf wird mit dem Vertrag bedient, den das installierte repo einbettet. Eine Neuinstallation läuft bereits im Hintergrund (Protokoll {log}).";
 const BACKGROUND_SETTLED: &str = "The installed repo does not match the checkout's contract or schema version; this call is served with the contract the installed repo embeds. The reinstall for this exact source snapshot already ran ({outcome}; log {log}) and does not start again until the sources change. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und dieser Aufruf wird mit dem Vertrag bedient, den das installierte repo einbettet. Die Neuinstallation für genau diesen Quellstand lief bereits ({outcome}; Protokoll {log}) und startet erst nach einer Änderung der Quellen erneut.";
+const BACKGROUND_DEBOUNCED: &str = "The installed repo does not match the checkout's contract or schema version; this call is served with the contract the installed repo embeds. There is at most one automatic reinstall per interval and the last one is too recent (log {log}); flights install code on demand. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und dieser Aufruf wird mit dem Vertrag bedient, den das installierte repo einbettet. Es gibt höchstens eine automatische Neuinstallation pro Zeitraum und die letzte ist zu frisch (Protokoll {log}); Flüge installieren Code auf Abruf.";
 const SETTLED_OK: &str = "succeeded / erfolgreich";
 const SETTLED_FAILED: &str = "failed / fehlgeschlagen";
 #[path = "✈️flight/🦀️.rs"]
@@ -71,13 +72,14 @@ pub(super) fn step(baseline: &Option<String>, maximum: u64, look: &Observation) 
 
 /// 🛤 What a call that the installed binary cannot serve does, decided before anything starts: refuse plainly (opted out), follow an installation that already activated another generation, leave the running background flight alone, stay quiet about a source snapshot whose install already ran, or start the one background flight.
 #[derive(Debug, PartialEq, Eq)]
-enum Route { Off, Handoff(PathBuf), Running, Settled { ok: bool }, Start }
+enum Route { Off, Handoff(PathBuf), Running, Debounced, Settled { ok: bool }, Start }
 
-/// 🧭 The route of one stale call: it never depends on a clock, so a failed install on an unchanged snapshot is never run again however long ago it ran, and it never waits.
-fn route(enabled: bool, moved: Option<PathBuf>, held: bool, record: Option<&flight::Record>, snapshot: &str) -> Route {
+/// 🧭 The route of one stale call: a running flight is left alone first (a flight that holds the lock always wins), then at most one automatic reinstall per `automaticMinimumIntervalSeconds` whatever the sources did meanwhile, then a snapshot whose install already ran stays settled however old it is; only a call that passes all three starts, and it never waits.
+fn route(enabled: bool, moved: Option<PathBuf>, held: bool, record: Option<&flight::Record>, snapshot: &str, now: u64) -> Route {
     if !enabled { return Route::Off; }
     if let Some(binary) = moved { return Route::Handoff(binary); }
     if held { return Route::Running; }
+    if record.is_some_and(|last| now.saturating_sub(last.at_ms) < number("automaticMinimumIntervalSeconds") * 1000) { return Route::Debounced; }
     match record.filter(|last| last.snapshot == snapshot) { Some(last) => Route::Settled { ok: last.ok }, None => Route::Start }
 }
 
@@ -91,6 +93,7 @@ fn act(route: Route, background: &mut dyn Background, log: &Path, say: &mut dyn 
         Route::Off => {}
         Route::Handoff(binary) => { say(MOVED); return Some(binary); }
         Route::Running => say(&BACKGROUND_RUNNING.replace("{log}", &log)),
+        Route::Debounced => say(&BACKGROUND_DEBOUNCED.replace("{log}", &log)),
         Route::Settled { ok } => say(&BACKGROUND_SETTLED.replace("{outcome}", if ok { SETTLED_OK } else { SETTLED_FAILED }).replace("{log}", &log)),
         Route::Start => match background.start() { Ok(()) => say(&BACKGROUND_STARTED.replace("{log}", &log)), Err(reason) => say(&NOT_STARTED.replace("{reason}", &reason)) },
     }
@@ -282,7 +285,7 @@ pub(crate) fn heal(args: &[String]) -> Option<i32> {
         flight::snapshot(&root, flight::now_ms())
     } else { String::new() };
     let log = directory.join(text("logFile"));
-    act(route(on, moved, held, record.as_ref(), &snapshot), &mut Detached { binary, log: log.clone() }, &log, &mut |line| eprintln!("{line}")).map(|target| reexec(&target, args, handoffs(&env)))
+    act(route(on, moved, held, record.as_ref(), &snapshot, flight::now_ms()), &mut Detached { binary, log: log.clone() }, &log, &mut |line| eprintln!("{line}")).map(|target| reexec(&target, args, handoffs(&env)))
 }
 
 #[cfg(test)]
@@ -296,6 +299,8 @@ mod tests {
     fn published_argv_uses_the_host_gate_environment() {
         assert_eq!(super::text("argvEnvironment"), "SEMIO_REPO_ARGV");
     }
+
+    const NOW: u64 = 10_000_000_000;
 
     fn target() -> PathBuf { PathBuf::from("/store/g/new/repo") }
 
@@ -316,14 +321,14 @@ mod tests {
 
     #[test]
     fn a_stale_call_starts_one_background_flight_and_returns_at_once_with_the_reason() {
-        let (target, starts, said) = handle(route(true, None, false, None, "s1"), Ok(()));
+        let (target, starts, said) = handle(route(true, None, false, None, "s1", NOW), Ok(()));
         assert_eq!((target, starts, said.len()), (None, 1, 1));
         assert!(said[0].contains("contract or schema version") && said[0].contains("background") && said[0].contains("/store/reinstall.log") && said[0].contains(" / "));
     }
 
     #[test]
     fn a_running_flight_is_left_alone_and_never_started_twice() {
-        let (target, starts, said) = handle(route(true, None, true, Some(&record("s0", false, 1)), "s1"), Ok(()));
+        let (target, starts, said) = handle(route(true, None, true, Some(&record("s0", false, 1)), "s1", NOW), Ok(()));
         assert_eq!((target, starts, said.len()), (None, 0, 1));
         assert!(said[0].contains("already running"));
     }
@@ -331,29 +336,59 @@ mod tests {
     #[test]
     fn a_failed_install_never_runs_again_on_the_same_snapshot_however_old_it_is_but_runs_when_the_snapshot_changes() {
         let failed = record("broken", false, 1);
-        assert_eq!(route(true, None, false, Some(&failed), "broken"), Route::Settled { ok: false });
-        let (target, starts, said) = handle(route(true, None, false, Some(&failed), "broken"), Ok(()));
+        assert_eq!(route(true, None, false, Some(&failed), "broken", NOW), Route::Settled { ok: false });
+        let (target, starts, said) = handle(route(true, None, false, Some(&failed), "broken", NOW), Ok(()));
         assert_eq!((target, starts, said.len()), (None, 0, 1));
         assert!(said[0].contains("does not start again until the sources change") && said[0].contains("failed"));
-        assert_eq!(route(true, None, false, Some(&failed), "edited"), Route::Start);
+        assert_eq!(route(true, None, false, Some(&failed), "edited", NOW), Route::Start);
         assert_eq!(handle(Route::Start, Ok(())).1, 1);
     }
 
     #[test]
+    fn an_automatic_install_is_debounced_whatever_the_snapshot_and_the_outcome_of_the_last_one() {
+        let interval = super::number("automaticMinimumIntervalSeconds") * 1000;
+        for ok in [true, false] {
+            let recent = record("older", ok, NOW - interval + 1000);
+            assert_eq!(route(true, None, false, Some(&recent), "edited", NOW), Route::Debounced, "ok {ok}");
+            let old = record("older", ok, NOW - interval);
+            assert_eq!(route(true, None, false, Some(&old), "edited", NOW), Route::Start, "ok {ok}");
+        }
+        assert_eq!(route(true, None, true, Some(&record("older", true, NOW - 1)), "edited", NOW), Route::Running, "a running flight is named before the debounce");
+        let (target, starts, said) = handle(Route::Debounced, Ok(()));
+        assert_eq!((target, starts, said.len()), (None, 0, 1));
+        assert!(said[0].contains("at most one automatic reinstall") && said[0].contains(" / "));
+    }
+
+    #[test]
+    fn the_route_follows_the_shared_vectors() {
+        let vector: Value = serde_json::from_str(include_str!("../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
+        let (now, interval) = (vector["routeCases"]["nowMs"].as_u64().unwrap(), vector["routeCases"]["minimumIntervalSeconds"].as_u64().unwrap());
+        assert_eq!(interval, super::number("automaticMinimumIntervalSeconds"));
+        for case in vector["routeCases"]["cases"].as_array().unwrap() {
+            let last = case["last"].as_object().map(|row| record(row["snapshot"].as_str().unwrap(), row["ok"].as_bool().unwrap(), now - row["ageSeconds"].as_u64().unwrap() * 1000));
+            let found = match route(true, None, case["held"].as_bool().unwrap(), last.as_ref(), case["snapshot"].as_str().unwrap(), now) {
+                Route::Start => "start".to_owned(), Route::Running => "running".to_owned(), Route::Debounced => "debounced".to_owned(),
+                Route::Settled { ok } => format!("settled-{}", if ok { "ok" } else { "failed" }), other => format!("{other:?}"),
+            };
+            assert_eq!(found, case["route"].as_str().unwrap(), "{}", case["name"]);
+        }
+    }
+
+    #[test]
     fn an_install_that_succeeded_on_this_snapshot_is_not_repeated_either() {
-        assert_eq!(route(true, None, false, Some(&record("s1", true, 1)), "s1"), Route::Settled { ok: true });
+        assert_eq!(route(true, None, false, Some(&record("s1", true, 1)), "s1", NOW), Route::Settled { ok: true });
     }
 
     #[test]
     fn an_installation_that_already_moved_on_is_followed_without_starting_anything() {
-        let route = route(true, Some(target()), true, Some(&record("s1", false, 1)), "s1");
+        let route = route(true, Some(target()), true, Some(&record("s1", false, 1)), "s1", NOW);
         let (followed, starts, _) = handle(route, Ok(()));
         assert_eq!((followed, starts), (Some(target()), 0));
     }
 
     #[test]
     fn an_opted_out_call_gets_the_plain_refusal_and_nothing_starts() {
-        let (followed, starts, said) = handle(route(false, Some(target()), false, None, "s1"), Ok(()));
+        let (followed, starts, said) = handle(route(false, Some(target()), false, None, "s1", NOW), Ok(()));
         assert_eq!((followed, starts, said.len()), (None, 0, 0));
     }
 

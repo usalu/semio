@@ -4,7 +4,7 @@ export interface DagSelectionTextGrant {readonly fuel:number;readonly nowMillise
 /** 🚧️ Identifies a refused retained text step without changing its continuation. */
 export type DagSelectionTextFault="Cancelled"|"Interrupted"|"Deadline"|"NoFuel"|"Limit"|"Sealed";
 /** 🚨️ Owns the physical cursor refusal identity. */
-export class DagSelectionTextError extends Error {constructor(readonly fault:DagSelectionTextFault){super(fault);this.name="DagSelectionTextError"}}
+export class DagSelectionTextError extends Error {readonly fault:DagSelectionTextFault;constructor(fault:DagSelectionTextFault){super(fault);this.fault=fault;this.name="DagSelectionTextError"}}
 /** 📬️ Publishes preflight size, one byte, progress or completion. */
 export type DagSelectionTextStep={readonly kind:"progress";readonly completed:number;readonly total:number}|{readonly kind:"census";readonly bytes:number}|{readonly kind:"byte";readonly byte:number}|{readonly kind:"complete"};
 type Phase="censusNode"|"censusText"|"open"|"seek"|"separator"|"quoteOpen"|"text"|"escape"|"quoteClose"|"close"|"complete";
@@ -17,7 +17,8 @@ function escapeLength(byte:number):number{return byte===34||byte===92||shortEsca
 /** 🧾️ Retains exact JSON preflight and one-unit publication over borrowed selection facts. */
 export class DagSelectionJsonCursor {
  #phase:Phase="censusNode";#candidate=0;#selected=0;#emitted=0;#census=2;#output=0;#units=0;#utf8=[0,0,0,0];#utf8Length=0;#utf8Cursor=0;#escape=[0,0,0,0,0,0];#escapeLength=0;#escapeCursor=0;
- constructor(readonly domain:DagSelectionDomain){if(domain!=="nodes"&&domain!=="edges")refuse("Limit")}
+ readonly domain:DagSelectionDomain;
+ constructor(domain:DagSelectionDomain){this.domain=domain;if(domain!=="nodes"&&domain!=="edges")refuse("Limit")}
  #resetText():void{this.#units=0;this.#utf8Length=0;this.#utf8Cursor=0}
  #byte(text:string):number|undefined{
   if(this.#utf8Cursor===this.#utf8Length){if(this.#units===text.length)return undefined;let point=text.charCodeAt(this.#units++);if(point>=0xd800&&point<=0xdbff){const next=text.charCodeAt(this.#units++);if(!(next>=0xdc00&&next<=0xdfff))refuse("Limit");point=0x10000+((point-0xd800)<<10)+(next-0xdc00)}else if(point>=0xdc00&&point<=0xdfff)refuse("Limit");

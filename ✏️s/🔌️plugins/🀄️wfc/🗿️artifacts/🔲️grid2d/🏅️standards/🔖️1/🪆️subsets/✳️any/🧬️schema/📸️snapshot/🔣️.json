@@ -4,117 +4,609 @@
   "title": "Grid2dSnapshot",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "seed", "width", "height", "cellWidth", "cellHeight", "periodicX", "periodicY"],
+  "required": [
+    "schema",
+    "seed",
+    "solver",
+    "width",
+    "height",
+    "cellWidth",
+    "cellHeight",
+    "periodicX",
+    "periodicY"
+  ],
   "definitions": {
     "WfcColor": {
       "title": "WfcColor",
       "type": "object",
       "additionalProperties": false,
-      "required": ["r", "g", "b", "a"],
+      "required": [
+        "r",
+        "g",
+        "b",
+        "a"
+      ],
       "properties": {
-        "r": { "type": "integer", "minimum": 0, "maximum": 255 },
-        "g": { "type": "integer", "minimum": 0, "maximum": 255 },
-        "b": { "type": "integer", "minimum": 0, "maximum": 255 },
-        "a": { "type": "integer", "minimum": 0, "maximum": 255 }
+        "r": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "g": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "b": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "a": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
       }
     },
     "WfcPoint2": {
       "title": "WfcPoint2",
       "type": "object",
       "additionalProperties": false,
-      "required": ["x", "y"],
-      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
     },
     "WfcPathSegment": {
       "title": "WfcPathSegment",
       "type": "object",
-      "required": ["kind"],
+      "required": [
+        "kind"
+      ],
       "properties": {
-        "kind": { "type": "string", "enum": ["moveTo", "lineTo", "quadTo", "cubicTo", "close"] },
-        "to": { "$ref": "#/definitions/WfcPoint2" },
-        "ctrl": { "$ref": "#/definitions/WfcPoint2" },
-        "ctrl1": { "$ref": "#/definitions/WfcPoint2" },
-        "ctrl2": { "$ref": "#/definitions/WfcPoint2" }
-      }
+        "kind": {
+          "type": "string",
+          "enum": [
+            "moveTo",
+            "lineTo",
+            "quadTo",
+            "cubicTo",
+            "close"
+          ]
+        },
+        "to": {
+          "$ref": "#/definitions/WfcPoint2"
+        },
+        "ctrl": {
+          "$ref": "#/definitions/WfcPoint2"
+        },
+        "ctrl1": {
+          "$ref": "#/definitions/WfcPoint2"
+        },
+        "ctrl2": {
+          "$ref": "#/definitions/WfcPoint2"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "moveTo"
+              ]
+            },
+            "to": {}
+          },
+          "required": [
+            "kind",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "lineTo"
+              ]
+            },
+            "to": {}
+          },
+          "required": [
+            "kind",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "quadTo"
+              ]
+            },
+            "ctrl": {},
+            "to": {}
+          },
+          "required": [
+            "kind",
+            "ctrl",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "cubicTo"
+              ]
+            },
+            "ctrl1": {},
+            "ctrl2": {},
+            "to": {}
+          },
+          "required": [
+            "kind",
+            "ctrl1",
+            "ctrl2",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "close"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      ]
     },
     "WfcVectorPath": {
       "title": "WfcVectorPath",
       "type": "object",
       "additionalProperties": false,
-      "required": ["segments", "strokeWidth"],
+      "required": [
+        "segments",
+        "strokeWidth"
+      ],
       "properties": {
-        "segments": { "type": "array", "items": { "$ref": "#/definitions/WfcPathSegment" } },
-        "fill": { "$ref": "#/definitions/WfcColor" },
-        "stroke": { "$ref": "#/definitions/WfcColor" },
-        "strokeWidth": { "type": "number" }
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WfcPathSegment"
+          }
+        },
+        "fill": {
+          "$ref": "#/definitions/WfcColor"
+        },
+        "stroke": {
+          "$ref": "#/definitions/WfcColor"
+        },
+        "strokeWidth": {
+          "type": "number"
+        }
       }
     },
     "WfcTileMedia2d": {
       "title": "WfcTileMedia2d",
       "type": "object",
-      "required": ["kind"],
+      "required": [
+        "kind"
+      ],
       "properties": {
-        "kind": { "type": "string", "enum": ["bitmap", "vector", "image"] },
-        "width": { "type": "integer", "minimum": 1 },
-        "height": { "type": "integer", "minimum": 1 },
-        "palette": { "type": "array", "items": { "$ref": "#/definitions/WfcColor" } },
-        "pixels": { "type": "string", "format": "base64" },
-        "paths": { "type": "array", "items": { "$ref": "#/definitions/WfcVectorPath" } },
-        "child": { "$ref": "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/child/schema.json" }
-      }
+        "kind": {
+          "type": "string",
+          "enum": [
+            "bitmap",
+            "vector",
+            "image"
+          ]
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "palette": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WfcColor"
+          }
+        },
+        "pixels": {
+          "type": "string",
+          "format": "base64"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WfcVectorPath"
+          }
+        },
+        "child": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/child/schema.json"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "bitmap"
+              ]
+            },
+            "width": {},
+            "height": {},
+            "palette": {},
+            "pixels": {}
+          },
+          "required": [
+            "kind",
+            "width",
+            "height",
+            "palette",
+            "pixels"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "vector"
+              ]
+            },
+            "paths": {}
+          },
+          "required": [
+            "kind",
+            "paths"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "image"
+              ]
+            },
+            "child": {}
+          },
+          "required": [
+            "kind",
+            "child"
+          ],
+          "additionalProperties": false
+        }
+      ]
     },
     "WfcTile2d": {
       "title": "WfcTile2d",
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "weight", "media"],
+      "required": [
+        "id",
+        "weight",
+        "media"
+      ],
       "properties": {
-        "id": { "type": "string" },
-        "label": { "type": "string" },
-        "weight": { "type": "number", "exclusiveMinimum": 0 },
-        "media": { "$ref": "#/definitions/WfcTileMedia2d" }
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "media": {
+          "$ref": "#/definitions/WfcTileMedia2d"
+        }
       }
     },
     "WfcAdjacencyRule2d": {
       "title": "WfcAdjacencyRule2d",
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "tileAId", "tileBId", "direction", "allowed"],
+      "required": [
+        "id",
+        "tileAId",
+        "tileBId",
+        "direction",
+        "allowed"
+      ],
       "properties": {
-        "id": { "type": "string" },
-        "tileAId": { "type": "string" },
-        "tileBId": { "type": "string" },
-        "direction": { "type": "string", "enum": ["LEFT", "RIGHT", "TOP", "BOTTOM"] },
-        "allowed": { "type": "boolean" }
+        "id": {
+          "type": "string"
+        },
+        "tileAId": {
+          "type": "string"
+        },
+        "tileBId": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "LEFT",
+            "RIGHT",
+            "TOP",
+            "BOTTOM"
+          ]
+        },
+        "allowed": {
+          "type": "boolean"
+        }
       }
     },
     "WfcPinnedCell2d": {
       "title": "WfcPinnedCell2d",
       "type": "object",
       "additionalProperties": false,
-      "required": ["x", "y", "tileId"],
-      "properties": { "x": { "type": "integer", "minimum": 0 }, "y": { "type": "integer", "minimum": 0 }, "tileId": { "type": "string" } }
+      "required": [
+        "x",
+        "y",
+        "tileId"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tileId": {
+          "type": "string"
+        }
+      }
     },
     "WfcCell2d": {
       "title": "WfcCell2d",
       "type": "object",
       "additionalProperties": false,
-      "required": ["x", "y"],
-      "properties": { "x": { "type": "integer", "minimum": 0 }, "y": { "type": "integer", "minimum": 0 } }
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "WfcSolver2d": {
+      "title": "WfcSolver2d",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heuristic",
+        "restart",
+        "maxAttempts"
+      ],
+      "properties": {
+        "heuristic": {
+          "type": "string",
+          "enum": [
+            "weighted-entropy",
+            "mrv",
+            "scanline"
+          ],
+          "description": "Which unresolved cell the solver collapses next."
+        },
+        "maxBacktracks": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Backtrack budget per solve; absent means unlimited."
+        },
+        "restart": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "never",
+                "fixed",
+                "geometric",
+                "luby"
+              ]
+            },
+            "base": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "factor": {
+              "type": "number",
+              "exclusiveMinimum": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "never"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "base"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "factor"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "fixed",
+                      "luby"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "base"
+                ],
+                "not": {
+                  "required": [
+                    "factor"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "geometric"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "base",
+                  "factor"
+                ]
+              }
+            }
+          ]
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        }
+      }
     }
   },
   "properties": {
-    "schema": { "type": "string", "x-semio-state": "artifact" },
-    "seed": { "type": "integer", "minimum": 0, "x-semio-state": "artifact" },
-    "width": { "type": "integer", "minimum": 1, "x-semio-state": "artifact" },
-    "height": { "type": "integer", "minimum": 1, "x-semio-state": "artifact" },
-    "cellWidth": { "type": "number", "exclusiveMinimum": 0, "x-semio-state": "artifact" },
-    "cellHeight": { "type": "number", "exclusiveMinimum": 0, "x-semio-state": "artifact" },
-    "periodicX": { "type": "boolean", "x-semio-state": "artifact" },
-    "periodicY": { "type": "boolean", "x-semio-state": "artifact" },
-    "tiles": { "type": "array", "items": { "$ref": "#/definitions/WfcTile2d" }, "x-semio-state": "artifact" },
-    "rules": { "type": "array", "items": { "$ref": "#/definitions/WfcAdjacencyRule2d" }, "x-semio-state": "artifact" },
-    "pinned": { "type": "array", "items": { "$ref": "#/definitions/WfcPinnedCell2d" }, "x-semio-state": "artifact" },
-    "masked": { "type": "array", "items": { "$ref": "#/definitions/WfcCell2d" }, "x-semio-state": "artifact" }
+    "schema": {
+      "type": "string",
+      "x-semio-state": "artifact"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-state": "artifact"
+    },
+    "solver": {
+      "$ref": "#/definitions/WfcSolver2d",
+      "x-semio-state": "artifact"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "x-semio-state": "artifact",
+      "maximum": 128
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1,
+      "x-semio-state": "artifact",
+      "maximum": 128
+    },
+    "cellWidth": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-semio-state": "artifact"
+    },
+    "cellHeight": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-semio-state": "artifact"
+    },
+    "periodicX": {
+      "type": "boolean",
+      "x-semio-state": "artifact"
+    },
+    "periodicY": {
+      "type": "boolean",
+      "x-semio-state": "artifact"
+    },
+    "tiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/WfcTile2d"
+      },
+      "x-semio-state": "artifact"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/WfcAdjacencyRule2d"
+      },
+      "x-semio-state": "artifact"
+    },
+    "pinned": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/WfcPinnedCell2d"
+      },
+      "x-semio-state": "artifact"
+    },
+    "masked": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/WfcCell2d"
+      },
+      "x-semio-state": "artifact"
+    }
   }
 }

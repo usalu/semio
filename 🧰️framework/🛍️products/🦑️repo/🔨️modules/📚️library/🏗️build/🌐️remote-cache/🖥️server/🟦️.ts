@@ -9,6 +9,7 @@ import {remoteCacheBoundV1,remoteCacheOwnHolderV1,remoteCachePressureBytesV1,typ
 import {casEffectiveCapBytesV1,casReserveBytesV1,declareCasRoleV1,measureCasPartitionV1} from "../../🗄️cas/🌡️partition/🟦️.ts";
 import {createFleetGateV1,type FleetAccessV1,type FleetGateV1} from "../🛰️fleet/🪪️identity/🛂️gate/🟦️.ts";
 import {readFleetOriginPrivateV1,createFleetRegistryV1,createFleetVerifierV1,fleetContentHashV1,FLEET_CONTENT_HEADER_V1} from "../🛰️fleet/🪪️identity/🟦️.ts";
+import {CACHE_VOLUME_HEALING_V1} from "../🛰️fleet/🚧️refusal/🟦️.ts";
 import {openProvenanceV1,PROVENANCE_SUPERSEDING_CLASSES_V1,PROVENANCE_VOLATILE_OUTPUTS_V1,provenanceClassV1,provenanceDifferingV1,provenanceFingerprintV1,provenanceStreamsEquivalentV1,type ConsumptionV1,type DivergenceHourV1,type DivergenceV1,type DivergenceWindowV1,type ProvenanceV1} from "../🧾️provenance/🟦️.ts";
 import {createMirrorHandlerV1} from "../🪞️mirror/🟦️.ts";
 import {openCounterLedgerV1,type CounterLedgerV1} from "../../📈️counter-ledger/🟦️.ts";
@@ -22,6 +23,7 @@ import {join} from "node:path";
 import {parseRemoteCacheActionResultV1,parseRemoteCacheStableResultV1,validateRemoteCacheActionResultV1,type RemoteCacheValidationV1} from "../🔬️action-result/🟦️.ts";
 import {acquireRemoteCacheLockV1,renewRemoteCacheLockV1,REMOTE_CACHE_COLLECTOR_LOCK_V1,REMOTE_CACHE_SERVER_LOCK_V1} from "../🧹️collector/🟦️.ts";
 import {openTreeDigestsV1,type TreeDigestsV1} from "../🏷️retention/🍂️staleness/🟦️.ts";
+import {classifyRemoteCacheMissV1,REMOTE_CACHE_MISS_HEADER_V1} from "../🪦️dropped-keys/🟦️.ts";
 import {RemoteCacheStoreV1,REMOTE_CACHE_KINDS_V1,type RemoteCacheRetentionOptionsV1,type RemoteCacheKindV1,type RemoteCachePutModeV1,type RemoteCacheStoreEventV1} from "../💾️store/🟦️.ts";
 import {isSlotIdV1,requireSlotShapeV1,SLOT_HEADER_V1,type DeclarationV1,type StalenessModeV1} from "../../🪢️slots/🟦️.ts";
 import {readRemoteCacheEntryV1} from "../📂️entry/🟦️.ts";
@@ -57,7 +59,10 @@ export type RemoteCacheServerStatusV1=Readonly<{version:1;casCapacity?:RemoteCac
 export type RemoteCacheRequestEventV1=Readonly<{stage:"request";method:string;path:string;status:number;milliseconds:number}>;
 
 /** 🔌️ Everything the web-standard handler needs. */
-export type RemoteCacheHandlerOptionsV1=Readonly<{capacityDetail?:()=>string;casCapacity?:()=>RemoteCacheCasCapacityV1|undefined;onRefusal?:(kind:RemoteCacheRefusalKindV1,detail?:string)=>void;store:RemoteCacheStoreV1;tokens:RemoteCacheTokensV1;defaultInstance:string;instances?:readonly string[];readOnly?:boolean;validation?:RemoteCacheValidationV1;maximumActionResultBytes?:number;startedAt?:Date;claims?:ClaimTableV1;mirror?:(request:Request)=>Promise<Response|undefined>;peers?:FleetPeerReadThroughV1;gate?:FleetGateV1;provenance?:ProvenanceV1;fleetStatus?:()=>RemoteCacheFleetStatusV1;hostStore?:Pick<import("../../🗄️cas/🗃️store/🟦️.ts").CasStoreV1,"lease"|"releaseLease">;onRequest?:(event:RemoteCacheRequestEventV1)=>void;ledger?:CounterLedgerV1}>;
+/** 🚪️ Why a write is refused before it starts: the seconds to wait and the bilingual text; the answer is a 503 that names itself (`x-semio-refusal: volume-healing`), so a client waits and asks again like it does for a held refusal. */
+export type RemoteCacheWriteRefusalV1=Readonly<{retryAfterSeconds:number;text:string}>;
+
+export type RemoteCacheHandlerOptionsV1=Readonly<{writeGate?:()=>RemoteCacheWriteRefusalV1|undefined;capacityDetail?:()=>string;casCapacity?:()=>RemoteCacheCasCapacityV1|undefined;onRefusal?:(kind:RemoteCacheRefusalKindV1,detail?:string)=>void;store:RemoteCacheStoreV1;tokens:RemoteCacheTokensV1;defaultInstance:string;instances?:readonly string[];readOnly?:boolean;validation?:RemoteCacheValidationV1;maximumActionResultBytes?:number;startedAt?:Date;claims?:ClaimTableV1;mirror?:(request:Request)=>Promise<Response|undefined>;peers?:FleetPeerReadThroughV1;gate?:FleetGateV1;provenance?:ProvenanceV1;fleetStatus?:()=>RemoteCacheFleetStatusV1;hostStore?:Pick<import("../../🗄️cas/🗃️store/🟦️.ts").CasStoreV1,"lease"|"releaseLease">;onRequest?:(event:RemoteCacheRequestEventV1)=>void;ledger?:CounterLedgerV1}>;
 
 const RESERVED=new Set(["ac","cas","v1","healthz","status","evidence","claim","mirror"]),INSTANCE=/^[a-z0-9][a-z0-9._-]{0,63}$/u,DIGEST=/^[0-9a-f]{64}$/u,KEY=/^[a-z0-9_-]{1,128}$/u,TREE_BYTES=16*1048576,
  text=(status:number,message:string,headers:Record<string,string>={})=>new Response(message+"\n",{status,headers:{"content-type":"text/plain",...headers}}),
@@ -110,6 +115,7 @@ export function createRemoteCacheHandlerV1(options:RemoteCacheHandlerOptionsV1):
  const claims=options.claims??createClaimTableV1(),counters:RemoteCacheCountersV1={ac:row(),cas:row(),nx:row()},validation=options.validation??"complete",readOnly=options.readOnly===true,limit=options.maximumActionResultBytes??4194304,
   startedAt=(options.startedAt??new Date()).toISOString(),gate=options.gate??createFleetGateV1({tokens:{read:options.tokens.read,write:options.tokens.write}});
  const publications=new Map<string,Promise<void>>();
+ const refuseWrite=(closed:RemoteCacheWriteRefusalV1):Response=>{options.onRefusal?.("volume-healing");return text(503,closed.text,{[CACHE_VOLUME_HEALING_V1.header]:CACHE_VOLUME_HEALING_V1.value,"retry-after":String(closed.retryAfterSeconds)});};
  options.ledger?.bind(()=>({ac:counters.ac,cas:counters.cas,nx:counters.nx,...(options.peers===undefined?{}:{peers:options.peers.counters()})}));
  const cumulative=():Readonly<{counters:RemoteCacheCountersV1;peers?:FleetPeerCountersV1}>=>{
   if(options.ledger===undefined)return {counters,...(options.peers===undefined?{}:{peers:options.peers.counters()})};
@@ -148,15 +154,16 @@ export function createRemoteCacheHandlerV1(options:RemoteCacheHandlerOptionsV1):
  if(options.provenance!==undefined){const provenance=options.provenance,store=options.store;store.useOrigins({origin:(namespace,kind,key)=>provenance.of(namespace,kind,key)?.origin,forget:(namespace,kind,key)=>provenance.forget(namespace,kind,key)});void store.indexed().then(()=>provenance.retain((namespace,kind,key)=>store.contains(namespace,kind as RemoteCacheKindV1,key)),()=>undefined);}
  const readResult=async(namespace:string,key:string,method:string,request:Request):Promise<Response>=>{
   const counter=counters.ac;
+  const missed=(blobGone:boolean):Response=>{counter.misses++;if(blobGone)counter.stale++;return text(404,"Not found",{[REMOTE_CACHE_MISS_HEADER_V1]:classifyRemoteCacheMissV1({present:blobGone,blobGone,dropped:!blobGone&&options.store.recentlyDropped(namespace,"ac",key)})});};
   if(validation!=="complete"){
    const entry=await options.store.read(namespace,"ac",key);
-   if(!entry){const near=await throughPeers(request,{namespace,kind:"ac",key});if(near)return near;counter.misses++;return text(404,"Not found");}
+   if(!entry){const near=await throughPeers(request,{namespace,kind:"ac",key});if(near)return near;return missed(false);}
    const whole=method==="GET"?await readRemoteCacheEntryV1(entry.path,entry.size):null;
-   if(whole===undefined){counter.misses++;return text(404,"Not found");}
+   if(whole===undefined)return missed(false);
    counter.hits++;return new Response(whole==="lazy"?runtimeFileV1(entry.path).body():whole,{headers:{"content-type":"application/octet-stream","content-length":String(entry.size)}});
   }
   const bytes=await options.store.readBytes(namespace,"ac",key,limit);
-  if(bytes===undefined){const near=await throughPeers(request,{namespace,kind:"ac",key});if(near)return near;counter.misses++;return text(404,"Not found");}
+  if(bytes===undefined){const near=await throughPeers(request,{namespace,kind:"ac",key});if(near)return near;return missed(false);}
   try{
    const parsed=parseRemoteCacheActionResultV1(bytes);
    for(const value of[...parsed.references,...parsed.trees])if(!await options.store.has(namespace,"cas",value.hash))throw Error("blob left the store");
@@ -165,7 +172,7 @@ export function createRemoteCacheHandlerV1(options:RemoteCacheHandlerOptionsV1):
     const current=await options.store.readBytes(namespace,"ac",key,limit);
     if(current!==undefined&&Buffer.compare(current,bytes)===0)await options.store.remove(namespace,"ac",key);
    });
-   counter.stale++;counter.misses++;return text(404,"Not found");
+   return missed(true);
   }
   counter.hits++;return new Response((method==="GET"?bytes:null) as BodyInit|null,{headers:{"content-type":"application/octet-stream","content-length":String(bytes.byteLength)}});
  };
@@ -236,7 +243,7 @@ export function createRemoteCacheHandlerV1(options:RemoteCacheHandlerOptionsV1):
    const guard=await authenticate(request,url,peer,false);if("denied" in guard)return guard.denied;
    if(address.kind==="ac"){const answered=await readResult(address.namespace,address.key,method,request);if(method==="GET"&&answered.status===200)options.provenance?.consume(address.namespace,"ac",address.key,guard.access===undefined?"anonymous":guard.access.role==="static"?"static":guard.access.origin);return answered;}
    const lease=address.kind==="cas"?parseCasLeaseHeaderV1(request.headers.get(CAS_LEASE_HEADER_V1)):undefined;
-   if(lease!==undefined&&method==="HEAD"){try{await options.hostStore?.lease([address.key],undefined,lease.action);}catch{return text(503,"The lease could not be taken",{"retry-after":"1"});}}
+   if(lease!==undefined&&method==="HEAD"){const closed=options.writeGate?.();if(closed!==undefined)return refuseWrite(closed);try{await options.hostStore?.lease([address.key],undefined,lease.action);}catch{return text(503,"The lease could not be taken",{"retry-after":"1"});}}
    const entry=await options.store.read(address.namespace,address.kind,address.key),counter=counters[address.kind];
    if(!entry){const near=await throughPeers(request,address);if(near)return near;counter.misses++;return text(404,"Not found");}
    const whole=method==="GET"?await readRemoteCacheEntryV1(entry.path,entry.size):null;
@@ -248,6 +255,7 @@ export function createRemoteCacheHandlerV1(options:RemoteCacheHandlerOptionsV1):
   if(method==="DELETE"&&address.kind==="cas"&&parseCasLeaseHeaderV1(request.headers.get(CAS_LEASE_HEADER_V1))!==undefined){
    const guard=await authenticate(request,url,peer,true);if("denied" in guard)return guard.denied;
    if(readOnly)return text(403,"Forbidden: this cache is read-only");
+   const closed=options.writeGate?.();if(closed!==undefined)return refuseWrite(closed);
    await options.hostStore?.releaseLease([address.key],parseCasLeaseHeaderV1(request.headers.get(CAS_LEASE_HEADER_V1))!.action).catch(()=>undefined);return text(200,"Released");
   }
   if(method!=="PUT")return text(405,"Method not allowed",{allow:address.kind==="cas"?"GET, HEAD, PUT, DELETE":"GET, HEAD, PUT"});
@@ -257,6 +265,7 @@ export function createRemoteCacheHandlerV1(options:RemoteCacheHandlerOptionsV1):
   if(signed&&access!.content==="-")return text(400,"A signed write must carry the hash of its body");
   if(signed&&address.kind==="cas"&&access!.content!==address.key)return text(400,"The signed content hash of a blob is its digest");
   if(readOnly)return text(403,"Forbidden: this cache is read-only");
+  const closed=options.writeGate?.();if(closed!==undefined)return refuseWrite(closed);
   const counter=counters[address.kind],length=request.headers.get("content-length"),slotHeader=request.headers.get(SLOT_HEADER_V1);
   if(slotHeader!==null&&!isSlotIdV1(slotHeader))return text(400,"Invalid slot id");
   if(address.kind===NX_KIND&&length===null)return text(411,"Content-Length required");
@@ -344,7 +353,7 @@ export function createRemoteCacheHandlerV1(options:RemoteCacheHandlerOptionsV1):
 export type RemoteCacheTlsV1=Readonly<{certificate:string;key:string}>;
 
 /** ⚙️ Authors one running server: where to listen, what to store, who may use it and what it checks; `indexBytes` bounds the memory of the index of its store (default: the share of the soft memory bound of the host), and a `successor` of a hand-over listens at once and reads its index behind, like every server with `startupScan: "background"`. */
-export type RemoteCacheServerOptionsV1=Readonly<{report?:(line:string)=>void;blobSharePercent?:number;blobRoom?:RemoteCacheBlobRoomV1;retention?:RemoteCacheRetentionOptionsV1;graph?:Readonly<{sharePercent:number;supersedeGraceSeconds:number}>;fileBudget?:number;maximumConcurrentRequests?:number;admission?:Readonly<Partial<RemoteCacheAdmissionPolicyV1>>;bufferBytes?:number;indexBytes?:number;pressure?:()=>RemoteCacheMemoryLevelV1;reusePort?:boolean;successor?:boolean;startupScan?:"await"|"background";sliceMilliseconds?:number;closeMilliseconds?:number;stopGraceMilliseconds?:number;onActivity?:(active:number)=>void;fleet?:RemoteCacheFleetOptionsV1;peers?:FleetPeerReadThroughV1;allowWildcard?:boolean;mirror?:Readonly<{directory:string;maximumBytes?:number}>;hostStore?:import("../../🗄️cas/🗃️store/🟦️.ts").CasStoreV1;relieveVolume?:CasGuardPortsV1["relieve"];directory:string;host:string;additionalHosts?:readonly string[];port:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeDays:number;defaultInstance:string;instances?:readonly string[];tokens:RemoteCacheTokensV1;readOnly?:boolean;tls?:RemoteCacheTlsV1|undefined;validation?:RemoteCacheValidationV1;maximumActionResultBytes?:number;maintenanceSeconds?:number;graceMilliseconds?:number;staleness?:Readonly<{mode:StalenessModeV1;workspace:string;recheckSeconds:number;manifestNames:readonly string[];examples:number;toolchains?:()=>ReadonlySet<string>|undefined}>;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1|RemoteCacheRequestEventV1|Readonly<{stage:"listening";url:string}>|Readonly<{stage:"stopped"}>)=>void}>;
+export type RemoteCacheServerOptionsV1=Readonly<{writeGate?:()=>RemoteCacheWriteRefusalV1|undefined;report?:(line:string)=>void;blobSharePercent?:number;blobRoom?:RemoteCacheBlobRoomV1;retention?:RemoteCacheRetentionOptionsV1;graph?:Readonly<{sharePercent:number;supersedeGraceSeconds:number}>;fileBudget?:number;maximumConcurrentRequests?:number;admission?:Readonly<Partial<RemoteCacheAdmissionPolicyV1>>;bufferBytes?:number;indexBytes?:number;pressure?:()=>RemoteCacheMemoryLevelV1;reusePort?:boolean;successor?:boolean;startupScan?:"await"|"background";sliceMilliseconds?:number;closeMilliseconds?:number;stopGraceMilliseconds?:number;onActivity?:(active:number)=>void;fleet?:RemoteCacheFleetOptionsV1;peers?:FleetPeerReadThroughV1;allowWildcard?:boolean;mirror?:Readonly<{directory:string;maximumBytes?:number}>;hostStore?:import("../../🗄️cas/🗃️store/🟦️.ts").CasStoreV1;relieveVolume?:CasGuardPortsV1["relieve"];directory:string;host:string;additionalHosts?:readonly string[];port:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeDays:number;defaultInstance:string;instances?:readonly string[];tokens:RemoteCacheTokensV1;readOnly?:boolean;tls?:RemoteCacheTlsV1|undefined;validation?:RemoteCacheValidationV1;maximumActionResultBytes?:number;maintenanceSeconds?:number;graceMilliseconds?:number;staleness?:Readonly<{mode:StalenessModeV1;workspace:string;recheckSeconds:number;manifestNames:readonly string[];examples:number;toolchains?:()=>ReadonlySet<string>|undefined}>;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1|RemoteCacheRequestEventV1|Readonly<{stage:"listening";url:string}>|Readonly<{stage:"stopped"}>)=>void}>;
 
 /** 🛰️ A started server: its address, a live status and an orderly stop. */
 export interface RemoteCacheServerV1{readonly url:string;readonly port:number;readonly store:RemoteCacheStoreV1;readonly claims:ClaimTableV1;readonly stopped:Promise<void>;stop():Promise<void>}
@@ -426,7 +435,7 @@ export async function startRemoteCacheServerV1(options:RemoteCacheServerOptionsV
  const fleetStatus=():RemoteCacheFleetStatusV1=>{const origins:Record<string,number>={};for(const row of Object.values(registry?.origins()??{}))origins[row.status]=(origins[row.status]??0)+1;return {origins,denied:verifier?.denied()??{},transport:{crossGroup:"sealed",inGroup:options.fleet?.inGroup??"trusted-lan",sealedRoute:exchangeKey!==undefined}};};
  try{
   store=await RemoteCacheStoreV1.open({directory:options.directory,...options.fileBudget===undefined?{}:{fileBudget:options.fileBudget},...options.startupScan===undefined?{}:{startupScan:options.startupScan},...(options.hostStore?{host:options.hostStore,blobBoundBytes:upload=>remoteCacheBlobBoundV1(options.hostStore!,options.blobSharePercent,undefined,options.blobRoom,(store as RemoteCacheStoreV1|undefined)?.retentionNeedBytes(),upload),...options.graph===undefined?{}:{graph:{sharePercent:options.graph.sharePercent,supersedeGraceMilliseconds:options.graph.supersedeGraceSeconds*1000}}}:{}),...options.retention===undefined?{}:{retention:options.retention},maximumBytes:options.maximumBytes,maximumEntryBytes:options.maximumEntryBytes,indexBytes:options.indexBytes??remoteCacheMemoryBoundsV1(totalmem()).indexBytes,maximumAgeMilliseconds:options.maximumAgeDays*86400000,...options.sliceMilliseconds===undefined?{}:{sliceMilliseconds:options.sliceMilliseconds},...options.closeMilliseconds===undefined?{}:{closeMilliseconds:options.closeMilliseconds},...(tree===undefined||options.staleness===undefined?{}:{staleness:{mode:options.staleness.mode,tree,examples:options.staleness.examples,recheckMilliseconds:options.staleness.recheckSeconds*1000,manifestNames:options.staleness.manifestNames,...options.staleness.toolchains===undefined?{}:{toolchains:options.staleness.toolchains}}}),...(options.graceMilliseconds===undefined?{}:{graceMilliseconds:options.graceMilliseconds}),claimed:(namespace,kind,key)=>kind!=="cas"&&(table.claimed(namespace,kind,key)||options.claimed?.(namespace,kind,key)===true),...(options.signal?{signal:options.signal}:{}),...(options.onEvent?{onEvent:options.onEvent}:{})});
-  const opened=store,refusals=options.report===undefined?undefined:createRemoteCacheRefusalLogV1({report:options.report,intervalMilliseconds:60000}),handler=createRemoteCacheHandlerV1({store:opened,ledger,...refusals===undefined?{}:{onRefusal:(kind,detail)=>{refusals.record(kind,detail);}},...(options.hostStore===undefined?{}:{capacityDetail:remoteCacheCapacityDetailV1(options.hostStore),casCapacity:()=>readCasCapacityV1(options.hostStore!)}),claims:table,gate,provenance,...(options.hostStore===undefined?{}:{hostStore:options.hostStore}),...(options.peers===undefined?{}:{peers:options.peers}),...(registry===undefined?{}:{fleetStatus}),...(options.mirror?{mirror:createMirrorHandlerV1(options.mirror)}:{}),tokens:options.tokens,...(options.instances===undefined?{}:{instances:options.instances}),defaultInstance:options.defaultInstance,...(options.readOnly===undefined?{}:{readOnly:options.readOnly}),...(options.validation===undefined?{}:{validation:options.validation}),...(options.maximumActionResultBytes===undefined?{}:{maximumActionResultBytes:options.maximumActionResultBytes}),...(options.onEvent?{onRequest:options.onEvent}:{})});
+  const opened=store,refusals=options.report===undefined?undefined:createRemoteCacheRefusalLogV1({report:options.report,intervalMilliseconds:60000}),handler=createRemoteCacheHandlerV1({store:opened,ledger,...refusals===undefined?{}:{onRefusal:(kind,detail)=>{refusals.record(kind,detail);}},...options.writeGate===undefined?{}:{writeGate:options.writeGate},...(options.hostStore===undefined?{}:{capacityDetail:remoteCacheCapacityDetailV1(options.hostStore),casCapacity:()=>readCasCapacityV1(options.hostStore!)}),claims:table,gate,provenance,...(options.hostStore===undefined?{}:{hostStore:options.hostStore}),...(options.peers===undefined?{}:{peers:options.peers}),...(registry===undefined?{}:{fleetStatus}),...(options.mirror?{mirror:createMirrorHandlerV1(options.mirror)}:{}),tokens:options.tokens,...(options.instances===undefined?{}:{instances:options.instances}),defaultInstance:options.defaultInstance,...(options.readOnly===undefined?{}:{readOnly:options.readOnly}),...(options.validation===undefined?{}:{validation:options.validation}),...(options.maximumActionResultBytes===undefined?{}:{maximumActionResultBytes:options.maximumActionResultBytes}),...(options.onEvent?{onRequest:options.onEvent}:{})});
   const buffers=createRemoteCacheBufferBudgetV1({bytes:options.bufferBytes??remoteCacheMemoryBoundsV1(totalmem()).bufferBytes,...options.pressure===undefined?{}:{level:options.pressure}}),sealed=exchangeKey===undefined||options.fleet===undefined?undefined:createSealedHandlerV1({privateKey:exchangeKey,group:options.fleet.group,maximumBytes:options.maximumEntryBytes,handle:handler,streamBytes:REMOTE_CACHE_MEMORY_POLICY_V1.streamBytes,budget:buffers,busy:()=>{refusals?.record("memory");return remoteCacheBufferRefusalV1(buffers);}}),answer=async(request:Request,peer?:string):Promise<Response>=>{if(sealed!==undefined&&!gate.network(peer))return new Response("Forbidden\n",{status:403});return (await sealed?.(request,peer))??handler(request,peer);};
   const ceiling=options.maximumConcurrentRequests??Math.max(16,Math.floor((options.fileBudget??remoteCacheFileBudgetOfMachineV1())/4)),rules:RemoteCacheAdmissionPolicyV1={...REMOTE_CACHE_ADMISSION_POLICY_V1,...options.admission},admission=createRemoteCacheAdmissionV1({ceiling,policy:rules}),bulkBytes=rules.bulkBytes;
   const entry=async(request:Request,peer?:string):Promise<Response>=>{

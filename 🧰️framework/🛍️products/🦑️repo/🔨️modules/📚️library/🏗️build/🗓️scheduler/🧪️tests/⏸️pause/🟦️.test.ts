@@ -108,7 +108,7 @@ test.skipIf(process.platform==="win32")("the store waits behind a deliberately p
   expect(wardenProcessStoppedV1(holder.pid)).toBe(true);
   const recorded=readLockHolderV1(sched);
   expect(recorded?.pid).toBe(holder.pid);
-  writeLockHolderV1(sched,{pid:holder.pid,token:recorded!.token,operation:recorded!.operation,since:recorded!.since,heartbeat:receipt.suspendedAtMs});
+  writeLockHolderV1(sched,{pid:holder.pid,token:recorded!.token,operation:recorded!.operation,command:recorded!.command,since:recorded!.since,heartbeat:receipt.suspendedAtMs});
   let observed!:()=>void;
   const waited=new Promise<void>(resolve=>{observed=resolve;});
   const store=createFileSchedulerStoreV1(sched,{...SCHEDULER_POLICY_V1,heartbeatTimeoutMs:400},{host:()=>({budgetMegabytes:4096}),onWait:observed});

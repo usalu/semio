@@ -1,0 +1,5 @@
+import {test,expect} from "bun:test";
+import {readFileSync} from "node:fs";
+import {Database} from "bun:sqlite";
+import {requireCapturedPlaygroundPythonV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts";
+test("parent validates captured Python before component work",()=>{const source=readFileSync(new URL("../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts",import.meta.url),"utf8"),start=source.indexOf("const launch=async"),cut=source.indexOf("requirePreparedComponentCutV1(proof,invocation,cutControl)",start),check=source.indexOf("requireCapturedPlaygroundPythonV1(cut.sourceRoot,workspace)",cut),build=source.indexOf("buildComponentClosureV1(workspace",check),db=new Database(":memory:");try{expect(db.query("select ? < ? and ? < ?").values(cut,check,check,build)[0]![0]).toBe(1);expect(typeof requireCapturedPlaygroundPythonV1).toBe("function");}finally{db.close();}});

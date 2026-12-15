@@ -2,7 +2,7 @@
  * @see ../../🔐️consent/🚧️blocked/🧬️schema/🔣️.json
  * @see ../../🔐️consent/🚧️blocked/🔎️child/🟨️.mjs */
 import {expect,test} from "bun:test";
-import {spawnSync} from "node:child_process";
+import {fork,spawnSync} from "node:child_process";
 import {EventEmitter} from "node:events";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -70,3 +70,16 @@ test("the real child reports ok for a writable scratch checkout and its messages
   for(const message of sent)expect(validate(message),JSON.stringify(validate.errors)).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("a probe child whose door went away ends by itself within the orphan bound and never spins on the dead channel",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"consent-orphan-"));
+ try{
+  writeFileSync(join(directory,policy.readFile),"{}");
+  const started=Date.now(),process_=fork(child,[directory],{execPath:process.execPath,stdio:["ignore","ignore","ignore","ipc"]});
+  process_.once("message",()=>{process_.disconnect();});
+  const code=await new Promise<number|null>(done=>{const timer=setTimeout(()=>{try{process_.kill("SIGKILL");}catch{}done(-1);},policy.orphanMilliseconds*3);process_.once("exit",value=>{clearTimeout(timer);done(value);});});
+  expect(code).not.toBe(-1);
+  expect(Date.now()-started).toBeLessThan(policy.orphanMilliseconds*2);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+

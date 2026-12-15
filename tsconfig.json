@@ -13,7 +13,8 @@
     "skipLibCheck": true,
     "allowJs": false,
     "incremental": false,
-    "noEmit": true
+    "noEmit": true,
+    "erasableSyntaxOnly": true
   },
   "include": ["**/*.ts", "**/*.tsx"],
   "exclude": [
@@ -40,6 +41,7 @@
     "**/📺️renderer-modules/**",
     "**/🌐️browser-bundles/**",
     "**/🧫️fixtures/📁️some/**",
+    "**/🧫️fixtures/🧩️native-config/**",
     ".🧬semio/🦑️repo/🎫️tickets/**"
   ]
 }

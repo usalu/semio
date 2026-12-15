@@ -20,6 +20,7 @@ pub(super) const BITMAP_RETAINED_WORK_ITEMS: usize = 4_096;
 /// 🚦️ Per-tool publication lanes, read straight off each command's own emit.
 const BITMAP_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("change-seed"),
+    artifact_route("change-solver"),
     artifact_route("resize-input"),
     artifact_route("set-input-pixels"),
     artifact_route("add-palette-color"),
@@ -36,11 +37,14 @@ const BITMAP_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     host_only_route("setActiveExample"),
     artifact_route("pin-solution"),
     artifact_route("pin-preview"),
-    brush_route("canvasPointerDown"),
+    pointer_route("canvasPointerDown"),
     brush_route("canvasPointerMove"),
     brush_route("canvasPointerUp"),
     host_only_route("canvasDoubleClick"),
     host_only_route("setCamera"),
+    artifact_route("clear-pins"),
+    window_config_route("pick-color"),
+    artifact_route("fill-region"),
 ];
 
 const fn artifact_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
@@ -53,6 +57,10 @@ const fn window_config_route(tool_id: &'static str) -> ArtifactToolPublicationCo
 
 const fn brush_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
     ArtifactToolPublicationContract { tool_id, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient] }
+}
+
+const fn pointer_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
+    ArtifactToolPublicationContract { tool_id, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient, ArtifactToolPublicationLane::WindowConfig] }
 }
 
 const fn host_only_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
@@ -162,6 +170,10 @@ impl ArtifactCommandWork<EditorApp<BitmapEditor>> for BitmapCommandWork {
         let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
         let cfg = ConfigView { snapshot: input.config, window: input.context.and_then(|context| context.window_config.as_ref()) };
         let view_state = input.context.and_then(|context| context.view_state.as_deref());
+        let preview: Option<(&BitmapTransient, &[u8; 32])> = input.context.map(|context| (context.transient.as_ref(), &context.canonical_base_revision));
+        if let Some(emit) = BitmapEditor::surface_click(input.command, &doc, &cfg, view_state, preview)? {
+            return Ok(ArtifactCommandWorkStep::Complete(emit));
+        }
         let pointer = input.command.brush_pointer();
         if pointer.is_some() || matches!(input.command, BitmapEditorCommand::PaintStroke { .. }) {
             let detached = semio_plugin::app::GestureSlot::detached();

@@ -33,7 +33,7 @@ import {detachNativeImageWithRetryV1,createNativeImageDetachPortV1,nativeImageDe
 /** 🔁️ Detaches the mounted image of `root` without force and waits out a transient reader: a busy refusal is retried with the schema-declared back-off, each wait is reported in English and German naming the holders, and cancellation of `control` ends the wait. @see ./🔁️detach/🟦️.ts */
 function detachOwnedNativeImageV1(directory:string,root:string,control:ResourceLeaseControl):Promise<void>{
  const check=()=>checkResourceLeaseControl(control),output={maximumBytes:detachPolicy.holderMaximumBytes,maximumLines:detachPolicy.holderMaximumLines};
- return detachNativeImageWithRetryV1({port:createNativeImageDetachPortV1({cwd:directory,run:(program,args)=>captureOwnedCommandV1(program,args,directory,program===nativeImageHdiutilProgramV1?{control}:{control,output}),sleep:nativeImageDetachSleepV1(check)}),mountPoint:root,say:line=>{console.error(line);},check});
+ return detachNativeImageWithRetryV1({port:createNativeImageDetachPortV1({cwd:directory,run:(program,args)=>captureOwnedCommandV1(program,args,directory,program===nativeImageHdiutilProgramV1?{control}:{control,output}),sleep:nativeImageDetachSleepV1(check),image:join(directory,"fixed.dmg")}),mountPoint:root,say:line=>{console.error(line);},check});
 }
 
 /** 🏪️ Reopens one persistent fixed image under shared custody; its lease directory fixes the sole queue catalog. */

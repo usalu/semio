@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HermeticLawV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "rules", "vectors", "residual"],
+  "definitions": {
+    "RuleId": { "enum": ["host-environment", "host-home", "host-cache", "path-toolchain", "real-endpoint"] }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "rules": {
+      "description": "What a test file of the native-build tree must not contain: each rule is a pattern over the file with comments blanked (`text`) or with comments and string literals blanked (`code`).",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "scope", "pattern"],
+        "properties": { "id": { "$ref": "#/definitions/RuleId" }, "scope": { "enum": ["code", "text"] }, "pattern": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "vectors": {
+      "description": "Texts with the rules that must flag them, so the law itself is tested.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "flags"],
+        "properties": { "text": { "type": "string" }, "flags": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/RuleId" } } }
+      }
+    },
+    "residual": {
+      "description": "Test files outside the admission tree that still read the host, by path below the native-build tree: the law fails for a file that violates a rule it is not listed for, and for a listed rule the file no longer violates, so the list only shrinks.",
+      "type": "object",
+      "additionalProperties": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/RuleId" } }
+    }
+  }
+}

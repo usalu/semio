@@ -9,6 +9,8 @@ use semio_framework_replica_lock::{health, Paths};
 use serde_json::{json, Value};
 use std::{collections::HashMap, fs, io::Read, path::Path};
 
+static DIR_MODES: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../🔏️dir-modes/🧬️schema/🔣️.json")).expect("dir modes schema"));
+
 /// 🔏️ The digest of the code that runs: sha256 of the executable.
 pub fn code_digest() -> String {
     let mut hash = Sha256::new();
@@ -54,10 +56,46 @@ pub fn write_health(paths: &Paths, vitals: &Vitals) -> std::io::Result<()> {
     health::write(paths, &record)
 }
 
-/// 🏮️ Writes the status record of the daemon: the backlog facts are the origins that are further behind than the bound.
-pub fn write_status(worktree: &Path, origin: &str, wall: u64, over: &[(String, u64)]) -> std::io::Result<()> {
+/// 🔏️ How often the daemon repeats the audit of directory modes, in milliseconds.
+pub fn dir_modes_refresh() -> u64 { DIR_MODES["definitions"]["DirModesPolicy"]["const"]["refreshMilliseconds"].as_u64().unwrap_or(300_000) }
+
+/// 🔏️ The audit of the worktree directories that lack the owner read or search bit (`{count, sample}`), bounded by the policy of `🔏️dir-modes`; an unreadable directory is itself a finding.
+/// @see ../../🔏️dir-modes/🟦️.ts the twin that shares its vectors
+pub fn dir_modes(worktree: &Path) -> Value {
+    let policy = &DIR_MODES["definitions"]["DirModesPolicy"]["const"];
+    let (required, maximum, sample) = (policy["requiredOwnerBits"].as_u64().unwrap_or_default() as u32, policy["directoryMaximum"].as_u64().unwrap_or_default() as usize, policy["sampleMaximum"].as_u64().unwrap_or_default() as usize);
+    let skip: Vec<&str> = policy["skip"].as_array().map(|names| names.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+    let (mut rows, mut queue) = (Vec::new(), std::collections::VecDeque::from([String::new()]));
+    while let Some(relative) = queue.pop_front() {
+        if rows.len() >= maximum { break; }
+        let path = worktree.join(&relative);
+        let Ok(info) = fs::symlink_metadata(&path) else { continue };
+        if !info.file_type().is_dir() { continue; }
+        rows.push((if relative.is_empty() { ".".to_owned() } else { relative.clone() }, mode_of(&info)));
+        let Ok(names) = fs::read_dir(&path) else { continue };
+        for name in names.flatten().filter_map(|entry| entry.file_name().into_string().ok()).filter(|name| !skip.contains(&name.as_str())) { queue.push_back(if relative.is_empty() { name } else { format!("{relative}/{name}") }); }
+    }
+    dir_mode_findings(&rows, required, sample)
+}
+
+/// 🔏️ The findings of directory modes: those lacking a bit of `required`, counted and sampled in code point order.
+pub fn dir_mode_findings(rows: &[(String, u32)], required: u32, sample: usize) -> Value {
+    let mut bad: Vec<&str> = rows.iter().filter(|(_, mode)| mode & required != required).map(|(path, _)| path.as_str()).collect();
+    bad.sort_unstable();
+    json!({"count": bad.len(), "sample": bad.iter().take(sample).collect::<Vec<_>>()})
+}
+
+#[cfg(unix)]
+fn mode_of(info: &fs::Metadata) -> u32 { use std::os::unix::fs::PermissionsExt; info.permissions().mode() & 0o7777 }
+
+#[cfg(not(unix))]
+fn mode_of(_: &fs::Metadata) -> u32 { 0o700 }
+
+/// 🏮️ Writes the status record of the daemon: the backlog facts are the origins that are further behind than the bound; a known `dir_modes` audit rides along.
+pub fn write_status(worktree: &Path, origin: &str, wall: u64, over: &[(String, u64)], dir_modes: &Value) -> std::io::Result<()> {
     let rows: Vec<Value> = over.iter().map(|(name, events)| json!({"origin": name, "events": events, "bound": 2000, "source": "vcs", "share": 100})).collect();
-    let record = json!({"version": 1, "source": "daemon", "origin": origin, "wallMs": wall, "reason": "fresh", "backlog": {"over": rows, "toolOutput": []}});
+    let mut record = json!({"version": 1, "source": "daemon", "origin": origin, "wallMs": wall, "reason": "fresh", "backlog": {"over": rows, "toolOutput": []}});
+    if !dir_modes.is_null() { record["dirModes"] = dir_modes.clone(); }
     let file = worktree.join(".cache").join("f").join("replica-status.json");
     let temporary = file.with_extension(format!("json.{}.tmp", std::process::id()));
     fs::write(&temporary, serde_json::to_string_pretty(&record)?)?;

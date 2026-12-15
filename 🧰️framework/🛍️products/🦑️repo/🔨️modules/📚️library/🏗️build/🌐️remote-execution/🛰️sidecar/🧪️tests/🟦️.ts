@@ -1,3 +1,4 @@
+import{detachTestMountV1}from"../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 import {afterEach,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
@@ -38,7 +39,7 @@ const attachPartitions=(worktree:string,areas:readonly string[]):void=>{
   const image=`${mount}.test-partition.sparseimage`;
   expect(spawnSync("hdiutil",["create","-type","SPARSE","-size","24g","-fs","APFS","-volname","semio-test","-ov",image]).status,"hdiutil create").toBe(0);
   expect(spawnSync("hdiutil",["attach",image,"-mountpoint",mount,"-nobrowse","-noverify"]).status,"hdiutil attach").toBe(0);
-  detachers.push(()=>{spawnSync("hdiutil",["detach",mount,"-force"]);});
+  detachers.push(()=>{detachTestMountV1(mount);});
  }
 };
 afterEach(async()=>{for(const child of children.splice(0))child.kill("SIGKILL");await Bun.sleep(300);for(const detach of detachers.splice(0))detach();await cache?.stop().catch(()=>{});cache=undefined;for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});

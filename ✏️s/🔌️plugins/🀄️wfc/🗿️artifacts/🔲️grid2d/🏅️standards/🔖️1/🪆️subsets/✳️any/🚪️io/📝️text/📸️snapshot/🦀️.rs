@@ -14,7 +14,7 @@ pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
 pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.grammar.semio");
 //#endregion 📖️SemioGrammar
 
-use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcTile2d, WfcTileMedia2d, WFC_GRID2D_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcSolver2d, WfcTile2d, WfcTileMedia2d, WFC_GRID2D_DOCUMENT_SCHEMA};
 #[path = "🛬️native/🦀️.rs"]
 pub(crate)mod controlled_native;
 pub(crate) use controlled_native::{decode_sqlite_snapshot_native,encode_sqlite_snapshot_native};
@@ -136,6 +136,7 @@ pub(crate) struct Grid2dSnapshotDsl {
     pinned: Vec<WfcPinnedCell2dDsl>,
     #[dsl(table)]
     masked: Vec<WfcCell2dDsl>,
+    solver: WfcSolver2d,
 }
 
 impl Default for Grid2dSnapshotDsl {
@@ -153,6 +154,7 @@ impl Default for Grid2dSnapshotDsl {
             rules: Vec::new(),
             pinned: Vec::new(),
             masked: Vec::new(),
+            solver: WfcSolver2d::default(),
         }
     }
 }
@@ -198,13 +200,18 @@ pub(crate) fn grid2d_document_to_dsl(document: &Grid2dSnapshot) -> Grid2dSnapsho
         rules: document.rules.iter().map(rule_to_dsl).collect(),
         pinned: document.pinned.iter().map(pinned_to_dsl).collect(),
         masked: document.masked.iter().map(cell_to_dsl).collect(),
+        solver: document.solver,
     }
 }
 
 pub(crate) fn grid2d_document_from_dsl(parsed: Grid2dSnapshotDsl) -> Result<Grid2dSnapshot, semio_framework_diagnostic::TextError> {
+    if let Some(refusal) = parsed.solver.refusal() {
+        return Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, refusal.to_string(), semio_framework_diagnostic::TextSpan::at(1, 1)));
+    }
     Ok(Grid2dSnapshot {
         schema: parsed.schema,
         seed: parsed.seed,
+        solver: parsed.solver,
         width: parsed.width,
         height: parsed.height,
         cell_width: parsed.cell_width,

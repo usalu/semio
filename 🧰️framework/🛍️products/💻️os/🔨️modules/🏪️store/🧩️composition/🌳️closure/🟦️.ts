@@ -33,7 +33,8 @@ export class OwnedDocumentClosure {
   private child = 0;
   private expectedMembers: number | undefined;
   private terminal: OwnedDocumentClosureStep | undefined;
-  constructor(private readonly operation: number, private readonly generation: number, private readonly sourceGeneration: number, private readonly expiresAtMicros: number) {}
+  private readonly operation: number;private readonly generation: number;private readonly sourceGeneration: number;private readonly expiresAtMicros: number;
+  constructor(operation: number, generation: number, sourceGeneration: number, expiresAtMicros: number) {this.operation=operation;this.generation=generation;this.sourceGeneration=sourceGeneration;this.expiresAtMicros=expiresAtMicros;}
 
   /** 🚦️ One item admits one bounded record or visits one declared child edge. */
   step(source: OwnedDocumentClosureSource, grant: OwnedDocumentClosureGrant): OwnedDocumentClosureStep {

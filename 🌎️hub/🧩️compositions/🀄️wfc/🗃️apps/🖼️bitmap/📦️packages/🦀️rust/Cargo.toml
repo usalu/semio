@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-hub-wfc-bitmap-registration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Artifact declaration for WFC bitmap"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-hub-wfc-apps = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-wfc-bitmap = { workspace = true }

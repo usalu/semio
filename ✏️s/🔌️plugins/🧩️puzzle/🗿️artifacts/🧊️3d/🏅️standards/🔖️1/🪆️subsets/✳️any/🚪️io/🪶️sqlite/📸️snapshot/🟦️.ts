@@ -61,7 +61,8 @@ export async function puzzle3dSnapshotToSqliteDatabase(v:m.Puzzle3dSnapshot,o:Ar
 }
 class Cursor{
  private index:number;
- constructor(readonly row:SqliteRow,start=1){this.index=start;if(row.values[0]!==row.rowid)fail("rowid alias differs")}
+ readonly row:SqliteRow;
+ constructor(row:SqliteRow,start=1){this.row=row;this.index=start;if(row.values[0]!==row.rowid)fail("rowid alias differs")}
  next():SqliteValue{if(this.index>=this.row.values.length)return fail("missing cell");return this.row.values[this.index++]!}
  text():string{const v=this.next();return typeof v==="string"?v:fail("TEXT required")}
  integer():bigint{const v=this.next();return typeof v==="bigint"?v:fail("INTEGER required")}
@@ -80,7 +81,8 @@ class Cursor{
 }
 class Reader{
  readonly used=new Set<SqliteRow>();readonly indexes=new Map<string,Map<bigint,SqliteRow[]>>();
- private constructor(readonly tables:Map<string,readonly SqliteRow[]>,readonly control:NativeDecodeControl,readonly options:ArtifactSqliteOptions){}
+ readonly tables:Map<string,readonly SqliteRow[]>;readonly control:NativeDecodeControl;readonly options:ArtifactSqliteOptions;
+ private constructor(tables:Map<string,readonly SqliteRow[]>,control:NativeDecodeControl,options:ArtifactSqliteOptions){this.tables=tables;this.control=control;this.options=options;}
  static async create(db:SqliteDatabase,o:ArtifactSqliteOptions):Promise<Reader>{const rows=await artifactSqliteTables(db,PUZZLE3D_SQLITE_SCHEMA,o),control=new NativeDecodeControl(o.maxValueBytes??268435456,p=>{o.onProgress?.({phase:"reconstructSnapshot",completed:p.completed,total:p.total});return!o.signal?.aborted},o.signal);await control.admitSlots(db.tables.length,64);await control.beginStage(rows.reduce((n,r)=>n+r.length,0));return new Reader(new Map(db.tables.map(t=>[t.name.toLowerCase(),t.rows])),control,o)}
  all(name:string):readonly SqliteRow[]{return this.tables.get(name)??fail("missing table "+name)}
  async take(row:SqliteRow,start=1):Promise<Cursor>{if(this.used.has(row))fail("duplicate ownership");await this.control.charge(192);await this.control.step();this.used.add(row);return new Cursor(row,start)}

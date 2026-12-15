@@ -3,7 +3,8 @@ import {createHash} from "node:crypto";
 import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
-import {callerSourcePathV1} from "../../🟦️.ts";
+import {callerSourceCommandArgumentsV1,callerSourcePathV1} from "../../🟦️.ts";
+import {laneHeldPathV1} from "../../🧊️frozen-origin/🟦️.ts";
 import {createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {runNxCommandSourceV1} from "../../../../../🚀️bootstrap/🔌️nx-plugin/📤️arguments/🟦️.ts";
 import {semioLocalExecutorV1} from "../../../../../../🏗️build/🔧️tools/🐙️semio/🚀️exec/🟦️.ts";
@@ -61,3 +62,25 @@ test("semio captures and restores snapshot outputs and receipts while preserving
  const ports={workspace:sourcePath(original),store,inventory:async()=>[],execute:async(...args:Parameters<typeof execute>)=>{runs++;return execute(...args);},environment:{},now:Date.now,write:()=>{}};
  try{const first=await runSemioTasksV1(graph,{tasks:["p:build"]},ports,{signal:new AbortController().signal});expect(first.exitCode).toBe(0);expect(runs).toBe(1);expect((await checkStoreReceiptFileV1(original,receipt)).state).toBe("valid");rmSync(output);rmSync(receipt);const second=await runSemioTasksV1(graph,{tasks:["p:build"]},ports,{signal:new AbortController().signal});expect(second.exitCode).toBe(0);expect(second.tasks[0]!.status).toBe("restored");expect(runs).toBe(1);expect(require("node:fs").readFileSync(output,"utf8")).toBe("snapshot");expect((await checkStoreReceiptFileV1(original,receipt)).state).toBe("valid");expect(require("node:fs").readFileSync(artifact,"utf8")).toBe("machine");}finally{rmSync(base,{recursive:true,force:true});}
 },60000);
+
+/** 🛤️ A script baked while a graph host stood in another run's lane runs in the caller's own source. */
+test("a script baked below a foreign source snapshot lane of the original runs in the caller's own source",()=>{
+ const base=realpathSync(mkdtempSync(join(tmpdir(),"semio-lane-held-"))),live=join(base,"live"),other=join(base,"other-live"),held=join(base,"s","repo-2"),own=join(base,"s","repo"),script=join("🧰️framework","a","📜️script.ts");
+ try{
+  for(const root of [live,other,held,own])mkdirSync(join(root,"🧰️framework","a"),{recursive:true});
+  writeFileSync(held+".receipt.json",JSON.stringify({version:1,mode:"digest",liveRoot:live,snapshotRoot:held}));
+  writeFileSync(own+".receipt.json",JSON.stringify({version:1,mode:"root",liveRoot:live,snapshotRoot:own}));
+  expect(laneHeldPathV1(live,join(held,script))).toBe(join(live,script));
+  expect(laneHeldPathV1(live,join(own,script))).toBe(join(live,script));
+  expect(laneHeldPathV1(live,join(live,script))).toBe(join(live,script));
+  expect(laneHeldPathV1(other,join(held,script)),"a lane of another checkout stays").toBe(join(held,script));
+  expect(laneHeldPathV1(live,join(base,"elsewhere",script))).toBe(join(base,"elsewhere",script));
+  const run=(caller:object,path:string)=>callerSourceCommandArgumentsV1(caller,"repo",[path,"build"]);
+  expect(run({workspaceRoot:live},join(held,script)),"a digest caller runs on its live tree").toEqual([join(live,script),"build"]);
+  expect(run({workspaceRoot:own,originalRoot:live},join(held,script)),"a root caller runs in its own lane").toEqual([join(own,script),"build"]);
+  expect(run({workspaceRoot:own,originalRoot:live},join(own,script))).toEqual([join(own,script),"build"]);
+  expect(run({workspaceRoot:live},join(live,script))).toEqual([join(live,script),"build"]);
+  expect(run({workspaceRoot:live},join(other,script)),"a foreign checkout stays").toEqual([join(other,script),"build"]);
+  expect(callerSourceCommandArgumentsV1({workspaceRoot:live},"git",[join(held,script)])).toEqual([join(held,script)]);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});

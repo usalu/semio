@@ -238,6 +238,41 @@ fn check_borrowed_actor_input(){
 }
 
 #[test]
+fn a_retried_admission_after_the_input_returned_keeps_its_wire_loan(){
+    with_input_decode_stack(check_retried_admission);
+}
+
+fn check_retried_admission(){
+    let stock=RetainedCloneGrant{maximum_items:1_000_000,maximum_copy_bytes:32_000_000,maximum_capacity_bytes:32_000_000,maximum_release_bytes:32_000_000,maximum_depth:128};
+    let grant=RetainedCloneGrant{maximum_items:32,maximum_copy_bytes:1 << 20,maximum_capacity_bytes:1 << 20,maximum_release_bytes:1 << 20,maximum_depth:64};
+    let rows:serde_json::Value=serde_json::from_str(include_str!("../../../../../🧬️schema/🔁️persistent-local/📊️actor-input.json")).unwrap();
+    let row=rows.as_array().unwrap().iter().find(|row|row["valid"]==true).unwrap();
+    let wire=serde_json::to_vec(&row["wire"]).unwrap();
+    let mut caller=OriginalJobFixtureCaller::admit(OperationId(946),Generation(2),stock,clock,100_000_000,10_000_000);
+    caller.retain_dispatch().unwrap();
+    caller.admit_return_table();
+    let mut receiver=OriginalActorInputReceiving::new(OriginalNativeDecodePolicy{maximum_owned_bytes:stock.maximum_capacity_bytes},JsonReadLimits{maximum_bytes:wire.len() as u64,maximum_allocation_bytes:stock.maximum_capacity_bytes,maximum_depth:64,maximum_items:100_000});
+    for step in 0..100_000{
+        funded(&mut caller,grant,|cx|receiver.advance(Some(&wire),cx));
+        if receiver.input_returned(){break}
+        assert!(step<99_999);
+    }
+    assert!(receiver.input_returned());
+    assert!(!receiver.refuses_wire_loan(&wire,false));
+    assert!(receiver.refuses_wire_loan(&wire,true));
+    let foreign=wire.clone();
+    assert!(receiver.refuses_wire_loan(&foreign,false));
+    assert_eq!(funded(&mut caller,grant,|cx|receiver.advance_in_turn(&wire,cx)),InputAdmission::Ready);
+    while !funded(&mut caller,grant,|cx|cx.with_original_retirement(|cx|receiver.begin_close(None,cx))){}
+    for step in 0..100_000{
+        if receiver.terminal_is_empty(){break}
+        funded(&mut caller,grant,|cx|cx.with_original_retirement(|cx|receiver.advance(None,cx)));
+        assert!(step<99_999);
+    }
+    drop(receiver);caller.retire(grant);
+}
+
+#[test]
 fn poll_input_retains_an_unconsumed_event_until_paid_retirement(){
     with_input_decode_stack(check_poll_event_retirement);
 }

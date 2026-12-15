@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import { expect, test } from "bun:test";
 import {Database} from "bun:sqlite";
 import surplusCases from "./🧫️fixtures/🎰️surplus.json";
@@ -12,7 +13,7 @@ import { registeredToolExecutableV1 } from "../../../../🧰️tools/🏃️run/
 import { admitJobserverConfigV1, cargoJobsV1, createJobserverV1, defaultJobserverStyleV1, jobserverAuthFromEnvironmentV1, jobserverMakeflagsV1, removeJobserverPathV1, retireJobserverV1, withoutJobserverEnvironmentV1, type JobserverStyleV1 } from "../🟦️.ts";
 import { schedulerBinaries } from "../../🧪️tests/🦀️cargo/🟦️.ts";
 
-const artifacts = resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!);
+const artifacts = resolve(hermeticScratchRootV1("native-build")!);
 mkdirSync(artifacts, { recursive: true });
 const pool = (tokens: number) => createJobserverV1({ version: 1, tokens, style: defaultJobserverStyleV1() }, mkdtempSync(join(artifacts, "j-")));
 

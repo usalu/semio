@@ -150,7 +150,7 @@ pub(super) struct MountedWalReplayCommandClose<'storage> {
     pub(super) terminal: Option<CliCommandCloseTerminal>,
 }
 
-enum MountedWalReplayCommandOwner<'storage> {
+pub(super) enum MountedWalReplayCommandOwner<'storage> {
     Raw(db_wal_log::WalReplayCursor<'storage, db_storage_fs::FsStorage>),
     Committed(db_wal_log::WalCommittedCursor<'storage, db_storage_fs::FsStorage>),
 }

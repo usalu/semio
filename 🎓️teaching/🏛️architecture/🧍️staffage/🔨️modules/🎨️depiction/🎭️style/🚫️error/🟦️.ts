@@ -28,9 +28,12 @@ const REASONS: Readonly<Record<StyleErrorCode, (style: string, detail: string) =
 export class StyleError extends Error {
   readonly reason: Text;
 
-  constructor(readonly code: StyleErrorCode, readonly style: StyleId, detail = "") {
+  readonly code: StyleErrorCode;readonly style: StyleId;
+  constructor(code: StyleErrorCode, style: StyleId, detail = "") {
     const reason = REASONS[code](style, detail);
     super(`${code}: ${reason.en}\n${reason.de}`);
+    this.code = code;
+    this.style = style;
     this.name = "StyleError";
     this.reason = reason;
   }

@@ -2,7 +2,7 @@
 //! cell's tile media scaled into that cell's rect.
 //!
 //! The assignment it draws comes from a live fill tool-run payload while the run is non-terminal,
-//! else from `Grid2dWindowConfig.solve_json` written when fill completes — never from the document,
+//! else from the app transient solve payload written when fill completes — never from the document,
 //! which persists only the problem. Until either source exists the pane draws bare cell outlines.
 
 use crate::editor::grid2d::modes::edit::tools::fill::{self, Grid2dCachedSolve, Grid2dFillPayload};
@@ -16,7 +16,6 @@ use semio_plugin::BuiltNode;
 use semio_plugin::Canvas2dScene;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::SurfaceKind;
-use semio_plugin::ToolRunView;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowOptions;
@@ -44,7 +43,6 @@ const MAX_BOARD_LAYERS: usize = 256;
 pub fn definition() -> WindowKindDefinition {
     let mut actions = vec![
         ActionDefinition::bounded_catalog("solve", LocalizedLabel::native("Solve", "Lösen"), ActionKind::View),
-        ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("commit-fill", LocalizedLabel::native("Commit Fill", "Füllen übernehmen"), ActionKind::View) },
         ActionDefinition::bounded_catalog("set-camera", LocalizedLabel::native("Set Camera", "Kamera setzen"), ActionKind::View),
     ];
     actions.extend(super::grid::canvas_actions());
@@ -232,12 +230,12 @@ pub fn layers_json(document: &Grid2dSnapshot, commit: Option<&Grid2dInferenceCom
 }
 
 /// 🔗️ Only a cache bound to the current canonical revision may paint solved cells.
-pub fn cached_commit(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, current_revision: Option<[u8; 32]>) -> Option<Grid2dInferenceCommit> {
-    if config.solve_json.trim().is_empty() {
+pub fn cached_commit(document: &Grid2dSnapshot, solve_json: &str, current_revision: Option<[u8; 32]>) -> Option<Grid2dInferenceCommit> {
+    if solve_json.trim().is_empty() {
         return None;
     }
     let current = current_revision?;
-    let cache = semio_framework_pack_json::from_json_str::<Grid2dCachedSolve>(&config.solve_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
+    let cache = semio_framework_pack_json::from_json_str::<Grid2dCachedSolve>(solve_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
     if cache.source_revision.as_slice() != current.as_slice() {
         return None;
     }
@@ -249,12 +247,16 @@ pub fn cached_commit(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, cur
     fits.then_some(commit)
 }
 
-/// 🪣 Live fill payload while the run is non-terminal, else `None`.
-pub fn live_fill_payload(tool_run: Option<&ToolRunView>, current_revision: Option<[u8; 32]>) -> Option<Grid2dFillPayload> {
-    let current = current_revision?;
-    let run = fill::live_fill_run(tool_run).filter(|run| run.identity.base_revision == current)?;
-    let bytes = run.payload.as_ref()?;
-    Grid2dFillPayload::decode(bytes)
+/// 🪣 Live fill payload while the run is non-terminal, else `None`; a delta tick is resolved through the run's local fold, and is unpainted until the next keyframe when that fold is gone.
+pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_tool_run::ToolRunState,base_revision:&[u8;32],reader:R,current_revision:Option<[u8;32]>)->Option<Grid2dFillPayload>{
+    if tool_id!=fill::TOOL_ID || !current_revision.is_some_and(|revision| *base_revision==revision) || matches!(state,semio_framework_tool_run::ToolRunState::Aborting|semio_framework_tool_run::ToolRunState::Aborted|semio_framework_tool_run::ToolRunState::Faulted){return None;}
+    let payload:Grid2dFillPayload=serde_json::from_reader(reader).ok()?;
+    (state!=semio_framework_tool_run::ToolRunState::Finalized||payload.done).then_some(payload)
+}
+pub fn live_fill_payload(tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, current_revision: Option<[u8; 32]>) -> Option<Grid2dFillPayload> {
+    let run=tool_run?;
+    let tick=select_fill_payload(run.tool_id,run.state,&run.identity.base_revision,run.payload?.reader()?,current_revision)?;
+    fill::Grid2dFillFolds::resolve(run.identity.id,tick)
 }
 
 /// 👁️ The commit the pane paints: live fill payload first, else `solve_json`.
@@ -269,21 +271,22 @@ fn commit_with_trace(payload: Grid2dFillPayload) -> Grid2dInferenceCommit {
     commit
 }
 
-pub fn paint_commit(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, tool_run: Option<&ToolRunView>, current_revision: Option<[u8; 32]>) -> Option<Grid2dInferenceCommit> {
-    if let Some(payload) = live_fill_payload(tool_run, current_revision) {
-        return Some(commit_with_trace(payload));
-    }
-    cached_commit(document, config, current_revision)
+pub fn paint_commit(document: &Grid2dSnapshot, solve_json: &str, tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, current_revision: Option<[u8; 32]>) -> Option<Grid2dInferenceCommit> {
+    paint_commit_from_payload(document, solve_json, live_fill_payload(tool_run, current_revision), current_revision)
+}
+pub fn paint_commit_from_payload(document:&Grid2dSnapshot,solve_json:&str,payload:Option<Grid2dFillPayload>,current_revision:Option<[u8;32]>)->Option<Grid2dInferenceCommit>{
+    if let Some(payload) = payload { return Some(commit_with_trace(payload)); }
+    cached_commit(document, solve_json, current_revision)
 }
 
-pub fn scene(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, tool_run: Option<&ToolRunView>, current_revision: Option<[u8; 32]>) -> Canvas2dScene {
-    let commit = paint_commit(document, config, tool_run, current_revision);
+pub fn scene(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, solve_json: &str, tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, current_revision: Option<[u8; 32]>) -> Canvas2dScene {
+    let commit = paint_commit(document, solve_json, tool_run, current_revision);
     let (camera_x, camera_y, zoom) = crate::editor::grid2d::window::effective_camera(document, config);
     Canvas2dScene::base(camera_x, camera_y, zoom, layers_json(document, commit.as_ref()))
 }
 
-pub fn render(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, tool_run: Option<&ToolRunView>, current_revision: Option<[u8; 32]>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
-    semio_plugin::scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &scene(document, config, tool_run, current_revision), semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)
+pub fn render(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, solve_json: &str, tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, current_revision: Option<[u8; 32]>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+    semio_plugin::scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &scene(document, config, solve_json, tool_run, current_revision), semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)
 }
 //#endregion 🔖️Render
 

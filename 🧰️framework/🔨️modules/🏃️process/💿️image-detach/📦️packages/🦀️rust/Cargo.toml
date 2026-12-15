@@ -1,0 +1,24 @@
+[package]
+name = "semio-framework-image-detach"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The one place that detaches a disk image: it re-reads the kernel listing before every detach, refuses an image that is not the expected one and keeps the protected volumes for their owners."
+workspace = "../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "image-detach"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ordered-json = { path = "../../../../🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+
+[[test]]
+name = "oracle"
+path = "../../🧪️tests/🦀️.rs"

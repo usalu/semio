@@ -41,6 +41,7 @@ pub fn document() -> Wfc2dSnapshot {
     Wfc2dSnapshot {
         schema: WFC_2D_DOCUMENT_SCHEMA.into(),
         seed: SEED,
+        solver: Default::default(),
         slots: (0..6).map(hex_slot).collect(),
         edges: (0..6).map(ring_edge).collect(),
         tiles: vec![

@@ -1,0 +1,11 @@
+--- 🧪️tests/🔼️upgrade/🐍️oracle/🐍️.py
++++ 🧪️tests/🔼️upgrade/🐍️oracle/🐍️.py
+@@ -135,7 +135,7 @@
+             units=max(1,min(r["preferredJobs"],(fitted-r["fixedMegabytes"])//r["perJobMegabytes"])) if r["perJobMegabytes"]>0 else r["preferredJobs"]
+             if units<r["preferredJobs"]:count("upgradeFewerJobs")
+             admit(units,"override",max(replaced["reservedMegabytes"],min(fitted,need(units))))
+-        elif (reason!="memory" or (pause is None and not quiet and r["fixedMegabytes"]+r["minimumJobs"]*r["perJobMegabytes"]<=host["availableMegabytes"])) and not elastic and len(active)-(1 if replaced else 0)==0 and state["admitted"]==0 and waited>=policy["load"]["overrideAfterMilliseconds"]:
++        elif (reason!="memory" or (pause is None and not quiet and r["fixedMegabytes"]+r["minimumJobs"]*r["perJobMegabytes"]<=host["availableMegabytes"])) and not elastic and all(g["id"]==r["id"] or g["operation"]=="interactive-service" for g in active) and state["admitted"]==0 and waited>=policy["load"]["overrideAfterMilliseconds"]:
+             admit(r["minimumJobs"],"override")
+         else:
+             refuse(reason)

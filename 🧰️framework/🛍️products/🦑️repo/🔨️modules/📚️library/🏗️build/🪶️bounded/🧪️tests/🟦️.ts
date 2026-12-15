@@ -85,7 +85,7 @@ test("the spill index stays flat: 2000 spilled owners hold about 100 bytes each 
   Bun.gc(true);const grown=process.memoryUsage().heapUsed-before;
   expect(spill.size).toBe(2000);expect(spill.segmentBytes()).toBeGreaterThan(20_000_000);
   expect(grown,"resident heap after spilling 2000 owners of about 10 KB of JSON each").toBeLessThan(4_000_000);
-  expect(spill.take("@w/p1999")!.name).toBe("@w/p1999");
+  expect((spill.take("@w/p1999") as {name:string}).name).toBe("@w/p1999");
  }finally{spill.close({remove:true});rmSync(directory,{recursive:true,force:true});}
 });
 

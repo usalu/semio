@@ -27,5 +27,7 @@ export function owned(path:string,root:string):boolean;
 export function exampleCollectionPath(path:string):boolean;
 /** 🧮️ Nx minimatch exclusions carry the same exact collection and module ancestry. */
 export function exampleCollectionInputs(root:string):readonly string[];
+/** 🤝️ Locates the records of the owners, shared by every selection. */
+export function ownerRecordDirectory(workspaceRoot:string):string;
 /** 🗂️ Locates immutable build inference source facts. */
 export function workspaceDataDirectory(workspaceRoot:string):string;

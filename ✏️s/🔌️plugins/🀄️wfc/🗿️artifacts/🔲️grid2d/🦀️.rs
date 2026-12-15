@@ -96,6 +96,27 @@ pub mod standards {
 
                         }
                         #[path = "."]
+                        pub mod change_tile_label {
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_tile_label::*;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_tile_label::diff;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_tile_label::inverse;
+
+                        }
+                        #[path = "."]
+                        pub mod change_rule {
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_rule::*;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_rule::diff;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_rule::inverse;
+
+                        }
+                        #[path = "."]
+                        pub mod change_solver {
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_solver::*;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_solver::diff;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_solver::inverse;
+
+                        }
+                        #[path = "."]
                         pub mod change_tile_media {
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_tile_media::*;
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_tile_media::diff;

@@ -3,6 +3,7 @@ import type { ShardActorActivationLease } from "@semio-tech/framework-actor/shar
  *
  * 🧱️ Child module of {@link ../🟦️.ts | loadPluginModule}: each function builds one group of the handle's closure state and helpers and returns them for the later groups. */
 import { FRAMEWORK_RESERVED_JOB_KIND, createTurnOutcomeBroadcast, type Effect, type PluginDispatchHintV1, type PluginWasmHandle as KernelPluginWasmHandle, type SpawnedJobCompletion, type TurnOutcome } from "@semio-tech/framework";
+import { decodeAppFrame } from "@semio-tech/framework/app-channel";
 import { encodePackValue } from "@semio-tech/framework/packs";
 import { stashOperationProgress, stashOperationPublication, WGPU_TYPED_OPERATION_DRAIN_BUDGET, WGPU_TYPED_OPERATION_EFFECT_CAPACITY, WGPU_TYPED_OPERATION_SETTLE_LIMIT, WgpuTypedOperationDrive } from "../../🧾️typed-operations-and-handle/🟦️.ts";
 import { admitSpawnedJob, declareWgpuBootSubphase, forgetSpawnedJobs, leftoverFriendlyEffects, pendingTurnEffects, registerIsolatedJobCancellation, shellFrameAnswersACaller, stashLeftoverHostEffects, takeSpawnedJobs, WGPU_SPAWNED_JOB_ROUNDS, wgpuHostEffect, type WgpuSpawnedJobDrain } from "../../🎛️contributions-and-effects/🟦️.ts";
@@ -91,6 +92,7 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
   const deliverSpawnedTurn = async (instanceId: number, actorId: string, job: bigint, event: Parameters<typeof submitTurn>[1][number], background = false, activation?: ShardActorActivationLease, initial?: WireTurnResult): Promise<WgpuSpawnedJobDrain> => {
     const drive = new WgpuTypedOperationDrive(instanceId);
     const route = requireUiRoute(instanceId);
+    const turnActivation = activation ?? route.lifecycle.activation;
     const before = route.bodyRevision ?? 0;
     const execute = executeFor(actorId);
     const settled = [initial ?? await submitTurn(actorId, [event], undefined, activation)];
@@ -103,10 +105,28 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
       if (!drive.progressed(more)) break;
       await yieldWgpuUi();
     }
+    if (background && !currentActivation(instanceId, actorId, turnActivation)) return { frames: [], last: settled.at(-1) };
     const hostEffects = drive.hostEffects(settled), frames: Uint8Array[] = [];
     for (const effect of hostEffects) { const frame = shellFrameBytes(effect, instanceId); if (frame && shellFrameAnswersACaller(frame)) frames.push(frame); }
+    const beforeEffects = pendingTurnEffects.get(instanceId)?.length ?? 0;
     stashLeftoverHostEffects(instanceId, hostEffects);
-    publishBackgroundRevisionV1(instanceId, before, route.bodyRevision ?? 0, background && !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.get(instanceId) === actorId, stashOperationPublication, requestRuntimeWake);
+    const liveBackground = background && currentActivation(instanceId, actorId, turnActivation);
+    const completed = hostEffects.some(effect => {
+      const frame = shellFrameBytes(effect, instanceId);
+      if (!frame) return false;
+      try { return "OperationCompleted" in decodeAppFrame(frame); } catch { return true; }
+    });
+    if (liveBackground && !completed) {
+      const pending = pendingTurnEffects.get(instanceId) ?? [];
+      const fresh = pending.slice(beforeEffects);
+      const requestedEffects = fresh.map(effect => effect.tag === "dispatch-action" && !shellFrameBytes(effect, instanceId) ? wgpuHostEffect(effect) : null);
+      if (beforeEffects === 0 && requestedEffects.length > 0 && requestedEffects.every((effect): effect is Effect => effect !== null)) {
+        stashOperationPublication(instanceId, { completed: false, requestedEffects });
+        pendingTurnEffects.delete(instanceId);
+        requestRuntimeWake();
+      }
+    }
+    publishBackgroundRevisionV1(instanceId, before, route.bodyRevision ?? 0, liveBackground, stashOperationPublication, requestRuntimeWake);
     drive.report(`job=${job}`);
     return { frames, last: settled.at(-1) };
   };
@@ -138,8 +158,9 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
           if (isolatedJobs.has(key)) continue;
           isolatedJobs.add(key);
           let cancelled = false;
+          const jobActivation = requireUiRoute(instanceId).lifecycle.activation;
           const unregister = registerIsolatedJobCancellation(instanceId, job.job, () => { cancelled = true; });
-          const live = () => !cancelled && !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.get(instanceId) === actorId;
+          const live = () => !cancelled && currentActivation(instanceId, actorId, jobActivation);
           void runIsolatedSpawnedJob({ job: job.job, kind: job.kind, input: job.input, port, live, serialize: (work) => serializeWgpuActorCall(actorId, work), yieldTurn: yieldWgpuUi, onAdmission: async () => {
             const delivered = await serializeWgpuActorCall(actorId, async () => live() ? deliverSpawnedTurn(instanceId, actorId, job.job, { kind: "job-progress", payload: { job: job.job, progress: [] } }, true) : undefined);
             if (!delivered || !live()) return;

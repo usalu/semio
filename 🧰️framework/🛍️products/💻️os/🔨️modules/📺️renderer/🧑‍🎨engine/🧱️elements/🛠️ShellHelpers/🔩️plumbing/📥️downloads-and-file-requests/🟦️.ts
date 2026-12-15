@@ -234,8 +234,12 @@ export async function readBlobBytesBoundedV1(blob: Blob, control: Readonly<{
 
 /** 🚧️ Refuses a selected file before its bytes can be allocated. */
 export class FileOpenSizeRefusalV1 extends Error {
-  constructor(readonly fileName: string, readonly size: number, readonly maximumBytes: number) {
+  readonly fileName: string;readonly size: number;readonly maximumBytes: number;
+  constructor(fileName: string, size: number, maximumBytes: number) {
     super(`“${fileName}” is ${size} bytes, above the ${maximumBytes}-byte limit.`);
+    this.fileName = fileName;
+    this.size = size;
+    this.maximumBytes = maximumBytes;
     this.name = "FileOpenSizeRefusalV1";
   }
 }

@@ -21,13 +21,25 @@ def removed(case):
     pattern = re.compile(bound["directoryPattern"])
     idle = [e for e in case["entries"] if e["directory"] and pattern.search(e["name"]) and not (e["record"] is not None and e["record"]["state"] == "running" and e["record"]["pid"] in alive)]
     idle.sort(key=lambda e: (-e["newestMs"], e["name"]))
-    gone = []
+    aged = set()
+    referenced = set(case.get("referenced", []))
     for index, entry in enumerate(idle):
         record = entry["record"]
         clean = record is not None and record["state"] == "finished" and record.get("exitCode") == 0
         limit = bound["maximumAgeMilliseconds"] if clean else bound["failedMaximumAgeMilliseconds"]
-        if index >= bound["keepNewest"] and now - entry["newestMs"] > limit:
-            gone.append(entry["name"])
+        if index >= bound["keepNewest"] and entry["name"] not in referenced and now - entry["newestMs"] > limit:
+            aged.add(entry["name"])
+    gone = set(aged)
+    if "maximumBytes" in bound:
+        total = sum(0 if e["name"] in aged else e.get("bytes", 0) for e in idle)
+        beyond = [e for i, e in enumerate(idle) if i >= bound["keepNewest"] and e["name"] not in aged and e["name"] not in referenced][::-1]
+        def clean_of(e):
+            return e["record"] is not None and e["record"]["state"] == "finished" and e["record"].get("exitCode") == 0
+        for entry in [e for e in beyond if clean_of(e)] + [e for e in beyond if not clean_of(e)]:
+            if total <= bound["maximumBytes"]:
+                break
+            gone.add(entry["name"])
+            total -= entry.get("bytes", 0)
     return sorted(gone)
 
 

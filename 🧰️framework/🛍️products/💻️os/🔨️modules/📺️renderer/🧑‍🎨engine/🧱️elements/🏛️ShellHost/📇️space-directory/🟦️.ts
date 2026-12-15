@@ -15,7 +15,8 @@ export class SpaceDirectoryHistoryV1 {
   private readonly bySeq = new Map<number, DirectoryEvent>();
   private ordered: readonly DirectoryEvent[] = [];
 
-  constructor(readonly spaceId: string) {}
+  readonly spaceId: string;
+  constructor(spaceId: string) {this.spaceId=spaceId;}
 
   /** ➕️ Adds every event of this space; answers whether the history changed. */
   add(events: readonly DirectoryEvent[]): boolean {

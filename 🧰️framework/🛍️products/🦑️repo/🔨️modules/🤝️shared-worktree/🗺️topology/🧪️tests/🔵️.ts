@@ -29,7 +29,7 @@ function plansOf(topology:unknown,group:string):Record<string,string>{
 }
 const hex=(bytes:ArrayBuffer):string=>[...new Uint8Array(bytes)].map(byte=>byte.toString(16).padStart(2,"0")).join("");
 
-type Setup=Readonly<{gitOnly?:boolean;group:string;origin?:string;flags?:Record<string,unknown>;topology?:unknown;checkout?:boolean;archive?:boolean;peerArchive?:boolean;corrupt?:"sha"|"count";mounted?:boolean;identity?:{originId:string;groupId:string};tokens?:string;running?:string[];users?:string[];registry?:Record<string,number>;keys?:string[];features?:Record<string,boolean>;windowsClient?:boolean;admin?:boolean;exit?:Record<string,number>;strayFile?:boolean;origins?:boolean;incomplete?:boolean;noWinget?:boolean;noTimeService?:boolean;timeStart?:string;timeStatus?:string;smbClient?:Record<string,number>;nativeOutput?:string}>;
+type Setup=Readonly<{gitOnly?:boolean;group:string;origin?:string;flags?:Record<string,unknown>;topology?:unknown;checkout?:boolean;archive?:boolean;peerArchive?:boolean;corrupt?:"sha"|"count";mounted?:boolean;identity?:{originId:string;groupId:string};running?:string[];users?:string[];registry?:Record<string,number>;keys?:string[];features?:Record<string,boolean>;windowsClient?:boolean;admin?:boolean;exit?:Record<string,number>;strayFile?:boolean;origins?:boolean;incomplete?:boolean;noWinget?:boolean;noTimeService?:boolean;timeStart?:string;timeStatus?:string;smbClient?:Record<string,number>;nativeOutput?:string}>;
 type Outcome=Readonly<{error:string|null;calls:string[];tasks:Record<string,{Xml:string|null;User:string;Exe:string|null;Arguments:string|null}>;started:string[];registry:Record<string,number>;machine:Record<string,string>;rules:string[];nfsShares:string[];smbShares:string[];features:Record<string,boolean>;bootstrapped:boolean;launcher:boolean;user:Record<string,string>;exitCode:number;marker:boolean;out:string;root:string}>;
 
 function provision(setup:Setup):Outcome{
@@ -48,7 +48,6 @@ function provision(setup:Setup):Outcome{
  if(setup.gitOnly)mkdirSync(join(worktree,".git"),{recursive:true});
  if(setup.identity){mkdirSync(join(worktree,".cache/f"),{recursive:true});writeFileSync(join(worktree,".cache/f/machine.json"),JSON.stringify(setup.identity));}
  if(setup.origins)mkdirSync(join(root,"store/v1/origins/someone"),{recursive:true});
- if(setup.tokens!==undefined){mkdirSync(join(root,"C/ProgramData/semio"),{recursive:true});writeFileSync(join(root,"C/ProgramData/semio/remote-cache.env"),setup.tokens);}
  for(const directory of[setup.archive?"store":undefined,setup.peerArchive?"peer":undefined]){
   if(directory===undefined)continue;
   const staged=join(root,directory,"v1/bootstrap/staged.tar"),made=Bun.spawnSync(["tar","-cf",staged,"-C",repository,...checkoutFiles]),listing=Bun.spawnSync(["tar","-tf",staged]).stdout.toString().trim().split("\n").length;
@@ -109,7 +108,6 @@ function snippets():Record<string,string>{
  return all;
 }
 
-const TOKENS=`${serverPartsV1(bound(fixture.topology),"c3")["cache-environment"]!.replace(/<[a-z-]+>/gu,"secret")}\r\n`;
 const fresh=(outcome:Outcome,...forbidden:RegExp[]):Outcome=>{for(const pattern of forbidden)expect(outcome.calls.filter(call=>pattern.test(call)),String(pattern)).toEqual([]);return outcome;};
 const inOrder=(outcome:Outcome,...starts:string[]):void=>{
  let last=-1;
@@ -216,10 +214,10 @@ run("a worker of an SMB group mounts with net use, registers a net use logon tas
 });
 
 run("the Windows NFS group server applies the share, the per-peer read-only grants, the firewall rules and the tasks in the promised order",()=>{
- const outcome=provision({group:"c3",flags:{Server:true,ArchivePath:"peer"},peerArchive:true,tokens:TOKENS});
+ const outcome=provision({group:"c3",flags:{Server:true,ArchivePath:"peer"},peerArchive:true});
  expect(outcome.error).toBeNull();
- const secret="C:\\ProgramData\\semio\\remote-cache.env",ports="2049,111,1048";
- inOrder(outcome,`icacls C:\\semio /grant ${user}:(OI)(CI)M`,`icacls C:\\store-c /grant ${user}:(OI)(CI)M`,"powershell.exe","repo topology facts --group c3","Register-ScheduledTask -Force True -TaskName semio-fleet-replica","Register-ScheduledTask -Force True -TaskName semio-fleet-compact","repo topology server-plan --group c3 --part cache-environment-target",`icacls ${secret} /inheritance:r /grant:r ${user}:(R)`,`icacls C:\\semio-remote-cache /grant ${user}:(OI)(CI)M`,"repo topology server-plan --group c3 --part feature","Install-WindowsFeature -IncludeManagementTools True -Name FS-NFS-Service","Install-WindowsFeature -Name NFS-Client","New-NfsShare","Grant-NfsSharePermission","Grant-NfsSharePermission","New-NetFirewallRule","Register-ScheduledTask -Force True -TaskName semio-fleet-cache","Register-ScheduledTask -Force True -TaskName semio-fleet-relay","repo replica relay --once","repo replica bootstrap-settle --store C:\\store-c","repo replica join --group c3 --origin c3-m01 --store C:\\store-c","Start-ScheduledTask semio-fleet-replica","Start-ScheduledTask semio-fleet-cache","Start-ScheduledTask semio-fleet-relay");
+ const ports="2049,111,1048";
+ inOrder(outcome,`icacls C:\\semio /grant ${user}:(OI)(CI)M`,`icacls C:\\store-c /grant ${user}:(OI)(CI)M`,"powershell.exe","repo topology facts --group c3","Register-ScheduledTask -Force True -TaskName semio-fleet-replica","Register-ScheduledTask -Force True -TaskName semio-fleet-compact","repo topology server-plan --group c3 --part feature","Install-WindowsFeature -IncludeManagementTools True -Name FS-NFS-Service","Install-WindowsFeature -Name NFS-Client","New-NfsShare","Grant-NfsSharePermission","Grant-NfsSharePermission","New-NetFirewallRule","Register-ScheduledTask -Force True -TaskName semio-fleet-relay","repo replica relay --once","repo replica bootstrap-settle --store C:\\store-c","repo replica join --group c3 --origin c3-m01 --store C:\\store-c","Start-ScheduledTask semio-fleet-replica","Start-ScheduledTask semio-fleet-relay");
  expect(outcome.calls).toContain("New-NfsShare -AllowRootAccess True -AnonymousGid 1500 -AnonymousUid 1500 -Authentication sys -EnableAnonymousAccess True -EnableUnmappedAccess True -Name store-c -Path C:\\store-c -Permission readwrite");
  for(const host of["a1","b2"])expect(outcome.calls).toContain(`Grant-NfsSharePermission -AllowRootAccess False -ClientName nfs.${host}.example.test -ClientType host -Name store-c -Permission readonly`);
  expect(outcome.calls).toContain(`New-NetFirewallRule -Action Allow -Direction Inbound -DisplayName semio-fleet-store-workers -LocalPort ${ports} -Protocol TCP -RemoteAddress 10.3.0.0/24`);
@@ -228,10 +226,10 @@ run("the Windows NFS group server applies the share, the per-peer read-only gran
  expect(outcome.calls.find(call=>call.startsWith("repo replica relay"))).toBe(`repo replica relay --once --group c3 --store C:\\store-c --peers a1=${UNC_A},b2=\\\\nfs.b2.example.test\\Users\\Shared\\store-b`);
  expect(outcome.nfsShares).toEqual(["store-c"]);
  expect(outcome.rules.sort()).toEqual(["semio-fleet-cache","semio-fleet-store-a1","semio-fleet-store-b2","semio-fleet-store-workers"]);
- expect(outcome.started).toEqual(["semio-fleet-replica","semio-fleet-cache","semio-fleet-relay"]);
+ expect(outcome.started).toEqual(["semio-fleet-replica","semio-fleet-relay"]);
  expect(outcome.tasks["semio-fleet-compact"]!.Xml).toBe(task(read,"c3","compact-definition",true));
  expect(outcome.tasks["semio-fleet-compact"]!.Xml).toContain("--collect-blobs");
- expect(outcome.tasks["semio-fleet-cache"]!.Xml).toBe(serverPartsV1(read,"c3")["cache-unit"]!);
+ expect(outcome.tasks["semio-fleet-cache"]).toBeUndefined();
  expect(outcome.tasks["semio-fleet-relay"]!.Xml).toBe(serverPartsV1(read,"c3")["relay-unit"]!);
  fresh(outcome,/^mount\.exe/u,/^net\.exe/u,/^Register-ScheduledTask.*store-mount/u);
  expect(outcome.out).toContain("group server: the store is the local folder C:\\store-c");
@@ -239,25 +237,25 @@ run("the Windows NFS group server applies the share, the per-peer read-only gran
 });
 
 run("the Windows SMB group server needs its two local accounts, shares with Change and Read access and never calls the NFS cmdlets",()=>{
- const outcome=provision({group:"c3",topology:smb,flags:{Server:true,ArchivePath:"peer"},peerArchive:true,tokens:TOKENS,users:["semio-fleet","semio-fleet-peer"]});
+ const outcome=provision({group:"c3",topology:smb,flags:{Server:true,ArchivePath:"peer"},peerArchive:true,users:["semio-fleet","semio-fleet-peer"]});
  expect(outcome.error).toBeNull();
  inOrder(outcome,"Set-SmbServerConfiguration -EnableSMB2Protocol True -Force True","Install-WindowsFeature -Name NFS-Client","New-SmbShare -ChangeAccess semio-fleet -Name store-c -Path C:\\store-c -ReadAccess semio-fleet-peer","icacls C:\\store-c /grant semio-fleet:(OI)(CI)M semio-fleet-peer:(OI)(CI)RX","New-NetFirewallRule");
  expect(outcome.calls).toContain("New-NetFirewallRule -Action Allow -Direction Inbound -DisplayName semio-fleet-store-workers -LocalPort 445 -Protocol TCP -RemoteAddress 10.3.0.0/24");
  fresh(outcome,/Nfs/u,/FS-NFS-Service/u);
  expect(outcome.smbShares).toEqual(["store-c"]);
  forget(outcome);
- const client=provision({group:"c3",topology:smb,flags:{Server:true,ArchivePath:"peer"},peerArchive:true,tokens:TOKENS,users:["semio-fleet","semio-fleet-peer"],windowsClient:true});
+ const client=provision({group:"c3",topology:smb,flags:{Server:true,ArchivePath:"peer"},peerArchive:true,users:["semio-fleet","semio-fleet-peer"],windowsClient:true});
  expect(client.error).toBeNull();
  expect(client.calls).toContain("Enable-WindowsOptionalFeature -All True -FeatureName ServicesForNFS-ClientOnly,ClientForNFS-Infrastructure -NoRestart True -Online True");
  fresh(client,/^Install-WindowsFeature/u);
  forget(client);
- const missing=provision({group:"c3",topology:smb,flags:{Server:true,ArchivePath:"peer"},peerArchive:true,tokens:TOKENS,users:["semio-fleet"]});
+ const missing=provision({group:"c3",topology:smb,flags:{Server:true,ArchivePath:"peer"},peerArchive:true,users:["semio-fleet"]});
  expect(missing.error).toContain("The local account semio-fleet-peer does not exist");
  fresh(missing,/^New-SmbShare/u);
  forget(missing);
 });
 
-run("the server refuses a platform that differs from the topology, a missing archive, a missing or placeholder tokens file and Windows 10/11 for NFS",()=>{
+run("the server refuses a platform that differs from the topology, a missing archive, and Windows 10/11 for NFS",()=>{
  forget(refused({group:"a1",flags:{Server:true},checkout:true},"puts the server of a1 on linux, this machine is windows"));
  forget(refused({group:"b2",flags:{Server:true},checkout:true},"puts the server of b2 on macos"));
  const server={group:"c3",flags:{Server:true,ArchivePath:"peer"},peerArchive:true};
@@ -265,24 +263,18 @@ run("the server refuses a platform that differs from the topology, a missing arc
  expect(noArchive.error).toContain("A group server takes the archive of a peer group: pass -ArchivePath");
  fresh(noArchive,/^New-NfsShare/u);
  forget(noArchive);
- const noTokens=provision(server);
- expect(noTokens.error).toContain("C:\\ProgramData\\semio\\remote-cache.env does not exist");
- expect(noTokens.nfsShares).toEqual([]);
- forget(noTokens);
- const placeholder=provision({...server,tokens:"SEMIO_REMOTE_CACHE_SERVER_READ_TOKEN=<read-token>\nSEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN=x\n"});
- expect(placeholder.error).toContain("has no real value for SEMIO_REMOTE_CACHE_SERVER_READ_TOKEN");
- forget(placeholder);
- const client=provision({...server,tokens:TOKENS,windowsClient:true});
+ const client=provision({...server,windowsClient:true});
  expect(client.error).toContain("Server for NFS needs Windows Server");
  expect(client.nfsShares).toEqual([]);
  forget(client);
 });
 
-run("the script adopts the account's own repository at C:\\semio, plans without changing anything, relocates an installed machine with its origin id, and the Windows worktree template stays the fixed short root",()=>{
+run("the script joins the account's own repository at C:\\semio receive-only, plans without changing anything, relocates an installed machine with its origin id, and the Windows worktree template stays the fixed short root",()=>{
  const text=readFileSync(script,"utf8");
  expect(read.worktree.windows).toBe("C:\\semio");
- for(const part of["[switch]$Plan","[switch]$Force","[string]$RelocateFrom","Get-InstalledWorktree","'join', '--adopt', '--dry-run'","'relocate', '--dry-run'","'--phase', 'prepare'","'--phase', 'move'","'--phase', 'finish', '--wait', '120'","Stop-ScheduledTask","never change and are never reused"])expect(text).toContain(part);
- const order=["step 5: standalone repo launcher","if ($Plan) {","Say 'step 6: store mount task'","} elseif ($relocate) {","} elseif ($adopt) {","--phase', 'finish'"].map(part=>text.indexOf(part));
+ for(const part of["[switch]$Plan","[string]$RelocateFrom","Get-InstalledWorktree","a plain provisioning would join the repository in $Worktree receive-only","a plain provisioning would stop the tasks and relocate","'--phase', 'prepare'","'--phase', 'move'","'--phase', 'finish', '--wait', '120'","Stop-ScheduledTask","never change and are never reused"])expect(text).toContain(part);
+ for(const gone of["[switch]$Force","--adopt","--dry-run","--force"])expect(text).not.toContain(gone);
+ const order=["step 5: standalone repo launcher","if ($Plan) {","Say 'step 6: store mount task'","} elseif ($relocate) {","} elseif ($existing) {","--phase', 'finish'"].map(part=>text.indexOf(part));
  expect(order.every(index=>index>=0)).toBe(true);
  expect(order).toEqual([...order].sort((left,right)=>left-right));
 });
@@ -348,12 +340,12 @@ run("a Windows server sets the client caches that its peers need, SMB and NFS to
  const both=structuredClone(smb);
  both.groups[0].server={platform:"windows",protocol:"nfs",network:"10.1.0.0/24",directory:"C:\\store-a"};
  both.groups[0].nfs.export="/store-a";
- const outcome=provision({group:"a1",topology:both,flags:{Server:true,ArchivePath:"peer"},peerArchive:true,tokens:TOKENS});
+ const outcome=provision({group:"a1",topology:both,flags:{Server:true,ArchivePath:"peer"},peerArchive:true});
  expect(outcome.error).toBeNull();
  expect(outcome.calls).toContain(SMB_CACHE);
  for(const call of NFS_CACHE)expect(outcome.calls).toContain(call);
  forget(outcome);
- const nfsOnly=provision({group:"c3",flags:{Server:true,ArchivePath:"peer"},peerArchive:true,tokens:TOKENS});
+ const nfsOnly=provision({group:"c3",flags:{Server:true,ArchivePath:"peer"},peerArchive:true});
  expect(nfsOnly.error).toBeNull();
  fresh(nfsOnly,/^Set-SmbClientConfiguration/u);
  expect(nfsOnly.calls).toContain(NFS_CACHE[0]!);

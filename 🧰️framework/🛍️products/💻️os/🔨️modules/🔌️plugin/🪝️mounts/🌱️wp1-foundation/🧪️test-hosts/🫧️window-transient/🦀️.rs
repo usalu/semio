@@ -29,3 +29,5 @@ mod retained_window_input_tests;
 mod transient_root_tests;
 #[path = "../../../../🪟️window/🫧️transient/🌱️registration/🧪️tests/🦀️.rs"]
 mod original_registration_tests;
+#[path = "../../../../🪟️window/🫧️transient/🧪️tests/✍️ephemeral-write/🦀️.rs"]
+mod ephemeral_write_tests;

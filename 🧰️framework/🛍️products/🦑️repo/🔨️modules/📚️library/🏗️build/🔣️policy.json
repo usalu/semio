@@ -40,7 +40,7 @@
       "port": 6090,
       "fleetArea": "fleet-cache-index",
       "directory": ".🧬semio/🦑️repo/⚡️cache/remote-cache",
-      "maximumBytes": 2684354560,
+      "sizing": { "headroomBasisPoints": 2000, "minimumBytes": 2684354560, "maximumBytes": 549755813888 },
       "maximumEntryBytes": 1342177280,
       "maximumAgeDays": 30,
       "readOnly": false,
@@ -235,8 +235,9 @@
   "hostCapacity": {
     "version": 1,
     "enabled": true,
-    "lightLane": { "megabytes": 2048, "maximumRequestMegabytes": 1024 },
+    "lightLane": { "megabytes": 2048, "scaleBasisPoints": 625, "maximumRequestMegabytes": 1024 },
     "memory": {
+      "serving": {"afterMilliseconds": 60000, "keepMegabytes": 512, "keepBasisPoints": 15000},
       "floorBasisPoints": 2000,
       "floorMinimumMegabytes": 1536,
       "floorMaximumMegabytes": 4096,
@@ -287,6 +288,7 @@
       "maximum": 32
     },
     "wait": {
+      "unreachableYieldMilliseconds": 60000, "heavyBasisPoints": 5000, "classPreempt": {"afterMilliseconds": 15000, "pauseMaximumMilliseconds": 120000, "victimLimit": 4},
       "pollMilliseconds": 1000,
       "progressMilliseconds": 5000,
       "heartbeatMilliseconds": 15000,
@@ -315,7 +317,7 @@
       "farHeadMilliseconds": 300000,
       "backfillMarginBasisPoints": 5000,
       "backfillAssumedMilliseconds": 300000,
-      "backfill": {"horizonMarginBasisPoints": 5000, "overdueBasisPoints": 5000, "maximumBasisPoints": 5000, "durationQuantileBasisPoints": 7500, "minimumSamples": 3},
+      "backfill": {"horizonMarginBasisPoints": 5000, "overdueBasisPoints": 5000, "maximumBasisPoints": 5000, "durationQuantileBasisPoints": 7500, "minimumSamples": 3, "assumedDurationMilliseconds": 120000, "unlearnedElapsedBasisPoints": 20000, "coldDelayMilliseconds": 60000},
       "persistentOperations": ["interactive-service"]
     },
     "gates": {

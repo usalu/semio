@@ -78,7 +78,12 @@ class Driver {
   private restore?: Map<string, Rect>;
   private actionWindow?: string;
   readonly logs: string[] = [];
-  constructor(readonly renderer: Renderer, private readonly page: Page, private readonly definition: Definition, private readonly locale: "en" | "de") {
+  readonly renderer: Renderer;private readonly page: Page;private readonly definition: Definition;private readonly locale: "en" | "de";
+  constructor(renderer: Renderer, page: Page, definition: Definition, locale: "en" | "de") {
+    this.renderer = renderer;
+    this.page = page;
+    this.definition = definition;
+    this.locale = locale;
     page.on("console", m => this.logs.push(`${m.type()} ${m.text()}`));
     page.on("pageerror", e => this.logs.push(`pageerror ${e.message}`));
   }

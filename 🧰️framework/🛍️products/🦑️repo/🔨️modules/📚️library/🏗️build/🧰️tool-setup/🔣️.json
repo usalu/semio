@@ -157,6 +157,37 @@
         ],
         "pattern": "^(nightly-\\d{4}-\\d{2}-\\d{2})"
       },
+      "complete": {
+        "programs": [
+          "cargo",
+          "rustc",
+          "rustdoc"
+        ],
+        "banner": "{program} ",
+        "run": [
+          "run",
+          "{pin}",
+          "{program}",
+          "--version"
+        ],
+        "components": [
+          "component",
+          "list",
+          "--installed",
+          "--toolchain",
+          "{pin}"
+        ],
+        "targets": [
+          "target",
+          "list",
+          "--installed",
+          "--toolchain",
+          "{pin}"
+        ],
+        "aliases": {
+          "llvm-tools-preview": "llvm-tools"
+        }
+      },
       "locate": [
         {
           "kind": "path",
@@ -895,6 +926,10 @@
       "warmFailed": {
         "en": "{step} could not be prepared ({reason}); it is built on the first compile instead.",
         "de": "{step} konnte nicht vorbereitet werden ({reason}); es wird stattdessen beim ersten Kompilieren gebaut."
+      },
+      "incomplete": {
+        "en": "{tool} {pin} is installed but incomplete or not runnable, missing: {missing}. `repo tools setup {tool}` removes the broken installation and installs it again.",
+        "de": "{tool} {pin} ist installiert, aber unvollständig oder nicht lauffähig, es fehlt: {missing}. `repo tools setup {tool}` entfernt die defekte Installation und installiert sie erneut."
       },
       "deadline": {
         "en": "{tool} was still being provisioned after {seconds} s and was stopped: its installer waits for something that never comes (a download that stalled, a prompt in a hidden window, a lock another program holds). Run the setup again, or install {tool} {pin} by hand.",

@@ -19,7 +19,8 @@ export function ifcMatrixOrientation(matrix:IfcMatrix):-1|0|1 {
 
 /** 🧮️ Prepare exact fixed-size cofactors once, then transform finite directions without magnitude overflow. */
 export class IfcNormalTransform{
- private constructor(private readonly cofactors:bigint[][],private readonly sign:-1|1){}
+ private readonly cofactors:bigint[][];private readonly sign:-1|1;
+ private constructor(cofactors:bigint[][],sign:-1|1){this.cofactors=cofactors;this.sign=sign;}
  /** 📐️ Capture a finite nonsingular affine frame independently of subsequent caller mutations. */
  static capture(matrix:IfcMatrix):IfcNormalTransform{
   const sign=ifcMatrixOrientation(matrix);if(!sign||matrix[3]!==0||matrix[7]!==0||matrix[11]!==0||matrix[15]!==1)throw new IfcStepError('geometry.normal','Finite nonsingular affine normal frame required');const view=new DataView(new ArrayBuffer(8)),rows=Array.from({length:3},(_,row)=>Array.from({length:3},(_,column)=>binary64(matrix[column*4+row]!,view))),exponent=Math.min(...rows.flat().filter(([mantissa])=>mantissa!==0n).map(([,exponent])=>exponent))*2,product=(a:[bigint,number],b:[bigint,number])=>a[0]===0n||b[0]===0n?0n:a[0]*b[0]<<BigInt(a[1]+b[1]-exponent),cofactors=Array.from({length:3},(_,row)=>Array.from({length:3},(_,column)=>product(rows[(row+1)%3]![(column+1)%3]!,rows[(row+2)%3]![(column+2)%3]!)-product(rows[(row+1)%3]![(column+2)%3]!,rows[(row+2)%3]![(column+1)%3]!)));return new IfcNormalTransform(cofactors,sign);

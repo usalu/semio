@@ -10,7 +10,8 @@ export class NativeDecodeRetirementRecipient{
 type Root={control:NativeDecodeControl,depth:number};
 export class NativeDecodeChildLoan{
  private active=true;
- private constructor(private root:Root,private recipient:NativeDecodeRetirementRecipient,private depth:number){}
+ private root:Root;private recipient:NativeDecodeRetirementRecipient;private depth:number;
+ private constructor(root:Root,recipient:NativeDecodeRetirementRecipient,depth:number){this.root=root;this.recipient=recipient;this.depth=depth;}
  static original(control:NativeDecodeControl,recipient:NativeDecodeRetirementRecipient){if(!recipient.empty)throw new ValueError("ownershipLimit","native decode needs an empty original recipient");return new NativeDecodeChildLoan({control,depth:0},recipient,0);}
  private enter(){if(!this.active||this.depth!==this.root.depth)throw new ValueError("ownershipLimit","native decoder loan is not exclusive or has returned");}
  get ledgerIdentity(){this.enter();return this.root.control;}

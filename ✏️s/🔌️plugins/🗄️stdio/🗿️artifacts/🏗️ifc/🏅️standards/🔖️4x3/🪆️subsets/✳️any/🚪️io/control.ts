@@ -12,7 +12,8 @@ export interface IfcIoControl {
 
 /** 🛑️ A refusal retains a stable diagnostic code and original input offset. */
 export class IfcStepError extends Error {
- constructor(readonly code:string,message:string,readonly offset=0){super(`${code} at ${offset}: ${message}`);this.name="IfcStepError";}
+ readonly code:string;readonly offset: number;
+ constructor(code:string,message:string,offset=0){super(`${code} at ${offset}: ${message}`);this.code=code;this.offset=offset;this.name="IfcStepError";}
 }
 
 /** 📏️ Admit explicit finite work limits before any exchange work begins. */

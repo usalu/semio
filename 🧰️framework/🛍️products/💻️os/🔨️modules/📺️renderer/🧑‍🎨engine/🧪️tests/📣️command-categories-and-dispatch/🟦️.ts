@@ -510,10 +510,11 @@ describe("host effect dispatch (D2 DispatchAction, D3 RequestFileOpen.multiple, 
     mockCanvasCapture();
     const decoders: { closed: boolean }[] = [];
     const install = (fail: "none" | "configure" | "decode" | "flush") => {
-      (window as unknown as Record<string, unknown>).EncodedVideoChunk = class { constructor(readonly init: unknown) {} };
+      (window as unknown as Record<string, unknown>).EncodedVideoChunk = class { readonly init: unknown;constructor(init: unknown) {this.init=init;} };
       (window as unknown as Record<string, unknown>).VideoDecoder = class {
         readonly record = { closed: false };
-        constructor(readonly init: { output: (frame: unknown) => void; error: (error: unknown) => void }) { decoders.push(this.record); }
+        readonly init: { output: (frame: unknown) => void; error: (error: unknown) => void };
+        constructor(init: { output: (frame: unknown) => void; error: (error: unknown) => void }) {this.init=init; decoders.push(this.record); }
         configure() { if (fail === "configure") throw new Error("configure failed"); }
         decode() { if (fail === "decode") throw new Error("decode failed"); this.init.output({ codedWidth: 2, codedHeight: 2, close: () => {} }); }
         flush() { return fail === "flush" ? Promise.reject(new Error("flush failed")) : Promise.resolve(); }

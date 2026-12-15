@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "conflicts.base.diverged": {
+      "en": "{path}: a change from {origin} was not applied because the file here differs from the version it was based on. Your file is untouched; the incoming content is kept as {incoming}. Decide with `repo replica conflicts --resolve {path} --keep-local|--take-theirs|--merge`.",
+      "de": "{path}: eine Änderung von {origin} wurde nicht angewendet, weil die Datei hier von der Version abweicht, auf der sie beruht. Deine Datei ist unverändert; der eingehende Inhalt ist als {incoming} aufbewahrt. Entscheide mit `repo replica conflicts --resolve {path} --keep-local|--take-theirs|--merge`."
+    },
+    "conflicts.base.stale-base": {
+      "en": "{path}: a change from {origin} was not applied because its author never saw the version this machine holds ({local}). Nothing was overwritten; resolve with `repo replica conflicts --resolve {path}`.",
+      "de": "{path}: eine Änderung von {origin} wurde nicht angewendet, weil ihr Autor die Version dieser Maschine ({local}) nie gesehen hat. Nichts wurde überschrieben; entscheide mit `repo replica conflicts --resolve {path}`."
+    },
+    "conflicts.base.local-deleted": {
+      "en": "{path}: a change from {origin} was not applied because the file was deleted here and the deletion is not published yet. Resolve with `repo replica conflicts --resolve {path}`.",
+      "de": "{path}: eine Änderung von {origin} wurde nicht angewendet, weil die Datei hier gelöscht wurde und die Löschung noch nicht veröffentlicht ist. Entscheide mit `repo replica conflicts --resolve {path}`."
+    },
+    "conflicts.base.set": {
+      "en": "The change set {set} from {origin} ({count} files) is held as a whole because {conflicts} of its files conflict here. None of its files was applied.",
+      "de": "Das Änderungspaket {set} von {origin} ({count} Dateien) wird als Ganzes zurückgehalten, weil {conflicts} seiner Dateien hier in Konflikt stehen. Keine seiner Dateien wurde angewendet."
+    },
+    "conflicts.base.resolved": {
+      "en": "{path}: conflict resolved ({choice}).",
+      "de": "{path}: Konflikt gelöst ({choice})."
+    },
+    "sets.progress.waiting": {
+      "en": "Change set {set} from {origin}: {ready} of {count} files here, waiting for {missing} (since {seconds} s).",
+      "de": "Änderungspaket {set} von {origin}: {ready} von {count} Dateien hier, wartet auf {missing} (seit {seconds} s)."
+    },
+    "sets.progress.staging": {
+      "en": "Change set {set}: staging {done} of {count} files ({bytes} bytes).",
+      "de": "Änderungspaket {set}: {done} von {count} Dateien bereitgestellt ({bytes} Bytes)."
+    },
+    "sets.progress.applying": {
+      "en": "Change set {set}: applying {count} files together.",
+      "de": "Änderungspaket {set}: {count} Dateien werden gemeinsam angewendet."
+    },
+    "sets.progress.applied": {
+      "en": "Change set {set} from {origin} applied: {count} files.",
+      "de": "Änderungspaket {set} von {origin} angewendet: {count} Dateien."
+    },
+    "sets.escalated": {
+      "en": "Change set {set} from {origin} is still incomplete after {seconds} s: {missing} files are missing and are requested again. Nothing of it was applied.",
+      "de": "Änderungspaket {set} von {origin} ist nach {seconds} s noch unvollständig: {missing} Dateien fehlen und werden erneut angefordert. Nichts davon wurde angewendet."
+    },
+    "sets.abandoned": {
+      "en": "Change set {set} from {origin} was given up after {seconds} s: {missing} files never arrived, so its files are applied one by one. Check the tree before building.",
+      "de": "Änderungspaket {set} von {origin} wurde nach {seconds} s aufgegeben: {missing} Dateien kamen nie an, die übrigen werden einzeln angewendet. Prüfe den Baum vor dem Bauen."
+    },
+    "sets.veto": {
+      "en": "Change set {set} from {origin} is held by the gate: {reason}.",
+      "de": "Änderungspaket {set} von {origin} wird vom Gate zurückgehalten: {reason}."
+    },
+    "sets.cancel.staging": {
+      "en": "Change set {set} cancelled while staging: nothing was applied and the staged copies are removed.",
+      "de": "Änderungspaket {set} beim Bereitstellen abgebrochen: nichts wurde angewendet, die bereitgestellten Kopien sind entfernt."
+    },
+    "sets.cancel.applying": {
+      "en": "Change set {set} was being applied when the stop came: the remaining files are applied before stopping, so the set lands whole.",
+      "de": "Änderungspaket {set} wurde angewendet, als der Stopp kam: die übrigen Dateien werden noch angewendet, damit das Paket ganz ankommt."
+    },
+    "sets.cancel.rolled-back": {
+      "en": "Change set {set} failed at {path} and was rolled back: none of its files changed.",
+      "de": "Änderungspaket {set} scheiterte bei {path} und wurde zurückgerollt: keine seiner Dateien hat sich geändert."
+    }
+  }
+}

@@ -13,7 +13,7 @@ test("fresh React pins its captured overlay before components and holds it throu
  const stages:string[]=[],record=(event:string)=>stages.push(event);let fail=false;
  const invocation={},control={},dependencyControl={},cut={sourceRoot:"/cut"},overlay={root:"/overlay"},proof={},pending={},held=[{}],batch={},phase={leaseControl:{}},selection=new Set(["gis"]);
  const ports={
-  isAbsolute,join,relative,sep,requireIssuedResourceControlInvocationV1:()=>{},sameWorkspaceCheckoutV1:()=>true,
+  isAbsolute,join,relative,sep,requireIssuedResourceControlInvocationV1:()=>{},sameWorkspaceCheckoutV1:()=>true,preparedBootCompleteV1:(_v:string,failed:number)=>failed===0,
   rootDevPlaygroundRequestV1:()=>({sourceCut:true,variant:"gis2d",renderer:"react",profile:"prototype"}),
   readOwnedBuildInvocationV1:()=>({buildMode:"prototype",codeRoot:"/code"}),preparedRendererRequestV1:()=>false,descriptorEmitterPreparedSelectionV1:()=>undefined,
   ensurePlaygroundCatalogV1:async()=>"/live/catalog",generatedScanPortsV1:()=>({}),reactPlaygroundGeneratedArgumentsV1:async()=>[],advanceScriptInvocation:()=>{},
@@ -31,7 +31,7 @@ test("fresh React pins its captured overlay before components and holds it throu
   withRepositoryCacheStoreV1:async(_workspace:unknown,_partition:unknown,_invocation:unknown,actual:unknown,body:Function)=>{expect(actual).toBe(control);record("dependency-open");try{return await body({},dependencyControl);}finally{record("dependency-close");}},
   withOwnedPlaygroundSourceOverlayV1:async(_invocation:unknown,actual:unknown,phase:unknown,body:Function)=>{expect(actual).toBe(cut);expect(phase).toBe(dependencyControl);record("overlay-open");try{return await body(overlay,dependencyControl);}finally{record("overlay-close");}},
   withOwnedPlaygroundOverlaySealedV1:async(_invocation:unknown,actual:unknown,materialized:unknown,phase:unknown,body:Function)=>{expect(actual).toBe(cut);expect(materialized).toBe(overlay);expect(phase).toBe(dependencyControl);record("pin-open");if(fail)throw Error("graph admission failed");try{return await body();}finally{record("pin-close");}},
-  SupportScript:class{async runWithPreparedComponentCutV1(){}},repositoryCargoNetworkV1:()=>({}),buildComponentClosureV1:async()=>record("components"),publishPreparedFontArtifactV1:async()=>{},publishPreparedPlaygroundActivationV1:async()=>{},
+  SupportScript:class{async runWithPreparedComponentCutV1(){}},repositoryCargoNetworkV1:()=>({}),buildComponentClosureV1:async()=>{record("components");return{failed:[]};},publishPreparedFontArtifactV1:async()=>{},publishPreparedPlaygroundActivationV1:async()=>{},
   withPreparedComponentDemandV1:(_invocation:unknown,_cut:unknown,phase:unknown,_proof:unknown,_plugins:unknown,body:Function)=>{expect(phase).toBe(dependencyControl);return body({});},
   withOwnedPlaygroundOverlayChildV1:async(_invocation:unknown,_cut:unknown,actual:unknown,phase:unknown)=>{expect(actual).toBe(overlay);expect(phase).toBe(dependencyControl);record("browser");return {value:{status:0,signal:null}};}
  };

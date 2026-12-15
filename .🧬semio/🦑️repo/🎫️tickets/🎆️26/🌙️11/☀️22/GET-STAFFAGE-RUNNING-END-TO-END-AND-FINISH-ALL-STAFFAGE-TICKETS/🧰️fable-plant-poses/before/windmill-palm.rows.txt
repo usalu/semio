@@ -1,0 +1,16 @@
+BEFORE windmill-palm 1:500 calm | elevation iou 0.999 h 0.0187 | front iou 0.993 h 0.0187 | plan iou 1.000 h 0.0114 PASS
+BEFORE windmill-palm 1:500 windy | elevation iou 0.997 h 0.0187 | front iou 0.999 h 0.0187 | plan iou 1.000 h 0.0000 PASS
+BEFORE windmill-palm 1:500 storm | elevation iou 0.997 h 0.0187 | front iou 0.996 h 0.0187 | plan iou 1.000 h 0.0000 PASS
+BEFORE windmill-palm 1:500 snow | elevation iou 0.997 h 0.0187 | front iou 0.993 h 0.0187 | plan iou 1.000 h 0.0000 PASS
+BEFORE windmill-palm 1:200 calm | elevation iou 0.996 h 0.0106 | front iou 0.995 h 0.0075 | plan iou 1.000 h 0.0075 PASS
+BEFORE windmill-palm 1:200 windy | elevation iou 0.995 h 0.0075 | front iou 0.997 h 0.0075 | plan iou 1.000 h 0.0075 PASS
+BEFORE windmill-palm 1:200 storm | elevation iou 0.995 h 0.0075 | front iou 0.997 h 0.0075 | plan iou 1.000 h 0.0075 PASS
+BEFORE windmill-palm 1:200 snow | elevation iou 0.996 h 0.0075 | front iou 0.996 h 0.0075 | plan iou 1.000 h 0.0075 PASS
+BEFORE windmill-palm 1:100 calm | elevation iou 0.999 h 0.0084 | front iou 0.999 h 0.0037 | plan iou 1.000 h 0.0037 PASS
+BEFORE windmill-palm 1:100 windy | elevation iou 0.999 h 0.0084 | front iou 0.999 h 0.0119 | plan iou 1.000 h 0.0075 PASS
+BEFORE windmill-palm 1:100 storm | elevation iou 0.998 h 0.0037 | front iou 0.999 h 0.0037 | plan iou 1.000 h 0.0037 PASS
+BEFORE windmill-palm 1:100 snow | elevation iou 0.999 h 0.0037 | front iou 0.999 h 0.0037 | plan iou 1.000 h 0.0037 PASS
+BEFORE windmill-palm 1:50 calm | elevation iou 0.998 h 0.0077 | front iou 0.999 h 0.0096 | plan iou 1.000 h 0.0019 PASS
+BEFORE windmill-palm 1:50 windy | elevation iou 0.998 h 0.0056 | front iou 0.999 h 0.0056 | plan iou 1.000 h 0.0053 PASS
+BEFORE windmill-palm 1:50 storm | elevation iou 0.998 h 0.0059 | front iou 0.999 h 0.0075 | plan iou 1.000 h 0.0019 PASS
+BEFORE windmill-palm 1:50 snow | elevation iou 0.999 h 0.0151 MISS | front iou 0.999 h 0.0247 MISS | plan iou 1.000 h 0.0019 FAIL

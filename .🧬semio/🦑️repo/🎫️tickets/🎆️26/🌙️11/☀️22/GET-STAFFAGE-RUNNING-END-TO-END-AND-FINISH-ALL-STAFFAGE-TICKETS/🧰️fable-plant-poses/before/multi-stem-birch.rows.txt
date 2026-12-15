@@ -1,0 +1,16 @@
+BEFORE multi-stem-birch 1:500 calm | elevation iou 0.940 h 0.1186 | front iou 0.954 h 0.1125 | plan iou 0.983 h 0.1061 PASS
+BEFORE multi-stem-birch 1:500 windy | elevation iou 0.928 h 0.2550 MISS | front iou 0.905 h 0.3582 MISS | plan iou 0.860 h 0.3052 MISS FAIL
+BEFORE multi-stem-birch 1:500 storm | elevation iou 0.924 h 0.2768 MISS | front iou 0.870 h 0.2768 MISS | plan iou 0.803 h 0.4377 MISS FAIL
+BEFORE multi-stem-birch 1:500 ice | elevation iou 0.900 h 0.3143 MISS | front iou 0.899 h 0.2837 MISS | plan iou 0.814 h 0.2625 MISS FAIL
+BEFORE multi-stem-birch 1:200 calm | elevation iou 0.974 h 0.0456 | front iou 0.983 h 0.0382 | plan iou 0.991 h 0.0335 PASS
+BEFORE multi-stem-birch 1:200 windy | elevation iou 0.973 h 0.1050 MISS | front iou 0.916 h 0.1494 MISS | plan iou 0.838 h 0.2766 MISS FAIL
+BEFORE multi-stem-birch 1:200 storm | elevation iou 0.972 h 0.1477 MISS | front iou 0.876 h 0.2986 MISS | plan iou 0.779 h 0.4094 MISS FAIL
+BEFORE multi-stem-birch 1:200 ice | elevation iou 0.971 h 0.1383 MISS | front iou 0.912 h 0.1652 MISS | plan iou 0.802 h 0.3001 MISS FAIL
+BEFORE multi-stem-birch 1:100 calm | elevation iou 0.986 h 0.0237 | front iou 0.990 h 0.0228 | plan iou 0.991 h 0.0155 PASS
+BEFORE multi-stem-birch 1:100 windy | elevation iou 0.986 h 0.0526 MISS | front iou 0.939 h 0.2393 MISS | plan iou 0.828 h 0.2480 MISS FAIL
+BEFORE multi-stem-birch 1:100 storm | elevation iou 0.985 h 0.1050 MISS | front iou 0.906 h 0.3138 MISS | plan iou 0.771 h 0.3792 MISS FAIL
+BEFORE multi-stem-birch 1:100 ice | elevation iou 0.985 h 0.1098 MISS | front iou 0.932 h 0.1804 MISS | plan iou 0.779 h 0.2740 MISS FAIL
+BEFORE multi-stem-birch 1:50 calm | elevation iou 0.993 h 0.0114 | front iou 0.994 h 0.0112 | plan iou 0.994 h 0.0080 PASS
+BEFORE multi-stem-birch 1:50 windy | elevation iou 0.993 h 0.0808 MISS | front iou 0.941 h 0.1459 MISS | plan iou 0.828 h 0.2344 MISS FAIL
+BEFORE multi-stem-birch 1:50 storm | elevation iou 0.992 h 0.0814 MISS | front iou 0.908 h 0.1783 MISS | plan iou 0.771 h 0.4027 MISS FAIL
+BEFORE multi-stem-birch 1:50 ice | elevation iou 0.992 h 0.0920 MISS | front iou 0.934 h 0.2365 MISS | plan iou 0.780 h 0.5693 MISS FAIL

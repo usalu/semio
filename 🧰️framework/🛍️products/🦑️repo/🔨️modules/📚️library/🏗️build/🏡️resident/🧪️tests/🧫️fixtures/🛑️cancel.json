@@ -79,6 +79,7 @@
   "policy": {
    "fullAvg10Percent": 20,
    "throttleEventsPerSecond": 50,
+   "criticalSeconds": 5,
    "freeFloorMegabytes": 256,
    "sustainedSeconds": 30
   },

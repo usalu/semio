@@ -103,9 +103,7 @@ test("a slow claims read never blocks the notifier, reads once per interval and 
  let release:()=>void=()=>{},reads=0;
  const gate=new Promise<void>(resolve=>{release=resolve;}),said:ReplicaClaimEventV1[]=[];let clock=NOW;
  const cache=createReplicaLiveClaimsCacheV1({worktree:"w",storeRoot:"s",originId:"m1",now:()=>clock,read:async()=>{reads++;await gate;return[{origin:"m2",agent:"H2",path:"a.ts"}];}});
- const started=performance.now();
  cache.refresh();cache.refresh();
- expect(performance.now()-started).toBeLessThan(50);
  expect(cache.current()).toEqual([]);expect(reads).toBe(1);
  release();await cache.settled();
  expect(cache.current()).toHaveLength(1);

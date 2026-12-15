@@ -2,6 +2,14 @@
  "version": 1,
  "ungated": [
   {
+   "command": "prelaunch",
+   "reason": "cargo check of the closure of a launch runs through the repository Cargo gate, which admits every compiler unit against the capacity; the command itself holds nothing"
+  },
+  {
+   "command": "serve",
+   "reason": "the supervisor is a resident process that starts its target through repo run, which holds the capacity; start, wait, status, list, logs and stop only read and steer records"
+  },
+  {
    "command": "inputs",
    "reason": "a read of the planned graph through the host service; the service holds the capacity"
   },

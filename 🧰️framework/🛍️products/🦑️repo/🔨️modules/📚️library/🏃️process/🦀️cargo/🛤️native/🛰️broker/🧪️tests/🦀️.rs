@@ -15,7 +15,8 @@ fn json(text: &str) -> Value { serde_json::from_str(text).expect("fixture") }
 fn list<T: serde::de::DeserializeOwned>(value: &Value) -> Vec<T> { serde_json::from_value(value.clone()).expect("fixture list") }
 fn scratch(name: &str) -> PathBuf {
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis());
-    let path = std::env::temp_dir().join(format!("semio-sb-{name}-{}-{stamp}", std::process::id()));
+    let base = if cfg!(unix) && std::env::temp_dir().as_os_str().len() > 40 { PathBuf::from("/tmp") } else { std::env::temp_dir() };
+    let path = base.join(format!("semio-sb-{name}-{}-{stamp}", std::process::id()));
     std::fs::create_dir_all(&path).unwrap();
     path
 }
@@ -300,4 +301,74 @@ fn a_newer_measurement_replaces_an_outlier_peak() {
     let cold = broker::Cold::default();
     assert_eq!(broker::predict_peak_bytes(&[2078.0 * mib, 700.0 * mib], &cold), broker::predict_peak_bytes(&[700.0 * mib], &cold));
     assert!(broker::predict_peak_bytes(&[2078.0 * mib], &cold) > 2048 * 1048576);
+}
+
+static COLD_CLASS: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| disk("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🧊️cold-class/🔣️.json"));
+
+fn plant(root: &std::path::Path, files: &[(&str, &str)]) {
+    for (path, text) in files {
+        let target = root.join(path);
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::write(target, text).unwrap();
+    }
+}
+
+#[test]
+fn the_source_size_equals_the_corpus_of_the_typescript_and_python_implementations() {
+    for tree in json(&COLD_CLASS)["trees"].as_array().unwrap() {
+        let root = scratch("tree");
+        for file in tree["files"].as_array().unwrap() {
+            let (path, lines, mods) = (file[0].as_str().unwrap(), file[1].as_u64().unwrap() as usize, file[2].as_array().unwrap());
+            let text = if path.ends_with(".rs") { mods.iter().map(|module| format!("mod {};\n", module.as_str().unwrap())).collect::<String>() + &"\n".repeat(lines - mods.len()) } else { "x".to_owned() };
+            plant(&root, &[(path, &text)]);
+        }
+        assert_eq!(broker::source_lines(root.join("lib.rs").to_str().unwrap()), tree["lines"].as_u64().unwrap(), "{}", tree["id"]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[test]
+fn a_crate_root_in_a_taxonomy_folder_never_counts_the_packages_beside_it() {
+    let root = scratch("taxonomy");
+    plant(&root, &[("lib.rs", "use x as y;\n"), ("🗿️artifacts/pdf/Cargo.toml", "x"), ("🗿️artifacts/pdf/lib.rs", &"\n".repeat(5000)), ("loose/more.rs", &"\n".repeat(7))]);
+    assert_eq!(broker::source_lines(root.join("lib.rs").to_str().unwrap()), 1);
+    plant(&root, &[("lib.rs", "mod ghost;\n")]);
+    assert_eq!(broker::source_lines(root.join("lib.rs").to_str().unwrap()), 8);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn the_module_closure_reads_inline_modules_path_mounts_and_ignores_comments_and_strings() {
+    let root = scratch("syntax");
+    plant(&root, &[
+        ("lib.rs", "// mod comment;\n/* mod block; */\nconst S: &str = \"mod text;\";\nmod outer {\n    mod inner;\n}\n#[path = \"mounted/file.rs\"]\nmod renamed;\n"),
+        ("outer/inner.rs", "\n\n"),
+        ("mounted/file.rs", "\n\n\n"),
+        ("comment.rs", &"\n".repeat(900)),
+        ("text.rs", &"\n".repeat(900)),
+    ]);
+    assert_eq!(broker::source_lines(root.join("lib.rs").to_str().unwrap()), 8 + 2 + 3);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn a_missing_or_stale_warden_is_calm_so_an_idle_unit_can_wait_out_its_bound() {
+    let (level, trigger, shedding) = broker::effective_warden(None);
+    assert_eq!((level.as_str(), trigger, shedding), ("calm", None, false));
+    assert_eq!(broker::effective_warden(Some(("guard".into(), Some("grant".into()), true))).0, "guard");
+    let input = broker::Availability { predicted_bytes: 8 << 30, available_bytes: Some(2 << 30), total_bytes: 16 << 30, require_physical_room: false, waited_milliseconds: 181_000, warden_level: Some(level), ..Default::default() };
+    assert_eq!(broker::available_admission(&input), (true, "waited-out"));
+    assert_eq!(broker::available_admission(&broker::Availability { warden_level: None, ..input }), (false, "available"));
+}
+
+#[test]
+fn scheduling_wakes_the_waiters_only_when_it_started_a_unit() {
+    let directory = scratch("schedule-wake");
+    let shared = broker::Shared::new(broker::Config { endpoint: directory.join("unused.sock"), physical_bytes: 2 << 30, parent_allowance_bytes: None, store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None });
+    let mut book = shared.lock();
+    assert!(!shared.reschedule(&mut book));
+    let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, serial: false, heavy: false };
+    book.entries.insert(0, broker::Entry { waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false, request_ms: 0, strict: false, require_room: false, held: None, grown: None });
+    assert!(shared.reschedule(&mut book));
+    assert!(!shared.reschedule(&mut book));
 }

@@ -561,7 +561,10 @@ class ScrubOracle {
   #snapshot: AnyMachineSnapshot;
   #open: { reference: TransactionRef; model: MapTransaction } | undefined;
 
-  constructor(readonly tool: string, readonly actor: string) {
+  readonly tool: string;readonly actor: string;
+  constructor(tool: string, actor: string) {
+    this.tool = tool;
+    this.actor = actor;
     const replace = (context: any, leaves: readonly unknown[]) => [...leaves.map((mutation, index) => ({ kind: "upsert", key: String(index), mutation })), ...Array.from({ length: Math.max(0, context.keys - leaves.length) }, (_, offset) => ({ kind: "retract", key: String(leaves.length + offset) }))];
     this.#machine = setup({
       guards: { sameGesture: ({ context, event }: any) => context.gesture === event.gesture } as any,
@@ -770,7 +773,10 @@ class TypingOracle {
   #open: { reference: TransactionRef; model: MapTransaction } | undefined;
   #deadline: number | undefined;
 
-  constructor(readonly tool: string, readonly actor: string) {
+  readonly tool: string;readonly actor: string;
+  constructor(tool: string, actor: string) {
+    this.tool = tool;
+    this.actor = actor;
     const replace = (context: any, leaves: readonly unknown[]) => [...leaves.map((mutation, index) => ({ kind: "upsert", key: String(index), mutation })), ...Array.from({ length: Math.max(0, context.keys - leaves.length) }, (_, offset) => ({ kind: "retract", key: String(leaves.length + offset) }))];
     const rows = typingLaw.chart.transitions as Json[];
     const on = (state: string) => Object.fromEntries(["Edit", "Commit"].map((event) => [event, rows.filter((row) => row.from === state && row.trigger.event === event).map((row) => ({ target: row.to, actions: [row.action], ...(row.guard ? { guard: row.guard } : {}) }))]));

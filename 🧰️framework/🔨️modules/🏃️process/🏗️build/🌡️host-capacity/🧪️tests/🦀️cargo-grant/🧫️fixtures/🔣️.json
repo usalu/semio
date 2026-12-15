@@ -450,6 +450,7 @@
     {"name":"the repo bin is a binary class","package":"semio-framework-repo-cli","crate":"repo","crateTypes":["bin"],"megabytes":1450},
     {"name":"the repo library is a library class under either library type","package":"semio-framework-repo-cli","crate":"semio_framework_repo_cli","crateTypes":["rlib"],"megabytes":1536},
     {"name":"a hyphenated crate name is read with underscores","package":"semio-framework-repo-cli","crate":"semio-framework-repo-cli","crateTypes":["lib"],"megabytes":1536},
+    {"name":"the font asset packer is a small binary class measured at 113 MB (118767616 bytes), far below the final-link budget","package":"semio-framework-canvas-font-assets","crate":"pack_typst_font_assets","crateTypes":["bin"],"megabytes":114},
     {"name":"a test harness of another kind has no class","package":"semio-framework","crate":"kernel_event_receiving","crateTypes":["bin"],"megabytes":null},
     {"name":"an unlisted crate has no class","package":"semio-nothing","crate":"nothing","crateTypes":["bin"],"megabytes":null},
     {"name":"a proc macro has no kind","package":"semio-framework-repo-cli","crate":"repo","crateTypes":["proc-macro"],"megabytes":null}

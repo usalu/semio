@@ -122,6 +122,41 @@ export function bootstrapRustupV1(cargoHome, searchPath) {
     throw Error("Provisioned rustup executable required / Eingerichtetes rustup-Programm erforderlich");
 }
 
+/** 🛫️ The outcome name of an exit status of `repo prelaunch`; any status the schema does not declare means the check could not run. */
+export function prelaunchOutcomeV1(status) {
+    return Object.entries(policy.prelaunch.exitCodes).find(([, code]) => code === status)?.[0] ?? "unavailable";
+}
+
+const prelaunchText = (key, values = {}) => {
+    const row = policy.prelaunch.texts[key];
+    const fill = text => Object.entries(values).reduce((out, [name, value]) => out.replaceAll(`{${name}}`, String(value)), text);
+    return [fill(row.en), fill(row.de)];
+};
+
+const prelaunchHost = {
+    exists: file => { try { return statSync(file).isFile(); } catch { return false; } },
+    status: (binary, args, signal) => new Promise(accept => {
+        const handle = spawn(binary, args, {stdio:"inherit", windowsHide:true});
+        const stop = () => handle.kill();
+        signal?.addEventListener("abort", stop, {once:true});
+        handle.on("error", () => accept(null));
+        handle.on("close", code => { signal?.removeEventListener("abort", stop); accept(code); });
+    })
+};
+
+/** 🛫️ Runs an already installed `repo prelaunch` over the closure that is about to be built; never a silent pass: an absent, older or failing check is reported as unavailable and only `broken` and `cancelled` stop the installation. */
+export async function prelaunchV1(executable, signal, host = prelaunchHost, report = say) {
+    const {verb, projects} = policy.prelaunch;
+    if (!host.exists(executable)) { report(...prelaunchText("absent", {path: executable})); return "unavailable"; }
+    const probe = await host.status(executable, [verb], signal);
+    if (probe !== policy.prelaunch.exitCodes.unavailable) { report(...prelaunchText("stale", {path: executable})); return "unavailable"; }
+    const status = await host.status(executable, [verb, ...projects], signal);
+    const outcome = prelaunchOutcomeV1(status);
+    if (outcome === "unavailable") report(...prelaunchText("failed", {status}));
+    else report(...prelaunchText(outcome));
+    return outcome;
+}
+
 async function install(destination) {
     if (!["darwin","linux","win32"].includes(process.platform)) throw Error("Qualified native platform required");
     destination = directory(resolve(destination));
@@ -195,6 +230,9 @@ async function install(destination) {
             if (await run(binary,["--version"],env,destination,true)!==expected) throw Error("Pinned Bun version probe failed");
         });
         prepareBootstrapWorkspaceV1(source,check);
+        const gate = await prelaunchV1(executable, abort.signal);
+        if (gate === "broken") throw Error(prelaunchText("broken").join(" / "));
+        if (gate === "cancelled") { interrupted = true; throw Error(prelaunchText("cancelled").join(" / ")); }
         say(`Building the native seed with ${channel}…`, `Nativer Starter wird mit ${channel} gebaut…`);
         const launcherVersion=checkoutLauncherVersionV1(source);
         stage = mkdtempSync(join(destination, ".repo-stage-"));

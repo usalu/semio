@@ -21,7 +21,7 @@ import {homedOriginsV1,relayOnceV1} from "../../🔁️replica/🛰️relay/🟦
 import {runReplicaCommandV1} from "../../🔁️replica/⌨️command/🟦️.ts";
 import {manifestFoldV1,readActivityV1,reflogEntriesV1,attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,sweepDeferredV1,retryableCheckV1,fleetReportV1,fleetViewStatusV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
 import identity from "./🧫️fixtures/daemon-identity.json" with {type:"json"};
-import {readRetirementAuditV1,retirementAuditKindV1,retirementAuditPathV1,writeRetirementV1 as writeAuditedRetirementV1,type RetirementV1 as AuditedRetirementV1} from "../🟦️.ts";
+import {readRetirementAuditV1,readRetirementV1 as readAuthoredRetirementV1,retiredPathV1,retirementHonoredV1,retirementAuditKindV1,retirementAuditPathV1,writeRetirementV1 as writeAuditedRetirementV1,type RetirementV1 as AuditedRetirementV1} from "../🟦️.ts";
 import {incompleteCheckV1} from "../../🚦️canary/🟦️.ts";
 
 setDefaultTimeout(60_000);
@@ -286,7 +286,7 @@ test("the readiness sidecar starts while a later replication turn is waiting",as
  let rounds=0;
  const who=runner("a1",store,{gitView:async()=>null,storeGate:async()=>{if(++rounds>1)await gate.promise;},sidecars:{
   enabled:true,startAfterSeconds:2,graceSeconds:1,restart:{initialMilliseconds:60,maximumMilliseconds:240,stableMilliseconds:60_000},
-  children:[{name:"readiness",script:"child.ts",arguments:["stay"],roles:["member"],requires:"none",enabled:true,root:"worktree",onRetired:"stop"}],
+  children:[{name:"readiness",script:"child.ts",arguments:["stay"],roles:["member"],requires:"none",enabled:true,root:"worktree",onRetired:"stop",outlives:false}],
  }});
  const script=join(import.meta.dir,"../../🔁️replica/🧷️sidecars/🧪️tests/🧬️child.ts");
  writeFileSync(join(who.options.worktree,"child.ts"),readFileSync(script));
@@ -326,7 +326,7 @@ test("nothing is written while the store is unreachable and the attestation is w
 
 test("the attestation carries the local reflog without identity and no porcelain count while the view is not observed",async()=>{
  const store=temp("store"),clock=1_000_000,text=`${"a".repeat(40)} ${"b".repeat(40)} Some One <one@example.test> 1796860000 +0100\tcheckout: moving from main to old\n`;
- const attester=createAttesterV1({storeRoot:store,originId:"a1",groupId:"g1",platform:"linux",now:()=>clock,heartbeatMilliseconds:5000,stableMilliseconds:5000,codeRoot:code("probe"),git,reachable:async()=>true,reflog:()=>reflogEntriesV1(text)});
+ const attester=createAttesterV1({storeRoot:store,originId:"a1",groupId:"g1",platform:"linux",now:()=>clock,heartbeatMilliseconds:5000,stableMilliseconds:5000,codeRoot:code("probe"),git:async()=>git,reachable:async()=>true,reflog:()=>reflogEntriesV1(text)});
  await attester.start();
  expect(await attester.tick({sync:true,files:1,manifest:"1".repeat(64),cursors:{},incoming:0,hlc:"0000001000000-000000-a1"})).toBe("written");
  const written=(await readAttestationV1(store,"a1"))!;
@@ -411,6 +411,14 @@ test("AppleDouble names next to origin directories are not origins",async()=>{
  expect(readdirSync(origins).sort()).toEqual([".DS_Store","._a1","._b1","a1","b1"]);
  await writeAttestationV1(store,{version:1,originId:"a1",groupId:"g1",platform:"linux",wallMs:1,hlc:"0000000000001-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:0,manifest:"0".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:silent,queue:{incoming:0}});
  expect(Object.keys(await readAttestationsV1(store))).toEqual(["a1"]);
+});
+
+test("an attestation carries the top faults of the daemon in both languages and the schema refuses more than five or a message without a language",async()=>{
+ const store=temp("faults"),fault=(kind:string)=>({kind,count:3,sinceMs:1,lastMs:2,en:"a fault",de:"ein Fehler"}),base={version:1 as const,originId:"a1",groupId:"g1",platform:"linux",wallMs:1_700_000_000_000,hlc:"1700000000000-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:1,manifest:"1".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:null,queue:{incoming:0}};
+ await writeAttestationV1(store,{...base,faults:[fault("bad-line"),fault("torn")]} as never);
+ expect((await readAttestationV1(store,"a1"))?.faults?.map(item=>item.kind)).toEqual(["bad-line","torn"]);
+ expect(validator("Attestation")({...base,faults:Array.from({length:6},(_,index)=>fault(`k${index}`))})).toBe(false);
+ expect(validator("Attestation")({...base,faults:[{kind:"x",count:1,sinceMs:1,lastMs:1,en:"a"}]})).toBe(false);
 });
 
 test("a replica that cannot read blobs is named by a blobs warning while the failure is recent, and the verdict stays ok",async()=>{
@@ -514,6 +522,7 @@ test("retire makes a silent origin stop blocking the fleet, refuses the unsafe c
   const undone=await command(a1,["retire","s1","--undo"]);
   expect(undone.exitCode).toBe(0);
   expect((await readRetirementV1(store,"s1"))!.retired).toBe(false);
+  expect((await readRetirementV1(store,"s1"))!.probation?.untilMs,"retire --undo re-admits on probation, never unwatched").toBeGreaterThan(Date.now());
   expect((await readRetirementV1(store,"s1"))!.hlc > record.hlc).toBe(true);
   expect((await command(a1,["fleet","--json"])).exitCode).toBe(1);
  }finally{for(const who of runners)await stop(who);}
@@ -1353,7 +1362,7 @@ test("manifests that differ at equal cursors only by the verdicts of a replica s
 });
 
 test("an attestation names the blobs of its queued puts as a closed, bounded list of hashes",()=>{
- const base=JSON.parse(JSON.stringify(fixture.verdicts[0]!.attestations[Object.keys(fixture.verdicts[0]!.attestations)[0]!])) as Record<string,unknown>,sha=(character:string):string=>character.repeat(64);
+ const base=JSON.parse(JSON.stringify((fixture.verdicts[0]!.attestations as Record<string,unknown>)[Object.keys(fixture.verdicts[0]!.attestations)[0]!])) as Record<string,unknown>,sha=(character:string):string=>character.repeat(64);
  const check=(blobs:unknown):boolean=>validator("Attestation")({...base,queue:{incoming:2,blobs}}) as boolean;
  expect(check([sha("a"),sha("b")]),JSON.stringify(validator("Attestation").errors?.[0])).toBe(true);
  expect(check([])).toBe(true);
@@ -1361,6 +1370,24 @@ test("an attestation names the blobs of its queued puts as a closed, bounded lis
  expect(check(["not-a-hash"])).toBe(false);
  expect(check(Array.from({length:4097},(_,index)=>index.toString(16).padStart(64,"0")))).toBe(false);
  expect(validator("Attestation")({...base,queue:{incoming:2,extra:1}})).toBe(false);
+});
+
+for(const row of fixture.retirementAuthorities)test(`retirement authority vector: ${row.name}`,()=>{
+ expect(validator("RetirementAuthorityCase")(row)).toBe(true);
+ expect(retirementHonoredV1(row.record as AuditedRetirementV1,row.authorRetired)).toBe(row.honored);
+});
+
+test("the breach record of a retired author reads as the record before it",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"authority-"));
+ const record=(by:string,retired:boolean,ms:number,reason:string,extra:object={}):AuditedRetirementV1=>({version:1,originId:"m03",by,hlc:`${String(ms).padStart(13,"0")}-000000-${by}`,wallMs:ms,reason,retired,...extra} as AuditedRetirementV1);
+ await writeAuditedRetirementV1(store,record("g1-server",false,1_700_000,"",{probation:{untilMs:9_000_000}}));
+ const breach=record("m06",true,1_900_000,"probation: a put of a.ts differs from the head of its path",{autoLift:true});
+ writeFileSync(retiredPathV1(store,"m03"),JSON.stringify(breach));
+ expect(await readAuthoredRetirementV1(store,"m03")).toEqual(breach);
+mkdirSync(dirname(retiredPathV1(store,"m06")),{recursive:true});
+ writeFileSync(retiredPathV1(store,"m06"),JSON.stringify({...record("g1-server",true,1_000_000,"stale-base-write"),originId:"m06"}));
+ expect((await readAuthoredRetirementV1(store,"m03"))?.by).toBe("g1-server");
+ rmSync(store,{recursive:true,force:true});
 });
 
 for(const row of fixture.retirementAudits)test(`retirement audit kind vector: ${row.name}`,()=>{
@@ -1374,16 +1401,25 @@ test("every write of a retirement record appends who, when, why and the code dig
  await writeAuditedRetirementV1(store,record(true,1_700_000_000_000));
  await writeAuditedRetirementV1(store,record(true,1_700_000_000_001,{autoLift:true}));
  await writeAuditedRetirementV1(store,record(false,1_700_000_000_002,{probation:{untilMs:1_700_003_600_000}}));
- await writeAuditedRetirementV1(store,record(false,1_700_000_000_003));
+ await expect(writeAuditedRetirementV1(store,record(false,1_700_000_000_003)),"a lift without probation is refused: no origin is re-admitted unwatched").rejects.toThrow("needs a probation");
  const rows=await readRetirementAuditV1(store,"m03");
- expect(rows.map(row=>row.kind)).toEqual(["retire","arm","probation","lift"]);
- expect(rows.map(row=>row.record.by)).toEqual(Array(4).fill("g1-server"));
+ expect(rows.map(row=>row.kind)).toEqual(["retire","arm","probation"]);
+ expect(rows.map(row=>row.record.by)).toEqual(Array(3).fill("g1-server"));
  expect(rows[0]!.record.reason).toBe("stale puts");
  expect(rows.every(row=>row.atMs>=before&&/^[0-9a-f]{64}$/u.test(row.code))).toBe(true);
  expect(new Set(rows.map(row=>row.code)).size,"one process writes with one code").toBe(1);
  expect((await readRetirementV1(store,"m03"))?.retired,"the latest record stands next to its history").toBe(false);
  writeFileSync(retirementAuditPathV1(store,"m03"),`${readFileSync(retirementAuditPathV1(store,"m03"),"utf8")}{torn\n`);
- expect((await readRetirementAuditV1(store,"m03")).length,"a torn row is skipped").toBe(4);
+ expect((await readRetirementAuditV1(store,"m03")).length,"a torn row is skipped").toBe(3);
  await expect(writeAuditedRetirementV1(store,{...record(true,1),originId:"../x"})).rejects.toThrow();
  expect(existsSync(join(store,"v1","origins","x")),"nothing is written for a foreign origin").toBe(false);
+});
+
+test("a retirement is stamped with the digest of the injected code probe, and the code tree is never digested for it",async()=>{
+ const store=temp("probe"),digest="c".repeat(64),calls:string[]=[],probe=async()=>{calls.push("probe");return digest;};
+ const record=(ms:number):AuditedRetirementV1=>({version:1,originId:"m03",by:"g1-server",hlc:`${String(ms).padStart(13,"0")}-000000-g1-server`,wallMs:ms,reason:"stale puts",retired:true});
+ await writeAuditedRetirementV1(store,record(1_700_000_000_000),probe);
+ await writeAuditedRetirementV1(store,record(1_700_000_000_001),probe);
+ expect(calls).toEqual(["probe","probe"]);
+ expect((await readRetirementAuditV1(store,"m03")).map(row=>row.code)).toEqual([digest,digest]);
 });

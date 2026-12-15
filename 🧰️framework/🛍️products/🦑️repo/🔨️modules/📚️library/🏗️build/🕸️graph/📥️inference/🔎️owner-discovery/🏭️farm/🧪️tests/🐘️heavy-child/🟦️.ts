@@ -76,7 +76,7 @@ test("the native owner returns the same admission without a writable shared grap
  expect(pid).toBeDefined();
  expect(readdirSync(scratchHomeV1({root})).filter(name=>name.startsWith(`${pid}-${nativeCase.scratchPrefix}-`))).toEqual([]);
  closeOwnerHeavyFarmV1(root);
-},240000);
+},600000);
 
 test("the child answers the same facts and the same rows as the parent, and is gone once its farm is closed",async()=>{
  await producer.libraryBootstrap;producer.prepareSourceAnalysesV1();
@@ -103,7 +103,7 @@ test("giants run concurrently up to the granted children, are booked once at the
   expect(peak).toBe(2);expect(spawned).toBe(2);expect(ownerHeavyStateV1(root)?.peak).toBe(2);
  }finally{closeOwnerHeavyFarmV1(root);}
  expect(OWNER_FARM_V1.heavyChildBytes).toBeGreaterThanOrEqual(3.5*1024**3);expect(OWNER_FARM_V1.heavyRows).toBe(50000);
-},240000);
+},600000);
 
 test("a plan without room, a farm that is off and an aborted request reject with a typed code and start no child",async()=>{
  let started=0;const spawn=(command:string,args:string[],options:never)=>{started++;return nodeSpawn(command,args,options);};

@@ -1,0 +1,9 @@
+{
+  "ChangeRule": {
+    "id": "r-right-air-air",
+    "tileAId": "air",
+    "tileBId": "air",
+    "direction": "LEFT",
+    "allowed": false
+  }
+}

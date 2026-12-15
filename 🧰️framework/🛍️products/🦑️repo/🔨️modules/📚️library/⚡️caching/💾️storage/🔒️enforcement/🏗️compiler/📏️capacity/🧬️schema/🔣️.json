@@ -36,6 +36,7 @@
         "maximumDeletionBytes": 4294967296,
         "maximumTerminalBytes": 134217728,
         "nativePublicationMetadataBytes": 1048576,
+        "admissionMarginBytes": 268435456,
         "maximumMaintenancePasses": 4,
         "maximumOperations": 1024
       }

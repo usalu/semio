@@ -9,11 +9,20 @@ use std::{fs, io::{Read, Seek, SeekFrom, Write}, path::Path};
 pub struct Repair { pub segment: u64, pub bytes: u64, pub found: u64 }
 
 /// ✍️ Appends events of `origin`; returns the new head. `on_repair` is told about a sealed segment; `cancelled` is polled between segments.
-pub fn append_events(store_root: &Path, origin: &str, events: &[Event], on_repair: &mut dyn FnMut(Repair), cancelled: Cancelled<'_>) -> Result<Head, Error> {
+pub fn append_events(store_root: &Path, origin: &str, events: &[Event], on_repair: &mut dyn FnMut(Repair), cancelled: Cancelled<'_>) -> Result<Head, Error> { append_events_marked(store_root, origin, events, &[], on_repair, cancelled) }
+
+/// 🧳️ The line of an event with the change-set mark `(id, size)` it belongs to, if any (twin of `markSetsV1`).
+fn marked_line(event: &Event, mark: Option<&(String, u64)>) -> String {
+    let line = event.to_line();
+    match mark { Some((id, size)) => format!("{},\"set\":{{\"id\":\"{id}\",\"size\":{size}}}}}", line.strip_suffix('}').expect("event line")), None => line }
+}
+
+/// ✍️ `append_events` with the change-set marks of the events (one per event, `None` for an unmarked one; fewer marks than events leave the rest unmarked).
+pub fn append_events_marked(store_root: &Path, origin: &str, events: &[Event], marks: &[Option<(String, u64)>], on_repair: &mut dyn FnMut(Repair), cancelled: Cancelled<'_>) -> Result<Head, Error> {
     hlc::require_origin(origin)?;
-    for event in events {
+    for (index, event) in events.iter().enumerate() {
         if hlc::parse_hlc(&event.hlc)?.origin != origin { return Err(Error::Refused("event hlc of this origin", event.hlc.clone())); }
-        Event::from_value(&serde_json::from_str(&event.to_line()).map_err(|error| Error::Refused("event", error.to_string()))?)?;
+        Event::from_value(&serde_json::from_str(&marked_line(event, marks.get(index).and_then(Option::as_ref))).map_err(|error| Error::Refused("event", error.to_string()))?)?;
     }
     let prior = read::read_head(store_root, origin)?;
     if events.is_empty() { return prior.ok_or_else(|| Error::Refused("append of at least one event", origin.to_owned())); }
@@ -21,7 +30,7 @@ pub fn append_events(store_root: &Path, origin: &str, events: &[Event], on_repai
     let directory = paths.origins.join(origin);
     let segments = directory.join("segments");
     store::ensure_directory(store_root, &segments)?;
-    let lines: Vec<Vec<u8>> = events.iter().map(|event| format!("{}\n", event.to_line()).into_bytes()).collect();
+    let lines: Vec<Vec<u8>> = events.iter().enumerate().map(|(index, event)| format!("{}\n", marked_line(event, marks.get(index).and_then(Option::as_ref))).into_bytes()).collect();
     let (mut segment, mut bytes, mut count, mut stamp, mut index) = prior.as_ref().map_or((0, 0, 0, String::new(), 0), |head| (head.segment, head.bytes, head.events, head.hlc.clone(), 0usize));
     let (segment_bytes, limit) = (policy("segmentBytes"), segment_events());
     while index < lines.len() {

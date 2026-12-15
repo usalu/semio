@@ -31,7 +31,8 @@ export function planLaneGrowthV1(input:LaneGrowthInputV1,margin:number=rules.mar
 /** 🚫️ A compile that would predictably run out of space was not started: the lane, the image and what was missing are named. */
 export class LaneGrowthRefusedV1 extends Error{
  readonly code="ELANEGROWTH";
- constructor(message:string,readonly lane:string,readonly image:string,readonly shortfallBytes:number){super(message);this.name="LaneGrowthRefusedV1";}
+ readonly lane:string;readonly image:string;readonly shortfallBytes:number;
+ constructor(message:string,lane:string,image:string,shortfallBytes:number){super(message);this.lane=lane;this.image=image;this.shortfallBytes=shortfallBytes;this.name="LaneGrowthRefusedV1";}
 }
 
 /** 🏦️ Admits the compile of a lane the caller holds: drops the incremental state its mode does not keep, projects the growth from completed cold physical-inode forecasts, and while the image cannot take it asks the single-flight collector for the shortfall (incremental sets first, then the least recently used idle lanes); a collector another process already runs is waited for (at most `reclaimWaitMilliseconds` a round) and asked again, never mistaken for a collection that found nothing; a compile that still would not fit is refused with {@link LaneGrowthRefusedV1} before it writes a byte. The admitted growth is reserved in the host-wide ledger under the ledger claim (read, decision and write are one step), so a lane that was granted cannot be starved by peers admitted after it; the reservation ends with {@link recordLaneGrowthV1}. Evidence of the lane's own size is recorded when the compile ends, see {@link recordLaneGrowthV1}. */

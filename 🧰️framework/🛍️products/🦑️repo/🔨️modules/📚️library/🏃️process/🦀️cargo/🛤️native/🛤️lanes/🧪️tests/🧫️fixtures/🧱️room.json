@@ -41,7 +41,8 @@
    "expect": {
     "victims": [],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -85,7 +86,8 @@
      "i0"
     ],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -131,7 +133,8 @@
      "i2"
     ],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -266,7 +269,8 @@
      "i0"
     ],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -418,7 +422,8 @@
      "i1"
     ],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -463,7 +468,8 @@
      "i1"
     ],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -517,7 +523,8 @@
      "i2"
     ],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -561,7 +568,8 @@
    "expect": {
     "victims": [],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -613,7 +621,8 @@
      "b"
     ],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -666,7 +675,8 @@
      "o1"
     ],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -720,11 +730,12 @@
      "r2"
     ],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
-   "name": "running lanes that keep most of the image refuse a new lane and remove nothing",
+   "name": "running lanes that keep most of the image make a new lane wait and remove nothing",
    "lanes": [
     {
      "id": "run",
@@ -761,15 +772,16 @@
    },
    "expect": {
     "victims": [],
-    "shortage": {
+    "shortage": null,
+    "cannotHold": null,
+    "waiting": {
      "wantedBytes": 3000,
      "keptBytes": 3000,
      "capacityBytes": 5000,
      "freeBytes": null,
      "reclaimableBytes": 2000,
      "growthBytes": 0
-    },
-    "cannotHold": null
+    }
    }
   },
   {
@@ -815,7 +827,8 @@
      "reclaimableBytes": 2000,
      "growthBytes": 0
     },
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -854,7 +867,8 @@
    "expect": {
     "victims": [],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -898,7 +912,8 @@
     "cannotHold": {
      "needBytes": 900,
      "highBytes": 875
-    }
+    },
+    "waiting": null
    }
   },
   {
@@ -956,15 +971,16 @@
    },
    "expect": {
     "victims": [],
-    "shortage": {
+    "shortage": null,
+    "cannotHold": null,
+    "waiting": {
      "wantedBytes": 20401094656,
      "keptBytes": 54760833024,
      "capacityBytes": 85899345920,
      "freeBytes": 7516192768,
      "reclaimableBytes": 0,
      "growthBytes": 26843545600
-    },
-    "cannotHold": null
+    }
    }
   },
   {
@@ -1023,7 +1039,8 @@
    "expect": {
     "victims": [],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -1066,7 +1083,8 @@
    "expect": {
     "victims": [],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -1100,15 +1118,16 @@
    },
    "expect": {
     "victims": [],
-    "shortage": {
+    "shortage": null,
+    "cannotHold": null,
+    "waiting": {
      "wantedBytes": 20401094656,
      "keptBytes": 10737418240,
      "capacityBytes": 85899345920,
      "freeBytes": 32212254719,
      "reclaimableBytes": 0,
      "growthBytes": 9663676416
-    },
-    "cannotHold": null
+    }
    }
   },
   {
@@ -1174,15 +1193,16 @@
    },
    "expect": {
     "victims": [],
-    "shortage": {
+    "shortage": null,
+    "cannotHold": null,
+    "waiting": {
      "wantedBytes": 7340032000,
      "keptBytes": 40586182656,
      "capacityBytes": 46384807936,
      "freeBytes": 13147045888,
      "reclaimableBytes": 0,
      "growthBytes": 308281344
-    },
-    "cannotHold": null
+    }
    }
   },
   {
@@ -1249,7 +1269,8 @@
    "expect": {
     "victims": [],
     "shortage": null,
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   },
   {
@@ -1307,15 +1328,16 @@
    },
    "expect": {
     "victims": [],
-    "shortage": {
+    "shortage": null,
+    "cannotHold": null,
+    "waiting": {
      "wantedBytes": 11811160064,
      "keptBytes": 54760833024,
      "capacityBytes": 46384807936,
      "freeBytes": 7516192768,
      "reclaimableBytes": 0,
      "growthBytes": 1073741824
-    },
-    "cannotHold": null
+    }
    }
   },
   {
@@ -1389,7 +1411,8 @@
      "reclaimableBytes": 0,
      "growthBytes": 63666388992
     },
-    "cannotHold": null
+    "cannotHold": null,
+    "waiting": null
    }
   }
  ],
@@ -1940,6 +1963,71 @@
    ],
    "flavour": "r",
    "expect": 42949672960
+  }
+ ],
+ "verdict": [
+  {
+   "name": "a lane with no recorded size is placed",
+   "wantedBytes": 0,
+   "keptBytes": 0,
+   "reclaimableBytes": 0,
+   "capacityBytes": 1000,
+   "freeBytes": null,
+   "expect": "place"
+  },
+  {
+   "name": "a lane that fits beside the running lanes is placed",
+   "wantedBytes": 300,
+   "keptBytes": 400,
+   "reclaimableBytes": 0,
+   "capacityBytes": 1000,
+   "freeBytes": 5000,
+   "expect": "place"
+  },
+  {
+   "name": "a lane that fits alone but not beside the running lanes waits",
+   "wantedBytes": 700,
+   "keptBytes": 600,
+   "reclaimableBytes": 0,
+   "capacityBytes": 1000,
+   "freeBytes": null,
+   "expect": "wait"
+  },
+  {
+   "name": "a lane that needs more room than the volume frees now waits",
+   "wantedBytes": 500,
+   "keptBytes": 400,
+   "reclaimableBytes": 100,
+   "capacityBytes": 10000,
+   "freeBytes": 300,
+   "expect": "wait"
+  },
+  {
+   "name": "a lane larger than the image is refused",
+   "wantedBytes": 1001,
+   "keptBytes": 0,
+   "reclaimableBytes": 0,
+   "capacityBytes": 1000,
+   "freeBytes": null,
+   "expect": "refuse"
+  },
+  {
+   "name": "a lane the volume cannot hold with every lane gone is refused",
+   "wantedBytes": 900,
+   "keptBytes": 100,
+   "reclaimableBytes": 100,
+   "capacityBytes": 10000,
+   "freeBytes": 600,
+   "expect": "refuse"
+  },
+  {
+   "name": "idle lanes that could go make room for the lane",
+   "wantedBytes": 500,
+   "keptBytes": 0,
+   "reclaimableBytes": 400,
+   "capacityBytes": 10000,
+   "freeBytes": 200,
+   "expect": "place"
   }
  ]
 }

@@ -445,6 +445,7 @@ function Ensure-RustupUnderLock {
     param([IO.FileStream]$Lock, [string]$repoRoot)
     $existing = Get-FirstCommandPath @((Join-Path $env:CARGO_HOME "bin\rustup.exe"), "rustup.exe")
     $rustup = $null
+    $found = ""
     try { $rustup = Get-PinnedAsset -Tool "rustup" } catch { if (-not $existing) { throw } }
     if ($existing) {
         if ($null -eq $rustup) { return }
@@ -458,6 +459,9 @@ function Ensure-RustupUnderLock {
         Save-VerifiedDownload -Url $rustup.url -Sha256 $rustup.sha256 -Destination $installer
         Write-Step "Installing rustup $($rustup.version)..."
         Invoke-RustupCommandUnderLock -Lock $Lock -FilePath $installer -repoRoot $repoRoot -Bootstrap
+    } catch {
+        if (-not $found) { throw }
+        Write-Step "Replacing rustup failed; the installed rustup $found stays in place. / Das Ersetzen von rustup ist fehlgeschlagen; das installierte rustup $found bleibt bestehen."
     } finally {
         Remove-ScratchDirectory -Path $scratch
     }
@@ -500,6 +504,27 @@ function Test-RustupAttemptReceipt {
     return ($entry -and -not ($entry.Attributes -band $kind) -and $entry.Length -eq ($Toolchain.Length + 1) -and [IO.File]::ReadAllText($Receipt) -ceq "$Toolchain`n")
 }
 
+# Whether an installed toolchain lacks one of the programs every complete toolchain holds (requiredPrograms), as a half-finished installation does.
+function Test-RustupToolchainIncomplete {
+    param([string]$Bin, [string]$Programs, [string]$FilePath, [string]$Toolchain)
+    if (-not $Programs) { return $false }
+    $oldAutoInstall = $env:RUSTUP_AUTO_INSTALL
+    $previous = $ErrorActionPreference
+    try {
+        $env:RUSTUP_AUTO_INSTALL = "0"
+        $ErrorActionPreference = "Continue"
+        foreach ($program in $Programs.Split(" ", [StringSplitOptions]::RemoveEmptyEntries)) {
+            if (-not (Test-Path -LiteralPath (Join-Path $Bin "$program.exe") -PathType Leaf)) { return $true }
+            $null = & $FilePath run $Toolchain $program --version 2>&1
+            if (-not $?) { return $true }
+        }
+        return $false
+    } finally {
+        $env:RUSTUP_AUTO_INSTALL = $oldAutoInstall
+        $ErrorActionPreference = $previous
+    }
+}
+
 function Invoke-PinnedRustupToolchain {
     param([IO.FileStream]$Lock, [string]$FilePath, [string]$repoRoot)
     $policy = (Get-Content -LiteralPath $script:PinsFile -Raw -Encoding UTF8 | ConvertFrom-Json).definitions.RustupInstallation.const
@@ -516,16 +541,16 @@ function Invoke-PinnedRustupToolchain {
         $reparse = [IO.FileAttributes]::ReparsePoint
         $physicalTools = -not $toolDirectory -or ($toolDirectory.PSIsContainer -and -not ($toolDirectory.Attributes -band $reparse))
         if ($physicalTools -and -not ($targetEntry -and ($targetEntry.Attributes -band $reparse))) {
+            $bin = Join-Path $target "bin"
+            $binEntry = Get-Item -LiteralPath $bin -Force -ErrorAction SilentlyContinue
+            if ($targetEntry -and $targetEntry.PSIsContainer -and -not ($binEntry -and ($binEntry.Attributes -band $reparse)) -and (Test-RustupToolchainIncomplete -Bin $bin -Programs $policy.requiredPrograms -FilePath $FilePath -Toolchain $toolchain)) {
+                Write-Step "Repairing the incomplete installation of $toolchain... / Unvollstaendige Installation von $toolchain wird repariert..."
+                Invoke-RustupCommandUnderLock -Lock $Lock -FilePath $FilePath -repoRoot $repoRoot -Retire $toolchain
+                if (Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue) { throw "Incomplete Rustup toolchain still exists: $target" }
+                $targetEntry = $null
+            }
             if (Test-RustupAttemptReceipt -Receipt $receipt -Toolchain $toolchain) {
                 $owned = $true
-                $bin = Join-Path $target "bin"
-                $binEntry = Get-Item -LiteralPath $bin -Force -ErrorAction SilentlyContinue
-                $compiler = Get-Item -LiteralPath (Join-Path $bin "rustc.exe") -Force -ErrorAction SilentlyContinue
-                if ($targetEntry -and $targetEntry.PSIsContainer -and -not ($binEntry -and ($binEntry.Attributes -band $reparse)) -and -not $compiler) {
-                    Write-Step "Repairing the interrupted installation of $toolchain... / Unterbrochene Installation von $toolchain wird repariert..."
-                    Invoke-RustupCommandUnderLock -Lock $Lock -FilePath $FilePath -repoRoot $repoRoot -Retire $toolchain
-                    if (Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue) { throw "Interrupted Rustup toolchain still exists: $target" }
-                }
             } elseif (-not $targetEntry -and -not (Get-Item -LiteralPath $receipt -Force -ErrorAction SilentlyContinue)) {
                 $stream = [IO.FileStream]::new($receipt, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None, 4096, [IO.FileOptions]::WriteThrough)
                 try {

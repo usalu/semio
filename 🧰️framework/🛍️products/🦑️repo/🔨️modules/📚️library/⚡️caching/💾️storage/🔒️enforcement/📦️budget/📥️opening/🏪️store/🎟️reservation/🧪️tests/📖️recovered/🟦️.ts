@@ -8,6 +8,7 @@ import corpus from "./🧫️fixtures/🔣️.json";
 import schema from "./🧬️schema/🔣️.json";
 
 const owner = "repository:graph-store";
+type CorpusEvent = {type:string;id?:string;expectedSequence?:number;allocation?:{id:string;owner:string;kind:string;bytes:number;phase:string};state?:{sequence:number;allocations:readonly {id:string;owner:string;kind:string;bytes:number;phase:string}[]}};
 
 function sqliteProjection(row: typeof corpus.cases[number], capacity: number, bytes: number) {
  const db = new Database(":memory:");
@@ -22,7 +23,7 @@ function sqliteProjection(row: typeof corpus.cases[number], capacity: number, by
  let sequence = 0;
  try {
   if (trailer !== "\n" || !validateReceipt(quote) || quote.bytes !== bytes || quote.owner !== owner) return null;
-  for (const event of row.events) {
+  for (const event of row.events as readonly CorpusEvent[]) {
    if (!validateEvent(event)) return null;
    const data = JSON.stringify(event);
    switch(event.type) {

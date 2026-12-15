@@ -8,7 +8,7 @@ export interface BmpRegion { x:number; y:number; width:number; height:number; }
 export interface BmpColor { red:number; green:number; blue:number; alpha:number; }
 export interface BmpImage { width:number; height:number; rowOrder:BmpRowOrder; profile:BmpProfile; masks:[number,number,number,number]; palette:BmpPaletteEntry[]; pixels:BmpPixels; xPixelsPerMeter:number; yPixelsPerMeter:number; colorsUsed:number; colorsImportant:number; reserved1:number; reserved2:number; opaqueGap:number[]; opaqueTrailer:number[]; }
 export interface BmpSnapshot { schema:"stdio.bmp"; image:BmpImage; }
-export class stdioBmpV3AnySnapshotGuardRefusal extends Error { constructor(readonly at:string,readonly why:string){super(`${at}: ${why}`);} }
+export class stdioBmpV3AnySnapshotGuardRefusal extends Error { readonly at:string;readonly why:string;constructor(at:string,why:string){super(`${at}: ${why}`);this.at=at;this.why=why;} }
 const reject=(at:string,why:string):never=>{throw new stdioBmpV3AnySnapshotGuardRefusal(at,why);};
 type Guard=(v:unknown,at:string)=>unknown;
 const integer=(minimum:number,maximum:number):Guard=>(v,at)=>Number.isSafeInteger(v)&&Number(v)>=minimum&&Number(v)<=maximum?v:reject(at,"integer outside owned range");

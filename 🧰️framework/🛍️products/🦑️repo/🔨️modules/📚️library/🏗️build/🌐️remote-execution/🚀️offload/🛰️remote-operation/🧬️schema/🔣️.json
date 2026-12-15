@@ -207,8 +207,8 @@
     "cancel": {"graceMilliseconds": 2000},
     "registry": {"directory": "f/remote-operations", "maximumAgeSeconds": 172800, "watchKind": "remote-operation"},
     "clean": {"namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "maximumNames": 32},
-    "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "clean"],
-    "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "upload-timeout", "fleet-store-full", "unavailable", "worker-observation-missing", "worker-observation-timeout", "worker-registration-missing", "worker-registration-ambiguous", "worker-platform-invalid", "worker-checkout-unavailable", "worker-claimed"]
+    "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean"],
+    "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "upload-timeout", "fleet-store-full", "unavailable", "worker-observation-missing", "worker-observation-timeout", "worker-registration-missing", "worker-registration-ambiguous", "worker-platform-invalid", "worker-checkout-unavailable", "worker-claimed", "worker-unknown"]
   },
   "messages": {
     "en": {
@@ -241,8 +241,9 @@
       "fault.worker-registration-missing": "scheduler has no registration for {worker}",
       "fault.worker-registration-ambiguous": "scheduler has multiple registrations for {worker}",
       "fault.worker-platform-invalid": "scheduler platform for {worker} is incomplete, ambiguous or unsupported",
-      "fault.worker-checkout-unavailable": "no ready checkout candidate for {worker}",
+      "fault.worker-checkout-unavailable": "no ready checkout candidate for {worker}{why}",
       "fault.worker-claimed": "{worker} is already claimed by this request group",
+      "fault.worker-unknown": "no worker is named {worker}{names}",
       "detail.content-http": "The content store returned HTTP {status} for {address}",
       "fault.unavailable": "no worker could take the operation: {detail}",
       "line.accepted": "{operation} accepted by {worker}.",
@@ -291,8 +292,9 @@
       "fault.worker-registration-missing": "Scheduler hat keine Registrierung für {worker}",
       "fault.worker-registration-ambiguous": "Scheduler hat mehrere Registrierungen für {worker}",
       "fault.worker-platform-invalid": "Scheduler-Plattform für {worker} ist unvollständig, mehrdeutig oder nicht unterstützt",
-      "fault.worker-checkout-unavailable": "Kein bereiter Checkout-Kandidat für {worker}",
+      "fault.worker-checkout-unavailable": "Kein bereiter Checkout-Kandidat für {worker}{why}",
       "fault.worker-claimed": "{worker} ist in dieser Auftragsgruppe bereits reserviert",
+      "fault.worker-unknown": "Kein Worker heißt {worker}{names}",
       "detail.content-http": "Der Inhaltsspeicher meldete HTTP {status} für {address}",
       "fault.unavailable": "kein Worker konnte die Operation übernehmen: {detail}",
       "line.accepted": "{operation} von {worker} angenommen.",

@@ -77,3 +77,16 @@ fn borrowed_publication_raw_refusal_preserves_accepted_prefix(){
     let mut cancelled=|_|false;let mut control=NativeEncodeControl::new(4096,&mut cancelled);
     let written=write_publication_raw_into(&source,&mut output,&mut control);assert!(written.result.is_err());assert_eq!((written.written,written.work),(0,0));
 }
+
+#[test]
+fn committed_witness_pages_match_the_browser_receiver_contract_and_an_independent_json_parser(){
+    use semio_plugin_result_page::result_page_wire::witness::{WitnessBytes,WitnessFragmentWire,WitnessTerminalWire};
+    let bytes=WitnessBytes::try_from_slice(&[0,9,10,255]).unwrap();
+    let fragment=r#"{"version":1,"kind":"fragment","operationId":"42","generation":"17","index":3,"bytes":[0,9,10,255]}"#;
+    encode(&PublicationWire::WitnessFragment(WitnessFragmentWire::new(42,17,3,&bytes,0,4).unwrap()),fragment);
+    assert_eq!(serde_json::from_str::<serde_json::Value>(fragment).unwrap(),serde_json::json!({"version":1,"kind":"fragment","operationId":"42","generation":"17","index":3,"bytes":[0,9,10,255]}));
+    let digest="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    let terminal=format!(r#"{{"version":1,"kind":"terminal","operationId":"42","generation":"17","fragments":1,"totalBytes":4,"committedCount":1,"outcome":"complete","coverage":"complete","sha256":"{digest}"}}"#);
+    encode(&PublicationWire::WitnessTerminal(WitnessTerminalWire::new(42,17,1,4,1,"complete","complete",digest).unwrap()),&terminal);
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&terminal).unwrap()["sha256"],digest);
+}

@@ -39,3 +39,11 @@ record mask-cell tag=12
 field body bytes
 record unmask-cell tag=13
 field body bytes
+record change-rule tag=14
+field body bytes
+record change-tile-label tag=15
+field body bytes
+record rename-tile tag=16
+field body bytes
+record change-solver tag=17
+field body bytes

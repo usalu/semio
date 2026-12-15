@@ -76,7 +76,7 @@ const fresh={facts:{project:{name:"owner",targets:{}},files:["new"],dependencies
 const port=(forgotten?:string)=>({
  check:()=>undefined,
  yieldContinuation:async()=>undefined,
- publish:(_paths:readonly string[],_plan:unknown,write:()=>void)=>{write();return true;},
+ publish:(_paths:readonly string[],_plan:unknown,write:()=>void)=>{write();return true as const;},
  ...forgotten===undefined?{}:{refused:(rows:readonly unknown[],storedAt:number)=>rowsForgottenV1(readForgottenPathsV1(forgotten),rows,storedAt)},
 });
 let workers=0;

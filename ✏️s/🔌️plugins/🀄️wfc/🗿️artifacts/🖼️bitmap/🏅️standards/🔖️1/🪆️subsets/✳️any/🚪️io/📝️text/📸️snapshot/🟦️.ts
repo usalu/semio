@@ -52,7 +52,7 @@ export function bitmapJsonBind<T>(value: unknown): T {
     }
     if (Array.isArray(value)) return value.map(value => bind(value));
     if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key,value]) => [key,bind(value,key)]));
-    return key === "seed" && value != null ? BigInt(value as string | number | bigint) : value;
+    return (key === "seed" || key === "maxBacktracks" || key === "base") && value != null ? BigInt(value as string | number | bigint) : value;
   }
   return bind(value) as T;
 }

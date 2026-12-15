@@ -13,9 +13,9 @@
     "forceMilliseconds": {"const": 30000, "description": "Bound of `hdiutil detach -force`. / Grenze von `hdiutil detach -force`."},
     "holderMilliseconds": {"const": 20000, "description": "Bound of the holder probe. / Grenze der Halterprüfung."},
     "maximumImages": {"const": 16, "description": "Images detached per sweep. / Pro Sweep abgehängte Images."},
-    "scopeDirectory": {"const": ".cache", "description": "Only images below this directory of the checkout are touched. / Nur Images unterhalb dieses Verzeichnisses des Checkouts werden berührt."}
+    "scopeDirectory": {"const": ".cache/b", "description": "Only images below this directory of the checkout are touched. / Nur Images unterhalb dieses Verzeichnisses des Checkouts werden berührt."}
    }
   }
  },
- "policy": {"politeMilliseconds": 30000, "forceMilliseconds": 30000, "holderMilliseconds": 20000, "maximumImages": 16, "scopeDirectory": ".cache"}
+ "policy": {"politeMilliseconds": 30000, "forceMilliseconds": 30000, "holderMilliseconds": 20000, "maximumImages": 16, "scopeDirectory": ".cache/b"}
 }

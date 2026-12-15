@@ -240,6 +240,20 @@ describe("🪟️ tree window scheduler", () => {
     expect(scheduler.viewStateFields().treeViewportRows).toBe(32);
   });
 
+  it("drops a body's queued window refresh that a full refresh stamped before it covered, and keeps one that moved after", () => {
+    const refreshed: string[] = [];
+    const timers = manualTimers();
+    const scheduler = createTreeWindowSchedulerV1({ refresh: (bodyKey) => refreshed.push(bodyKey), setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+    scheduler.reportWindows("outliner", [{ nodeKey: "outliner.objects", offset: 0, rows: 40 }], 32);
+    scheduler.reportWindows("layers", [{ nodeKey: "layers.all", offset: 0, rows: 40 }], 32);
+    const stamp = scheduler.stamp();
+    scheduler.reportWindows("layers", [{ nodeKey: "layers.all", offset: 8, rows: 40 }], 32);
+    scheduler.markCovered(["outliner", "layers"], stamp);
+    timers.fire();
+    expect(refreshed).toEqual(["layers"]);
+    expect(scheduler.stamp()).toBeGreaterThan(stamp);
+  });
+
   it("re-reports a report that changed nothing not at all, and never schedules for it", () => {
     const refreshed: string[] = [];
     const timers = manualTimers();

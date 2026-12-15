@@ -9,7 +9,8 @@ const sameOptionalToken=(a:TypedOperationPage["token"]|null,b:TypedOperationPage
 export class WorkerWitnessReceiversV1 {
  private readonly entries=new Map<number,Entry>();
  private closed=false;private lastSequence=0;
- constructor(private readonly capacity=8,private readonly timeoutMs=30000,private readonly wake:(owner:BrowserActorActionOwnerV1,child:object)=>void=()=>{}){if(!Number.isSafeInteger(capacity)||capacity<1||capacity>32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>300000)throw Error("worker witness: invalid capacity");}
+ private readonly capacity: number;private readonly timeoutMs: number;private readonly wake:(owner:BrowserActorActionOwnerV1,child:object)=>void;
+ constructor(capacity=8,timeoutMs=30000,wake:(owner:BrowserActorActionOwnerV1,child:object)=>void=()=>{}){this.capacity=capacity;this.timeoutMs=timeoutMs;this.wake=wake;if(!Number.isSafeInteger(capacity)||capacity<1||capacity>32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>300000)throw Error("worker witness: invalid capacity");}
  reserve(raw:BrowserActorActionRequestV1,child:object):void{const request=parseBrowserActorActionRequestV1(raw);if(this.closed||request.payload.kind!=="app-command"||request.actionSequence<=this.lastSequence||this.entries.size>=this.capacity)throw Error("worker witness: admission refused");this.lastSequence=request.actionSequence;const entry:Entry={request,child,started:null,posted:false,issued:false,cancelled:false,busy:false,pending:null,tokens:new Set(),timer:setTimeout(()=>this.retire(request.actionSequence),this.timeoutMs)};this.entries.set(request.actionSequence,entry);}
  get escrowLimit():number{return this.capacity;}
  escrowCapacity(child:object,receiver:number):number{if(this.closed)return 0;let count=0;for(const e of this.entries.values())if(!e.cancelled&&e.child===child&&e.request.instanceId===receiver)count++;return count;}
@@ -56,7 +57,8 @@ type EscrowEntry={child:object;birth:BrowserActorOperationStartV1;page:TypedOper
 /** 🧺️ Bounded pre-reply custody; only the exact live started receiver can inspect a held page. */
 export class WorkerWitnessEscrowV1 {
  private readonly pages:EscrowEntry[]=[];
- constructor(private readonly receivers:WorkerWitnessReceiversV1){}
+ private readonly receivers:WorkerWitnessReceiversV1;
+ constructor(receivers:WorkerWitnessReceiversV1){this.receivers=receivers;}
  hold(child:object,page:TypedOperationPage):boolean{
   try{
    const token=page.token;if(page.lane!==TYPED_OPERATION_LANE_COMMIT_WITNESS||!(page.payload instanceof Uint8Array)||page.payload.byteLength<1||page.payload.byteLength>4096||!Number.isInteger(token.receiver)||token.receiver<0||token.receiver>0xffffffff||typeof token.operation!=="bigint"||token.operation<0n||token.operation>0xffffffffffffffffn)return false;

@@ -3,7 +3,7 @@ import importlib.util,json,os,random,sys
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 TARGET=os.path.join(HERE,"..","🧫️fixtures","🔣️.json")
-spec=importlib.util.spec_from_file_location("upgrade_oracle",os.path.join(HERE,"..","..","🐍️oracle","🐍️.py"))
+spec=importlib.util.spec_from_file_location("upgrade_oracle",os.path.join(HERE,"..","..","🔼️upgrade","🐍️oracle","🐍️.py"))
 upgrade=importlib.util.module_from_spec(spec);spec.loader.exec_module(upgrade)
 
 def settle(previous,decision):
@@ -15,7 +15,7 @@ def settle(previous,decision):
 def reduced_grant(rng,now):
     jobs=rng.choice([1,1,2,3,4]);preferred=rng.choice([p for p in (2,4,6,8) if p>jobs]);per=rng.choice([768,1536,2048,2900]);fixed=rng.choice([1536,2200])
     observed=rng.choice([None,fixed//2,fixed+jobs*per//2,fixed+jobs*per,fixed+jobs*per+3000])
-    g={"id":upgrade.ident(rng),"operation":"run","jobs":jobs,"cpu":jobs,"reservedMegabytes":fixed+jobs*per,"admittedAtMs":now-rng.choice([20000,70000,400000,2000000]),"observedMegabytes":observed,"pid":rng.randrange(100,90000),"bootAtMs":1_700_000_000_000}
+    g={"id":upgrade.ident(rng),"operation":"run","jobs":jobs,"cpu":jobs,"reservedMegabytes":fixed+jobs*per,"admittedAtMs":now-rng.choice([20000,70000,400000,2000000]),"observedMegabytes":observed,"priority":"interactive","pid":rng.randrange(100,90000),"bootAtMs":1_700_000_000_000}
     if rng.random()<0.4:g["resumedAtMs"]=now-rng.choice([1000,30000,90000,500000])
     if rng.random()<0.3:g["rampMilliseconds"]=rng.choice([30000,120000])
     if rng.random()<0.2:g["arrivedAtMs"]=g["admittedAtMs"]-rng.choice([0,800])

@@ -1,0 +1,1050 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+@@ -4,7 +4,7 @@
+ use semio_framework_replica_boundary::{hash::hash_file, ignore::Ignore, policy::{link_refusal, refuse_path, shared}};
+ use semio_framework_replica_packgate::loose::loose_object_id;
+ use semio_framework_replica_journal::{append::append_events, blob::{blob_path, store_blob, StoreOptions}, event::{Entry, Event, Kind, Operation}, hlc::{self, Clock}, read::read_event_spans, store::{ensure_directory, list_origins, store_paths}, Cancelled, Error as JournalError};
+-use semio_framework_replica_tiers::{breach_authority_verdict, rebaseline_edit_verdict, rebaseline_verdict, register_lag_verdict, publish_ground_verdict, PUBLISH_GROUND_RETRY_MILLISECONDS, REGISTER_LAG_CHECK_MILLISECONDS, lift_resync_verdict, OWN_RECORD_FRESH_MILLISECONDS, REBASELINE_FILE, RESYNCED_FILE, fallback_code, held_stays_held, jump_leftover, ring_depth, ring_holds, ring_paths, ring_push, ring_save_seconds, ring_saved, JUMP_MEMO, RING_MEMO, echo_revert_verdict, echo_revert_window_seconds, minimum_publish_code, publish_check_seconds, new_path_put_verdict, probation_put_verdict, publish_gate_verdict, retired_put_verdict, stale_base_floor_milliseconds, stale_base_is_stale, stale_base_slack_seconds, EchoRecord, EchoVerdict, PublishGate, PublishObservation};
++use semio_framework_replica_tiers::{unproven_revert_is_stale, breach_authority_verdict, rebaseline_edit_verdict, rebaseline_verdict, register_lag_verdict, publish_ground_verdict, PUBLISH_GROUND_RETRY_MILLISECONDS, REGISTER_LAG_CHECK_MILLISECONDS, lift_resync_verdict, OWN_RECORD_FRESH_MILLISECONDS, REBASELINE_FILE, RESYNCED_FILE, fallback_code, held_stays_held, jump_leftover, ring_depth, ring_holds, ring_paths, ring_push, ring_save_seconds, ring_saved, JUMP_MEMO, RING_MEMO, echo_revert_verdict, echo_revert_window_seconds, minimum_publish_code, publish_check_seconds, new_path_put_verdict, probation_put_verdict, publish_gate_verdict, retired_put_verdict, stale_base_floor_milliseconds, stale_base_is_stale, stale_base_slack_seconds, EchoRecord, EchoVerdict, PublishGate, PublishObservation};
+ use semio_framework_watch_policy::{Admit, ChurnGate};
+ use serde_json::{json, Value};
+ use std::{collections::{BTreeMap, BTreeSet, HashMap, HashSet}, fs, io, path::{Path, PathBuf}, rc::Rc, sync::LazyLock};
+@@ -56,6 +56,7 @@
+     pub stale_refused: u64,
+     pub(crate) reassert: BTreeSet<String>,
+     pub(crate) reasserted: HashSet<String>,
++    pub(crate) shas_cache: std::cell::RefCell<Option<(u64, HashSet<String>)>>,
+     pub(crate) reassert_prior: HashMap<String, (Known, String)>,
+     pub(crate) follow_cursor: Option<(String, String)>,
+     pub follow_plan: std::collections::VecDeque<String>,
+@@ -269,7 +270,7 @@
+         fs::create_dir_all(&tmp)?;
+         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
+         let (now, started_ms) = (settings.now.clone(), (settings.now)());
+-        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), reassert: BTreeSet::new(), reasserted: HashSet::new(), reassert_prior: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), echo_restores: HashSet::new(), kept_edits: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), ring: HashMap::new(), ring_tick: 0, ring_saved_ms: None, jump_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
++        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), reassert: BTreeSet::new(), reasserted: HashSet::new(), reassert_prior: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), echo_restores: HashSet::new(), kept_edits: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), ring: HashMap::new(), ring_tick: 0, ring_saved_ms: None, jump_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
+         let restored = semio_framework_replica_engine_persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
+         let loaded = restored.is_some();
+         let recovered = restored.as_ref().is_some_and(|state| state.recovered.is_some());
+@@ -772,6 +773,32 @@
+     pub fn published_by_others(&mut self, sha256: &str, created: bool) -> bool {
+         if created { if self.staged_here.len() >= 8192 { self.staged_here.clear(); } self.staged_here.insert(sha256.to_owned()); return false; }
+         !self.staged_here.contains(sha256)
++    }
++
++    /// 📜️ Whether an event of any origin in the store put exactly these bytes at `path`: a blob alone proves nothing, because a daemon killed between staging and publishing leaves its own unpublished bytes there.
++    fn history_holds(&self, path: &str, sha256: &str) -> bool {
++        let Ok(origins) = fs::read_dir(self.settings.store.join("v1").join("origins")) else { return false };
++        origins.flatten().any(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten().any(|segment| fs::read_to_string(segment.path()).is_ok_and(|text| text.lines().filter(|line| line.contains(sha256)).filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).any(|event| event.path == path && matches!(&event.operation, Operation::Put { sha256: held, .. } if held == sha256)))))
++    }
++
++    /// 🗂️ Every path some event of any origin in the store put or linked: a restart keeps only the manifest rows that still wait to be applied, so a row the replica applied or published before is told from a phantom by the store, not by the manifest.
++    fn stored_put_paths(&self) -> HashSet<String> {
++        let Ok(origins) = fs::read_dir(self.settings.store.join("v1").join("origins")) else { return HashSet::new() };
++        origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten().collect::<Vec<_>>()).filter_map(|segment| fs::read_to_string(segment.path()).ok()).flat_map(|text| text.lines().filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).filter(|event| matches!(event.operation, Operation::Put { .. } | Operation::Link { .. })).map(|event| event.path).collect::<Vec<_>>()).collect()
++    }
++
++    /// 🧬️ The content hash of every put some event of any origin in the store carries: blobs without an event are the unpublished bytes of a daemon that died between staging and publishing, not content of others.
++    fn stored_shas(&self) -> HashSet<String> {
++        let Ok(origins) = fs::read_dir(self.settings.store.join("v1").join("origins")) else { return HashSet::new() };
++        origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten().collect::<Vec<_>>()).filter_map(|segment| fs::read_to_string(segment.path()).ok()).flat_map(|text| text.lines().filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).filter_map(|event| match event.operation { Operation::Put { sha256, .. } => Some(sha256), _ => None }).collect::<Vec<_>>()).collect()
++    }
++
++    /// 🧬️ Whether an event of any origin in the store carries these bytes as a put, per state of the folded events: bytes no event carries are not older content of anyone (a staged blob of a dead daemon, a genuine edit made while down).
++    pub fn event_knows(&self, sha256: &str) -> bool {
++        let key = self.stats.folded_events;
++        let mut cache = self.shas_cache.borrow_mut();
++        if cache.as_ref().is_none_or(|(held, _)| *held != key) { *cache = Some((key, self.stored_shas())); }
++        cache.as_ref().is_some_and(|(_, shas)| shas.contains(sha256))
+     }
+ 
+     /// 🗃️ Loads the recent-hash ring and the snapshot jump time from the replica state memos (the format the TypeScript replica writes).
+@@ -957,9 +984,9 @@
+                 (Operation::Link { target: link }, Some(meta)) if meta.file_type().is_symlink() => fs::read_link(&target).is_ok_and(|read| read.to_string_lossy() == *link),
+                 _ => false,
+             };
+-            let own = hlc::parse_hlc(&entry.hlc).is_ok_and(|parsed| parsed.origin == self.settings.origin);
++            let own_absent = meta.is_none() && hlc::parse_hlc(&entry.hlc).is_ok_and(|parsed| parsed.origin == self.settings.origin);
+             if same { self.files.insert(path, Known { mtime_ms: meta.as_ref().map_or(0.0, mtime_of), seen_ms: Some(wall), entry }); }
+-            else if own { self.files.insert(path, Known { mtime_ms: 0.0, seen_ms: None, entry }); }
++            else if own_absent { self.files.insert(path, Known { mtime_ms: 0.0, seen_ms: None, entry }); }
+         }
+     }
+ 
+@@ -1055,6 +1082,8 @@
+         let (mut events, mut updates, mut deletions): (Vec<Event>, Vec<(String, Known)>, Vec<String>) = (vec![], vec![], vec![]);
+         let wall_ms = wall(&self.settings) as f64;
+         let mut folded: Option<HashMap<String, String>> = None;
++        let mut stored: Option<HashSet<String>> = None;
++        let mut history: Option<HashSet<String>> = None;
+         let mut ordered: Vec<&String> = paths.iter().collect();
+         ordered.sort();
+         ordered.dedup();
+@@ -1072,7 +1101,7 @@
+                 if !shared(path, false, &self.rules()) { self.files.remove(path); continue; }
+                 if rebasing && matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. })) && !path.starts_with(".git/") && !path.starts_with(".cache/f/") { self.files.remove(path); self.queue.insert(path.clone()); continue; }
+                 if current.as_ref().is_some_and(|known| !matches!(known.entry.operation, Operation::Delete)) && !self.manifest_queued(path) {
+-                    if matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. } | Operation::Link { .. })) { deletions.push(path.clone()); } else { self.files.remove(path); }
++                    if matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. } | Operation::Link { .. })) || stored.get_or_insert_with(|| self.stored_put_paths()).contains(path) { deletions.push(path.clone()); } else { self.files.remove(path); }
+                 }
+                 continue;
+             };
+@@ -1159,14 +1188,14 @@
+                 else {
+                     let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions { known: Some((hashed.sha256.clone(), hashed.bytes)), ..StoreOptions::plain(&never) })?))?;
+                     if !stored.stable { report.retry.push(path.clone()); continue; }
+-                    let by_others = self.published_by_others(&hashed.sha256, stored.created);
++                    let by_others = self.published_by_others(&hashed.sha256, stored.created) && history.get_or_insert_with(|| self.stored_shas()).contains(&hashed.sha256);
+                     (hashed.sha256, hashed.bytes, exec, false, by_others)
+                 }
+             } else {
+                 let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions::plain(&never))?))?;
+                 if !stored.stable { report.retry.push(path.clone()); continue; }
+                 let exec = decide(&stored.sha256);
+-                let by_others = self.published_by_others(&stored.sha256, stored.created);
++                let by_others = self.published_by_others(&stored.sha256, stored.created) && history.get_or_insert_with(|| self.stored_shas()).contains(&stored.sha256);
+                 (stored.sha256, stored.bytes, exec, false, by_others)
+             };
+             if follow::addressed(path) && bytes > objectsum::FULL_LIMIT {
+@@ -1189,7 +1218,7 @@
+             }
+             if current.is_none() && self.manifest_queued(path) {
+                 if let Some(Entry { operation: Operation::Put { sha256: head, .. }, .. }) = self.manifest.get(path).cloned() {
+-                    if head != sha256 && (by_others || ring_holds(&self.ring_of(path, &head).ring.clone(), &head, &sha256, None, true, false)) { report.retry.push(path.clone()); continue; }
++                    if head != sha256 && ((by_others && self.history_holds(path, &sha256)) || ring_holds(&self.ring_of(path, &head).ring.clone(), &head, &sha256, None, true, false)) { report.retry.push(path.clone()); continue; }
+                 }
+             }
+             if restoring && !path.starts_with(".git/") && !path.starts_with(".cache/f/") {
+@@ -1216,6 +1245,21 @@
+                 report.retry.push(path.clone());
+                 continue;
+             }
++            if !revert && !path.starts_with(".git/") && !path.starts_with(".cache/f/") {
++                let head = match self.manifest.get(path) { Some(entry) if matches!(entry.operation, Operation::Put { .. }) => Some(entry.clone()), _ => None };
++                let head_sha = head.as_ref().and_then(|entry| match &entry.operation { Operation::Put { sha256: held, .. } => Some(held.as_str()), _ => None });
++                let register = current.as_ref().map(|known| (known.mtime_ms as u64, known.seen_ms.map(|seen| seen as u64)));
++                if let Some(head) = head.as_ref().filter(|_| unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64) && self.history_holds(path, &sha256)) {
++                    let _ = follow::keep_lost(self, path, &target, &head.hlc);
++                    let reason = format!("content {} is an earlier version that no write after the last sync proves, the head stays", &sha256[..12.min(sha256.len())]);
++                    self.faults.note(faults::Fault { kind: "stale-base-write", origin: self.settings.origin.clone(), path: Some(path.clone()), segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
++                    updates.push((path.clone(), Known { entry: head.clone(), mtime_ms, seen_ms: Some(wall_ms) }));
++                    self.echo_restores.insert(path.clone());
++                    self.queue.insert(path.clone());
++                    report.stale.push((path.clone(), sha256.clone()));
++                    continue;
++                }
++            }
+             if let Some(known) = current.as_ref().filter(|_| !revert) {
+                 if let Operation::Put { sha256: held, .. } = &known.entry.operation {
+                     let published_before = || by_others;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -26,6 +26,11 @@
+     for hlc in fs::read_dir(&base).into_iter().flatten().flatten() { walk(&hlc.path(), &hlc.path(), &mut out); }
+     out.sort();
+     out
++}
++
++fn lost_texts(worktree: &Path, suffix: &str) -> Vec<String> {
++    let base = worktree.join(".cache").join("f").join("lost");
++    fs::read_dir(&base).into_iter().flatten().flatten().filter_map(|hlc| fs::read_to_string(hlc.path().join(suffix.replace('/', std::path::MAIN_SEPARATOR_STR))).ok()).collect()
+ }
+ 
+ fn run(scenario: &Value) {
+@@ -1719,7 +1724,141 @@
+     assert!(b.sync_complete(), "a retired origin can fulfil the sync condition of the lift");
+ }
+ 
++fn published_by(store: &Path, origin: &str, text: &str) -> bool {
++    let sha = sha_of(text);
++    fs::read_dir(store.join("v1").join("origins").join(origin).join("segments")).into_iter().flatten().flatten().any(|segment| fs::read_to_string(segment.path()).is_ok_and(|body| body.contains(&sha)))
++}
++
++fn retired_edit(retired_first: bool) {
++    let edit = "\"landed live by b\"";
++    let (store, time) = faulty_world();
++    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
++    let seconds = time.get() / 1_000;
++    put(&sa.worktree, "plants/ash.json", "\"first head\"", seconds);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.publish_all().unwrap();
++    let mut b = Replica::open(sb.clone()).unwrap();
++    settle(&mut [&mut a, &mut b], 2);
++    retire_origin(&store, "b", time.get(), true);
++    if retired_first { b.follow_once().unwrap(); }
++    time.set(time.get() + 5_000);
++    put(&sb.worktree, "plants/ash.json", edit, seconds + 5);
++    if b.receive_only { b.publish_new_paths(&["plants/ash.json".to_owned()]).unwrap(); } else { b.publish_all().unwrap(); }
++    assert_eq!(published_by(&store, "b", edit), !retired_first, "the edit is published exactly when the retirement was not yet seen");
++    time.set(time.get() + 5_000);
++    put(&sa.worktree, "plants/ash.json", "\"stale regress of a\"", seconds + 10);
++    a.publish_all().unwrap();
++    b.follow_once().unwrap();
++    let disk = fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap();
++    let kept: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("ash.json")).collect();
++    let saved = lost_texts(&sb.worktree, "plants/ash.json").iter().any(|text| *text == edit);
++    if retired_first { assert!(disk == edit || saved, "the unpublished edit survives on disk or in lost: disk={disk:?} lost={kept:?}"); }
++}
++
+ #[test]
++fn a_retired_origins_edit_made_before_it_saw_its_retirement_is_published_and_one_made_after_never_is_and_survives() {
++    retired_edit(false);
++    retired_edit(true);
++}
++
++#[test]
++fn older_known_bytes_under_a_register_row_that_was_never_verified_are_not_published_as_an_edit_on_the_head() {
++    let (store, time) = faulty_world();
++    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
++    let seconds = time.get() / 1_000;
++    put(&sa.worktree, "plants/ash.json", "\"version one\"", seconds);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.publish_all().unwrap();
++    time.set(time.get() + 5_000);
++    put(&sa.worktree, "plants/ash.json", "\"version two\"", seconds + 5);
++    a.publish_all().unwrap();
++    let mut b = Replica::open(sb.clone()).unwrap();
++    b.follow_once().unwrap();
++    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"");
++    time.set(time.get() + 5_000);
++    put(&sb.worktree, "plants/ash.json", "\"version one\"", seconds + 10);
++    let row = b.files.get_mut("plants/ash.json").unwrap();
++    row.mtime_ms = 0.0;
++    row.seen_ms = None;
++    b.publish_all().unwrap();
++    a.follow_once().unwrap();
++    assert_eq!(fs::read_to_string(sa.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the earlier version never became the head");
++    b.follow_once().unwrap();
++    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the replica follows the head");
++    let kept: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("ash.json")).collect();
++    assert!(lost_texts(&sb.worktree, "plants/ash.json").iter().any(|text| *text == "\"version one\""), "the bytes are kept in lost: {kept:?}");
++}
++
++#[test]
++fn a_bootstrap_file_with_an_older_known_version_is_kept_then_stale_at_the_publish_and_the_head_is_followed() {
++    let (store, time) = faulty_world();
++    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
++    let seconds = time.get() / 1_000;
++    put(&sa.worktree, "plants/ash.json", "\"version one\"", seconds);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.publish_all().unwrap();
++    time.set(time.get() + 5_000);
++    put(&sa.worktree, "plants/ash.json", "\"version two\"", seconds + 5);
++    a.publish_all().unwrap();
++    put(&sb.worktree, "plants/ash.json", "\"version one\"", seconds + 10);
++    let mut b = Replica::open(sb.clone()).unwrap();
++    assert!(b.files.get("plants/ash.json").is_none_or(|row| matches!(&row.entry.operation, semio_framework_replica_journal::event::Operation::Put { sha256, .. } if *sha256 == sha_of("\"version one\""))), "the adoption never claims the head for bytes that are not the head");
++    b.follow_once().unwrap();
++    b.publish_all().unwrap();
++    b.follow_once().unwrap();
++    a.follow_once().unwrap();
++    assert_eq!(fs::read_to_string(sa.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the earlier version never became the head");
++    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the head is followed");
++    let kept: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("ash.json")).collect();
++    assert!(lost_texts(&sb.worktree, "plants/ash.json").iter().any(|text| *text == "\"version one\""), "the bytes are kept in lost: {kept:?}");
++}
++
++#[test]
++fn a_bootstrap_file_with_new_bytes_is_published_as_an_edit_on_the_head_and_nothing_is_parked_in_lost() {
++    let (store, time) = faulty_world();
++    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
++    let seconds = time.get() / 1_000;
++    put(&sa.worktree, "plants/ash.json", "\"version one\"", seconds);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.publish_all().unwrap();
++    time.set(time.get() + 5_000);
++    put(&sb.worktree, "plants/ash.json", "\"an edit made while the daemon was down\"", seconds + 5);
++    let mut b = Replica::open(sb.clone()).unwrap();
++    b.follow_once().unwrap();
++    b.publish_all().unwrap();
++    a.follow_once().unwrap();
++    assert_eq!(fs::read_to_string(sa.worktree.join("plants").join("ash.json")).unwrap(), "\"an edit made while the daemon was down\"", "the edit became the head");
++    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"an edit made while the daemon was down\"", "the edit stays on disk");
++    assert!(lost_texts(&sb.worktree, "plants/ash.json").iter().all(|body| body != "\"an edit made while the daemon was down\""), "the edit itself is never parked in lost");
++}
++
++#[test]
++fn a_bootstrap_edit_on_a_head_that_moved_before_the_publish_never_overwrites_the_head_and_is_kept() {
++    let (store, time) = faulty_world();
++    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
++    let seconds = time.get() / 1_000;
++    put(&sa.worktree, "plants/ash.json", "\"two first\"", seconds);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.publish_all().unwrap();
++    time.set(time.get() + 5_000);
++    put(&sb.worktree, "plants/ash.json", "\"two edited while down\"", seconds + 5);
++    let mut b = Replica::open(sb.clone()).unwrap();
++    b.follow_once().unwrap();
++    time.set(time.get() + 5_000);
++    put(&sa.worktree, "plants/ash.json", "\"two moved on by a\"", seconds + 10);
++    a.publish_all().unwrap();
++    b.follow_once().unwrap();
++    b.publish_all().unwrap();
++    a.follow_once().unwrap();
++    let survives = |text: &str| {
++        let kept = lost_texts(&sb.worktree, "plants/ash.json").iter().any(|body| body == text);
++        kept || [&sa, &sb].iter().any(|side| fs::read_to_string(side.worktree.join("plants").join("ash.json")).is_ok_and(|body| body == text))
++    };
++    assert!(survives("\"two moved on by a\""), "the head that moved is merged or held, never lost");
++    assert!(survives("\"two edited while down\""), "the edit is merged, held or kept, never lost");
++}
++
++#[test]
+ fn old_bytes_stay_when_their_copy_in_lost_cannot_be_written_and_the_path_is_named() {
+     let (_a, mut b, _sa, sb, store, time) = kept_world();
+     retire_origin(&store, "b", time.get(), true);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -24,7 +24,7 @@
+ import {convergeJudgementOfV1,createConvergeV1,writeConvergeV1} from "./🧩️converge/🟦️.ts";
+ import {createReplicaStatusPublisherV1} from "./🏮️status/🟦️.ts";
+ import {dryImportRefusalV1,supervisorEntryOfV1,swapRefusedMessageV1} from "./🧯️dry-import/🟦️.ts";
+-import {breachAuthorityVerdictV1,REBASELINE_POLICY_V1,REGISTER_LAG_POLICY_V1,registerLagVerdictV1,publishGroundVerdictV1,PUBLISH_GROUND_POLICY_V1,type PublishGroundReasonV1,rebaselineVerdictV1,liftResyncVerdictV1,type PathAncestryV1,heldPutVerdictV1,heldFastForwardV1,HELD_REASSERT_PER_TURN_V1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,type ProbationObservationV1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,JUMP_POLICY_V1,ringPushV1,ringVerdictV1,deletedPutVerdictV1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,jumpPublishVerdictV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,publishGateVerdictV1,type PublishGateVerdictV1,type PublishObservationV1,type EchoRecordV1,type EventDaemonGenerationV1,type EventSourcePolicyV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type EventSourceV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
++import {unprovenRevertIsStaleV1,breachAuthorityVerdictV1,REBASELINE_POLICY_V1,REGISTER_LAG_POLICY_V1,registerLagVerdictV1,publishGroundVerdictV1,PUBLISH_GROUND_POLICY_V1,type PublishGroundReasonV1,rebaselineVerdictV1,liftResyncVerdictV1,type PathAncestryV1,heldPutVerdictV1,heldFastForwardV1,HELD_REASSERT_PER_TURN_V1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,type ProbationObservationV1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,JUMP_POLICY_V1,ringPushV1,ringVerdictV1,deletedPutVerdictV1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,jumpPublishVerdictV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,publishGateVerdictV1,type PublishGateVerdictV1,type PublishObservationV1,type EchoRecordV1,type EventDaemonGenerationV1,type EventSourcePolicyV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type EventSourceV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
+ import {StateCorruptV1,appendWalV1,bytesOfV1,checkpointPartsV1,decodeRecordsV1,partWidthV1,payloadsV1,readCheckpointV1,readWalV1,syncDirectoryV1,writeCheckpointV1,type CheckpointV1,type WalRecordV1} from "./💾️state/🟦️.ts";
+ import {clashKeyV1,clashV1,outranksV1,staleRepublishV1,type ContentEventV1} from "./⚖️clash/🟦️.ts";
+ 
+@@ -58,6 +58,7 @@
+ import {retrying,differs,keepLost,tendConflictsV1,structural,prune,stagedPuts,stagedPutCurrent,materialise,editedAfterRebaselineV1,keptEditV1,wanted,tendBlobsV1,stranded,abandonBlob,durabilityOf,restoreTornV1,tornFindingsV1,type Outcome} from "./🛬️materialise/🟦️.ts";
+ import {tornVerdictV1,zeroFileV1} from "./⚓️durable/🟦️.ts";
+ export {tendConflictsV1,tendBlobsV1} from "./🛬️materialise/🟦️.ts";
++import {storedShasV1} from "./🛬️materialise/🟦️.ts";
+ import {attachEditHealthV1,detachEditHealthV1,noteEditHealthV1,type EditHealthOptionsV1} from "./🚒️edit-health/🔗️replica/🟦️.ts";
+ import {attachModuleHoldV1,moduleDeleteHeldV1,moduleFindingsV1,moduleHeldV1,moduleWarmV1,type ModuleHoldOptionsV1} from "./🧵️module-hold/🔗️replica/🟦️.ts";
+ import {CompactTableV1,ReplicaBookV1,encoder,hashText,localPathsV1,pageBytes,racyMilliseconds,settleHeap,widen,type LocalPathsV1,type ReplicaStateEntryV1} from "./📇️book/🟦️.ts";
+@@ -1595,7 +1596,7 @@
+ }
+ 
+ type Job=Readonly<{entry:FleetScanEntryV1;current:StateEntry|undefined}>;
+-type Prepared=Readonly<{job:Job;sha256?:string;bytes?:number;executable?:boolean;touch:boolean;published?:boolean}>;
++type Prepared=Readonly<{job:Job;sha256?:string;bytes?:number;executable?:boolean;touch:boolean;published?:boolean;historic?:boolean}>;
+ const stagedHere=new WeakMap<ReplicaV1,Set<string>>();
+ /** 📚️ Whether bytes that `prepare` just stored were in the store before this machine stored them for the first time: `storeBlobV1` creates the blob for new work, so asking `publishedBeforeV1` after `prepare` always says yes; the blobs this replica created itself stay "new work" until it restarts, so a retried round does not turn its own unpublished work into a stale copy. */
+ function publishedByOthersV1(replica:ReplicaV1,sha256:string,created:boolean):boolean{
+@@ -1612,7 +1613,30 @@
+  const staged=replica.files.get(`${INDEX_PREFIX_V1}${path}`);
+  return staged?.operation==="link"&&staged.target!.startsWith("100755 ");
+ };
++
++/** 🧬️ Whether the bytes are content of others: they were in the store before this stage, this process did not stage them and an event of the store carries them. */
++async function publishedProvenV1(replica:ReplicaV1,sha256:string,created:boolean):Promise<boolean>{
++ return publishedByOthersV1(replica,sha256,created)&&(await storedShasV1(replica)).has(sha256);
++}
+ 
++/** 📜️ Whether an event of any origin in the store put exactly these bytes at `path`: a blob alone proves nothing, because a daemon killed between staging and publishing leaves its own unpublished bytes there; only looked up when the blob existed before this stage and the path has a head that differs (twin of `history_holds`). */
++async function historicV1(replica:ReplicaV1,path:string,sha256:string,created:boolean):Promise<boolean>{
++ const head=replica.manifest.get(path);
++ if(created||head?.operation!=="put"||head.sha256===sha256||!publishedByOthersV1(replica,sha256,false))return false;
++ const {storeRoot}=replica.settings;
++ for(const origin of await listOriginsV1(storeRoot)){
++  let from:{segment:number;bytes:number}={segment:0,bytes:0};
++  for(;;){
++   const spans=await readEventSpansV1(storeRoot,origin,from,undefined,undefined,5000).catch(()=>undefined);
++   if(spans===undefined||spans.events.length===0)break;
++   if(spans.events.some(event=>event.path===path&&event.operation==="put"&&event.sha256===sha256))return true;
++   if(spans.cursor.segment===from.segment&&spans.cursor.bytes===from.bytes)break;
++   from=spans.cursor;
++  }
++ }
++ return false;
++}
++
+ async function prepare(replica:ReplicaV1,job:Job,signal?:AbortSignal,foreground=true):Promise<Prepared|undefined>{
+  const {entry,current}=job;
+  if(entry.kind==="link")return {job,touch:false};
+@@ -1629,10 +1653,10 @@
+    const executable=decide(hash.sha256);
+    if(current.sha256===hash.sha256&&current.executable===executable)return {job,sha256:hash.sha256,bytes:hash.bytes,executable,touch:true};
+    const stored=await storeBlobV1(storeRoot,originId,target,{known:{sha256:hash.sha256,bytes:hash.bytes},signal,progress,alive});
+-   return stored.stable?{job,sha256:hash.sha256,bytes:hash.bytes,executable,touch:false,published:publishedByOthersV1(replica,hash.sha256,stored.created)}:unstable();
++   return stored.stable?{job,sha256:hash.sha256,bytes:hash.bytes,executable,touch:false,published:await publishedProvenV1(replica,hash.sha256,stored.created),historic:await historicV1(replica,entry.path,hash.sha256,stored.created)}:unstable();
+   }
+   const stored=await storeBlobV1(storeRoot,originId,target,{signal,progress,alive});
+-  return stored.stable?{job,sha256:stored.sha256,bytes:stored.bytes,executable:decide(stored.sha256),touch:false,published:publishedByOthersV1(replica,stored.sha256,stored.created)}:unstable();
++  return stored.stable?{job,sha256:stored.sha256,bytes:stored.bytes,executable:decide(stored.sha256),touch:false,published:await publishedProvenV1(replica,stored.sha256,stored.created),historic:await historicV1(replica,entry.path,stored.sha256,stored.created)}:unstable();
+  }catch(error){
+   if(gone(error)||code(error)==="EISDIR")return undefined;
+   if(sharing(error)){noteOnce(replica,`blocked:${entry.path}:${code(error)}`,{event:"blocked",path:entry.path,reason:code(error)});return undefined;}
+@@ -2482,6 +2506,11 @@
+     updates.push([entry.path,{...plain(current),mtimeMs:entry.mtimeMs,bytes:item.bytes!,seenMs},false]);touched++;
+     staleActs.push([entry.path,item.sha256,current.hlc]);return;
+    }
++   const headRow=replica.manifest.get(entry.path);
++   if(!revert&&entry.kind!=="link"&&item.sha256!==undefined&&headRow?.operation==="put"&&!entry.path.startsWith(".git/")&&!entry.path.startsWith(".cache/f/")&&unprovenRevertIsStaleV1(headRow.sha256,item.sha256,item.historic===true,current===undefined?null:{mtimeMs:current.mtimeMs??0,seenMs:current.seenMs??null},entry.mtimeMs)){
++    updates.push([entry.path,{...plain(headRow),mtimeMs:entry.mtimeMs,bytes:item.bytes!,seenMs},false]);touched++;
++    staleActs.push([entry.path,item.sha256,headRow.hlc]);return;
++   }
+    if(!revert&&entry.kind!=="link"&&item.sha256!==undefined&&current?.operation==="put"&&item.sha256!==current.sha256&&(echoRecords.get(replica)?.get(entry.path)?.appliedSha256===item.sha256||!keptEditV1(replica,entry.path,entry.mtimeMs)&&staleBaseVerdictV1(parseHlcV1(current.hlc).ms,entry.mtimeMs,STALE_BASE_POLICY_V1.slackSeconds,STALE_BASE_POLICY_V1.floorMilliseconds)==="stale")){
+     updates.push([entry.path,{...plain(current),mtimeMs:entry.mtimeMs,bytes:item.bytes!,seenMs},false]);touched++;
+     staleActs.push([entry.path,item.sha256,current.hlc]);return;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -5,7 +5,7 @@
+ use semio_framework_replica_journal::{faults::{Fault, Faults}, lineage::Lineage};
+ use semio_framework_replica_apply::durable::{Durability, TornLedger};
+ use partial::ApplyState;
+-use semio_framework_replica_tiers::{base_guard_verdict, BaseGuard, EchoRecord, Relation};
++use semio_framework_replica_tiers::{base_guard_verdict, incoming_fate, BaseGuard, EchoRecord, Relation};
+ use semio_framework_replica_boundary::{case::{case_rename_plan, fold_path, rename_case}, hash::hash_file, policy::local_only_path};
+ use semio_framework_replica_apply::merge::{merge_text, Outcome as Merged};
+ use semio_framework_replica_journal::{blob::{blob_path, copy_verified, CopyOptions, Sync}, event::{Entry, Operation}};
+@@ -28,6 +28,7 @@
+     fn bases(&self) -> &HashMap<String, String>;
+     fn lineage(&self) -> &Lineage;
+     fn receive_only(&self) -> bool;
++    fn event_knows(&self, sha256: &str) -> bool;
+     fn folded_events(&self) -> u64;
+     fn apply_state(&self) -> &ApplyState;
+     fn apply_state_mut(&mut self) -> &mut ApplyState;
+@@ -232,7 +233,7 @@
+ /// 🛡️ Whether the inbound put of `incoming` may replace the local file at `target` that differs from the `applied` row (the base-content guard, schema `BaseGuardCase`, the TypeScript `replacesLocalV1`): its bytes are published ones, or `stale_tree` declares the file the stale tree of a receive-only restart. Any other content is a local edit and conflicts: age decides nothing.
+ pub fn replaces_local(replica: &impl Follower, path: &str, target: &Path, incoming: &str, applied: Option<&str>, stale_tree: bool) -> bool {
+     let Some(local) = fs::symlink_metadata(target).ok().filter(|meta| meta.is_file()).and_then(|_| hash_file(target).ok()).map(|hashed| hashed.sha256) else { return false };
+-    let published = holds_published_bytes(target, &replica.settings().store, replica.lineage(), path);
++    let published = holds_published_bytes(target, &replica.settings().store, replica.lineage(), path) && (applied.is_some() || replica.event_knows(&local));
+     matches!(base_guard_verdict(Some(&local), applied, None, Some(incoming), Relation::Behind, published, stale_tree), BaseGuard::Apply | BaseGuard::SetBack)
+ }
+ 
+@@ -274,10 +275,11 @@
+         let object = addressed(path);
+         let applied = known.as_ref().and_then(|held| match &held.entry.operation { Operation::Put { sha256: held_sha, .. } => Some(held_sha.clone()), _ => None });
+         let older = !same && !is_base && !object && replaces_local(replica, path, &target, sha256, applied.as_deref(), replica.receive_only() && !replica.edited_after_rebaseline(path, &target));
++        let fate = incoming_fate(true, same, is_base || object, older);
+         let local_bytes = fs::symlink_metadata(&target).map_or(0, |meta| meta.len());
+         if (older || (!same && !is_base && !object)) && !(budget.room)(local_bytes.max(bytes)) { replica.stuck_mut().insert(path.to_owned(), (hlc.to_owned(), "no-room")); return Ok(Step::Skipped); }
+-        if older { keep_lost(replica, path, &target, hlc)?; }
+-        if !same && !is_base && !older && !object {
++        if fate == "lost-apply" || (fate == "apply" && !same && known.is_none() && is_base) { keep_lost(replica, path, &target, hlc)?; }
++        if fate == "merge-or-hold" {
+             let echo = known.as_ref().is_some_and(|held| matches!(&held.entry.operation, Operation::Put { sha256: held_sha, .. } if held_sha == sha256));
+             if echo { return keep_local(replica, path); }
+             merged = merge_local(replica, path, &target, known.as_ref(), sha256, bytes)?;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
+@@ -1,5 +1,5 @@
+ import {branchRefV1,indexRealmV1,linearizeRefV1} from "../../🌿️git/🟦️.ts";
+-import {blobPathV1,copyVerifiedV1,largeBlobBytesV1,parseHlcV1,repairBlobV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
++import {blobPathV1,copyVerifiedV1,largeBlobBytesV1,listOriginsV1,parseHlcV1,readEventSpansV1,repairBlobV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
+ import {gitPrivateV1,hashFileV1,linkRefusalV1,localOnlyPathV1,refusePathV1,sharedV1} from "../../🚧️boundary/🟦️.ts";
+ import {type TargetSharingCodeV1} from "../../🛡️resilience/🟦️.ts";
+ import {chmodFileOnlyV1} from "../../🔏️file-mode/🟦️.ts";
+@@ -9,7 +9,7 @@
+ import {createStagedPutsV1,stagedPutStampV1} from "../📥️staged-put/🟦️.ts";
+ import {mergeBytesLimitV1,mergeTextV1} from "../🔀️merge/🟦️.ts";
+ import {admitEntryScriptV1,entryGuardedV1} from "../🥾️entry/🟦️.ts";
+-import {ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,REBASELINE_POLICY_V1,rebaselineEditVerdictV1,STALE_BASE_POLICY_V1,baseGuardVerdictV1,lineageRelationV1,type EchoRecordV1} from "../../🎣️tiers/🟦️.ts";
++import {incomingFateV1,ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,REBASELINE_POLICY_V1,rebaselineEditVerdictV1,STALE_BASE_POLICY_V1,baseGuardVerdictV1,lineageRelationV1,type EchoRecordV1} from "../../🎣️tiers/🟦️.ts";
+ import {absorbLooseV1} from "../🪨️loose-drain/🟦️.ts";
+ import {looseObjectIdV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
+ import {packPartsV1} from "../🧷️packgate/🟦️.ts";
+@@ -144,13 +144,34 @@
+ /** 🧭️ Whether a receive-only restart holds (`REBASELINE_POLICY_V1.file`) and `here` is the stale tree it replaces (not `editedAfterRebaselineV1`): such bytes are kept under `lost/` and set back to the head, never published over it. */
+ export function rebasedCopyV1(replica:ReplicaV1,here:Stats,known:StateEntry|undefined,hlc:string):boolean{
+  return here.isFile()&&existsSync(join(replica.settings.worktree,REBASELINE_POLICY_V1.file))&&!editedAfterRebaselineV1(replica,here.mtimeMs,known,hlc);
++}
++
++/** 🧬️ The content hash of every put some event of any origin in the store carries, per state of the cursors (twin of `stored_shas`): a blob without an event is the unpublished bytes of a daemon that died between staging and publishing, not content of others. */
++const shaHistory=new WeakMap<ReplicaV1,{key:string;shas:Set<string>}>();
++export async function storedShasV1(replica:ReplicaV1):Promise<Set<string>>{
++ const key=JSON.stringify(replica.cursors),held=shaHistory.get(replica);
++ if(held?.key===key)return held.shas;
++ const {storeRoot}=replica.settings,shas=new Set<string>();
++ for(const origin of await listOriginsV1(storeRoot)){
++  let from:{segment:number;bytes:number}={segment:0,bytes:0};
++  for(;;){
++   const spans=await readEventSpansV1(storeRoot,origin,from,undefined,undefined,5000).catch(()=>undefined);
++   if(spans===undefined||spans.events.length===0)break;
++   for(const event of spans.events)if(event.operation==="put"&&event.sha256!==undefined)shas.add(event.sha256);
++   if(spans.cursor.segment===from.segment&&spans.cursor.bytes===from.bytes)break;
++   from=spans.cursor;
++  }
++ }
++ shaHistory.set(replica,{key,shas});
++ return shas;
+ }
+ 
++
+ /** 🛡️ Whether the local file at `target` may be replaced by the inbound put (schema `BaseGuardCase`, `baseGuardVerdictV1`): its bytes are a version of the path the fleet published (the ring and history of the path, or a blob of that hash in the store: nothing but the old copy is lost, and it goes to `lost/`), or the file is a stale tree that a receive-only restart declared (`rebasedCopyV1`). Clock and age decide nothing: an edit nobody published is never replaced, however old its stamp is; it stays and conflicts. Content ids: the local sha-256, the applied row of this replica, the inbound content.
+  * @see ../../🎣️tiers/🧬️schema/🔣️.json `BaseGuardCase` */
+ export async function replacesLocalV1(replica:ReplicaV1,target:string,here:Stats,path:string,entry:FleetManifestEntryV1,known?:StateEntry):Promise<boolean>{
+  if(!here.isFile())return false;
+- const local=(await hashFileV1(target)).sha256,applied=known?.operation==="put"?known.sha256:null,published=replacedByHeadV1(replica,path,local)||existsSync(blobPathV1(replica.settings.storeRoot,local));
++ const local=(await hashFileV1(target)).sha256,applied=known?.operation==="put"?known.sha256:null,published=(replacedByHeadV1(replica,path,local)||existsSync(blobPathV1(replica.settings.storeRoot,local)))&&(applied!==null||(await storedShasV1(replica)).has(local));
+  const verdict=baseGuardVerdictV1(local,applied,null,entry.sha256??null,"behind",published,rebasedCopyV1(replica,here,known,entry.hlc));
+  return verdict==="apply"||verdict==="set-back";
+ }
+@@ -471,9 +492,12 @@
+     await keepLost(replica,path,aliased,here,entry.hlc,entry);
+     await retrying(()=>unlink(aliased).catch(error=>{if(!gone(error))throw error;}));
+     here=undefined;
+-   }else lose=await differs(target,here,known)&&!(known===undefined&&entry.operation==="put"&&here.isFile()&&replacedByHeadV1(replica,path,(await hashFileV1(target)).sha256));
+-   if(lose&&entry.operation==="put"&&here!==undefined&&looseObjectIdV1(path)!==undefined)lose=false;
+-   if(lose&&entry.operation==="put"&&here!==undefined&&await replacesLocalV1(replica,target,here,path,entry,known)){lose=false;older=true;}
++   }else{
++    const differing=await differs(target,here,known),baseCopy=differing&&known===undefined&&entry.operation==="put"&&here.isFile()&&replacedByHeadV1(replica,path,(await hashFileV1(target)).sha256),object=entry.operation==="put"&&looseObjectIdV1(path)!==undefined;
++    const aged=differing&&!baseCopy&&!object&&entry.operation==="put"&&here!==undefined&&await replacesLocalV1(replica,target,here,path,entry,known);
++    const fate=incomingFateV1(differing,false,baseCopy||object,aged);
++    lose=fate==="merge-or-hold";older=fate==="lost-apply"||(fate==="apply"&&differing&&known===undefined&&baseCopy===true&&!object);
++   }
+    if(restoring)lose=false;
+   }
+  }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/♻️retirement-lift.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/♻️retirement-lift.ts
+@@ -2,14 +2,14 @@
+  * @see ../../🎣️tiers/🧬️schema/🔣️.json `RetirementPolicy` `ProbationPutCase` `RetirementWatchCase` */
+ import {afterAll,expect,test} from "bun:test";
+ import {createHash} from "node:crypto";
+-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import attestFixture from "../../🩺️attest/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
+ import {liftDrainedRetirementsV1,readRetirementV1,retireAfterProbationBreachV1,writeAttestationV1,writeRetirementV1,type FleetAttestationV1} from "../../🩺️attest/🟦️.ts";
+ import {PUBLISH_FLOOR_POLICY_V1,REBASELINE_POLICY_V1,RETIREMENT_POLICY_V1} from "../../🎣️tiers/🟦️.ts";
+ import {appendEventsV1,formatHlcV1,storeBlobV1,type FleetEventV1} from "../../📒️journal/🟦️.ts";
+-import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaEventV1,type ReplicaV1} from "../🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishNewPathsV1,publishOnceV1,type ReplicaEventV1,type ReplicaV1} from "../🟦️.ts";
+ 
+ const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-lift-${label}-`));scratch.push(path);return path;};
+ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+@@ -135,3 +135,88 @@
+   expect(events.some(event=>event.event==="refused"&&event.reason==="probation")).toBe(false);
+  }finally{await closeReplicaV1(old);await closeReplicaV1(apply);await closeReplicaV1(third);}
+ },120_000);
++
++const lostTexts=(directory:string):string[]=>{
++ const found:string[]=[];
++ const walk=(at:string):void=>{for(const name of readdirSync(at)){const next=join(at,name);if(statSync(next).isDirectory())walk(next);else found.push(readFileSync(next,"utf8"));}};
++ try{walk(directory);}catch{return [];}
++ return found;
++};
++
++const publishedBy=(store:string,origin:string,path:string,text:string):boolean=>{
++ const directory=join(store,"v1","origins",origin,"segments");
++ if(!existsSync(directory))return false;
++ const sha=createHash("sha256").update(text).digest("hex");
++ return readdirSync(directory).some(name=>readFileSync(join(directory,name),"utf8").split("\n").some(line=>line.includes(JSON.stringify(path))&&line.includes(sha)));
++};
++
++const EDIT="landed live by the retired origin\n";
++
++/** 🚷️ The daemon loop publishes with `publishNewPathsV1` once it has read its own retirement and with `publishOnceV1` before: the first scenario is the loop of a replica that knows it is retired, the second the loop that has not read the record yet. */
++const retiredEdit=async(retiredFirst:boolean):Promise<{published:boolean;disk:string;lost:string[]}>=>{
++ const store=temp("retired-edit"),clock={now:Date.now()},roots={writer:temp("writer"),retired:temp("retired")};
++ const open=(worktree:string,originId:string):Promise<ReplicaV1>=>openReplicaV1({worktree,storeRoot:store,moduleHold:{enabled:false},originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now});
++ const put=(root:string,text:string):void=>{mkdirSync(join(root,"plants"),{recursive:true});writeFileSync(join(root,"plants","ash.json"),text);clock.now+=1000;};
++ const retire=async():Promise<void>=>{await writeRetirementV1(store,{version:1,originId:"retired",by:"server",hlc:hlcOf(clock.now,"server"),wallMs:clock.now,reason:"test",retired:true});clock.now+=1000;};
++ const writer=await open(roots.writer,"writer");
++ let retired:ReplicaV1|undefined;
++ try{
++  put(roots.writer,"first head\n");await publishOnceV1(writer);
++  if(retiredFirst){await retire();retired=await open(roots.retired,"retired");await followOnceV1(retired);}
++  else{retired=await open(roots.retired,"retired");await followOnceV1(retired);await retire();}
++  expect(readFileSync(join(roots.retired,"plants","ash.json"),"utf8")).toBe("first head\n");
++  put(roots.retired,EDIT);
++  if(retiredFirst)await publishNewPathsV1(retired);else await publishOnceV1(retired);
++  const published=publishedBy(store,"retired","plants/ash.json",EDIT);
++  put(roots.writer,"newer head of the writer\n");await publishOnceV1(writer);await followOnceV1(retired);
++  return {published,disk:readFileSync(join(roots.retired,"plants","ash.json"),"utf8"),lost:lostTexts(join(roots.retired,".cache","f","lost"))};
++ }finally{await closeReplicaV1(writer);if(retired!==undefined)await closeReplicaV1(retired);}
++};
++
++test("a retired origin whose retirement was written first never publishes an edit of a known path and keeps it on disk or in lost against a newer head",async()=>{
++ const result=await retiredEdit(true);
++ expect(result.published,"the edit of a retired origin was never published").toBe(false);
++ expect(result.disk===EDIT||result.lost.includes(EDIT),`the unpublished edit survives on disk or in lost: ${JSON.stringify(result)}`).toBe(true);
++},120_000);
++
++test("an edit published before the retirement was seen is the head of its own origin and is the only copy that a newer head may replace",async()=>{
++ const result=await retiredEdit(false);
++ expect(result.published,"the edit left before the retirement was seen").toBe(true);
++},120_000);
++
++test("kill-after-blob: the unpublished blob of a daemon that died between staging and publishing is not content of others, its edit is published",async()=>{
++ const store=temp("kill-blob"),clock={now:Date.now()},roots={writer:temp("kw"),other:temp("ko")};
++ const open=(worktree:string,originId:string):Promise<ReplicaV1>=>openReplicaV1({worktree,storeRoot:store,moduleHold:{enabled:false},originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now});
++ const put=(root:string,text:string):void=>{mkdirSync(join(root,"plants"),{recursive:true});writeFileSync(join(root,"plants","ash.json"),text);clock.now+=1000;};
++ const edit="edit whose blob a dead daemon staged\n";
++ const writer=await open(roots.writer,"writer");
++ let other:ReplicaV1|undefined;
++ try{
++  put(roots.writer,"first head\n");await publishOnceV1(writer);
++  other=await open(roots.other,"other");await followOnceV1(other);
++  put(roots.other,edit);
++  await storeBlobV1(store,"other",join(roots.other,"plants","ash.json"));
++  expect(publishedBy(store,"other","plants/ash.json",edit),"no event carries the staged bytes yet").toBe(false);
++  await publishOnceV1(other);
++  expect(publishedBy(store,"other","plants/ash.json",edit),"the edit of the restarted daemon is published").toBe(true);
++ }finally{await closeReplicaV1(writer);if(other!==undefined)await closeReplicaV1(other);}
++},120_000);
++
++test("no-row-older: a file without a row that is older than the head is stale only when an event of the store carries its bytes, otherwise it is an edit made while down",async()=>{
++ const store=temp("no-row"),clock={now:Date.now()},roots={writer:temp("nw"),known:temp("nk"),fresh:temp("nf")};
++ const open=(worktree:string,originId:string):Promise<ReplicaV1>=>openReplicaV1({worktree,storeRoot:store,moduleHold:{enabled:false},originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now});
++ const put=(root:string,text:string,agedSeconds=0):void=>{mkdirSync(join(root,"plants"),{recursive:true});const file=join(root,"plants","ash.json");writeFileSync(file,text);const at=new Date(clock.now-agedSeconds*1000);utimesSync(file,at,at);clock.now+=1000;};
++ const old="the first head\n",newer="the second head\n",unknown="bytes no event of the store carries\n";
++ const writer=await open(roots.writer,"writer");
++ let known:ReplicaV1|undefined,fresh:ReplicaV1|undefined;
++ try{
++  put(roots.writer,old);await publishOnceV1(writer);
++  put(roots.writer,newer);await publishOnceV1(writer);
++  put(roots.known,old,86_400);put(roots.fresh,unknown,86_400);
++  known=await open(roots.known,"known");await followOnceV1(known);
++  expect(readFileSync(join(roots.known,"plants","ash.json"),"utf8"),"bytes of an older version of the path are stale: the head is applied").toBe(newer);
++  expect(lostTexts(join(roots.known,".cache","f","lost")),"and the stale bytes are kept in lost").toContain(old);
++  fresh=await open(roots.fresh,"fresh");await followOnceV1(fresh);
++  expect(readFileSync(join(roots.fresh,"plants","ash.json"),"utf8"),"bytes no event carries are an edit and stay, however old the file is").toBe(unknown);
++ }finally{await closeReplicaV1(writer);if(known!==undefined)await closeReplicaV1(known);if(fresh!==undefined)await closeReplicaV1(fresh);}
++},120_000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
+@@ -518,6 +518,16 @@
+     static POLICY: std::sync::LazyLock<(u64, u64)> = std::sync::LazyLock::new(|| { let schema: Value = serde_json::from_str(include_str!("🧬️schema/🔣️.json")).unwrap(); let policy = &schema["definitions"]["PublishGroundPolicy"]["const"]; (policy["minimumTracked"].as_u64().unwrap(), policy["survivorBasisPoints"].as_u64().unwrap()) });
+     let expected = (manifest_rows + missing).saturating_sub(extra);
+     if !sealed { "unsealed" } else if basis != "journal" { "basis" } else if expected < POLICY.0 { "ok" } else if files * 10_000 < expected * POLICY.1 { "register" } else { "ok" }
++}
++
++/// 🧷️ Whether a local file whose content differs from the head of its path is a stale copy and no edit (schema `UnprovenRevertCase`, twin of `unprovenRevertIsStaleV1`): the content is already in the store (`known`) and the register `row` (mtime, seen) does not prove that the file was written after its last sync.
++pub fn unproven_revert_is_stale(head: Option<&str>, sha256: &str, known: bool, row: Option<(u64, Option<u64>)>, file_mtime_ms: u64) -> bool {
++    head.is_some_and(|head| head != sha256) && known && !row.is_some_and(|(mtime, seen)| mtime > 0 && seen.is_some() && file_mtime_ms > mtime)
++}
++
++/// 🛬️ What an incoming put does to the file of its path (schema `IncomingFateCase`, twin of `incomingFateV1`): `keep` for the same content, `apply` over bytes that equal the register row or a known base, `lost-apply` over an older copy (its bytes kept under `lost/`), else `merge-or-hold`: a local edit, retired origin or not, is merged or held and its bytes are kept.
++pub fn incoming_fate(differs: bool, same: bool, base: bool, older: bool) -> &'static str {
++    if same { "keep" } else if !differs || base { "apply" } else if older { "lost-apply" } else { "merge-or-hold" }
+ }
+ 
+ /// 🧳️ The sender rule after a snapshot jump (schema `JumpCase`): true for a leftover that is never published.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
+@@ -599,6 +599,20 @@
+ export function heldReleaseVerdictV1(ring:readonly string[],head:string|null,sha256:string,base:string|null):"release"|"hold"{
+  if(head===null)return "release";
+  return base===head&&sha256!==head&&!olderThanHeadV1(ring,head)(sha256)?"release":"hold";
++}
++
++
++/** 🧷️ Whether a local file whose content differs from the head of its path is a stale copy and no edit: the content is already in the store (`known`) and the register `row` does not prove that the file was written after its last sync (a row verified against the bytes, `mtimeMs` above zero and `seenMs` set, and a file written after it).
++ * @see ./🧬️schema/🔣️.json `UnprovenRevertCase` */
++export function unprovenRevertIsStaleV1(head:string|null,sha256:string,known:boolean,row:Readonly<{mtimeMs:number;seenMs:number|null}>|null,fileMtimeMs:number):boolean{
++ return head!==null&&head!==sha256&&known&&!(row!==null&&row.mtimeMs>0&&row.seenMs!==null&&fileMtimeMs>row.mtimeMs);
++}
++
++
++/** 🛬️ What an incoming put does to the file of its path: `keep` for the same content, `apply` over bytes that equal the register row or a known base, `lost-apply` over an older copy (its bytes kept under `lost/`), else `merge-or-hold`: a local edit, retired origin or not, is merged or held and its bytes are kept.
++ * @see ./🧬️schema/🔣️.json `IncomingFateCase` */
++export function incomingFateV1(differs:boolean,same:boolean,base:boolean,older:boolean):"keep"|"apply"|"lost-apply"|"merge-or-hold"{
++ return same?"keep":!differs||base?"apply":older?"lost-apply":"merge-or-hold";
+ }
+ 
+ /** 🧳️ The sender rule after a snapshot jump: a file written before the jump (`mtimeMs` < `jumpMs`) is a leftover of the old tree and never published; `publish` for any later write or without a jump. Pure; the Rust twin and the Python oracle read the same vectors.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
+@@ -142,6 +142,8 @@
+    "required": [
+     "absentHeads",
+     "ancestorPuts",
++    "incomingFates",
++    "unprovenReverts",
+     "cursorTexts",
+     "delays",
+     "echoReverts",
+@@ -392,6 +394,18 @@
+      "type": "array",
+      "items": {
+       "$ref": "#/definitions/EventDaemonCase"
++     }
++    },
++    "unprovenReverts": {
++     "type": "array",
++     "items": {
++      "$ref": "#/definitions/UnprovenRevertCase"
++     }
++    },
++    "incomingFates": {
++     "type": "array",
++     "items": {
++      "$ref": "#/definitions/IncomingFateCase"
+      }
+     },
+     "absentHeads": {
+@@ -2254,8 +2268,38 @@
+     },
+     "verdict": {"enum": ["settled", "reassert"]},
+     "fastForward": {"type": "boolean"}
++   }
++  },
++  "UnprovenRevertCase": {
++   "description": "EN: the verdict on one local file whose content differs from the head of its path, found by the publish of a replica (`known`: the content is already in the store, so it is an earlier version of some path and no new work). It is stale (never published as an edit, the head is followed and the local bytes are kept under `lost/`) when the head exists and differs from the content, the content is `known`, and the replica cannot prove that the file was written after its last sync: `row` is the register row of the path (null without one), proven only when the row was verified against the bytes (`mtimeMs` above zero and `seenMs` set) and the file was written after it (`fileMtimeMs` above the `mtimeMs` of the row). A register row that was written from the manifest without the bytes (mtime zero, never seen), a missing row and a file that was not written since the last sync prove nothing, so a daemon that starts with older bytes than its manifest claims never republishes them on a base that equals the head. New content (not `known`) is always an edit. DE: das Urteil über eine lokale Datei, deren Inhalt vom Kopf ihres Pfads abweicht, gefunden beim Veröffentlichen einer Replika (`known`: der Inhalt liegt schon im Speicher, ist also eine frühere Fassung und keine neue Arbeit). Er ist veraltet (nie als Änderung veröffentlicht, dem Kopf wird gefolgt, die lokalen Bytes liegen unter `lost/`), wenn der Kopf existiert und vom Inhalt abweicht, der Inhalt `known` ist und die Replika nicht belegen kann, dass die Datei nach ihrem letzten Abgleich geschrieben wurde: `row` ist die Registerzeile des Pfads (null ohne eine), belegt nur, wenn die Zeile gegen die Bytes geprüft wurde (`mtimeMs` über null und `seenMs` gesetzt) und die Datei danach geschrieben wurde (`fileMtimeMs` über dem `mtimeMs` der Zeile). Eine Zeile, die ohne die Bytes aus dem Manifest geschrieben wurde (Zeit null, nie gesehen), eine fehlende Zeile und eine seit dem letzten Abgleich nicht geschriebene Datei belegen nichts; ein Daemon, der mit älteren Bytes startet als sein Manifest behauptet, veröffentlicht sie daher nie auf einer Basis, die dem Kopf entspricht. Neuer Inhalt (nicht `known`) ist immer eine Änderung.",
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["fileMtimeMs", "head", "known", "name", "row", "sha256", "stale"],
++   "properties": {
++    "name": {"type": "string"},
++    "head": {"anyOf": [{"type": "null"}, {"type": "string"}]},
++    "sha256": {"type": "string"},
++    "known": {"type": "boolean"},
++    "row": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["mtimeMs", "seenMs"], "properties": {"mtimeMs": {"type": "integer", "minimum": 0}, "seenMs": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]}}}]},
++    "fileMtimeMs": {"type": "integer", "minimum": 0},
++    "stale": {"type": "boolean"}
+    }
+   },
++  "IncomingFateCase": {
++   "description": "EN: what an incoming put (a newer head of another origin) does to the file of a path on this machine, retired or not. `differs`: the file differs from the register row of the path (a local edit, published or not); `same`: it already equals the incoming content; `base`: it equals the content the replica knows as the base of the path (a known older copy); `older`: it is an older copy of the head, not an edit on top of it. The fate is `keep` (nothing to write: the content already is the head), `apply` (the head is written over bytes that are the register row or a known base, nothing local is lost), `lost-apply` (an older copy is written over after its bytes were kept under `lost/`) or `merge-or-hold` (a local edit: merged and the bytes kept under `lost/`, or the inbound held back and the local bytes kept). No fate overwrites a local edit without keeping its bytes: a retired origin is no exception, its unpublished edits are local edits. DE: Was ein eingehendes Put (ein neuerer Kopf eines anderen Origins) mit der Datei eines Pfads auf dieser Maschine tut, stillgelegt oder nicht. `differs`: die Datei weicht von der Registerzeile des Pfads ab (lokale Änderung, veröffentlicht oder nicht); `same`: sie gleicht schon dem eingehenden Inhalt; `base`: sie gleicht dem Inhalt, den die Replika als Basis des Pfads kennt (eine bekannte ältere Kopie); `older`: sie ist eine ältere Kopie des Kopfs, keine Änderung darauf. Das Schicksal ist `keep` (nichts zu schreiben), `apply` (der Kopf wird über Bytes geschrieben, die die Registerzeile oder eine bekannte Basis sind, nichts Lokales geht verloren), `lost-apply` (eine ältere Kopie wird überschrieben, nachdem ihre Bytes unter `lost/` liegen) oder `merge-or-hold` (eine lokale Änderung: zusammengeführt und die Bytes unter `lost/`, oder das Eingehende zurückgehalten und die lokalen Bytes behalten). Kein Schicksal überschreibt eine lokale Änderung, ohne ihre Bytes zu behalten: ein stillgelegter Origin ist keine Ausnahme, seine unveröffentlichten Änderungen sind lokale Änderungen.",
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["base", "differs", "fate", "name", "older", "retired", "same"],
++   "properties": {
++    "name": {"type": "string"},
++    "retired": {"type": "boolean"},
++    "differs": {"type": "boolean"},
++    "same": {"type": "boolean"},
++    "base": {"type": "boolean"},
++    "older": {"type": "boolean"},
++    "fate": {"enum": ["keep", "apply", "lost-apply", "merge-or-hold"]}
++   }
++  },
+   "ProbationPutCase": {
+    "description": "EN: the verdict on one put or delete of an origin against a retirement record that was lifted (`retirement.retired` false) with a probation (`probationUntilMs`, null for none): refused (admit false, reason probation) when the probation lasts (`nowMs` before it), the hlc of the event is later than the hlc of the record, the path has a head put (`head`, the sha256 of its content, null for none or a delete) and the event is neither identical to it (a put with `sha256` equal to the head) nor its fast-forward (`base`, the sha256 the origin edited, equals the head: an ordinary local edit or delete of an origin that is in step, or `baseHeld`: the base is the content of a put this receiver holds as a proven fast-forward, see `HeldPutPolicy`); a delete has `sha256` null. A stale base (an origin that is behind), a blind overwrite (`base` null) and a regressive put (older content on a base that is not the head) are refused; every other event is admitted (reason ok). DE: das Urteil über ein Put oder Delete eines Origins gegen einen aufgehobenen Stilllegungseintrag (`retirement.retired` false) mit Bewährung (`probationUntilMs`, null für keine): abgewiesen (admit false, Grund probation), wenn die Bewährung andauert (`nowMs` davor), der hlc des Ereignisses später ist als der hlc des Eintrags, der Pfad ein Kopf-Put hat (`head`, das sha256 seines Inhalts, null für keinen oder ein Delete) und das Ereignis weder mit ihm identisch ist (ein Put mit `sha256` gleich dem Kopf) noch dessen Fortschreibung (`base`, das sha256, das der Origin bearbeitet hat, ist gleich dem Kopf: eine gewöhnliche lokale Änderung oder Löschung eines Origins im Gleichschritt, oder `baseHeld`: die Basis ist der Inhalt eines Puts, den dieser Empfänger als nachgewiesene Fortschreibung festhält, siehe `HeldPutPolicy`); ein Delete hat `sha256` null. Eine veraltete Basis (ein Origin im Rückstand), ein blindes Überschreiben (`base` null) und ein rückschreitendes Put (älterer Inhalt auf einer Basis, die nicht der Kopf ist) werden abgewiesen; jedes andere Ereignis wird zugelassen (Grund ok).",
+    "type": "object",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
+@@ -371,6 +371,21 @@
+ }
+ 
+ #[test]
++fn an_incoming_put_never_overwrites_a_local_edit_without_keeping_it_by_the_shared_vectors() {
++    for row in fixture()["incomingFates"].as_array().unwrap() {
++        assert_eq!(incoming_fate(row["differs"].as_bool().unwrap(), row["same"].as_bool().unwrap(), row["base"].as_bool().unwrap(), row["older"].as_bool().unwrap()), row["fate"].as_str().unwrap(), "{}", row["name"]);
++    }
++}
++
++#[test]
++fn an_unproven_revert_to_known_content_is_stale_by_the_shared_vectors() {
++    for row in fixture()["unprovenReverts"].as_array().unwrap() {
++        let register = row["row"].as_object().map(|each| (each["mtimeMs"].as_u64().unwrap(), each["seenMs"].as_u64()));
++        assert_eq!(unproven_revert_is_stale(row["head"].as_str(), row["sha256"].as_str().unwrap(), row["known"].as_bool().unwrap(), register, row["fileMtimeMs"].as_u64().unwrap()), row["stale"].as_bool().unwrap(), "{}", row["name"]);
++    }
++}
++
++#[test]
+ fn probation_puts_and_the_retirement_watch_follow_the_shared_vectors() {
+     for row in fixture()["probationPuts"].as_array().unwrap() {
+         let record = row["retirement"].as_object().map(|each| (each["hlc"].as_str().unwrap(), each["retired"].as_bool().unwrap(), each["probationUntilMs"].as_u64()));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
+@@ -7,7 +7,7 @@
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ import {ReplicaBookV1} from "../../🔁️replica/🟦️.ts";
+-import {ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,lineageRelationV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
++import {ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,lineageRelationV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
+ 
+ const readAndAcknowledge=async(root:string,limit?:number):Promise<string[]>=>{
+  const receipts=await readHintsV1(root,limit);
+@@ -508,8 +508,16 @@
+ for(const row of fixture.heldPuts)test(`held put vector: ${row.name}`,()=>{
+  expect(heldPutVerdictV1(row.heldHlc,row.heldSha256,row.head)).toBe(row.verdict as never);
+  expect(heldFastForwardV1(row.base,row.headAtHold)).toBe(row.fastForward);
++});
++
++for(const row of fixture.incomingFates)test(`incoming fate vector: ${row.name}`,()=>{
++ expect(incomingFateV1(row.differs,row.same,row.base,row.older)).toBe(row.fate);
+ });
+ 
++for(const row of fixture.unprovenReverts)test(`unproven revert vector: ${row.name}`,()=>{
++ expect(unprovenRevertIsStaleV1(row.head,row.sha256,row.known,row.row,row.fileMtimeMs)).toBe(row.stale);
++});
++
+ for(const row of fixture.probationPuts)test(`probation put vector: ${row.name}`,()=>{
+  expect(probationPutVerdictV1(row.retirement,row.nowMs,row.hlc,row.head,row.sha256,row.base,row.baseHeld)).toEqual({admit:row.admit,reason:row.reason as never});
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py
+@@ -306,6 +306,16 @@
+     until=None if retirement is None else retirement["probationUntilMs"]
+     if retirement is None or retirement["retired"] or until is None or now>=until or hlc<=retirement["hlc"] or head is None or head==sha or head==base or base_held: return (True,"ok")
+     return (False,"probation")
++def incoming_fate(differs,same,base,older):
++    if same: return "keep"
++    if not differs or base: return "apply"
++    return "lost-apply" if older else "merge-or-hold"
++for case in FIXTURE["incomingFates"]:
++    check(incoming_fate(case["differs"],case["same"],case["base"],case["older"])==case["fate"],"incoming fate: "+case["name"])
++def unproven_revert_is_stale(head,sha,known,row,file_mtime):
++    return head is not None and head!=sha and known and not (row is not None and row["mtimeMs"]>0 and row["seenMs"] is not None and file_mtime>row["mtimeMs"])
++for case in FIXTURE["unprovenReverts"]:
++    check(unproven_revert_is_stale(case["head"],case["sha256"],case["known"],case["row"],case["fileMtimeMs"])==case["stale"],"unproven revert: "+case["name"])
+ for case in FIXTURE["probationPuts"]:
+     check(probation_put(case["retirement"],case["nowMs"],case["hlc"],case["head"],case["sha256"],case["base"],case["baseHeld"])==(case["admit"],case["reason"]),"probation put: "+case["name"])
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json
+@@ -4862,6 +4862,142 @@
+    "applied": "x",
+    "base": "y",
+    "relation": "behind"
++  }
++ ],
++ "unprovenReverts": [
++  {
++   "name": "a daemon that starts with a register row written from the manifest and older known bytes does not publish them",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": true,
++   "row": {
++    "mtimeMs": 0,
++    "seenMs": null
++   },
++   "fileMtimeMs": 5000,
++   "stale": true
++  },
++  {
++   "name": "a file without any register row whose content is a known earlier version is stale",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": true,
++   "row": null,
++   "fileMtimeMs": 5000,
++   "stale": true
++  },
++  {
++   "name": "a verified row and a write after it prove a deliberate revert to an earlier version",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": true,
++   "row": {
++    "mtimeMs": 1000,
++    "seenMs": 2000
++   },
++   "fileMtimeMs": 5000,
++   "stale": false
++  },
++  {
++   "name": "a verified row and a file that was not written since stays stale",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": true,
++   "row": {
++    "mtimeMs": 5000,
++    "seenMs": 6000
++   },
++   "fileMtimeMs": 5000,
++   "stale": true
++  },
++  {
++   "name": "new content is an edit whatever the row",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": false,
++   "row": {
++    "mtimeMs": 0,
++    "seenMs": null
++   },
++   "fileMtimeMs": 5000,
++   "stale": false
++  },
++  {
++   "name": "content equal to the head is no revert",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "known": true,
++   "row": {
++    "mtimeMs": 0,
++    "seenMs": null
++   },
++   "fileMtimeMs": 5000,
++   "stale": false
++  },
++  {
++   "name": "a path without a head has nothing to revert",
++   "head": null,
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": true,
++   "row": null,
++   "fileMtimeMs": 5000,
++   "stale": false
+   }
++ ],
++ "incomingFates": [
++  {
++   "name": "a file equal to its register row takes the head",
++   "retired": false,
++   "differs": false,
++   "same": false,
++   "base": false,
++   "older": false,
++   "fate": "apply"
++  },
++  {
++   "name": "the same content needs no write",
++   "retired": false,
++   "differs": false,
++   "same": true,
++   "base": false,
++   "older": false,
++   "fate": "keep"
++  },
++  {
++   "name": "a file equal to a known base takes the head",
++   "retired": false,
++   "differs": true,
++   "same": false,
++   "base": true,
++   "older": false,
++   "fate": "apply"
++  },
++  {
++   "name": "an older copy is kept in lost before the head is written over it",
++   "retired": true,
++   "differs": true,
++   "same": false,
++   "base": false,
++   "older": true,
++   "fate": "lost-apply"
++  },
++  {
++   "name": "an unpublished local edit of a retired origin is merged or held and kept, never overwritten silently",
++   "retired": true,
++   "differs": true,
++   "same": false,
++   "base": false,
++   "older": false,
++   "fate": "merge-or-hold"
++  },
++  {
++   "name": "a published local edit of a live origin is merged or held and kept",
++   "retired": false,
++   "differs": true,
++   "same": false,
++   "base": false,
++   "older": false,
++   "fate": "merge-or-hold"
++  }
+  ]
+ }
+--- a/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🟦️.ts
++++ b/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🟦️.ts
+@@ -1,6 +1,8 @@
+ /** 🔌️ How a probe of the store root ended: `ok` (listed), `missing` (no directory, nothing mounted), `denied` (the system refuses the listing), `waiting-for-consent` (the root answers a `stat` but the listing never returns: the operating system holds every open of the volume until a consent prompt is answered, as macOS does for a network volume that a service has not been allowed to read) or `stalled` (not even the `stat` returns: a hard mount whose server does not answer). */
+ export type StoreAccessV1="ok"|"missing"|"denied"|"waiting-for-consent"|"stalled";
+ 
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++
+ type Pending={statted:boolean;done:Promise<StoreAccessV1>};
+ type Slot={worker:Worker;pending?:Pending;resolve?:(access:StoreAccessV1)=>void};
+ 
+@@ -18,18 +20,35 @@
+  }catch(error){self.postMessage(failure(error));}
+ };`;
+ 
+-const slots=new Map<string,Slot>();
++const slots=new Map<string,Slot>(),urls=new Map<string,string>();
+ 
++/** 🧵️ The number of probe threads this process holds right now: at most `maximumIdleProbeWorkers` idle ones plus one per root whose probe is still blocked.
++ * @see ../🧬️schema/🔣️.json `Policy` */
++export const storeAccessWorkersV1=():number=>slots.size;
++
++/** 🧵️ Ends the least recently used idle probe threads until one more fits under the bound: a thread whose probe is still blocked is never ended, because the next caller of that root must share it instead of starting another one, so a process with a single store keeps its single thread and a process that probes many distinct roots (a test that opens a fresh store per case) no longer leaks one thread, one event loop and one blob URL per root. */
++function makeRoom():void{
++ const {maximumIdleProbeWorkers}=schema.definitions.Policy.const;
++ for(const [root,slot] of slots){
++  if(slots.size<maximumIdleProbeWorkers)return;
++  if(slot.pending!==undefined)continue;
++  slots.delete(root);slot.worker.terminate();
++ }
++}
++
+ function slotOf(root:string,code:string):Slot{
+  const existing=slots.get(root);
+- if(existing!==undefined)return existing;
+- const url=URL.createObjectURL(new Blob([code],{type:"text/javascript"})),worker=new Worker(url) as Worker&Readonly<{unref():void}>,slot:Slot={worker};
++ if(existing!==undefined){slots.delete(root);slots.set(root,existing);return existing;}
++ makeRoom();
++ let url=urls.get(code);
++ if(url===undefined){url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));urls.set(code,url);}
++ const worker=new Worker(url) as Worker&Readonly<{unref():void}>,slot:Slot={worker};
+  worker.unref();
+  worker.onmessage=event=>{
+   if(event.data==="statted"){if(slot.pending!==undefined)slot.pending.statted=true;return;}
+   const finish=slot.resolve;slot.pending=undefined;slot.resolve=undefined;finish?.(event.data as StoreAccessV1);
+  };
+- worker.onerror=()=>{const finish=slot.resolve;slot.pending=undefined;slot.resolve=undefined;slots.delete(root);worker.terminate();finish?.("stalled");};
++ worker.onerror=()=>{const finish=slot.resolve;slot.pending=undefined;slot.resolve=undefined;if(slots.get(root)===slot)slots.delete(root);worker.terminate();finish?.("stalled");};
+  slots.set(root,slot);
+  return slot;
+ }
+--- a/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🧬️schema/🔣️.json
+@@ -3,8 +3,8 @@
+   "title": "Fleet store gate",
+   "definitions": {
+     "Policy": {
+-      "description": "How long one probe of the shared store may take, how long its verdict counts and after how much of that time a new probe starts in the background; `sharedVerdictMilliseconds` is how long a verdict that another process of this machine wrote (ephemeral, local-only, one file per store under the temporary directory) is adopted without probing again.",
+-      "const": { "probeDeadlineMilliseconds": 5000, "secondaryReadDelayMilliseconds": 3, "verdictMilliseconds": 30000, "renewShare": 0.5, "sharedVerdictMilliseconds": 5000 }
++      "description": "How long one probe of the shared store may take, how long its verdict counts and after how much of that time a new probe starts in the background; `sharedVerdictMilliseconds` is how long a verdict that another process of this machine wrote (ephemeral, local-only, one file per store under the temporary directory) is adopted without probing again; `maximumIdleProbeWorkers` is how many probe threads of idle roots this process keeps before it ends the least recently used one (a thread whose probe is still blocked is never ended).",
++      "const": { "probeDeadlineMilliseconds": 5000, "secondaryReadDelayMilliseconds": 3, "verdictMilliseconds": 30000, "renewShare": 0.5, "sharedVerdictMilliseconds": 5000, "maximumIdleProbeWorkers": 4 }
+     },
+     "Access": {
+       "description": "How a probe of the store root ended; `unknown` before the first probe has ended.",
+--- a/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🧪️tests/🟦️.ts
+@@ -1,4 +1,4 @@
+-/** 🔌️ Contract: a probe of the store root tells a volume that lists from one that answers a `stat` and blocks every open (`waiting-for-consent`), from one that does not answer at all (`stalled`) and from no mount (`missing`), and it never holds more than its own thread.
++/** 🔌️ Contract: a probe of the store root tells a volume that lists from one that answers a `stat` and blocks every open (`waiting-for-consent`), from one that does not answer at all (`stalled`) and from no mount (`missing`), and it never holds more threads than the policy bound.
+  * @see ./🧫️fixtures/🔣️.json the cases */
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+@@ -6,7 +6,8 @@
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+-import {probeStoreAccessV1,storeAccessWorkerSourceV1} from "../🟦️.ts";
++import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
++import {probeStoreAccessV1,storeAccessWorkersV1,storeAccessWorkerSourceV1} from "../🟦️.ts";
+ 
+ const workers:Record<string,string>={
+  normal:storeAccessWorkerSourceV1,
+@@ -30,6 +31,27 @@
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ });
+ 
++test("probing many distinct roots keeps no more probe threads than the policy bound",async()=>{
++ const directories=Array.from({length:fixture.workerBound.distinctRoots},()=>mkdtempSync(join(tmpdir(),"store-gate-probe-")));
++ try{
++  expect(schema.definitions.Policy.const.maximumIdleProbeWorkers).toBe(fixture.workerBound.maximumIdleProbeWorkers);
++  for(const directory of directories){
++   expect<string>(await probeStoreAccessV1(directory,fixture.deadlineMilliseconds,workers.normal)).toBe("ok");
++   expect(storeAccessWorkersV1()).toBeLessThanOrEqual(fixture.workerBound.maximumIdleProbeWorkers);
++  }
++ }finally{for(const directory of directories)rmSync(directory,{recursive:true,force:true});}
++});
++
++test("the thread of a root whose probe is blocked is never ended to make room",async()=>{
++ const blocked=mkdtempSync(join(tmpdir(),"store-gate-probe-")),others=Array.from({length:fixture.workerBound.distinctRoots},()=>mkdtempSync(join(tmpdir(),"store-gate-probe-")));
++ try{
++  expect<string>(await probeStoreAccessV1(blocked,fixture.deadlineMilliseconds,workers["blocks-after-stat"])).toBe(fixture.workerBound.blockedStaysShared);
++  for(const directory of others)await probeStoreAccessV1(directory,fixture.deadlineMilliseconds,workers.normal);
++  expect<string>(await probeStoreAccessV1(blocked,fixture.deadlineMilliseconds,workers.normal)).toBe(fixture.workerBound.blockedStaysShared);
++  expect(storeAccessWorkersV1()).toBeLessThanOrEqual(fixture.workerBound.maximumIdleProbeWorkers+1);
++ }finally{for(const directory of [blocked,...others])rmSync(directory,{recursive:true,force:true});}
++});
++
+ test.skipIf(process.platform==="win32")("a blocking physical open in the probe cannot retain the caller process",()=>{
+  const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),process.execPath,import.meta.resolve("../🟦️.ts"),String(fixture.deadlineMilliseconds),String(fixture.limitMilliseconds)],{encoding:"utf8",timeout:fixture.limitMilliseconds+2000});
+  expect(oracle.status,oracle.stderr).toBe(0);
+--- a/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1,9 +1,10 @@
+ {
+- "description": "Probes of the store root: the worker that lists it, the state of the root and what the probe reports. `blocks-after-stat` answers the stat and never lists (macOS holds every open of a network volume until its consent prompt is answered); `blocks-at-stat` never answers (a hard mount whose server is gone).",
++ "description": "Probes of the store root: the worker that lists it, the state of the root and what the probe reports. `blocks-after-stat` answers the stat and never lists (macOS holds every open of a network volume until its consent prompt is answered); `blocks-at-stat` never answers (a hard mount whose server is gone). `workerBound`: probing `distinctRoots` different roots one after another keeps at most `maximumIdleProbeWorkers` probe threads (the value of the store gate policy), and the thread of a root whose probe is still blocked is never ended.",
+  "deadlineMilliseconds": 200,
+  "limitMilliseconds": 3000,
+  "concurrent": {"blocked":"waiting-for-consent","recovered":"ok"},
+  "blockedOpen": {"status":0,"access":"waiting-for-consent"},
++ "workerBound": {"maximumIdleProbeWorkers":4,"distinctRoots":12,"blockedStaysShared":"waiting-for-consent"},
+  "cases": [
+   {"name": "a listed directory", "root": "directory", "worker": "normal", "expect": "ok"},
+   {"name": "a missing mount", "root": "missing", "worker": "normal", "expect": "missing"},

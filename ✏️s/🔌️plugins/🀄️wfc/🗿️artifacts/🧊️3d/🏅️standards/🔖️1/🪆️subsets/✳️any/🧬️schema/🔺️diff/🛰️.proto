@@ -153,4 +153,5 @@ message Wfc3dDiff {
   Wfc3dEdgesDelta edges = 4;
   Wfc3dTilesDelta tiles = 5;
   Wfc3dRulesDelta rules = 6;
+  optional semio.s.wfc.wfc3d.snapshot.Wfc3dSolver solver = 7;
 }

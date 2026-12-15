@@ -169,14 +169,14 @@ describe("sustained memory throttling cancels the load instead of crawling",()=>
  });
  test("the schema declares the thresholds and the refusals in both languages",()=>{
   expect(Object.keys(HOST_POLICY_V1.memoryPressure).sort()).toEqual(Object.keys(FIXTURE.pressure.policy).sort());
-  for(const kind of["psi","events","free"]){const both=renderBothV1("host-memory-pressure-"+kind,{value:1,limit:2,seconds:3})!;expect(both.en).toMatch(/cancelled/u);expect(both.de).toMatch(/abgebrochen/u);}
+  for(const kind of["psi","events","free","critical"]){const both=renderBothV1("host-memory-pressure-"+kind,{value:1,limit:2,seconds:3})!;expect(both.en).toMatch(/cancelled/u);expect(both.de).toMatch(/abgebrochen/u);}
  });
  test("the cgroup reader takes PSI and the high counter from the service cgroup and falls back to free memory without one",()=>{
   const files:Record<string,string>={"/c/svc/memory.events":"low 0\nhigh 77\nmax 0\n","/c/svc/memory.pressure":"some avg10=3.00 avg60=1 avg300=1 total=9\nfull avg10=12.50 avg60=1 avg300=1 total=9\n"};
   const read=(path:string)=>{if(path in files)return files[path]!;throw new Error("missing");};
   expect(cgroupMeasuresV1({root:"/c",read,own:()=>"/svc",free:()=>5})()).toEqual({full:12.5,high:77});
   delete files["/c/svc/memory.pressure"];expect(cgroupMeasuresV1({root:"/c",read,own:()=>"/svc",free:()=>5})()).toEqual({high:77});
-  expect(cgroupMeasuresV1({root:"/nowhere",read:()=>{throw new Error("none");},own:()=>"",free:()=>5})()).toEqual({freeBytes:5});
+  expect(cgroupMeasuresV1({root:"/nowhere",read:()=>{throw new Error("none");},own:()=>"",free:()=>5})()).toEqual({freeBytes:5,critical:false});
  });
  test("without a cgroup the default free measure is the memory the host can still give out, never the bare free pages that a loaded macOS host keeps near zero",()=>{
   const none={root:"/nowhere",read:()=>{throw new Error("none");},own:()=>""};

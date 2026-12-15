@@ -13,7 +13,8 @@ import{applyNativeImageVolumeSilenceV1}from"../🤫️silence/🟦️.ts";
 import{nativeImageProgramV1}from"../🛠️hdiutil/🟦️.ts";
 import{attachNativeImageV1}from"../🔗️attach/🟦️.ts";
 import{nativeImageGrowRetryV1,nativeImageSparseInitialBytesV1}from"../🪶️sparse/🟦️.ts";
-import{detachNativeImageWithRetryV1,createNativeImageDetachPortV1,nativeImageDetachSleepV1,nativeImageDetachBusyV1}from"../🔁️detach/🟦️.ts";
+import{detachNativeImageWithRetryV1,createNativeImageDetachPortV1,nativeImageDetachSleepV1,nativeImageDetachBusyV1,createNativeImageBackingProbeV1,waitNativeImageBackingFreeV1}from"../🔁️detach/🟦️.ts";
+import{detachDiskImageAsyncV1,imageRunOfThrowingV1}from"../../../../../💿️image-detach/🟦️.ts";
 const protocol=schema.definitions.Protocol.const,idPattern=new RegExp(protocol.idPattern,"u");
 type CommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
 /** 🧩️ The authored protocol of image shards: per-platform maximum image size, layout names, lifecycle commands and messages.
@@ -22,7 +23,7 @@ export const NATIVE_IMAGE_SHARD_V1=protocol;
 /** 📐️ One root of a sharded partition: the logical directory whose matching children are the keys, and the working set of one key. */
 export type NativeImageShardRootV1=Readonly<{prefix:string;pattern:string;needBytes:number}>;
 /** 📋️ The shard rule of a partition as its policy declares it; `enabled: false` keeps the partition one image. */
-export type NativeImageShardRuleV1=Readonly<{enabled:boolean;maximumImageBytes?:number;headroomPercent:number;volumeBytes?:number;roots:readonly NativeImageShardRootV1[]}>;
+export type NativeImageShardRuleV1=Readonly<{enabled:boolean;maximumImageBytes?:number;headroomPercent:number;hostFreeReservePercent?:number;volumeBytes?:number;roots:readonly NativeImageShardRootV1[]}>;
 /** 🧾️ One live shard of the ledger: its id, key, root index, logical mount path below the home mount (kept in the log, so a later change of the rule never orphans a shard) and capacity. */
 export type NativeImageShardRecordV1=Readonly<{id:string;key:string;root:number;path:string;capacityBytes:number}>;
 /** 🗂️ The live shards by id: the fold of the event log. */
@@ -285,14 +286,18 @@ export function nativeImageShardImagePresentV1(layout:Pick<NativeImageShardLayou
 export function nativeImageShardMountedV1(mountPoint:string):boolean{try{return lstatSync(mountPoint).dev!==lstatSync(dirname(mountPoint)).dev;}catch{return false;}}
 const fill=(template:readonly string[],values:Readonly<Record<string,string>>):string[]=>template.map(part=>part.replace(/<([A-Za-z]+)>/gu,(_,name)=>values[name]??_));
 /** 🍎️ The effects of one shard's life on macOS: `hdiutil create` makes the case-sensitive APFS image like the home image, `diskutil image attach` mounts it through the UNMAP-capable stack at its logical mount point inside the home mount, `hdiutil detach` ends it, retiring removes its files and its empty mount point (a mount point that holds files once the shard is detached belongs to the home volume, as when a later layout reuses that path, and stays). Every method is idempotent, so a crashed birth or retirement is finished by repeating it. See https://ss64.com/mac/hdiutil.html */
-export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:CommandRunnerV1;check?:()=>void;say?:(line:string)=>void;sleep?:(milliseconds:number)=>Promise<void>}>){
+export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:CommandRunnerV1;check?:()=>void;say?:(line:string)=>void;sleep?:(milliseconds:number)=>Promise<void>;backingHeld?:(image:string)=>Promise<boolean>}>){
  const mechanism=protocol.lifecycle.darwin;
  const detach=async(layout:NativeImageShardLayoutV1):Promise<void>=>{
   if(!nativeImageShardMountedV1(layout.mountPoint))return;
   const inner=given.check??(()=>{});let stopped=false;const check=()=>{try{inner();}catch(error){stopped=true;throw error;}};
-  try{await detachNativeImageWithRetryV1({port:createNativeImageDetachPortV1({cwd:layout.directory,run:given.run,sleep:given.sleep??nativeImageDetachSleepV1(check)}),mountPoint:layout.mountPoint,say:given.say??(line=>{console.error(line);}),check,ready:()=>!nativeImageShardMountedV1(layout.mountPoint)});}
-  catch(error){if(stopped||nativeImageDetachBusyV1(error))throw error;await given.run(nativeImageProgramV1(mechanism.detachProgram),fill(mechanism.forceDetachArguments,{mountPoint:layout.mountPoint})).catch(()=>{throw error;});}
+  try{await detachNativeImageWithRetryV1({port:createNativeImageDetachPortV1({cwd:layout.directory,run:given.run,sleep:given.sleep??nativeImageDetachSleepV1(check),image:layout.image}),mountPoint:layout.mountPoint,say:given.say??(line=>{console.error(line);}),check,ready:()=>!nativeImageShardMountedV1(layout.mountPoint)});}
+  catch(error){if(stopped||nativeImageDetachBusyV1(error))throw error;if(!(await detachDiskImageAsyncV1({image:layout.image,mount:layout.mountPoint,force:"direct"},{run:imageRunOfThrowingV1((program,args)=>given.run(program,args))})).detached)throw error;}
   if(nativeImageShardMountedV1(layout.mountPoint))throw Error("Shard "+layout.id+" is still mounted at "+layout.mountPoint);
+ };
+ const unheld=async(layout:NativeImageShardLayoutV1):Promise<void>=>{
+  const check=given.check??(()=>{});
+  await waitNativeImageBackingFreeV1({port:{held:()=>given.backingHeld!==undefined?given.backingHeld(layout.image):createNativeImageBackingProbeV1({image:layout.image,run:given.run}).held(),now:Date.now,sleep:given.sleep??nativeImageDetachSleepV1(check)},check,image:layout.image});
  };
  const attach=async(layout:NativeImageShardLayoutV1,home:NativeImageShardLayoutV1):Promise<void>=>{
   if(!nativeImageShardMountedV1(home.mountPoint))throw refuseNativeBuildV1("invalid","storage.mounted-home-image-required-before-a-shard",{mountPoint:String(home.mountPoint)});
@@ -312,7 +317,7 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
     await applyNativeImageVolumeSilenceV1(seed,"attach",{check});
     await given.run(nativeImageProgramV1(mechanism.createProgram),fill(mechanism.createArguments,{megabytes:String(initialBytes/1048576),volumeName:protocol.volumeName,seed,image:layout.image}));
    }finally{rmSync(seed,{recursive:true,force:true});}
-   if(initialBytes!==capacityBytes)await nativeImageGrowRetryV1(stretch);
+   if(initialBytes!==capacityBytes){await unheld(layout);await nativeImageGrowRetryV1(stretch);}
    writeFileSync(layout.receipt,JSON.stringify({version:1,id:layout.id,key:layout.key,capacityBytes})+"\n");
   },
   attach,
@@ -320,7 +325,7 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
   async resize(layout:NativeImageShardLayoutV1,capacityBytes:number,home:NativeImageShardLayoutV1):Promise<void>{
    if(capacityBytes%1048576!==0)throw refuseNativeBuildV1("invalid","storage.whole-mebibytes-required");
    await detach(layout);
-   try{await given.run(nativeImageProgramV1(mechanism.resizeProgram),fill(mechanism.resizeArguments,{megabytes:String(capacityBytes/1048576),image:layout.image}));writeFileSync(layout.receipt,JSON.stringify({version:1,id:layout.id,key:layout.key,capacityBytes})+"\n");}
+   try{await unheld(layout);await nativeImageGrowRetryV1(()=>given.run(nativeImageProgramV1(mechanism.resizeProgram),fill(mechanism.resizeArguments,{megabytes:String(capacityBytes/1048576),image:layout.image})).then(()=>undefined));writeFileSync(layout.receipt,JSON.stringify({version:1,id:layout.id,key:layout.key,capacityBytes})+"\n");}
    finally{await attach(layout,home);}
   },
   async retire(layout:NativeImageShardLayoutV1):Promise<void>{

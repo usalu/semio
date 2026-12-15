@@ -14,7 +14,7 @@ const oracle=(()=>{const done=Bun.spawnSync([testPythonV1()??Bun.which("python3"
 const sampled=(physical:number,counters:(typeof fixture.pressureCases)[number]["counters"],atMs=1000000)=>reduceHostSampleV1(policy as never,{platform:"darwin",cores:16,totalMegabytes:physical,atMs,load:0},{availableBytes:counters.availableBytes,compressedBytes:counters.compressedBytes,constrainedBytes:null,swapUsedBytes:counters.swapUsedBytes,swappedOutBytes:null,pressureLevel:null,stallPercent:null,openFiles:null,openFilesMaximum:null,attachedImages:null} as never);
 const request=(id:string,megabytes:number,extra:Record<string,unknown>={})=>({id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...extra}) as never;
 const waiter=(id:string,megabytes:number,at:number,extra:Record<string,unknown>={},request_:Record<string,unknown>={}):HostWaiterV1=>({request:request(id,megabytes,request_),arrivedAtMs:1000000-1000+at,pid:1,session:`session${at%4}`,...extra}) as never;
-const grant=(id:string,megabytes:number):HostGrantV1=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs:0,observedMegabytes:megabytes,pid:1,bootAtMs:0,session:"earlier"}) as never;
+const grant=(id:string,megabytes:number):HostGrantV1=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs:0,observedMegabytes:megabytes,priority:"interactive",pid:1,bootAtMs:0,session:"earlier"}) as never;
 
 test("the pressure of every counter set equals the independent oracle, the panic snapshot is critical",()=>{
  fixture.pressureCases.forEach((row,index)=>expect(sampled(row.physicalMegabytes,row.counters).pressure,row.name).toBe(oracle.pressure[index] as never));

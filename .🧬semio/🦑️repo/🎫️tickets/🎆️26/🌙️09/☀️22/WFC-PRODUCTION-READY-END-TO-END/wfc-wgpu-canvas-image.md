@@ -1,0 +1,7 @@
+# WGPU Canvas Image Source
+
+R5 stopped on two errors in the same call: the scene wire lacked `assetId`, and the raster source argument was missing from the painter signature. The scene contract explicitly names the raster sources lane as keyed by image asset ID. The image wire now decodes that field, reference-only images are classified as scene nodes, and the painter consumes the source selected by the existing resolver. The resolver deliberately leaves an unknown ID unresolved rather than falling back to an unrelated inline source.
+
+The owning Rust unit regression covers reference-only, inline, and empty image records; it has not yet been compiled. A lightweight source-wiring check passed and independent SQLite JSON resolution gave the expected outputs for three cases. This does not substitute for the real renderer build and raster upload test. The complete R5 log reported no other Rust errors.
+
+The stock WGPU R7 build depot contains this owner and scene-state libraries only under `wasm32-unknown-unknown/prototype`, not native test artifacts. The owner additionally has native-only dependencies and test-only `image` and thread-isolation dependencies, so a native `cargo test` would build a separate target graph; a Wasm test would require a distinct test harness and runner. No second Cargo tree or competing capacity reservation was started. The focused Rust test therefore remains unexecuted; the prior SQLite/source checks and the stock production Wasm compilation do not constitute a native test result.

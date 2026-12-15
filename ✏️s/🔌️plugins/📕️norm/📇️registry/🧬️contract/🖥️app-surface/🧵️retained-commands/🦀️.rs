@@ -86,6 +86,7 @@ pub const fn publication_lane_id(lane: ArtifactToolPublicationLane) -> &'static 
         ArtifactToolPublicationLane::WindowTransient => "window-transient",
         ArtifactToolPublicationLane::Child => "child",
         ArtifactToolPublicationLane::Interaction => "interaction",
+        ArtifactToolPublicationLane::EphemeralWrite => "ephemeral-write",
     }
 }
 

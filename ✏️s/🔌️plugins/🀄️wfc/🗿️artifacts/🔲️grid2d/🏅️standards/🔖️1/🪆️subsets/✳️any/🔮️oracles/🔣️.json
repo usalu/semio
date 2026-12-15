@@ -15,7 +15,7 @@
       ],
       "license": "AGPL-3.0-only",
       "testOnly": true,
-      "rationale": "The fixture quintets are computed by `../../../../../🧪️tests/🔲️mutate-grid2d-1/🐍️.py`, an independent Python transcription of the normative JSON Schema leaves plus the fourteen mutations' diff/apply/inverse semantics. It never imports the Rust crate, so a shared bug cannot hide in both halves.",
+      "rationale": "The fixture quintets are computed by `../../../../../🧪️tests/🔲️mutate-grid2d-1/🐍️.py`, an independent Python transcription of the normative JSON Schema leaves plus the sixteen mutations' diff/apply/inverse semantics. It never imports the Rust crate, so a shared bug cannot hide in both halves.",
       "kind": "verified-native-second-implementation",
       "engine": {
         "family": "none",
@@ -47,7 +47,7 @@
         "secondImplementationLanguage": "python",
         "specificationSource": "../🧬️schema/📸️snapshot/🔣️.json; ../🧬️schema/🧬️mutations/🔣️.json; ../🧬️schema/🧫️fixtures/🧬️mutations",
         "fixtureCoverage": {
-          "vectors": 14,
+          "vectors": 16,
           "capabilitiesCovered": [
             "wfc-grid2d-1-mutate"
           ]
@@ -76,7 +76,10 @@
         "pin-cell",
         "unpin-cell",
         "mask-cell",
-        "unmask-cell"
+        "unmask-cell",
+        "change-tile-label",
+        "change-rule",
+        "change-solver"
       ],
       "vectors": [
         {
@@ -230,6 +233,39 @@
             {
               "id": "puts-the-hole-back-into-the-problem",
               "directoryName": "🔳️puts"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-tile-label",
+          "sourceMutationDirectoryName": "📛️change-tile-label",
+          "mutationDirectoryName": "📛️change-tile-label",
+          "scenarios": [
+            {
+              "id": "relabels-the-empty-tile",
+              "directoryName": "📛️relabels"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-rule",
+          "sourceMutationDirectoryName": "🔀️change-rule",
+          "mutationDirectoryName": "🔀️change-rule",
+          "scenarios": [
+            {
+              "id": "forbids-the-straight-chain",
+              "directoryName": "🔀️forbids"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-solver",
+          "sourceMutationDirectoryName": "🎛️change-solver",
+          "mutationDirectoryName": "🎛️change-solver",
+          "scenarios": [
+            {
+              "id": "retunes-the-solve-to-mrv-with-geometric-restarts",
+              "directoryName": "🎛️retunes-the-solve"
             }
           ]
         }
@@ -523,6 +559,69 @@
             "operation": "unmask-cell",
             "bridgeVersion": 1,
             "variant": "UnmaskCell"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-grid2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-tile-label",
+          "capability": "wfc-grid2d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-tile-label",
+            "bridgeVersion": 1,
+            "variant": "ChangeTileLabel"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-grid2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-rule",
+          "capability": "wfc-grid2d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-rule",
+            "bridgeVersion": 1,
+            "variant": "ChangeRule"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-grid2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-solver",
+          "capability": "wfc-grid2d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-solver",
+            "bridgeVersion": 1,
+            "variant": "ChangeSolver"
           },
           "oracleRequirements": [
             {

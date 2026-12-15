@@ -1,14 +1,133 @@
 {
-  "version": 1,
-  "toolchain": "nightly-2026-07-20-aarch64-unknown-linux-gnu",
-  "cases": [
-    {"name": "interruption retains an absent-target transaction", "target": "absent", "receipt": "none", "selected": true, "installExit": 23, "events": ["install owned"], "retained": true},
-    {"name": "owned partial toolchain is repaired", "target": "partial", "receipt": "owned", "selected": true, "installExit": 0, "events": ["uninstall", "install owned"], "retained": false},
-    {"name": "second interruption retains recovery authority", "target": "partial", "receipt": "owned", "selected": true, "installExit": 23, "events": ["uninstall", "install owned"], "retained": true},
-    {"name": "an existing compiler is preserved", "target": "compiler", "receipt": "owned", "selected": true, "installExit": 0, "events": ["install owned"], "retained": false},
-    {"name": "a preexisting unowned toolchain is preserved", "target": "partial", "receipt": "none", "selected": true, "installExit": 23, "events": ["install plain"], "retained": false},
-    {"name": "a receipt for different bytes is ignored", "target": "partial", "receipt": "foreign", "selected": true, "installExit": 23, "events": ["install plain"], "retained": true},
-    {"name": "a directory link cannot be repaired", "target": "link", "receipt": "owned", "selected": true, "installExit": 23, "events": ["install owned"], "retained": true},
-    {"name": "an unrelated active selection is preserved", "target": "partial", "receipt": "owned", "selected": false, "installExit": 23, "events": ["install owned"], "retained": true}
-  ]
+ "version": 1,
+ "toolchain": "nightly-2026-07-20-aarch64-unknown-linux-gnu",
+ "cases": [
+  {
+   "name": "interruption retains an absent-target transaction",
+   "target": "absent",
+   "receipt": "none",
+   "selected": true,
+   "installExit": 23,
+   "events": [
+    "install owned"
+   ],
+   "retained": true
+  },
+  {
+   "name": "owned partial toolchain is repaired",
+   "target": "partial",
+   "receipt": "owned",
+   "selected": true,
+   "installExit": 0,
+   "events": [
+    "uninstall",
+    "install owned"
+   ],
+   "retained": false
+  },
+  {
+   "name": "second interruption retains recovery authority",
+   "target": "partial",
+   "receipt": "owned",
+   "selected": true,
+   "installExit": 23,
+   "events": [
+    "uninstall",
+    "install owned"
+   ],
+   "retained": true
+  },
+  {
+   "name": "a complete toolchain is preserved",
+   "target": "compiler",
+   "receipt": "owned",
+   "selected": true,
+   "installExit": 0,
+   "events": [
+    "install owned"
+   ],
+   "retained": false
+  },
+  {
+   "name": "a toolchain without rustdoc is repaired",
+   "target": "incomplete",
+   "receipt": "none",
+   "selected": true,
+   "installExit": 0,
+   "events": [
+    "uninstall",
+    "install owned"
+   ],
+   "retained": false
+  },
+  {
+   "name": "a binary that is present but does not run is repaired",
+   "target": "unrunnable",
+   "receipt": "none",
+   "selected": true,
+   "installExit": 0,
+   "events": [
+    "uninstall",
+    "install owned"
+   ],
+   "retained": false
+  },
+  {
+   "name": "an incomplete toolchain of an unrelated selection is preserved",
+   "target": "incomplete",
+   "receipt": "none",
+   "selected": false,
+   "installExit": 0,
+   "events": [
+    "install plain"
+   ],
+   "retained": false
+  },
+  {
+   "name": "a partial toolchain without a receipt is repaired and owned",
+   "target": "partial",
+   "receipt": "none",
+   "selected": true,
+   "installExit": 23,
+   "events": [
+    "uninstall",
+    "install owned"
+   ],
+   "retained": true
+  },
+  {
+   "name": "a receipt for different bytes is ignored when the partial toolchain is repaired",
+   "target": "partial",
+   "receipt": "foreign",
+   "selected": true,
+   "installExit": 23,
+   "events": [
+    "uninstall",
+    "install plain"
+   ],
+   "retained": true
+  },
+  {
+   "name": "a directory link cannot be repaired",
+   "target": "link",
+   "receipt": "owned",
+   "selected": true,
+   "installExit": 23,
+   "events": [
+    "install owned"
+   ],
+   "retained": true
+  },
+  {
+   "name": "an unrelated active selection is preserved",
+   "target": "partial",
+   "receipt": "owned",
+   "selected": false,
+   "installExit": 23,
+   "events": [
+    "install owned"
+   ],
+   "retained": true
+  }
+ ]
 }

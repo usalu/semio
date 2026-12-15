@@ -25,7 +25,7 @@ const until=async(check:()=>Promise<boolean>,milliseconds:number)=>{const end=Da
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,maximumQuiet:4}});
 const sample=(available:number,over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:1_000_000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
 const floor=evaluateHostCapacityV1(policy,sample(20000),[],[],0).floorMegabytes;
-const running:HostGrantV1={id:"runningaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:3584,admittedAtMs:0,observedMegabytes:3000,pid:5,bootAtMs:1,startMs:1};
+const running:HostGrantV1={id:"runningaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:3584,admittedAtMs:0,observedMegabytes:3000,priority:"interactive",pid:5,bootAtMs:1,startMs:1};
 const growth:HostRequestV1={id:"runningaaa1",operation:"run",priority:"batch",minimumJobs:2,preferredJobs:8,fixedMegabytes:1536,perJobMegabytes:2048,cpuPerJob:1};
 const grow:HostWaiterV1={request:growth,arrivedAtMs:0,pid:5,upgrade:true,grow:true,startMs:1};
 const fresh=(id:string,fixed:number,arrivedAtMs=900_000):HostWaiterV1=>({request:{id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs,pid:6,startMs:1});
@@ -68,7 +68,7 @@ const check2=async():Promise<void>=>{
 };
 /** 🧪️ g38 replay: another command's reservation counts in full while it ramps and then by the memory its process tree holds, so a holder that holds nothing (a sleep) stops holding memory after its ramp and a holder that pins its memory keeps it */
 const check3=async():Promise<void>=>{
- const hold=(observed:number):HostGrantV1=>({id:"holderaaaa1",operation:"command",jobs:1,cpu:1,reservedMegabytes:15620,admittedAtMs:0,observedMegabytes:observed,pid:7,bootAtMs:1,startMs:1});
+ const hold=(observed:number):HostGrantV1=>({id:"holderaaaa1",operation:"command",jobs:1,cpu:1,reservedMegabytes:15620,admittedAtMs:0,observedMegabytes:observed,priority:"batch",pid:7,bootAtMs:1,startMs:1});
  const course:HostWaiterV1={request:{id:"courseaaaa1",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1740,perJobMegabytes:0,cpuPerJob:1,quiet:true},arrivedAtMs:15_000,pid:8,startMs:1};
  const at=(nowMs:number,observed:number)=>evaluateHostCapacityV1(policy,sample(21095-(observed-20),{atMs:nowMs}),[hold(observed)],[course],nowMs).decisions[0]!;
  const ramp=policy.memory.rampMilliseconds;
@@ -94,7 +94,7 @@ const check4=async():Promise<void>=>{
   expect([JSON.parse(environment.SEMIO_HOST_CAPACITY_PLAN!).jobs,environment.SEMIO_BUILD_PARALLEL]).toEqual([8,"8"]);
   await sleep(200);expect((await row(directory,handle.id)).jobs,"it never shrinks back").toBe(8);
  });
- expect(lines[0]).toBe("[capacity] admitted run with 1 of 8 job(s): the host cannot carry more right now; the run grows to more jobs once memory frees up");
+ expect(lines.find(line=>!line.includes("in the machine queue"))).toBe("[capacity] admitted run with 1 of 8 job(s): the host cannot carry more right now; the run grows to more jobs once memory frees up");
  expect(lines.find(line=>line.includes("grown from"))).toMatch(/^\[capacity\] run: grown from 1 to 8 of 8 job\(s\) after \d+s, reservation 3584 MB -> \d+ MB: memory freed up and nothing of ours waits \(\d+ MB available, \d+ MB floor\); work that starts from now on uses the new jobs$/u);
 };
 /** 🧪️ Memory that frees up only for a moment never grows a run, and the growth is said in German */
@@ -124,7 +124,7 @@ const check7=async():Promise<void>=>{
  await withHostCapacityV1({directory,policy:live,request,control:control(),environment:{LANG:"en_US.UTF-8"},write:line=>lines.push(line),sample:async()=>({host:{...sample(floor+free),atMs:Date.now()},swappedOutMegabytes:0}),observe:async()=>3000,waited:()=>0,children:()=>[1]},async handle=>{
   expect([handle.jobs,handle.plan.jobs]).toEqual([1,1]);free=30000;await sleep(500);expect((await row(directory,handle.id)).jobs).toBe(1);
  });
- expect(lines[0]).toBe("[capacity] admitted run with 1 of 8 job(s): the host cannot carry more right now");
+ expect(lines.find(line=>!line.includes("in the machine queue"))).toBe("[capacity] admitted run with 1 of 8 job(s): the host cannot carry more right now");
 };
 /** 🧪️ The closed schema accepts the grow members and refuses malformed ones, equal to Ajv */
 const check8=async():Promise<void>=>{

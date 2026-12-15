@@ -79,6 +79,11 @@ impl BitmapFillPayload {
     /// 📥 Decode the normative JSON object.
     pub fn decode_json(text: &str) -> Option<Self> {
         let value = semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
+        Self::decode_value(&value)
+    }
+
+    /// 📥 Reads the validated JSON value using the same permissive field rules.
+    pub fn decode_value(value: &semio_framework_pack_json::Value) -> Option<Self> {
         let object = value.as_object()?;
         Some(Self {
             pixels: object.get("pixels")?.as_str()?.to_owned(),
@@ -275,10 +280,21 @@ enum FillReason {
     Contradiction,
     Cancelled,
     Fault,
+    BacktrackBudgetExhausted,
+    AttemptsExhausted,
 }
 
 impl FillReason {
-    const ALL: [Self; 4] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault];
+    const ALL: [Self; 6] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault, Self::BacktrackBudgetExhausted, Self::AttemptsExhausted];
+
+    /// 🧯️ The reason one engine failure kind is reported under.
+    fn of_failure(kind: engine::job::WfcFailureKind) -> Self {
+        match kind {
+            engine::job::WfcFailureKind::Unsatisfiable => Self::Contradiction,
+            engine::job::WfcFailureKind::BacktrackBudgetExhausted => Self::BacktrackBudgetExhausted,
+            engine::job::WfcFailureKind::AttemptsExhausted => Self::AttemptsExhausted,
+        }
+    }
 
     fn code(self) -> u16 {
         self as u16
@@ -290,13 +306,15 @@ impl FillReason {
             Self::Contradiction => "contradiction",
             Self::Cancelled => "cancelled",
             Self::Fault => "fault",
+            Self::BacktrackBudgetExhausted => "backtrack-budget-exhausted",
+            Self::AttemptsExhausted => "attempts-exhausted",
         }
     }
 
     fn verdict(self) -> ToolRunVerdict {
         match self {
             Self::Collapsed | Self::Contradiction => ToolRunVerdict::Success,
-            Self::Cancelled => ToolRunVerdict::Warning,
+            Self::Cancelled | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Warning,
             Self::Fault => ToolRunVerdict::Danger,
         }
     }
@@ -307,6 +325,8 @@ impl FillReason {
             Self::Contradiction => LocalizedLabel::native("Contradiction", "Widerspruch"),
             Self::Cancelled => LocalizedLabel::native("Cancelled", "Abgebrochen"),
             Self::Fault => LocalizedLabel::native("Fault", "Fehler"),
+            Self::BacktrackBudgetExhausted => LocalizedLabel::native("Backtrack budget exhausted", "Rücksprungbudget erschöpft"),
+            Self::AttemptsExhausted => LocalizedLabel::native("Attempts exhausted", "Versuche erschöpft"),
         }
     }
 }
@@ -481,9 +501,9 @@ impl BitmapFillRunJob {
         };
         payload.trace = self.trace.clone();
         self.prep = PrepStage::Done;
-        let reason = if contradiction { FillReason::Contradiction } else { FillReason::Collapsed };
+        let reason = if contradiction { self.child.as_ref().and_then(|job| job.failure()).map_or(FillReason::Contradiction, |failure| FillReason::of_failure(failure.kind)) } else { FillReason::Collapsed };
         let result = self.publish_tick(context, payload, FillStage::Complete, reason, ToolRunState::Complete);
-        if !contradiction && self.publication.as_ref().is_some_and(|publication| !publication.is_fault()) {
+        if self.publication.as_ref().is_some_and(|publication| !publication.is_fault()) {
             let payload = self.last_payload.take().expect("admitted final payload");
             self.commit_solve(&payload);
             self.last_payload = Some(payload);
@@ -631,7 +651,7 @@ impl BitmapFillRunJob {
                     self.parts = Some(parts);
                     let operation = semio_framework_job::Operation::new(context.operation(), semio_framework_job::RevisionId(0), context.generation(), self.snapshot.seed);
                     self.operation = operation;
-                    self.child = Some(engine::job::WfcJob::new(operation, model, topology, engine::job::WfcJobConfig::default(), None, fixed));
+                    self.child = Some(engine::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
                     self.prep = PrepStage::Child;
                     FillRun::Yield
                 }

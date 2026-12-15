@@ -59,11 +59,12 @@
         "executable": { "type": "boolean" },
         "target": { "type": "string", "minLength": 1 },
         "mtimeMs": { "type": "number", "minimum": 0 },
-        "seenMs": { "type": "number", "minimum": 0 }
+        "seenMs": { "type": "number", "minimum": 0 },
+        "unverified": { "const": true, "description": "EN: the row was adopted by a snapshot, a seed, a jump, a hold or a keep and not matched against the disk yet; an edit over it publishes no base. Absent: verified. Binary: the flag bit 8 is the verified bit, so a row written by an older writer, which never set it, reads unverified. DE: Die Zeile wurde durch Snapshot, Seed, Sprung, Halten oder Behalten übernommen und noch nicht mit der Platte abgeglichen; eine Änderung darauf veröffentlicht keine Basis. Fehlt: geprüft. Binär: Flagbit 8 ist das Geprüft-Bit; eine Zeile eines älteren Schreibers, das es nie setzte, gilt als ungeprüft." }
       }
     },
     "WalRecord": {
-      "description": "One decoded record of a frame. Binary: `u8 kind` (1 files set, 2 files remove, 3 queue set, 4 queue remove, 5 memo set, 6 memo remove), `u16 length | UTF-8` path or memo name; a set additionally `u8 operation` (1 put, 2 delete, 3 link), `u8 flags` (1 executable, 2 has seen, 4 has mtime), `u8 length | ASCII` hlc, `f64 mtime`, `f64 seen`, `f64 bytes`, then 32 raw sha256 bytes for a put or `u32 length | UTF-8` target for a link; a memo set `u32 length | bytes`. Memo values are shown as base64.",
+      "description": "One decoded record of a frame. Binary: `u8 kind` (1 files set, 2 files remove, 3 queue set, 4 queue remove, 5 memo set, 6 memo remove), `u16 length | UTF-8` path or memo name; a set additionally `u8 operation` (1 put, 2 delete, 3 link), `u8 flags` (1 executable, 2 has seen, 4 has mtime, 8 verified: absent in a row of an older writer, which therefore reads unverified), `u8 length | ASCII` hlc, `f64 mtime`, `f64 seen`, `f64 bytes`, then 32 raw sha256 bytes for a put or `u32 length | UTF-8` target for a link; a memo set `u32 length | bytes`. Memo values are shown as base64.",
       "oneOf": [
         {
           "type": "object",

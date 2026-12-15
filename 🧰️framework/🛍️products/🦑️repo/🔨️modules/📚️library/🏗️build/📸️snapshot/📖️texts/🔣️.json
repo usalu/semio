@@ -118,6 +118,10 @@
       "en": "Tool code pinned for this run: {entry} {sha} ({runtime}). Edits to the tool by others do not reach it.",
       "de": "Werkzeugcode für diesen Lauf festgehalten: {entry} {sha} ({runtime}). Änderungen anderer am Werkzeug erreichen ihn nicht."
     },
+    "remote.refused": {
+      "en": "A remote-only source run needs the shared fleet store, but {reason}; nothing was admitted or captured.",
+      "de": "Ein Lauf nur auf der Flotte braucht den gemeinsamen Flottenspeicher, aber {reason}; nichts wurde zugelassen oder aufgenommen."
+    },
     "source.chosen": {
       "en": "Task {task} runs entirely on the source snapshot (chosen by {from}): graph and execution read the immutable snapshot, machine state and caches stay the live machine's, {outputs} declared outputs are published back to the live tree when it succeeds.",
       "de": "Die Task {task} läuft vollständig auf der Quelltext-Momentaufnahme (gewählt durch {from}): Graph und Ausführung lesen die unveränderliche Momentaufnahme, Maschinenzustand und Caches bleiben die der lebenden Maschine, {outputs} deklarierte Ausgaben werden bei Erfolg in den lebenden Baum zurückveröffentlicht."

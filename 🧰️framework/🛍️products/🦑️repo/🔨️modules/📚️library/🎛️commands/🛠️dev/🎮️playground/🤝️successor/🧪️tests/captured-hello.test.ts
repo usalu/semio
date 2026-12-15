@@ -17,7 +17,7 @@ test("actual captured playground entry reaches its first hello under an issued c
  const root=process.cwd(),executable=process.env.SEMIO_TEST_SOURCE_MATERIALIZER??registeredToolExecutableV1("repo",root),supplied=process.env.SEMIO_TEST_PROBE_CWD,probe=supplied??await mkdtemp(join(await realpath(tmpdir()),"semio-captured-hello-"));
  if(probe===root)throw Error("Distinct owned child cwd required");
  try{
- const argv=["dev","playground","bim","react","prototype","--serve-existing","--source-cut=5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32"],environment={...process.env,SEMIO_WORKSPACE_ROOT:root,SEMIO_BUILD_MODE:"prototype"};
+ const argv=["dev","playground","bim","react","prototype","--serve-existing","--source-cut=5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32"],environment:Record<string,string|undefined>={...process.env,SEMIO_WORKSPACE_ROOT:root,SEMIO_BUILD_MODE:"prototype"};
  delete environment.SEMIO_SCRIPT_CAPABILITIES;
  const capabilities=await createBuildBootstrapCapabilitiesV1(root,argv,environment);
  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:captured-hello",maximumElapsedMilliseconds:90000},capabilities,Date.now()),async invocation=>{

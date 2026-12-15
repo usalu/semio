@@ -128,7 +128,13 @@ class Chaotic implements Device {
   private disturbedAt = 0;
   private alive = true;
   private background: Promise<void> = Promise.resolve();
-  constructor(readonly index: number, readonly locale: Locale, readonly handle: string, private readonly browser: () => Promise<Browser>, private readonly viewport: { width: number; height: number }) {
+  readonly index: number;readonly locale: Locale;readonly handle: string;private readonly browser: () => Promise<Browser>;private readonly viewport: { width: number; height: number };
+  constructor(index: number, locale: Locale, handle: string, browser: () => Promise<Browser>, viewport: { width: number; height: number }) {
+    this.index = index;
+    this.locale = locale;
+    this.handle = handle;
+    this.browser = browser;
+    this.viewport = viewport;
     this.plan = Array.from({ length: BROWSER_QUIZZES }, (_, place) => QUIZZES[(index + place) % QUIZZES.length]!);
   }
 

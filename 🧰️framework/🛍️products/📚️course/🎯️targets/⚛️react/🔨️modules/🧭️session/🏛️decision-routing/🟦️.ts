@@ -15,13 +15,18 @@ import { decision, type Decided, type SubmissionPhase } from "../📋️session-
 //#region 🏛️DecisionRouting
 /** 🚦️ The routing of one session between its proctor and its deputy. */
 export class DecisionRouting {
+  private readonly state: HeldState;
+  private readonly link: ProctorLink;
+  private readonly lifecycle: Lifecycle;
+  private readonly outbox: Outbox;
+  private readonly deputising: Deputising;
   constructor(
-    private readonly state: HeldState,
-    private readonly link: ProctorLink,
-    private readonly lifecycle: Lifecycle,
-    private readonly outbox: Outbox,
-    private readonly deputising: Deputising,
-  ) {}
+    state: HeldState,
+    link: ProctorLink,
+    lifecycle: Lifecycle,
+    outbox: Outbox,
+    deputising: Deputising,
+  ) {this.state = state;this.link = link;this.lifecycle = lifecycle;this.outbox = outbox;this.deputising = deputising;}
 
   /** 🏎️ Whether the device is ahead of the proctor: a decision the deputy took still waits in the outbox, so the
    * proctor's views lack it. */

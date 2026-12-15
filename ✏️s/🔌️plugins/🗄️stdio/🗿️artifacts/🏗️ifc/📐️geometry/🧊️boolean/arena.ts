@@ -2,7 +2,8 @@ import{SolidValueWorkspace,type SolidValueReservation}from'./workspace.ts';
 /** 🏕️ Entered numeric backings stay owned at their logical high water until kernel retirement. */
 export class SolidArena{
  readonly #backings=new Map<object,number>();readonly #lease:SolidValueReservation;#closed=false;
- constructor(readonly workspace:SolidValueWorkspace,readonly borrowed=false){this.#lease=workspace.reserve(0);}
+ readonly workspace:SolidValueWorkspace;readonly borrowed: boolean;
+ constructor(workspace:SolidValueWorkspace,borrowed=false){this.workspace=workspace;this.borrowed=borrowed;this.#lease=workspace.reserve(0);}
  #grow(values:number):void{if(this.#closed)throw Error('boolean-workspace-closed');this.workspace.grow(this.#lease,values);}
  born<T extends object>(values:number,make:()=>T):T{this.#grow(values);const value=make();this.#backings.set(value,values);return value;}
  borrow(value:object,values:number):void{if(this.borrowed&&!this.#backings.has(value)){this.#grow(values);this.#backings.set(value,values);}}

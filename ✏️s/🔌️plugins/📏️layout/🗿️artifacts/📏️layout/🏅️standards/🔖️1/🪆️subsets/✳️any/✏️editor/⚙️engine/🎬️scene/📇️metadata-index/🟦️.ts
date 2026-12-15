@@ -4,7 +4,7 @@ export interface MetadataSource{identity():unknown;text(key:MetadataKey):string}
 export interface MetadataGrant{maximumItems:number;maximumCopyBytes:number;maximumCapacityBytes:number;maximumReleaseBytes:number;maximumDepth:number}
 export interface MetadataDemand{copyBytes:number;capacityBytes:number;releaseBytes:number;depth:number}
 export interface MetadataReceipt{copiedItems:number;copiedBytes:number;retainedCapacityBytes:number;releasedBytes:number}
-export class MetadataIndexRefusal extends Error{constructor(readonly kind:"duplicate"|"source"|"query"|"cancelled"|"key"|"grant"|"domain"|"Unicode"){super("metadata "+kind);}}
+export class MetadataIndexRefusal extends Error{readonly kind:"duplicate"|"source"|"query"|"cancelled"|"key"|"grant"|"domain"|"Unicode";constructor(kind:"duplicate"|"source"|"query"|"cancelled"|"key"|"grant"|"domain"|"Unicode"){super("metadata "+kind);this.kind=kind;}}
 export type MetadataLookup={kind:"pending"}|{kind:"ready";value:number|null};
 type Entry={key:MetadataKey;domain:number;scope:number;value:number;next:number|null};
 type Task={key:MetadataKey;domain:number;scope:number;insert:number|null;hash:number;at:number;phase:number;candidate:number|null;compared:number};

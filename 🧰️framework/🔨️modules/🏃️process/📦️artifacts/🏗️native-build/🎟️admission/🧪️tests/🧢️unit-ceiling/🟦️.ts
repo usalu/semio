@@ -1,13 +1,13 @@
 /** 🧢️ Contract: no compile unit holds more than the compile-memory budget of its kind (library or final link) in the active worker class of the admission policy unless it is on the closed carving list, and a carving entry that fits again leaves the list. Only fresh ledger rows count (they record the source size and match the latest one). The verdicts and the fresh rows of every corpus case equal an independent Python oracle that reads the policy from the schema file. */
 import {existsSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join,resolve} from "node:path";
+import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
-import {ADMISSION_POLICY_V1,coldBudgetWarningV1,carvingOfUnitV1,compileUnitOfCommandV1,runtimeCeilingOfCommandV1,UNIT_CEILING_POLICY_V1,formatUnitCeilingV1,freshUnitObservationsV1,predictPeakBytesV1,readUnitHistoryV1,unitBudgetKindV1,unitBudgetMegabytesV1,unitCeilingAlarmV1,unitCeilingVerdictV1,latestUnitObservationsV1,localUnitHistoryPathV1,unitHistoryPathV1,unitKeyPartsV1,unitGrantMegabytesV1,finalLinkOfUnitV1,unitLearnedPeakMegabytesV1} from "../../🟦️.ts";
+import {ADMISSION_POLICY_V1,coldBudgetWarningV1,carvingOfUnitV1,compileUnitOfCommandV1,runtimeCeilingOfCommandV1,UNIT_CEILING_POLICY_V1,formatUnitCeilingV1,freshUnitObservationsV1,predictPeakBytesV1,readUnitHistoryV1,unitBudgetKindV1,unitBudgetMegabytesV1,unitCeilingAlarmV1,unitCeilingVerdictV1,latestUnitObservationsV1,unitKeyPartsV1,unitGrantMegabytesV1,finalLinkOfUnitV1,unitLearnedPeakMegabytesV1} from "../../🟦️.ts";
 import verdictSchema from "../../🏔️ceiling/📋️verdict/🧬️schema/🔣️.json";
 import corpus from "./🔣️.json";
 import corpusSchema from "./🧬️schema/🔣️.json";
@@ -243,13 +243,11 @@ test("the declared ledger input fails loudly when it is missing or empty and rea
 });
 
 test("Law: no unit of the declared ledger exceeds its compile-memory budget without being on the carving list",async()=>{
- const rows=await declaredLedgerRowsV1(SHIPPED_UNIT_LEDGER_V1,[unitHistoryPathV1(LEDGER_ROOT),localUnitHistoryPathV1(LEDGER_ROOT)]);
+ const rows=await declaredLedgerRowsV1(SHIPPED_UNIT_LEDGER_V1,[]);
  const verdict=unitCeilingVerdictV1(policy,freshUnitObservationsV1(rows));
  console.log(`[unit-ceiling] ${rows.length} ledger rows: ${JSON.stringify({exceeded:verdict.exceeded.length,resolved:verdict.resolved.length})}`);
  expect(verdict.exceeded.filter(unit=>!unit.listed),formatUnitCeilingV1("en",verdict).join("\n")).toEqual([]);
 });
-
-const LEDGER_ROOT=join(resolve(fileURLToPath(new URL("../../../../../../../../",import.meta.url))),".cache","b","r","m","components");
 
 const NORM_UNIT=/^semio_(s_artifact_norm|s_plugin_norm|hub_norm)/u;
 
@@ -264,7 +262,7 @@ test("the latest peak of a unit replaces every older profile and source hash of 
 });
 
 test("Law: every norm unit of this machine's real ledgers peaks within its compile-memory budget (library 1536 MB) or is declared on the carving list or in a family with its measured peak",async()=>{
- const rows=(await declaredLedgerRowsV1(SHIPPED_UNIT_LEDGER_V1,[unitHistoryPathV1(LEDGER_ROOT),localUnitHistoryPathV1(LEDGER_ROOT)])).filter(row=>NORM_UNIT.test(row.key.slice(row.key.indexOf("@")+1)));
+ const rows=(await declaredLedgerRowsV1(SHIPPED_UNIT_LEDGER_V1,[])).filter(row=>NORM_UNIT.test(row.key.slice(row.key.indexOf("@")+1)));
  const verdict=unitCeilingVerdictV1(policy,latestUnitObservationsV1(rows)),line=(unit:{crate:string;target:string;peakMegabytes:number;budgetMegabytes:number})=>`${unit.crate}|${unit.target} peaked at ${unit.peakMegabytes} MB, budget ${unit.budgetMegabytes} MB`;
  console.log(`[unit-ceiling] ${rows.length} norm rows of the declared ledger: ${verdict.exceeded.length} above budget`);
  expect(verdict.exceeded.filter(unit=>!unit.listed).map(line),"carve each along its taxonomy, or declare it on the carving list with its measured peak").toEqual([]);

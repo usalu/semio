@@ -44,7 +44,8 @@ export class GradientRamp{
 /** 🧱️ Authored geometry and copied stop data advance under the same caller ledger; no constructor clones a body. */
 export class PreparedFill{
  private runtime=new RetainedWorkProducerRuntime();private demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};private ramp:GradientRamp|null=null;private kind:"solid"|"linearGradient"|"radialGradient"="solid";private r=0;private g=0;private b=0;private a=0;private x=0;private y=0;private ux=0;private uy=0;private length=0;private radius=0;private total=0;private stage:"geometry"|"ramp"|"complete"="geometry";private work=0;private failed:unknown=null;private cancelled=false;private transferred=false;
- constructor(private input:PaintFill|null){}
+ private input:PaintFill|null;
+ constructor(input:PaintFill|null){this.input=input;}
  lastTurnWork():number{return this.runtime.lastTurnWork();}lastTurnSemanticWork():number{return this.runtime.lastTurnSemanticWork();}nextWorkDemand():RetainedWorkDemand{return this.demand;}failurePending():boolean{return this.failed!==null;}settlementPending():boolean{return this.stage==="complete"||this.stage==="ramp"&&this.ramp!.settlementPending();}
  progress():PreparedFillProgress{return{completed:this.stage==="geometry"?0:this.input?.kind==="solid"?0:this.ramp?.progress().completed??0,total:this.total,work:this.work,done:this.stage==="complete"};}
  private check():void{if(this.cancelled||this.transferred)throw Error("Prepared fill ownership already transferred or cancelled");if(this.failed!==null)throw this.failed;}

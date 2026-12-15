@@ -23,41 +23,47 @@ export function storybookScopeActive(prefix: string): boolean {
 }
 //#endregion 🔖️ScopeStyles
 
-enum Appearance {
-  SYSTEM = "system",
-  LIGHT = "light",
-  DARK = "dark",
-}
+const Appearance = {
+  SYSTEM: "system",
+  LIGHT: "light",
+  DARK: "dark",
+} as const;
+type Appearance = (typeof Appearance)[keyof typeof Appearance];
 
-enum Level {
-  BASE = "base",
-  WINDOW = "window",
-  PANE = "pane",
-  PANEL = "panel",
-  DIALOG = "dialog",
-  MENU = "menu",
-}
+const Level = {
+  BASE: "base",
+  WINDOW: "window",
+  PANE: "pane",
+  PANEL: "panel",
+  DIALOG: "dialog",
+  MENU: "menu",
+} as const;
+type Level = (typeof Level)[keyof typeof Level];
 
-enum Device {
-  DESKTOP = "desktop",
-  TABLET = "tablet",
-  MOBILE = "mobile",
-}
+const Device = {
+  DESKTOP: "desktop",
+  TABLET: "tablet",
+  MOBILE: "mobile",
+} as const;
+type Device = (typeof Device)[keyof typeof Device];
 
-enum Locale {
-  EN = "en",
-  DE = "de",
-}
+const Locale = {
+  EN: "en",
+  DE: "de",
+} as const;
+type Locale = (typeof Locale)[keyof typeof Locale];
 
-enum Terminology {
-  NATIVE = "native",
-  REUSE = "reuse",
-}
+const Terminology = {
+  NATIVE: "native",
+  REUSE: "reuse",
+} as const;
+type Terminology = (typeof Terminology)[keyof typeof Terminology];
 
-enum IconRenderer {
-  WEBGL = "webgl",
-  SVG = "svg",
-}
+const IconRenderer = {
+  WEBGL: "webgl",
+  SVG: "svg",
+} as const;
+type IconRenderer = (typeof IconRenderer)[keyof typeof IconRenderer];
 
 const preview: Preview = {
   parameters: {

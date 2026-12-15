@@ -311,25 +311,14 @@ pub fn append_observation(path: &Path, row: &Observation) {
     })();
 }
 
-/// 📏️ Source size in lines: every Rust file below the directory of the crate root.
+#[path = "📏️lines/🦀️.rs"]
+mod lines;
+
+/// 📏️ Source size in lines: the modules the crate root reaches, else every Rust file below its directory without skipped directories and nested packages.
+/// @see ./📏️lines/🦀️.rs
 pub fn source_lines(source: &str) -> u64 {
     let skipped: Vec<&str> = policy()["sourceSkipDirectories"].as_array().expect("skip directories").iter().filter_map(Value::as_str).collect();
-    let mut stack: Vec<PathBuf> = Path::new(source).parent().map(Path::to_path_buf).into_iter().collect();
-    let (mut lines, mut files) = (0u64, 0usize);
-    while let Some(directory) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&directory) else { continue };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let Ok(kind) = entry.file_type() else { continue };
-            if kind.is_dir() { if !skipped.contains(&name.as_str()) { stack.push(path); } }
-            else if name.ends_with(policy()["sourceExtension"].as_str().expect("source extension")) && files < 4000 {
-                files += 1;
-                lines += std::fs::read(&path).map_or(0, |bytes| bytes.iter().filter(|&&byte| byte == b'\n').count() as u64);
-            }
-        }
-    }
-    lines
+    lines::source_lines(source, &skipped, policy()["sourceExtension"].as_str().expect("source extension"), policy()["packageManifestFile"].as_str().expect("package manifest"))
 }
 
 /// 🌐️ Whether a unit's source comes from a registry, a git checkout or vendored code.
@@ -483,6 +472,9 @@ pub fn warden_state(directory: &Path, now_ms: u64) -> Option<(String, Option<Str
     Some((row["level"].as_str()?.to_owned(), row["trigger"].as_str().map(str::to_owned), row["suspended"].as_array().is_some_and(|list| !list.is_empty())))
 }
 
+/// 🕊️ The warden verdict admission acts on: a warden that does not run or whose state is stale holds nothing, so it counts as calm; without it a unit that waited out its bound could never start.
+pub fn effective_warden(state: Option<(String, Option<String>, bool)>) -> (String, Option<String>, bool) { state.unwrap_or_else(|| ("calm".to_owned(), None, false)) }
+
 /// 📨️ The admission request of the scheduler wrapper (`AdmitRequestV1`), the fields the broker reads.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -571,7 +563,9 @@ impl Shared {
 
     fn budget(&self) -> u64 { budget_bytes(self.config.physical_bytes, reserve_bytes(self.config.physical_bytes), self.allowance(), 0) }
 
-    fn schedule(&self, book: &mut Book) {
+    fn schedule(&self, book: &mut Book) { self.reschedule(book); self.changed.notify_all(); }
+
+    fn reschedule(&self, book: &mut Book) -> bool {
         let charged: u64 = book.entries.values().filter(|entry| entry.running).map(|entry| entry.charged_bytes).sum();
         book.frozen = admission_frozen(book.frozen, charged, self.budget(), None);
         let now = wall_ms();
@@ -588,8 +582,9 @@ impl Shared {
         let ordered: Vec<Waiter> = order.iter().map(|&index| waiters[index]).collect();
         let candidates = admit_waiters(&state, &ordered);
         let available = if self.config.holds && !candidates.is_empty() { host_available_bytes() } else { None };
-        let warden = self.config.warden_directory.as_deref().filter(|_| self.config.holds).and_then(|directory| warden_state(directory, now));
+        let warden = self.config.warden_directory.as_deref().filter(|_| self.config.holds).map(|directory| effective_warden(warden_state(directory, now)));
         let mut running_units = state.running.len();
+        let mut started = false;
         let mut unrealized: u64 = book.entries.values().filter(|entry| entry.running).map(|entry| entry.predicted_bytes.saturating_sub(entry.charged_bytes)).sum();
         for position in candidates {
             let id = waiting[order[position]].0;
@@ -609,11 +604,13 @@ impl Shared {
             if !verdict.0 { entry.held = Some(verdict.1); continue; }
             entry.held = None;
             entry.running = true;
+            started = true;
             entry.expected_end_ms = entry.waiter.expected_wall_ms.map(|wall| now + wall);
             running_units += 1;
             unrealized += entry.predicted_bytes;
         }
-        self.changed.notify_all();
+        if started { self.changed.notify_all(); }
+        started
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Book> { self.book.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) }
@@ -735,6 +732,14 @@ fn serve(shared: Arc<Shared>, read: Reading, mut writer: Writing) {
             if let Some(grown) = grown { grown.release(); }
             return;
         }
+        if let Some((predicted, allowance)) = book.entries.get(&id).and_then(|entry| shared.allowance().filter(|&allowance| !entry.waiter.serial && entry.predicted_bytes > allowance).map(|allowance| (entry.predicted_bytes, allowance))) {
+            let grown = shared.discard(&mut book, id);
+            shared.schedule(&mut book);
+            drop(book);
+            if let Some(grown) = grown { grown.release(); }
+            refuse(&mut writer, "parent-memory", predicted, allowance, false);
+            return;
+        }
         if !say(&mut writer, r#"{"v":1,"op":"verdict","admitted":false}"#) {
             let grown = shared.discard(&mut book, id);
             shared.schedule(&mut book);
@@ -743,7 +748,7 @@ fn serve(shared: Arc<Shared>, read: Reading, mut writer: Writing) {
             return;
         }
         book = shared.changed.wait_timeout(book, heartbeat).unwrap_or_else(|poisoned| poisoned.into_inner()).0;
-        if shared.config.holds { shared.schedule(&mut book); }
+        if shared.config.holds { shared.reschedule(&mut book); }
     }
     drop(book);
     if !say(&mut writer, r#"{"v":1,"op":"verdict","admitted":true}"#) { leave(&shared); return; }

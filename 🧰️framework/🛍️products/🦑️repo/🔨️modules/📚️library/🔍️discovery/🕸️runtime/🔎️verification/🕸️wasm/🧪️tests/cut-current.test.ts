@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { runtimeWasmObservationCurrentV1 } from "../../🟦️.ts";
 import { runtimeWasmObservationAdmittedV1 } from "../🟦️.ts";
 
+
 const root = resolve("wasm-cut-fixture"), digest = "a".repeat(64);
 const file = (name: string) => ({ path: join(root, name), sha256: digest });
 const raw = file("raw.wasm"), output = file("mounted/canvas.js");
@@ -69,19 +70,19 @@ test("the actual held Original reaches physical validation and retires its autho
       let retired: unknown, retiredControl: unknown;
       const owner = join(workspace, "renderer/🏗️compiler/🌐️wasm/📜️script.ts");
       const component = "renderer/🧩️component/📦️packages/🦀️rust/Cargo.toml";
-      await withOwnedPlaygroundSourceCutV1(workspace, invocation, argv, async (cut: unknown, control: unknown) => {
+      await withOwnedPlaygroundSourceCutV1(workspace, invocation, argv, async (cut: { sourceRoot: string; sourceDigest: string }, control: unknown) => {
         retired = cut; retiredControl = control;
         expect(requireOwnedPlaygroundSourceCutControlV1(invocation, cut, control)).toBe(cut);
         const outputDirectory = rendererWasmPublicationV1(repositoryCachePartitionRootDataV1(workspace, "products"), { version: 1, owner: "renderer/📦️packages/🦀️rust", mode: "prototype", sourceDigest: cut.sourceDigest }).directory;
         const value = { ...receipt, sourceCut: { root: cut.sourceRoot, digest: cut.sourceDigest }, manifest: join(cut.sourceRoot, component), outputDirectory, owner: { ...receipt.owner, path: owner } };
         expect(runtimeWasmObservationAdmittedV1(value)).toBe(true);
-        const selected = { ...context, root: workspace, codeRoot: workspace, manifest: join(workspace, component), workspaceManifest: join(workspace, "Cargo.toml"), outputDirectory, owner, sourceCut: { kind: "owned" as const, invocation, cut, control, compiler } };
+        const selected = { ...context, root: workspace, codeRoot: workspace, manifest: join(workspace, component), workspaceManifest: join(workspace, "Cargo.toml"), outputDirectory, owner, sourceCut: { kind: "owned" as const, invocation, cut: cut as never, control: control as never, compiler } };
         await expect(runtimeWasmObservationCurrentV1(value, selected)).rejects.toThrow("unexpected physical access");
         expect(await runtimeWasmObservationCurrentV1({ ...value, sourceCut: { ...value.sourceCut, digest } }, selected)).toBeUndefined();
         expect(await runtimeWasmObservationCurrentV1(value, { ...selected, outputDirectory: join(workspace, "foreign") })).toBeUndefined();
       });
       expect(() => requireOwnedPlaygroundSourceCutControlV1(invocation, retired, retiredControl as never)).toThrow();
-      expect(await runtimeWasmObservationCurrentV1(receipt, { ...context, sourceCut: { kind: "owned", invocation, cut: retired, control: retiredControl as never, compiler } })).toBeUndefined();
+      expect(await runtimeWasmObservationCurrentV1(receipt, { ...context, sourceCut: { kind: "owned", invocation, cut: retired as never, control: retiredControl as never, compiler } })).toBeUndefined();
     });
   } finally {
     if (previousState === undefined) delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;

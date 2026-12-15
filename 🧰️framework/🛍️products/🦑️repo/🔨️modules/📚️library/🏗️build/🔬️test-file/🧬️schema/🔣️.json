@@ -384,6 +384,7 @@
         "defaultBuildMode",
         "elapsedSlackMs",
         "capacityWaitMs",
+        "remoteGrace",
         "pool",
         "extensions",
         "pythonHints",
@@ -870,6 +871,19 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 3600000
+        },
+        "remoteGrace": {
+          "description": "EN: How long a file waits for its remote run before this machine runs it too (the first of both to finish wins): `baseMs` plus the expected duration (`unknownExpectedMs` when none is known) times `factorBasisPoints`/10000, kept between `floorMs` and `ceilingMs`. DE: Wie lange eine Datei auf ihren entfernten Lauf wartet, bevor auch diese Maschine sie ausführt (der Erste von beiden gewinnt): `baseMs` plus die erwartete Dauer (`unknownExpectedMs`, wenn keine bekannt ist) mal `factorBasisPoints`/10000, begrenzt auf `floorMs` bis `ceilingMs`.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unknownExpectedMs", "baseMs", "factorBasisPoints", "floorMs", "ceilingMs"],
+          "properties": {
+            "unknownExpectedMs": {"type": "integer", "minimum": 1},
+            "baseMs": {"type": "integer", "minimum": 0},
+            "factorBasisPoints": {"type": "integer", "minimum": 0},
+            "floorMs": {"type": "integer", "minimum": 1},
+            "ceilingMs": {"type": "integer", "minimum": 1}
+          }
         },
         "capacityWaitMs": {
           "description": "How long a local run of one file waits for its capacity grant before the file is reported not run (capacity); the wait is its own bound and never part of the running budget of the file.",
@@ -1372,6 +1386,23 @@
         },
         "tail": {
           "type": "string"
+        },
+        "failures": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "detail"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1, "maxLength": 160},
+              "detail": {"type": "string", "maxLength": 400}
+            }
+          }
+        },
+        "failuresOmitted": {
+          "type": "integer",
+          "minimum": 1
         },
         "ranOn": {
           "type": "string",

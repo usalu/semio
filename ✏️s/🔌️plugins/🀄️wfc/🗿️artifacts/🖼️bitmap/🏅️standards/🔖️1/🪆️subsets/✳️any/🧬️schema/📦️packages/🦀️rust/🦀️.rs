@@ -46,10 +46,22 @@ pub mod standards {
                             pub mod tests_reseeds_the_solve_from_7_to_99;
                         }
                         #[path = "."]
+                        pub mod change_solver {
+                            #[cfg(test)]
+                            #[path = "../../🧬️mutations/⚙️change-solver/🧪️tests/⚙️tightens/🦀️.rs"]
+                            pub mod tests_tightens_the_solver_to_mrv_with_a_geometric_restart;
+                            #[cfg(test)]
+                            #[path = "../../🧬️mutations/⚙️change-solver/🧪️tests/⚙️relaxes/🦀️.rs"]
+                            pub mod tests_relaxes_the_solver_back_to_the_defaults;
+                        }
+                        #[path = "."]
                         pub mod resize_input {
                             #[cfg(test)]
                             #[path = "../../🧬️mutations/📐️resize-input/🧪️tests/📐️grows/🦀️.rs"]
                             pub mod tests_grows_the_sample_to_6_by_4;
+                            #[cfg(test)]
+                            #[path = "../../🧬️mutations/📐️resize-input/🧪️tests/📐️shrinks/🦀️.rs"]
+                            pub mod tests_shrinks_the_sample_to_3_by_2;
                         }
                         #[path = "."]
                         pub mod set_input_pixels {

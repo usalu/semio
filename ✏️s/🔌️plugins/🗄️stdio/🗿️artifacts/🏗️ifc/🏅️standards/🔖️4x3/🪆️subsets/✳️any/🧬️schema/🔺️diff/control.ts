@@ -4,7 +4,7 @@ export interface IfcEditProgress {phase:"validateBase"|"applyEntities"|"validate
 export interface IfcApplyOptions {signal?:AbortSignal;onProgress?:(progress:IfcEditProgress)=>void;maxEntities?:number;maxValues?:number;maxDepth?:number;yieldEvery?:number}
 export type IfcEditSteps<T>=Generator<IfcEditProgress,T>;
 /** 🛂️ Refusals leave graph ownership and publication unchanged. */
-export class IfcEditError extends Error {constructor(readonly code:string,message:string,readonly target:readonly(string|number)[]=[]){super(`${code}: ${message}`);this.name="IfcEditError";}}
+export class IfcEditError extends Error {readonly code:string;readonly target:readonly(string|number)[];constructor(code:string,message:string,target:readonly(string|number)[]=[]){super(`${code}: ${message}`);this.code=code;this.target=target;this.name="IfcEditError";}}
 interface Scope {failed:boolean;failure:unknown;closing:number}
 const scopes=new WeakMap<IfcApplyOptions,Scope>();
 const remember=(scope:Scope,error:unknown):void=>{if(!scope.failed){scope.failed=true;scope.failure=error;}};

@@ -41,7 +41,8 @@ type PreparationFrame={parent:PreparationFrame|null;layers:readonly DrawingLayer
 type ProjectionState={layer():DrawingLayerNode;frame():PreparationFrame;index():number;visible():boolean};
 type InputRows<T>={readonly length:number;at(index:number):T|undefined};
 class AuthoredRows<T> implements InputRows<T>{
- constructor(private readonly extent:()=>number,private readonly read:(at:number)=>T|undefined){}
+ private readonly extent:()=>number;private readonly read:(at:number)=>T|undefined;
+ constructor(extent:()=>number,read:(at:number)=>T|undefined){this.extent=extent;this.read=read;}
  get length(){return this.extent();}
  at(index:number){if(!Number.isInteger(index))return undefined;const length=this.length,at=index<0?index+length:index;return at<0||at>=length?undefined:this.read(at);}
 }
@@ -49,7 +50,9 @@ type SceneFill=Extract<ScenePlanContent,{kind:"path"}>["fill"];
 type SceneStroke=Extract<ScenePlanContent,{kind:"path"}>["stroke"];
 class AuthoredPaintSource{
  readonly stops:InputRows<{offset:number;color:Color}>;readonly dash:InputRows<number>;
- constructor(protected readonly state:ProjectionState){
+ protected readonly state:ProjectionState;
+ constructor(state:ProjectionState){
+  this.state=state;
   this.stops=new AuthoredRows(()=>{const fill=state.layer().attributes.fill;return fill&&fill.kind!=="solid"?fill.stops.length:0;},at=>{const fill=state.layer().attributes.fill;if(!fill||fill.kind==="solid")return undefined;const value=fill.stops[at];return value===undefined?undefined:{offset:unit(numeric(value.offset)),color:color(value.color)};});
   this.dash=new AuthoredRows(()=>state.layer().attributes.stroke?.dash?.length??0,at=>{const value=state.layer().attributes.stroke?.dash?.[at];if(value===undefined)return undefined;const next=numeric(value);if(next<0)fail("Invalid scene dash");return next;});
  }
@@ -67,13 +70,15 @@ class AuthoredTextSource extends AuthoredPaintSource{
  get content(){return this.current().content;}get x(){return numeric(this.current().x);}get y(){return numeric(this.current().y);}get size(){return positive(numeric(this.current().size));}get fontFamily(){return parseDrawingFontFamily(this.current().fontFamily);}
 }
 class AuthoredChildrenSource implements InputRows<string>{
- constructor(private readonly source:ProjectionState){}
+ private readonly source:ProjectionState;
+ constructor(source:ProjectionState){this.source=source;}
  get length(){const layer=this.source.layer();if(layer.kind!=="group"&&layer.kind!=="boolean")fail("Expected authored references");return layer.children.length;}
  at(index:number){const layer=this.source.layer();if(layer.kind!=="group"&&layer.kind!=="boolean")fail("Expected authored references");const at=index<0?index+layer.children.length:index,value=layer.children[at];return value===undefined?undefined:id(typeof value==="string"?value:value.id);}
 }
 class AuthoredGroupSource{
  readonly kind="group";readonly children:InputRows<string>;
- constructor(private readonly source:ProjectionState){this.children=new AuthoredChildrenSource(source);}
+ private readonly source:ProjectionState;
+ constructor(source:ProjectionState){this.source=source;this.children=new AuthoredChildrenSource(source);}
  get isolation(){const layer=this.source.layer();if(layer.kind!=="group")fail("Expected authored group");return layer.isolation;}
 }
 class AuthoredBooleanSource extends AuthoredPaintSource{
@@ -91,14 +96,17 @@ class AuthoredTraceSource extends AuthoredPaintSource{
 }
 class AuthoredImageSource{
  readonly kind="image";
- constructor(private readonly source:ProjectionState){}
+ private readonly source:ProjectionState;
+ constructor(source:ProjectionState){this.source=source;}
  private current(){const layer=this.source.layer();if(layer.kind!=="image")fail("Expected authored image");return layer;}
  get asset(){return id(this.current().imageKey);}get width(){return positive(numeric(this.current().width));}get height(){return positive(numeric(this.current().height));}
 }
 class AuthoredNodeSource implements ScenePlanNode{
  readonly sourcePath:InputRows<number>;readonly groups:InputRows<RasterSceneGroup>;
  readonly #path:AuthoredPathSource;readonly #text:AuthoredTextSource;readonly #group:AuthoredGroupSource;readonly #boolean:AuthoredBooleanSource;readonly #trace:AuthoredTraceSource;readonly #image:AuthoredImageSource;
- constructor(private readonly source:ProjectionState){
+ private readonly source:ProjectionState;
+ constructor(source:ProjectionState){
+  this.source=source;
   this.#path=new AuthoredPathSource(source);this.#text=new AuthoredTextSource(source);this.#group=new AuthoredGroupSource(source);this.#boolean=new AuthoredBooleanSource(source);this.#trace=new AuthoredTraceSource(source);this.#image=new AuthoredImageSource(source);
   this.sourcePath=new AuthoredRows(()=>source.frame().depth+1,at=>{let frame=source.frame();if(at===frame.depth)return source.index();while(frame.parent!==null&&frame.depth>at+1)frame=frame.parent;return frame.sourceIndex;});
   this.groups=new AuthoredRows(()=>source.frame().scopeCount,at=>{let frame:PreparationFrame|null=source.frame();while(frame!==null){if(frame.scopeId!==null&&frame.scopeCount===at+1)return{id:frame.scopeId,opacity:frame.scopeOpacity,blendMode:frame.scopeBlend};frame=frame.parent;}return undefined;});

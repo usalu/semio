@@ -36,25 +36,39 @@ export function readEntryStateV1(entry:string):EntryStateV1|undefined{
 
 const lastLine=(text:string):string=>text.trim().split("\n").filter(line=>line.startsWith("{")).pop()??"";
 
+/** 🔌️ What one install of the boot program asks of its spawner: the runtime, the exact arguments, the environment, the time limit and the abort signal. */
+export type EntryInstallRequestV1=Readonly<{program:string;args:readonly string[];environment:Readonly<Record<string,string|undefined>>;timeoutMs:number;signal?:AbortSignal}>;
+
+/** 🔌️ Runs one install and answers what the boot program printed; a rejection is a failed start of the program. The product's entry point uses `spawnEntryInstallV1`, tests inject a recording fake. */
+export type EntryInstallPortV1=(request:EntryInstallRequestV1)=>Promise<Readonly<{out:string;err:string}>>;
+
+/** 🚀️ The real install port: starts the program as a child of this process, kills it on the time limit or the abort signal, and answers its output when it closes. */
+export const spawnEntryInstallV1:EntryInstallPortV1=request=>new Promise((done,fail)=>{
+ const proc=spawn(request.program,[...request.args],{env:request.environment as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe"],windowsHide:true});
+ let out="",err="";
+ const timer=setTimeout(()=>{proc.kill("SIGKILL");},request.timeoutMs),abort=():void=>{proc.kill("SIGKILL");};
+ request.signal?.addEventListener("abort",abort,{once:true});
+ proc.stdout.on("data",chunk=>{out+=String(chunk);});
+ proc.stderr.on("data",chunk=>{err+=String(chunk);});
+ proc.on("error",error=>{clearTimeout(timer);fail(error);});
+ proc.on("close",()=>{clearTimeout(timer);request.signal?.removeEventListener("abort",abort);done({out,err});});
+});
+
 /** 🪃️ Installs or refreshes the boot program from the source directory `<moduleRoot>/🔁️replica/🥾️entry` by running the source's own `install` command with `runtime`: the source proves itself first (`self-test`), a lower or equal version never replaces the installed one, a damaged installation is repaired, and a refused update leaves the installed files and `entry.json` untouched. Called by a healthy daemon at start and every hour, and by provisioning. */
-export async function maintainEntryV1(options:Readonly<{worktree:string;moduleRoot:string;storeRoot:string|null;entryDirectory?:string;runtime?:string;timeoutMs?:number;signal?:AbortSignal}>):Promise<EntryResultV1>{
+export async function maintainEntryV1(options:Readonly<{worktree:string;moduleRoot:string;storeRoot:string|null;entryDirectory?:string;runtime?:string;timeoutMs?:number;signal?:AbortSignal;install?:EntryInstallPortV1}>):Promise<EntryResultV1>{
  const source=join(options.moduleRoot,"🔁️replica","🥾️entry"),program=existsSync(source)?readdirSync(source).find(name=>extname(name)===".mjs"):undefined;
  if(program===undefined)return {action:"refused-incomplete",version:0,reason:`no boot program in ${source}`};
- const environment={...process.env,...options.entryDirectory===undefined?{}:{SEMIO_FLEET_ENTRY_DIR:options.entryDirectory}};
- return new Promise<EntryResultV1>(done=>{
-  const proc=spawn(options.runtime??process.execPath,[join(source,program),"install","--worktree",options.worktree,"--module",relative(options.worktree,options.moduleRoot).split("\\").join("/"),...options.storeRoot===null?[]:["--store",options.storeRoot]],{env:environment,stdio:["ignore","pipe","pipe"],windowsHide:true});
-  let out="",err="";
-  const timer=setTimeout(()=>{proc.kill("SIGKILL");},options.timeoutMs??180_000),abort=():void=>{proc.kill("SIGKILL");};
-  options.signal?.addEventListener("abort",abort,{once:true});
-  proc.stdout.on("data",chunk=>{out+=String(chunk);});
-  proc.stderr.on("data",chunk=>{err+=String(chunk);});
-  proc.on("error",error=>{clearTimeout(timer);done({action:"refused-selftest",version:0,reason:error.message});});
-  proc.on("close",()=>{
-   clearTimeout(timer);options.signal?.removeEventListener("abort",abort);
-   try{const result=JSON.parse(lastLine(out)) as EntryResultV1;requireEntryShapeV1("EntryResult",result,"install result");done(result);}
-   catch{done({action:"refused-selftest",version:0,reason:(err||out||"the install command gave no result").slice(0,512)});}
-  });
- });
+ const environment={...process.env,...options.entryDirectory===undefined?{}:{SEMIO_FLEET_ENTRY_DIR:options.entryDirectory}},install=options.install??spawnEntryInstallV1;
+ const attempt=async():Promise<EntryResultV1>=>{
+  let answer:{out:string;err:string};
+  try{answer=await install({program:options.runtime??process.execPath,args:[join(source,program),"install","--worktree",options.worktree,"--module",relative(options.worktree,options.moduleRoot).split("\\").join("/"),...options.storeRoot===null?[]:["--store",options.storeRoot]],environment,timeoutMs:options.timeoutMs??180_000,signal:options.signal});}
+  catch(error){return {action:"refused-selftest",version:0,reason:error instanceof Error?error.message:String(error)};}
+  try{const result=JSON.parse(lastLine(answer.out)) as EntryResultV1;requireEntryShapeV1("EntryResult",result,"install result");return result;}
+  catch{return {action:"refused-selftest",version:0,reason:(answer.err||answer.out||"the install command gave no result").slice(0,512)};}
+ };
+ const settled:EntryResultV1[]=[];
+ for(let turn=0;turn<3;turn++){const result=await attempt();if(result.action!=="refused-incomplete"||options.signal?.aborted===true)return result;settled.push(result);}
+ return settled[settled.length-1]!;
 }
 
 /** 🚪️ The path of the trampoline below the worktree root: the one file the service managers of already joined machines still run. */

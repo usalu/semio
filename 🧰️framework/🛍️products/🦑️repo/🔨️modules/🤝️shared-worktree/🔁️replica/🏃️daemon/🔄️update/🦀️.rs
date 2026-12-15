@@ -29,10 +29,44 @@ fn leftovers(directory: &Path, prefix: &str, keep: &std::collections::BTreeSet<S
     Ok(())
 }
 
+const COMPANION_HOMES: [&str; 2] = ["🧪️tests", "🧫️fixtures"];
+
+fn tree(directory: &Path, prefix: &str, into: &mut Vec<String>) -> io::Result<()> {
+    for entry in fs::read_dir(directory)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if ["target", "node_modules", "🗑️generated", ".cache", ".git"].contains(&name.as_str()) { continue; }
+        let path = format!("{prefix}/{name}");
+        let kind = entry.file_type()?;
+        if kind.is_dir() { tree(&entry.path(), &path, into)?; } else if kind.is_file() { into.push(path); }
+    }
+    Ok(())
+}
+
+/// 🧩️ The files below the skipped test and fixture folders that the workspace members need to resolve: the root manifest names member crates inside them (companion tests), the digest leaves them out, and a pinned tree without their manifests cannot refresh its lock. The whole companion folder of each such member (the child of the `🧪️tests` or `🧫️fixtures` folder it sits in) is pinned too; the digest walk skips these folders, so the digest stays that of the sources.
+fn companions(worktree: &Path, listed: &[String]) -> io::Result<Vec<String>> {
+    let text = fs::read_to_string(worktree.join("Cargo.toml"))?;
+    let members = text.split("members = [").nth(1).and_then(|rest| rest.split(']').next()).unwrap_or("");
+    let have: std::collections::BTreeSet<&str> = listed.iter().map(String::as_str).collect();
+    let mut found = std::collections::BTreeSet::new();
+    for member in members.split('"').skip(1).step_by(2) {
+        if have.contains(format!("{member}/Cargo.toml").as_str()) || !worktree.join(member).join("Cargo.toml").is_file() { continue; }
+        let parts: Vec<&str> = member.split('/').collect();
+        let home = parts.iter().position(|part| COMPANION_HOMES.contains(part)).filter(|at| at + 1 < parts.len()).map_or(parts.len(), |at| at + 2);
+        let root = parts[..home].join("/");
+        let mut files = Vec::new();
+        tree(&root.split('/').fold(worktree.to_owned(), |base, part| base.join(part)), &root, &mut files)?;
+        found.extend(files);
+    }
+    Ok(found.into_iter().filter(|path| !have.contains(path.as_str())).collect())
+}
+
 /// 📌️ Pins the native sources of `worktree` into `<entry>/native/source`: only files that differ are written (so the build stays incremental), files that are gone are removed, and the pinned tree must have the digest `wanted`, else the worktree moved on and the caller retries with the newer digest. Later edits of the worktree cannot reach the build.
 pub fn pin(entry: &Path, worktree: &Path, wanted: &str) -> Result<PathBuf, String> {
-    let (target, listed) = (pinned(entry), native_sources(worktree).map_err(|error| error.to_string())?);
+    let (target, mut listed) = (pinned(entry), native_sources(worktree).map_err(|error| error.to_string())?);
     let fail = |error: io::Error| error.to_string();
+    let extra = companions(worktree, &listed).map_err(fail)?;
+    listed.extend(extra);
     for path in &listed {
         let (from, to) = (path.split('/').fold(worktree.to_owned(), |base, part| base.join(part)), path.split('/').fold(target.clone(), |base, part| base.join(part)));
         let bytes = fs::read(&from).map_err(fail)?;

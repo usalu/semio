@@ -9,6 +9,19 @@
     "registry": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json",
     "seed": "🦀️.rs",
     "binary": "repo",
-    "maximumPath": 256
+    "maximumPath": 256,
+    "prelaunch": {
+      "verb": "prelaunch",
+      "projects": ["semio-framework-repo-cli"],
+      "exitCodes": { "clean": 0, "broken": 1, "cancelled": 130, "unavailable": 75 },
+      "texts": {
+        "clean": { "en": "Pre-launch check passed: the closure compiles", "de": "Prüfung vor dem Start bestanden: die Abhängigkeiten kompilieren" },
+        "broken": { "en": "Pre-launch check found compile errors, nothing installed", "de": "Prüfung vor dem Start fand Kompilierfehler, nichts installiert" },
+        "cancelled": { "en": "Pre-launch check cancelled, nothing installed", "de": "Prüfung vor dem Start abgebrochen, nichts installiert" },
+        "absent": { "en": "Pre-launch check unavailable: no installed repo at {path}", "de": "Prüfung vor dem Start nicht verfügbar: kein installiertes repo unter {path}" },
+        "stale": { "en": "Pre-launch check unavailable: the installed repo at {path} predates repo prelaunch", "de": "Prüfung vor dem Start nicht verfügbar: das installierte repo unter {path} kennt repo prelaunch noch nicht" },
+        "failed": { "en": "Pre-launch check unavailable: it ended with status {status}", "de": "Prüfung vor dem Start nicht verfügbar: sie endete mit Status {status}" }
+      }
+    }
   }
 }

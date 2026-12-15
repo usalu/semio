@@ -1,0 +1,198 @@
+{
+  "description": "Admissibility of change-solver settings: maxAttempts >= 1; never carries neither base nor factor; fixed and luby carry base >= 1 and no factor; geometric carries base >= 1 and a finite factor > 1. maxBacktracks accepts any u64 including 0.",
+  "cases": [
+    {
+      "name": "default",
+      "solver": {
+        "heuristic": "weighted-entropy",
+        "restart": {
+          "kind": "never"
+        },
+        "maxAttempts": 1
+      },
+      "refused": false
+    },
+    {
+      "name": "unlimited-fixed",
+      "solver": {
+        "heuristic": "scanline",
+        "restart": {
+          "kind": "fixed",
+          "base": 10
+        },
+        "maxAttempts": 2
+      },
+      "refused": false
+    },
+    {
+      "name": "zero-backtracks-is-a-budget",
+      "solver": {
+        "heuristic": "mrv",
+        "maxBacktracks": 0,
+        "restart": {
+          "kind": "never"
+        },
+        "maxAttempts": 1
+      },
+      "refused": false
+    },
+    {
+      "name": "luby",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "luby",
+          "base": 1
+        },
+        "maxAttempts": 5
+      },
+      "refused": false
+    },
+    {
+      "name": "geometric",
+      "solver": {
+        "heuristic": "weighted-entropy",
+        "restart": {
+          "kind": "geometric",
+          "base": 1,
+          "factor": 1.0001
+        },
+        "maxAttempts": 1
+      },
+      "refused": false
+    },
+    {
+      "name": "zero-attempts",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "never"
+        },
+        "maxAttempts": 0
+      },
+      "refused": true
+    },
+    {
+      "name": "never-with-base",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "never",
+          "base": 3
+        },
+        "maxAttempts": 1
+      },
+      "refused": true
+    },
+    {
+      "name": "never-with-factor",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "never",
+          "factor": 2.0
+        },
+        "maxAttempts": 1
+      },
+      "refused": true
+    },
+    {
+      "name": "fixed-without-base",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "fixed"
+        },
+        "maxAttempts": 1
+      },
+      "refused": true
+    },
+    {
+      "name": "fixed-zero-base",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "fixed",
+          "base": 0
+        },
+        "maxAttempts": 1
+      },
+      "refused": true
+    },
+    {
+      "name": "fixed-with-factor",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "fixed",
+          "base": 2,
+          "factor": 2.0
+        },
+        "maxAttempts": 1
+      },
+      "refused": true
+    },
+    {
+      "name": "luby-without-base",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "luby"
+        },
+        "maxAttempts": 1
+      },
+      "refused": true
+    },
+    {
+      "name": "geometric-without-factor",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "geometric",
+          "base": 2
+        },
+        "maxAttempts": 1
+      },
+      "refused": true
+    },
+    {
+      "name": "geometric-factor-one",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "geometric",
+          "base": 2,
+          "factor": 1.0
+        },
+        "maxAttempts": 1
+      },
+      "refused": true
+    },
+    {
+      "name": "geometric-factor-below-one",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "geometric",
+          "base": 2,
+          "factor": 0.5
+        },
+        "maxAttempts": 1
+      },
+      "refused": true
+    },
+    {
+      "name": "geometric-zero-base",
+      "solver": {
+        "heuristic": "mrv",
+        "restart": {
+          "kind": "geometric",
+          "base": 0,
+          "factor": 2.0
+        },
+        "maxAttempts": 1
+      },
+      "refused": true
+    }
+  ]
+}

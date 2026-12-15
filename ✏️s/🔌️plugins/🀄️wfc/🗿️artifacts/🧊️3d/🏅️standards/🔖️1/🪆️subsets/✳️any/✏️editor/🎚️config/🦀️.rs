@@ -29,6 +29,18 @@ pub struct Wfc3dConfig {
     pub camera_zoom: f64,
     /// 🀄️ The tile a pin gesture in THIS pane assigns; empty means "the document's first tile".
     pub active_tile_id: String,
+    /// 🎯️ The x of the point the 3d preview orbits.
+    pub orbit_target_x: f64,
+    /// 🎯️ The y of the point the 3d preview orbits.
+    pub orbit_target_y: f64,
+    /// 🎯️ The z of the point the 3d preview orbits.
+    pub orbit_target_z: f64,
+    /// 🧭️ The heading of the 3d preview camera in radians about +z.
+    pub orbit_yaw: f64,
+    /// 📐️ The elevation of the 3d preview camera in radians above the xy plane.
+    pub orbit_pitch: f64,
+    /// 📏️ The distance from the orbit target; `0` means the pane has no authored pose and frames the document.
+    pub orbit_distance: f64,
 }
 
 //#region 🔖️ArtifactCodec
@@ -68,6 +80,14 @@ impl pack::snapshot::ArtifactPack for Wfc3dConfig {
         let (record, _report) = store::pack_rt::decode_document(&inner, &Self::__dsl_spec(), options)?;
         Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        let (envelope, inner) = store::semio_format::unwrap_binary_source(source).map_err(|error| store::PackError::from(error.into_value_error()))?;
+        if !envelope.matches_identity(<Self as pack::snapshot::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1) {
+            return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as pack::snapshot::ArtifactDsl>::envelope_id(), envelope.binary_token()))));
+        }
+        let (record, _report) = store::pack_rt::decode_document_from_source(&inner, &Self::__dsl_spec(), options)?;
+        Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
+    }
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
         Some(Self::__dsl_spec())
     }
@@ -81,7 +101,7 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Wfc3d
 
 impl Default for Wfc3dConfig {
     fn default() -> Self {
-        Self { camera_x: 0.0, camera_y: 0.0, camera_zoom: 1.0, active_tile_id: String::new() }
+        Self { camera_x: 0.0, camera_y: 0.0, camera_zoom: 1.0, active_tile_id: String::new(), orbit_target_x: 0.0, orbit_target_y: 0.0, orbit_target_z: 0.0, orbit_yaw: 0.0, orbit_pitch: 0.0, orbit_distance: 0.0 }
     }
 }
 
@@ -95,11 +115,17 @@ pub struct Wfc3dConfigDiff {
     pub camera_y: Option<f64>,
     pub camera_zoom: Option<f64>,
     pub active_tile_id: Option<String>,
+    pub orbit_target_x: Option<f64>,
+    pub orbit_target_y: Option<f64>,
+    pub orbit_target_z: Option<f64>,
+    pub orbit_yaw: Option<f64>,
+    pub orbit_pitch: Option<f64>,
+    pub orbit_distance: Option<f64>,
 }
 
 impl protocol::DiffAlgebra<Wfc3dConfig> for Wfc3dConfigDiff {
     fn is_empty(&self) -> bool {
-        self.camera_x.is_none() && self.camera_y.is_none() && self.camera_zoom.is_none() && self.active_tile_id.is_none()
+        self.camera_x.is_none() && self.camera_y.is_none() && self.camera_zoom.is_none() && self.active_tile_id.is_none() && self.orbit_target_x.is_none() && self.orbit_target_y.is_none() && self.orbit_target_z.is_none() && self.orbit_yaw.is_none() && self.orbit_pitch.is_none() && self.orbit_distance.is_none()
     }
 }
 
@@ -110,6 +136,12 @@ impl protocol::ColdDiffAlgebra<Wfc3dConfig> for Wfc3dConfigDiff {
             camera_y: self.camera_y.as_ref().map(|_| base.camera_y.clone()),
             camera_zoom: self.camera_zoom.as_ref().map(|_| base.camera_zoom.clone()),
             active_tile_id: self.active_tile_id.as_ref().map(|_| base.active_tile_id.clone()),
+            orbit_target_x: self.orbit_target_x.map(|_| base.orbit_target_x),
+            orbit_target_y: self.orbit_target_y.map(|_| base.orbit_target_y),
+            orbit_target_z: self.orbit_target_z.map(|_| base.orbit_target_z),
+            orbit_yaw: self.orbit_yaw.map(|_| base.orbit_yaw),
+            orbit_pitch: self.orbit_pitch.map(|_| base.orbit_pitch),
+            orbit_distance: self.orbit_distance.map(|_| base.orbit_distance),
         }
     }
 }
@@ -130,24 +162,29 @@ impl protocol::ColdMutationDiff<Wfc3dConfig> for Wfc3dConfigDiff {
         if later.active_tile_id.is_some() {
             self.active_tile_id = later.active_tile_id;
         }
+        macro_rules! absorb_scalar {
+            ($($field:ident),*) => { $(if later.$field.is_some() { self.$field = later.$field; })* };
+        }
+        absorb_scalar!(orbit_target_x, orbit_target_y, orbit_target_z, orbit_yaw, orbit_pitch, orbit_distance);
     }
 
     fn apply(&self, unpublished: &mut Wfc3dConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
-        let base = &*unpublished;
-        let mut next = base.clone();
-        if let Some(value) = &self.camera_x {
-            next.camera_x.clone_from(value);
+        if let Some(value) = self.camera_x {
+            unpublished.camera_x = value;
         }
-        if let Some(value) = &self.camera_y {
-            next.camera_y.clone_from(value);
+        if let Some(value) = self.camera_y {
+            unpublished.camera_y = value;
         }
-        if let Some(value) = &self.camera_zoom {
-            next.camera_zoom.clone_from(value);
+        if let Some(value) = self.camera_zoom {
+            unpublished.camera_zoom = value;
         }
         if let Some(value) = &self.active_tile_id {
-            next.active_tile_id.clone_from(value);
+            unpublished.active_tile_id.clone_from(value);
         }
-        *unpublished = next;
+        macro_rules! apply_scalar {
+            ($($field:ident),*) => { $(if let Some(value) = self.$field { unpublished.$field = value; })* };
+        }
+        apply_scalar!(orbit_target_x, orbit_target_y, orbit_target_z, orbit_yaw, orbit_pitch, orbit_distance);
         Ok(())
     }
 }

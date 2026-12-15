@@ -25,7 +25,7 @@ import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem
 import {fleetWorkerDiskV1,type FleetWorkerDiskV1} from "../💽️worker-disk/🟦️.ts";
 import {FLEET_COLLECT_POLICY_V1,fleetCollectLastV1,type FleetCollectLastV1} from "../../🧺️fleet-collect/🟦️.ts";
 import type {HostWardenMirrorV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
-import type {FleetBazelSlotFactV1,FleetCapacityWaiterFactV1,FleetCasFactV1,FleetOffloadFactV1,FleetFactsV1,FleetGrantFactV1,FleetHolderFactV1,FleetLanguageV1,FleetSealedEntryFactV1,FleetWorkerHostNameV1,FleetWorkerMappingV1,FleetWorkerMemoryV1,FleetWorkerTreeV1,FleetSourceV1,FleetStandingFactV1,FleetWaiterFactV1} from "../🟦️.ts";
+import type {FleetBazelSlotFactV1,FleetCapacityWaiterFactV1,FleetCasFactV1,FleetOffloadFactV1,FleetFactsV1,FleetGrantFactV1,FleetHolderFactV1,FleetLanguageV1,FleetSealedEntryFactV1,FleetWorkerCrashLoopV1,FleetWorkerHostNameV1,FleetWorkerMappingV1,FleetWorkerMemoryV1,FleetWorkerTreeV1,FleetSourceV1,FleetStandingFactV1,FleetWaiterFactV1} from "../🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📥️ The readers of the fleet status: each one asks an existing status reader of the build (leases, capacity, Bazel slots, cache ledger, sealed store, graph generation pointer) and turns the answer into the facts the aggregation reads. A reader never takes a lease, never loads the graph and never writes; a reader that fails is reported in `sources` and leaves its section out.
@@ -85,7 +85,7 @@ export const readFleetCapacityV1:FleetReaderV1=async context=>{
   const grants:FleetGrantFactV1[]=snapshot.grants.map(row=>({id:row.id,operation:row.operation,pid:row.pid,jobs:row.jobs,reservedMegabytes:row.reservedMegabytes,observedMegabytes:row.observedMegabytes,heldSeconds:Math.max(0,Math.floor((now-row.admittedAtMs)/1000)),...row.phase===undefined?{}:{phase:row.phase},...row.lentSinceMs===undefined?{}:{lent:true},...row.session===undefined?{}:{session:row.session},...agentField(sessions,context.environment,row.session,agents)}));
   const order=new Map(snapshot.evaluation.decisions.map((row,index)=>[row.id,index] as const)),reasons=new Map(snapshot.evaluation.decisions.map(row=>[row.id,row.reason] as const));
   const waiters:FleetCapacityWaiterFactV1[]=[...snapshot.waiters].sort((left,right)=>(order.get(left.request.id)??Infinity)-(order.get(right.request.id)??Infinity)||left.arrivedAtMs-right.arrivedAtMs).map((row,index)=>{
-   const reason=reasons.get(row.request.id)??"queue-order",text=reason==="fits"||reason==="reduced"||reason==="override"||reason==="shrunk"||reason==="lent"?reason:describeHostReasonV1(context.language,reason);
+   const reason=reasons.get(row.request.id)??"queue-order",text=reason==="fits"||reason==="reduced"||reason==="override"||reason==="shrunk"||reason==="lent"||reason==="backfilled"?reason:describeHostReasonV1(context.language,reason);
    return {id:row.request.id,operation:row.request.operation,pid:row.pid,needMegabytes:row.request.fixedMegabytes+row.request.minimumJobs*row.request.perJobMegabytes,waitedSeconds:Math.max(0,Math.floor((now-row.arrivedAtMs)/1000)),reason,reasonText:text,position:index+1,...row.session===undefined?{}:{session:row.session},...agentField(sessions,context.environment,row.session,agents)};
   });
   const store=readHostEstimateStoreV1(directory),wanted=new Set([...grants.map(row=>row.operation),...waiters.map(row=>row.operation)]),active:Record<string,readonly number[]>={};
@@ -216,6 +216,17 @@ export async function readFleetHostNamesV1(store:string,origins:readonly string[
  }) as [string,FleetWorkerHostNameV1][]);
 }
 
+/** 💥️ The sidecar roles of every given origin that crash again and again, from the `sidecar-crashes.json` its launcher publishes in the fleet store (`publishSidecarCrashesV1`): only a fresh publication counts (older than `readers.crashLoopFreshSeconds` means the launcher is gone, which the worker findings say otherwise), only well formed rows, at most 16 per origin. */
+export async function readFleetSidecarCrashesV1(store:string,origins:readonly string[],nowMs:number,signal?:AbortSignal):Promise<ReadonlyMap<string,readonly FleetWorkerCrashLoopV1[]>>{
+ const rows=await mapBoundedV1(origins,CURRENT_PHYSICAL_CONCURRENCY_V1,async origin=>{
+  const record=await readRecordJsonV1(join(store,"v1","origins",origin,"sidecar-crashes.json"),policy.readers.maximumMemoryRecordBytes,signal) as {atMs?:unknown;loops?:unknown}|undefined;
+  const fresh=typeof record?.atMs==="number"&&nowMs-record.atMs<=policy.readers.crashLoopFreshSeconds*1000&&Array.isArray(record.loops);
+  const loops=fresh?(record!.loops as readonly Partial<FleetWorkerCrashLoopV1>[]).filter(row=>typeof row?.role==="string"&&/^[a-z][a-z0-9-]{0,31}$/u.test(row.role)&&[row.crashes,row.code,row.seconds].every(value=>Number.isSafeInteger(value))&&typeof row.refusal==="string").slice(0,16).map(row=>({role:row.role!,crashes:row.crashes!,code:row.code!,seconds:row.seconds!,refusal:row.refusal!.slice(0,200)})):[];
+  return [origin,loops] as const;
+ });
+ return new Map(rows.filter(([,loops])=>loops.length>0));
+}
+
 async function readRecordJsonV1(file:string,maximum:number,signal?:AbortSignal):Promise<unknown>{
  const record=await readBoundedRecordV1(file,maximum,{signal});
  try{return record===undefined?undefined:JSON.parse(record.text);}catch{return undefined;}
@@ -297,6 +308,7 @@ export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<P
    observations=Promise.allSettled([
     readFleetWorkerCollectsV1(store,origins,at,signal).then(rows=>merge("collect",rows)),
      readFleetHostNamesV1(store,origins,signal).then(rows=>merge("hostName",rows)),
+     readFleetSidecarCrashesV1(store,origins,at,signal).then(rows=>merge("crashLoops",rows)),
      readFleetWorkerDisksV1(store,origins,at,signal).then(rows=>merge("disk",rows)),
      readWorkerAccessV1(store,origins,signal).then(rows=>merge("access",rows)),
      mapBoundedV1(origins,CURRENT_PHYSICAL_CONCURRENCY_V1,async id=>[id,await readWorkerMappingV1(join(store,"v1","origins",id,"slice-memory.json"),at,policy.readers.maximumMemoryRecordBytes,policy.readers.mappingFreshSeconds,signal)] as const).then(rows=>merge("mapping",rows.filter(([,value])=>value!==undefined))),
@@ -438,7 +450,7 @@ export const readFleetCasV1:FleetReaderV1=async context=>{
 
 /** 🚀️ Offload: the compile slots and light slots the builds hold right now (a light slot is a unit running on the fleet), grouped by the parent process of each holder (the build), and the offload counters of this machine with the count of every decline or fall-back reason. */
 export const readFleetOffloadV1:FleetReaderV1=async context=>{
- const [{readOffloadCountersV1,readOffloadReasonCountersV1},{repositoryCachePartitionRootDataV1},{claimHeldV1,claimHolderV1}]=await Promise.all([import("../../🌐️remote-execution/🚀️offload/📊️counters/🟦️.ts"),import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts"),import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts")]);
+ const [{readOffloadCountersV1,readOffloadReasonCountersV1,readOffloadUnmappedPrefixesV1},{repositoryCachePartitionRootDataV1},{claimHeldV1,claimHolderV1}]=await Promise.all([import("../../🌐️remote-execution/🚀️offload/📊️counters/🟦️.ts"),import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts"),import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts")]);
  const slots=join(context.environment.SEMIO_UNIT_CACHE_ROOT||join(repositoryCachePartitionRootDataV1(context.root,"rust"),"u"),unitCacheSchema.definitions.Policy.const.layout.slots),held:{pid:number;fleet:boolean}[]=[];
  let names:string[]=[];try{names=readdirSync(slots);}catch{}
  for(const name of names){const match=/^(light-)?\d+\.lock$/u.exec(name);if(match===null)continue;const claim=name.slice(0,-5),holder=claimHeldV1(slots,claim)?claimHolderV1(slots,claim):undefined;if(holder!==undefined)held.push({pid:holder.pid,fleet:match[1]!==undefined});}
@@ -447,7 +459,7 @@ export const readFleetOffloadV1:FleetReaderV1=async context=>{
  const builds=new Map<number,{pid:number;local:number;fleet:number}>();
  for(const row of held){const pid=parents.get(row.pid)??row.pid,build=builds.get(pid)??{pid,local:0,fleet:0};builds.set(pid,{...build,[row.fleet?"fleet":"local"]:build[row.fleet?"fleet":"local"]+1});}
  const cacheRoot=context.environment.SEMIO_UNIT_CACHE_ROOT||join(repositoryCachePartitionRootDataV1(context.root,"rust"),"u"),spool=await(async()=>{try{const {spoolBoundV1,spoolLengthV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📏️spool-size/🟦️.ts");return{depth:spoolLengthV1(cacheRoot),bound:spoolBoundV1(cacheRoot)};}catch{return undefined;}})();
- const counters=readOffloadCountersV1(context.root),offload:FleetOffloadFactV1={local:held.filter(row=>!row.fleet).length,fleet:held.filter(row=>row.fleet).length,builds:[...builds.values()],out:counters.out,refused:counters.refused,fellBack:counters.fellBack,reasons:readOffloadReasonCountersV1(context.root),...spool===undefined?{}:{spool}};
+ const counters=readOffloadCountersV1(context.root),offload:FleetOffloadFactV1={local:held.filter(row=>!row.fleet).length,fleet:held.filter(row=>row.fleet).length,builds:[...builds.values()],out:counters.out,refused:counters.refused,fellBack:counters.fellBack,reasons:{...readOffloadReasonCountersV1(context.root),...Object.fromEntries(readOffloadUnmappedPrefixesV1(context.root,5).map(row=>["unmapped-path:"+row.prefix,row.count]))},...spool===undefined?{}:{spool}};
  return {offload};
 };
 

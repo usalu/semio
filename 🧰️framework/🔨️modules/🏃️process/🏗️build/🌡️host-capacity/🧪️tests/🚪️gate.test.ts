@@ -37,8 +37,8 @@ test("Work that has to run grows the quiet reservation in the fair queue, with p
  let outcome:string|undefined,upgradedAt=0,released=0;
  const run=withHostCapacityV1(options(directory,quietOf(full),{upgrade:full,write:line=>english.push(line),environment:{LANG:"en_US.UTF-8"}}),async handle=>{
   const waiting=requestHostCapacityUpgradeV1(environmentOf(directory,handle),control());
-  await sleep(400);
-  const status=await grants(directory);
+  let status=await grants(directory);
+  for(let poll=0;poll<500&&!status.waiters.some(row=>row.request.id===handle.id);poll++){await sleep(20);status=await grants(directory);}
   expect(status.grants.find(row=>row.id===handle.id)!.quiet,"still quiet while the machine is full").toBe(true);
   const queued=status.waiters.find(row=>row.request.id===handle.id);
   expect(queued?.upgrade).toBe(true);expect(queued!.arrivedAtMs,"keeps the arrival of the run").toBe(status.grants.find(row=>row.id===handle.id)!.arrivedAtMs as number);
@@ -92,6 +92,8 @@ test("Cancelling the wait withdraws the request, keeps the small grant and says 
   const status=await grants(directory);
   expect(status.waiters.filter(row=>row.upgrade===true)).toEqual([]);expect(existsSync(hostUpgradePathV1(directory,handle.id))).toBe(false);
   expect(status.grants.find(row=>row.id===handle.id)).toMatchObject({quiet:true,reservedMegabytes:500});
+  const said=AbortSignal.timeout(3000),withdrawn=()=>lines.some(line=>/^\[capacity\] run: the request to grow the reservation was withdrawn after \d+s; the run keeps its 500 MB/u.test(line));
+  while(!withdrawn())await sleep(20,undefined,{signal:said});
  });}finally{big.release();await big.done;}
  expect(lines.some(line=>/^\[capacity\] run: the request to grow the reservation was withdrawn after \d+s; the run keeps its 500 MB/u.test(line))).toBe(true);
  expect(readdirSync(join(directory,"grants"))).toEqual([]);expect(readdirSync(join(directory,"queue"))).toEqual([]);

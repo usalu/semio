@@ -6,7 +6,7 @@ for p in sorted(glob.glob(G+'*.json'),key=os.path.getmtime):
     try:d=json.load(open(p))
     except Exception as e:continue
     for f in d.get('files',[]):
-        name=f['file'].split('/')[-2]
+        name=('react:' if '/⚛️react/' in f['file'] else 'site:' if '/🌐️site/' in f['file'] else '')+f['file'].split('/')[-2]
         tail=(f.get('tail') or f.get('error') or '')
         rows[(name,lvl)]=(f['status'],f.get('pass'),f.get('fail'),round(f.get('seconds',0)),tail)
 out=['| Folder | Level | Result | Pass | Fail | Seconds |','| --- | --- | --- | --- | --- | --- |']

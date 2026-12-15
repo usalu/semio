@@ -1,0 +1,107 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/config/mutation/change-orbit/schema.json",
+  "title": "ChangeOrbit",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "targetX",
+    "targetY",
+    "targetZ",
+    "yaw",
+    "pitch",
+    "distance"
+  ],
+  "properties": {
+    "targetX": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Target X",
+          "de": "Ziel X"
+        },
+        "step": 0.1,
+        "precision": 3,
+        "group": "orbit",
+        "order": 10
+      }
+    },
+    "targetY": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Target Y",
+          "de": "Ziel Y"
+        },
+        "step": 0.1,
+        "precision": 3,
+        "group": "orbit",
+        "order": 20
+      }
+    },
+    "targetZ": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Target Z",
+          "de": "Ziel Z"
+        },
+        "step": 0.1,
+        "precision": 3,
+        "group": "orbit",
+        "order": 30
+      }
+    },
+    "yaw": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Heading (rad)",
+          "de": "Richtung (rad)"
+        },
+        "step": 0.05,
+        "precision": 3,
+        "group": "orbit",
+        "order": 40
+      }
+    },
+    "pitch": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Elevation (rad)",
+          "de": "Neigung (rad)"
+        },
+        "step": 0.05,
+        "precision": 3,
+        "group": "orbit",
+        "order": 50
+      }
+    },
+    "distance": {
+      "type": "number",
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Distance",
+          "de": "Abstand"
+        },
+        "step": 0.1,
+        "precision": 3,
+        "group": "orbit",
+        "order": 60
+      }
+    }
+  }
+}

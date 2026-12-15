@@ -39,14 +39,14 @@ test("only as many runs as the slots admitted at once, the rest wait with the re
  const decisions=evaluateHostCapacityV1(policy,host(),[],waiters,1000000).decisions;
  expect(decisions.filter(row=>row.verdict==="admit").length).toBe(slots);
  expect(decisions.filter(row=>row.verdict==="wait").map(row=>row.reason)).toEqual(Array(fixture.waiting-slots).fill("run-slots"));
- const held:HostGrantV1[]=Array.from({length:slots},(_,at)=>({id:`held-run-${at}xxxx`,operation:"run",jobs:1,cpu:1,reservedMegabytes:256,admittedAtMs:0,observedMegabytes:256,pid:1,bootAtMs:0}) as never);
+ const held:HostGrantV1[]=Array.from({length:slots},(_,at)=>({id:`held-run-${at}xxxx`,operation:"run",jobs:1,cpu:1,reservedMegabytes:256,admittedAtMs:0,observedMegabytes:256,priority:"interactive",pid:1,bootAtMs:0}) as never);
  expect(evaluateHostCapacityV1(policy,host(),held,[small(9)],1000000).decisions[0]!.reason,"slots held by granted runs count too").toBe("run-slots");
  expect(evaluateHostCapacityV1(policy,host({totalMegabytes:8192,availableMegabytes:6000}),[],[small(1)],1000000).decisions[0]!.verdict,"a host that carries less than one slot still serves one run").toBe("admit");
 });
 
 test("m08: a 16 GB host never admits a third build tree, nor a second one while the first shows a footprint that leaves no room for a slot",()=>{
  const small=(at:number):HostWaiterV1=>({request:{id:`m08-run-${at}xxxxx`,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:256,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:1000000-1000+at,pid:1} as never);
- const tree=(at:number,observed:number):HostGrantV1=>({id:`m08-held-${at}xxxxx`,operation:"run",jobs:1,cpu:1,reservedMegabytes:1920,admittedAtMs:0,observedMegabytes:observed,pid:1,bootAtMs:0}) as never;
+ const tree=(at:number,observed:number):HostGrantV1=>({id:`m08-held-${at}xxxxx`,operation:"run",jobs:1,cpu:1,reservedMegabytes:1920,admittedAtMs:0,observedMegabytes:observed,priority:"interactive",pid:1,bootAtMs:0}) as never;
  const verdict=(held:HostGrantV1[])=>evaluateHostCapacityV1(policy,host({totalMegabytes:16384,availableMegabytes:14000}),held,[small(1)],1000000).decisions[0]!;
  expect(verdict([]).verdict).toBe("admit");
  expect(verdict([tree(1,3700)]).verdict,"one tree of the observed 3.7 GB leaves room for a second slot").toBe("admit");

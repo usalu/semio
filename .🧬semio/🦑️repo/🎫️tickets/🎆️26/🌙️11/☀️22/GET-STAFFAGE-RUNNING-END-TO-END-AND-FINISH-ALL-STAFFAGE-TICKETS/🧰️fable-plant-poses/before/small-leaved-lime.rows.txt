@@ -1,0 +1,24 @@
+BEFORE small-leaved-lime 1:500 summer-calm | elevation iou 0.989 h 0.0938 | front iou 0.990 h 0.0795 | plan iou 0.994 h 0.0562 PASS
+BEFORE small-leaved-lime 1:500 summer-breeze | elevation iou 0.981 h 0.2445 MISS | front iou 0.988 h 0.0795 | plan iou 0.993 h 0.0750 FAIL
+BEFORE small-leaved-lime 1:500 drought-stress | elevation iou 0.989 h 0.0773 | front iou 0.990 h 0.0795 | plan iou 0.994 h 0.0562 PASS
+BEFORE small-leaved-lime 1:500 autumn-leaf-fall | elevation iou 0.986 h 0.2071 MISS | front iou 0.990 h 0.0938 | plan iou 0.994 h 0.0676 FAIL
+BEFORE small-leaved-lime 1:500 wet-snow | elevation iou 0.917 h 0.6207 MISS | front iou 0.969 h 0.2250 MISS | plan iou 0.979 h 0.1093 FAIL
+BEFORE small-leaved-lime 1:500 gale | elevation iou 0.924 h 0.6047 MISS | front iou 0.969 h 0.4699 MISS | plan iou 0.979 h 0.1884 MISS FAIL
+BEFORE small-leaved-lime 1:200 summer-calm | elevation iou 0.992 h 0.0437 | front iou 0.994 h 0.0404 | plan iou 0.997 h 0.0503 PASS
+BEFORE small-leaved-lime 1:200 summer-breeze | elevation iou 0.981 h 0.2652 MISS | front iou 0.991 h 0.0855 MISS | plan iou 0.995 h 0.0530 FAIL
+BEFORE small-leaved-lime 1:200 drought-stress | elevation iou 0.992 h 0.0404 | front iou 0.994 h 0.0404 | plan iou 0.997 h 0.0474 PASS
+BEFORE small-leaved-lime 1:200 autumn-leaf-fall | elevation iou 0.987 h 0.0708 MISS | front iou 0.993 h 0.0546 | plan iou 0.996 h 0.0382 FAIL
+BEFORE small-leaved-lime 1:200 wet-snow | elevation iou 0.902 h 0.3678 MISS | front iou 0.966 h 0.6330 MISS | plan iou 0.977 h 0.8175 MISS FAIL
+BEFORE small-leaved-lime 1:200 gale | elevation iou 0.916 h 0.4067 MISS | front iou 0.959 h 1.4250 MISS | plan iou 0.976 h 2.0850 MISS FAIL
+BEFORE small-leaved-lime 1:100 summer-calm | elevation iou 0.994 h 0.0252 | front iou 0.996 h 0.0228 | plan iou 0.998 h 0.0240 PASS
+BEFORE small-leaved-lime 1:100 summer-breeze | elevation iou 0.979 h 0.1165 MISS | front iou 0.989 h 0.1141 MISS | plan iou 0.995 h 0.0791 MISS FAIL
+BEFORE small-leaved-lime 1:100 drought-stress | elevation iou 0.993 h 0.0262 | front iou 0.996 h 0.0262 | plan iou 0.998 h 0.0240 PASS
+BEFORE small-leaved-lime 1:100 autumn-leaf-fall | elevation iou 0.987 h 0.0562 MISS | front iou 0.993 h 0.0638 MISS | plan iou 0.997 h 0.0262 FAIL
+BEFORE small-leaved-lime 1:100 wet-snow | elevation iou 0.883 h 0.5807 MISS | front iou 0.958 h 0.3847 MISS | plan iou 0.973 h 0.5025 MISS FAIL
+BEFORE small-leaved-lime 1:100 gale | elevation iou 0.903 h 0.7350 MISS | front iou 0.952 h 1.0313 MISS | plan iou 0.973 h 0.6262 MISS FAIL
+BEFORE small-leaved-lime 1:50 summer-calm | elevation iou 0.999 h 0.0126 | front iou 0.999 h 0.0126 | plan iou 0.999 h 0.0119 PASS
+BEFORE small-leaved-lime 1:50 summer-breeze | elevation iou 0.983 h 0.1378 MISS | front iou 0.992 h 0.1275 MISS | plan iou 0.996 h 0.0302 MISS FAIL
+BEFORE small-leaved-lime 1:50 drought-stress | elevation iou 0.998 h 0.0133 | front iou 0.999 h 0.0207 MISS | plan iou 0.999 h 0.0119 FAIL
+BEFORE small-leaved-lime 1:50 autumn-leaf-fall | elevation iou 0.990 h 0.0410 MISS | front iou 0.995 h 0.0651 MISS | plan iou 0.998 h 0.0170 MISS FAIL
+BEFORE small-leaved-lime 1:50 wet-snow | elevation iou 0.896 h 0.5009 MISS | front iou 0.964 h 0.4275 MISS | plan iou 0.976 h 0.2137 MISS FAIL
+BEFORE small-leaved-lime 1:50 gale | elevation iou 0.915 h 0.3765 MISS | front iou 0.957 h 0.4256 MISS | plan iou 0.976 h 0.3112 MISS FAIL

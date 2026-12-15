@@ -37,6 +37,16 @@ impl pack::snapshot::ArtifactPack for DagSnapshot {
         snapshot.validate().map_err(|detail| PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, detail)))?;
         Ok(snapshot)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, PackError> {
+        let (envelope, body) = store::semio_format::unwrap_binary_source(source).map_err(|e| PackError::from(e.into_value_error()))?;
+        if !envelope.matches_identity(<Self as pack::snapshot::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1) {
+            return Err(PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "DAG pack envelope mismatch")));
+        }
+        let (record, _) = store::pack_rt::decode_document_from_source(&body, &Self::__dsl_spec(), options)?;
+        let snapshot = Self::__dsl_from_record(&record).map_err(|e| PackError::from(e))?;
+        snapshot.validate().map_err(|detail| PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, detail)))?;
+        Ok(snapshot)
+    }
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
         Some(Self::__dsl_spec())
     }

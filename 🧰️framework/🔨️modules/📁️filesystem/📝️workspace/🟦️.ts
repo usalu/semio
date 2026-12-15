@@ -20,7 +20,8 @@ export interface WorkspacePort {
 }
 /** 🚦️Source failures expose owned categories rather than host library types. */
 export class WorkspaceError extends Error {
- constructor(readonly code:string,readonly path:string,readonly recoveryPath?:string){super(`${code}: ${path}`);}
+ readonly code:string;readonly path:string;readonly recoveryPath?:string;
+ constructor(code:string,path:string,recoveryPath?:string){super(`${code}: ${path}`);this.code=code;this.path=path;this.recoveryPath=recoveryPath;}
 }
 /** 🧭️Uses one canonical portable relative spelling. */
 export function validateRelative(path:string):void {
@@ -36,7 +37,8 @@ const equal=(a:Revision,b:Revision):boolean=>a.identity===b.identity&&a.text===b
 /** 📝️The second source-command implementation, separated from any host tool or library. */
 export class Workspace {
  private readonly revisions=new WeakMap<Revision,string>();
- constructor(private readonly port:WorkspacePort){}
+ private readonly port:WorkspacePort;
+ constructor(port:WorkspacePort){this.port=port;}
  private check(path:string,signal:AbortSignal):void {if(signal.aborted)throw new WorkspaceError("cancelled",path);}
  async list(path:string,signal:AbortSignal,progress:(value:Progress)=>void):Promise<readonly Entry[]> {
   this.check(path,signal);if(path)validateRelative(path);const rows=await this.port.list(path);this.check(path,signal);if(rows.length>policy.maximumDirectoryEntries)throw new WorkspaceError("too-many-entries",path);

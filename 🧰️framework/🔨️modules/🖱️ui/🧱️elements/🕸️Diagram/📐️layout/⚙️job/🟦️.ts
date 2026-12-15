@@ -51,7 +51,9 @@ export class DiagramLayoutJob {
   private readonly sourceNodeCount: number;
   private readonly sourceEdgeCount: number;
 
-  private constructor(nodes: readonly Node[] | DiagramLayoutOwnedSource<Node>, edges: readonly Edge[] | DiagramLayoutOwnedSource<Edge>, options: DiagramLayoutOptions = {}, readonly generation = 1) {
+  readonly generation: number;
+  private constructor(nodes: readonly Node[] | DiagramLayoutOwnedSource<Node>, edges: readonly Edge[] | DiagramLayoutOwnedSource<Edge>, options: DiagramLayoutOptions = {}, generation = 1) {
+    this.generation = generation;
     this.sourceNodes = asDiagramLayoutSource(nodes);
     this.sourceEdges = asDiagramLayoutSource(edges);
     this.sourceNodeCount = nodes.length;

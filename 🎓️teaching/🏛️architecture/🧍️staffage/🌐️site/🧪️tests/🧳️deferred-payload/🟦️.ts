@@ -5,12 +5,12 @@
  * @see https://rollupjs.org/configuration-options/ — Rollup
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { build, type PluginOption } from "vite";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
-import { STAFFAGE_ASSET_QUERY, STAFFAGE_RENDITION_QUERY, staffageAssetVitePlugin } from "../../../🎯️targets/⚛️react/🌐️vite/🟦️.ts";
+import { STAFFAGE_ASSET_QUERY, STAFFAGE_RENDITION_QUERY, STAFFAGE_SWAP_SUFFIX, STAFFAGE_UNFINISHED_MARK, staffageAssetVitePlugin } from "../../../🎯️targets/⚛️react/🌐️vite/🟦️.ts";
 
 const fixture = resolve(import.meta.dirname, "../../../🧫️fixtures/👤️sample-figure/🔣️.json");
 
@@ -23,7 +23,7 @@ async function inTemporaryDirectory<T>(use: (directory: string) => Promise<T>): 
   }
 }
 
-async function bundle(directory: string, imports: readonly string[], deferred: boolean): Promise<{ name: string; bytes: number; sha256: string; code: string }[]> {
+async function bundle(directory: string, imports: readonly string[], deferred: boolean, writing?: { readonly outDir: string; readonly plugins: readonly PluginOption[] }): Promise<{ name: string; bytes: number; sha256: string; code: string }[]> {
   const entry = join(directory, "entry.js");
   writeFileSync(entry, `globalThis.staffageModules = [${imports.map((id) => `() => import(${JSON.stringify(id)})`).join(", ")}];`);
   const result = await build({
@@ -32,8 +32,8 @@ async function bundle(directory: string, imports: readonly string[], deferred: b
     logLevel: "silent",
     root: directory,
     cacheDir: join(directory, ".cache"),
-    plugins: [staffageAssetVitePlugin(true, { threads: 1, deferred }) as unknown as PluginOption],
-    build: { write: false, minify: false, target: "esnext", reportCompressedSize: false, modulePreload: false, rollupOptions: { input: entry, output: { entryFileNames: "[name].js", chunkFileNames: "[name].js" } } },
+    plugins: [staffageAssetVitePlugin(true, { threads: 1, deferred }) as unknown as PluginOption, ...(writing?.plugins ?? [])],
+    build: { write: writing !== undefined, ...(writing && { outDir: writing.outDir, emptyOutDir: true }), minify: false, target: "esnext", reportCompressedSize: false, modulePreload: false, rollupOptions: { input: entry, output: { entryFileNames: "[name].js", chunkFileNames: "[name].js" } } },
   });
   const outputs = (Array.isArray(result) ? result : [result as { output: { type: string; fileName: string; code?: string }[] }]).flatMap((one) => ("output" in one ? one.output : []));
   return outputs.filter((file) => file.type === "chunk").map((file) => ({ name: file.fileName, bytes: Buffer.byteLength(file.code!), sha256: createHash("sha256").update(file.code!).digest("hex"), code: file.code! })).sort((left, right) => left.name.localeCompare(right.name));
@@ -65,6 +65,53 @@ const rejected = (deferred: boolean) => inTemporaryDirectory(async (directory) =
   return { rejects: message !== "", message };
 });
 
+const MARKER = "STAFFAGE_DEFERRED:";
+
+const filesIn = (directory: string, base = directory): { name: string; bytes: number; sha256: string }[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+  const path = join(directory, entry.name);
+  if (entry.isDirectory()) return filesIn(path, base);
+  const content = readFileSync(path);
+  return [{ name: path.slice(base.length + 1), bytes: content.length, sha256: createHash("sha256").update(content).digest("hex") }];
+}).sort((left, right) => left.name.localeCompare(right.name));
+
+const markerFilesIn = (directory: string): string[] => filesIn(directory).filter(({ name }) => readFileSync(join(directory, name), "utf8").includes(MARKER)).map(({ name }) => name);
+
+const afterWriting = (deferred: boolean) => inTemporaryDirectory(async (directory) => {
+  const outDir = join(directory, "out");
+  const witnessed: { onDisk: boolean; inBundle: boolean }[] = [];
+  const witness: PluginOption = {
+    name: "witness",
+    writeBundle: {
+      order: "pre",
+      handler(options: { dir?: string }, written: Record<string, { type: string; fileName: string; code?: string }>) {
+        for (const file of Object.values(written)) if (file.type === "chunk") witnessed.push({ onDisk: readFileSync(join(options.dir!, file.fileName), "utf8").includes(MARKER), inBundle: file.code!.includes(MARKER) });
+      },
+    },
+  } as PluginOption;
+  await bundle(directory, [fixture + STAFFAGE_ASSET_QUERY, renditionIn(directory) + STAFFAGE_RENDITION_QUERY], deferred, { outDir, plugins: [witness] });
+  if (deferred && !witnessed.some(({ onDisk, inBundle }) => onDisk && inBundle)) throw new Error("the chunks were not written with markers and the bundle did not hold markers when the writing ended");
+  const files = filesIn(outDir);
+  return { files, markersLeft: markerFilesIn(outDir).length > 0, strayFiles: files.filter(({ name }) => name.endsWith(STAFFAGE_SWAP_SUFFIX) || name === STAFFAGE_UNFINISHED_MARK).map(({ name }) => name) };
+});
+
+const failing = (deferred: boolean) => inTemporaryDirectory(async (directory) => {
+  const outDir = join(directory, "out");
+  const rendition = renditionIn(directory);
+  const vanish = (hook: "buildStart" | "writeBundle"): PluginOption => ({ name: "vanish", [hook]: hook === "buildStart" ? () => rmSync(rendition) : { order: "pre", handler: () => rmSync(rendition) } }) as PluginOption;
+  let message = "";
+  try {
+    await bundle(directory, [rendition + STAFFAGE_RENDITION_QUERY], deferred, { outDir, plugins: [vanish(deferred ? "writeBundle" : "buildStart")] });
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  if (deferred) {
+    if (!existsSync(join(outDir, STAFFAGE_UNFINISHED_MARK))) throw new Error("the failed build left no unfinished mark");
+    if (markerFilesIn(outDir).length === 0) throw new Error("the failed build left no chunk with its marker");
+    if (filesIn(outDir).some(({ name }) => name.endsWith(STAFFAGE_SWAP_SUFFIX))) throw new Error("the failed build left a temporary file");
+  }
+  return { rejects: message !== "", namesRendition: message.includes(join("retro", basename(rendition))) };
+});
+
 async function served(deferred: boolean): Promise<{ module: string }> {
   const plugin = staffageAssetVitePlugin(false, { deferred });
   try {
@@ -82,6 +129,8 @@ export default defineTestAdapter({
   scenarios: {
     bundle: { subject: async () => ({ projection: await bundled(true) }), oracle: async () => ({ projection: await bundled(false) }) },
     gate: { subject: async () => ({ projection: await rejected(true) }), oracle: async () => ({ projection: await rejected(false) }) },
+    "after-write": { subject: async () => ({ projection: await afterWriting(true) }), oracle: async () => ({ projection: await afterWriting(false) }) },
+    failure: { subject: async () => ({ projection: await failing(true) }), oracle: async () => ({ projection: await failing(false) }) },
     "dev-server": { subject: async () => ({ projection: await served(true) }), oracle: async () => ({ projection: await served(false) }) },
   },
 });

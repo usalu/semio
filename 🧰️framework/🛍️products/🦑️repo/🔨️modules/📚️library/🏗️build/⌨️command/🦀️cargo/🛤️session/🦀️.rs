@@ -18,11 +18,11 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-pub(super) const STORE: &str = ".cache/b/r/m";
+const STORE: &str = ".cache/b/r/m";
 
 /// 🏠 The Cargo home of the repository's Rust backing, `<store>/cargo/home`: the carried registry every Cargo of the repository resolves offline against, as the TypeScript compiler layout names it (`homeDirectory`).
 /// @see ../../../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
-pub(super) fn cargo_home(root: &Path) -> PathBuf { root.join(STORE).join("cargo").join("home") }
+pub(super) fn cargo_home(root: &Path) -> PathBuf { store_of(root).join("cargo").join("home") }
 
 /// 🏠 Binds every Cargo, nextest and metadata child of this launch to {@link cargo_home}, whatever the caller's environment carries.
 pub(super) fn bind_cargo_home(root: &Path) { std::env::set_var("CARGO_HOME", cargo_home(root)); }
@@ -38,6 +38,10 @@ fn cargo_home_lies_in_the_rust_backing() {
 
 #[path = "🪝️hooks/🦀️.rs"]
 pub(super) mod hooks;
+#[path = "🔌️store/🦀️.rs"]
+pub(super) mod store;
+#[path = "🔗️unit-cache/🦀️.rs"]
+mod unit_cache;
 const SOCKET_BYTES: usize = 100;
 
 fn nonce() -> String {
@@ -328,11 +332,19 @@ impl LaneHold {
     }
 }
 
+/// 💽️ The free bytes of the host disk and the floor of the disk recovery, from the publication of the disk warden of the capacity directory; `None` while there is none or it is stale, then the pool judges by the volume of its own image.
+/// @see ../../../../🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json
+fn host_disk() -> Option<lanes::HostDisk> {
+    let directory = crate::repo_cli::host_capacity::directory(&|name| std::env::var(name).ok())?;
+    lanes::host_disk_in(&crate::repo_cli::host_capacity::warden_directory(&directory), lanes::now_ms())
+}
+
 /// 🧵 Takes a pooled lane for the command, waiting while every lane is held; `None` when cancelled or when the pool cannot open.
 pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, configuration: &str, cancelled: &dyn Fn() -> bool) -> Option<LaneHold> {
     let cache = store.join("u");
     let crates = semio_framework_repo_cargo_base::focus(cargo);
-    let request = lanes::Acquire { workspace: Some(root), crates: &crates, quota_bytes: lanes::pool_quota_bytes(lanes::capacity_of(&cache), None), capacity_bytes: lanes::capacity_of(&cache), ledger: Some(store.join("timing").join("cargo-phases.jsonl")), owner: lanes::owner_from_environment(), flavour: lanes::flavour_of_mode(configuration), fresh };
+    let share = lanes::incremental_environment(cargo.first().map(String::as_str)).1 == "0";
+    let request = lanes::Acquire { share, workspace: Some(root), crates: &crates, quota_bytes: lanes::pool_quota_bytes(lanes::capacity_of(&cache), None), capacity_bytes: lanes::capacity_of(&cache), ledger: Some(store.join("timing").join("cargo-phases.jsonl")), owner: lanes::owner_from_environment(), flavour: lanes::flavour_of_mode(configuration), fresh, host: host_disk() };
     let mut report = |fact: lanes::Report<'_>| match fact {
         lanes::Report::Chose { lane, choice, live, maximum } => eprintln!("{}", message("lane", &[("lane", lane.to_owned()), ("choice", choice.to_owned()), ("live", live.to_string()), ("maximum", maximum.to_string())])),
         lanes::Report::Waiting { holders } => eprintln!("{}", message("laneWaiting", &[("holders", holders.to_owned())])),
@@ -362,8 +374,13 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
 
 impl Launch {
     /// 🆕 Starts the ledger of a launch and sweeps the session directories of ended builds.
-    pub(super) fn begin(root: &Path, cargo: &[String], compile: bool) -> Self {
-        let store = root.join(STORE);
+    pub(super) fn begin(root: &Path, cargo: &[String], compile: bool) -> Result<Self, String> { Self::begin_at(root, cargo, compile, &store::System, cfg!(target_os = "macos")) }
+
+    /// 🔒️ {@link Launch::begin} against explicit host effects: the store gate runs first, so no ledger, profile record or lane is written below the bare mount point of a detached or missing image, whichever command (`cargo`, `test-rust`) starts the launch.
+    /// @see ./🔌️store/🦀️.rs
+    pub(super) fn begin_at(root: &Path, cargo: &[String], compile: bool, host: &dyn store::Host, images: bool) -> Result<Self, String> {
+        store::require_at(&root.join(STORE).parent().map(Path::to_path_buf).unwrap_or_default(), host, images)?;
+        let store = store_of(root);
         let mut ledger = Ledger::begin(cargo);
         ledger.mark("store", "begin");
         ledger.open(&store);
@@ -372,7 +389,7 @@ impl Launch {
         let temporary = std::env::temp_dir();
         let swept = [temporary.clone(), PathBuf::from("/tmp")].iter().filter(|place| place.is_dir()).map(|place| broker::sweep_sessions(place, &process_alive)).sum::<usize>();
         if swept > 0 { eprintln!("{}", message("swept", &[("count", swept.to_string())])); }
-        Self { ledger, store, directory: None, jobserver: None, preferred: preferred_jobs(cargo), grower: None, broker: None, profile: semio_framework_repo_cargo_base::profile_of(cargo), compile, temporary, root: root.to_path_buf(), capture: None }
+        Ok(Self { ledger, store, directory: None, jobserver: None, preferred: preferred_jobs(cargo), grower: None, broker: None, profile: semio_framework_repo_cargo_base::profile_of(cargo), compile, temporary, root: root.to_path_buf(), capture: None })
     }
 
     /// 📸 Applies a requested capture or receipt to the Cargo words: its JSON stream must attest the units, so the message format is added once; a refusal comes back as the message to print.
@@ -485,11 +502,28 @@ pub(super) fn finish_with(status: i32) -> Option<PathBuf> {
     launch.downcast::<Launch>().ok()?.finish_with(status)
 }
 
+/// 🧭 The path with every link resolved (the path itself when it cannot be resolved), without the `\\?\` prefix Windows adds: a snapshot lane reaches the machine store through a link, and every consumer of a held record checks containment against the directory the record names, so the record names the real one.
+/// @see ../📥️request/🧬️schema/🔣️.json the `Hold` definition
+/// 🏠 The machine store of a checkout root with every link resolved: the one spelling every site that reaches the store, the held record and the lanes below it uses, so a snapshot lane and the machine name the same directory.
+/// @see ../📥️request/🧬️schema/🔣️.json the `Hold` definition
+pub(super) fn store_of(root: &Path) -> PathBuf { canonical(&root.join(STORE)) }
+
+pub(super) fn canonical(path: &Path) -> PathBuf {
+    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let plain = real.to_str().and_then(|text| text.strip_prefix(r"\\?\")).map(PathBuf::from);
+    if cfg!(windows) { plain.unwrap_or(real) } else { real }
+}
+
+/// 🏷️ The record a held launch prints: the store and the lane directories below it, as given by the launch (canonical because the store is).
+/// @see ../📥️request/🧬️schema/🔣️.json the `Hold` definition
+pub(super) fn held_record(status: i32, lane: Option<&str>, store: &Path, variable: &dyn Fn(&str) -> Option<String>, capture: Option<PathBuf>) -> serde_json::Value {
+    serde_json::json!({ "reason": request::hold_reason(), "version": 1, "status": status, "store": store.to_string_lossy(), "target": variable("CARGO_TARGET_DIR"), "build": variable("CARGO_BUILD_BUILD_DIR"), "temporary": variable("TMPDIR"), "lane": lane, "capture": capture.map(|path| path.to_string_lossy().into_owned()) })
+}
+
 /// 🤝 Holds the finished build for its caller: the capture is written and the session ended, then one `semio-cargo-held` line names the lane directories and the launch waits until the standard input of the caller closes, so the caller consumes the result while the lane and store stay held.
 pub(super) fn hold(status: i32, lane: Option<&str>, store: &Path, stop: &dyn Fn() -> bool) {
     let capture = finish_with(status);
-    let variable = |name: &str| std::env::var(name).ok();
-    let record = serde_json::json!({ "reason": request::hold_reason(), "version": 1, "status": status, "store": store.to_string_lossy(), "target": variable("CARGO_TARGET_DIR"), "build": variable("CARGO_BUILD_BUILD_DIR"), "temporary": variable("TMPDIR"), "lane": lane, "capture": capture.map(|path| path.to_string_lossy().into_owned()) });
+    let record = held_record(status, lane, store, &|name| std::env::var(name).ok(), capture);
     let mut stdout = std::io::stdout().lock();
     let _ = writeln!(stdout, "{record}");
     let _ = stdout.flush();
@@ -497,6 +531,21 @@ pub(super) fn hold(status: i32, lane: Option<&str>, store: &Path, stop: &dyn Fn(
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || { let mut sink = [0u8; 256]; let mut input = std::io::stdin().lock(); while input.read(&mut sink).is_ok_and(|read| read > 0) {} let _ = sender.send(()); });
     while receiver.recv_timeout(std::time::Duration::from_millis(100)) == Err(std::sync::mpsc::RecvTimeoutError::Timeout) && !stop() {}
+}
+
+impl Launch {
+    /// 🔗️ The unit-cache chain of this launch (the wrapper of the unit cache in front of the scheduler, the key and the restore path of the other session), empty when the cache is off or cannot be made: the lane is the one the target directory of the child lives in, the units of a leaf pass are all served from the cache.
+    /// @see ./🔗️unit-cache/🦀️.rs
+    fn unit_cache(&self, child: &Command, scheduler: &Path, tokens: usize) -> Vec<(String, String)> {
+        let environment = |name: &str| child_environment(child, name);
+        let Some(target) = environment("CARGO_TARGET_DIR").map(PathBuf::from) else { return Vec::new() };
+        let Some(lane_root) = target.parent() else { return Vec::new() };
+        let Some(lane) = lane_root.file_name().map(|name| name.to_string_lossy().into_owned()) else { return Vec::new() };
+        let (compiler, toolchain) = (environment("RUSTC").unwrap_or_else(|| "rustc".to_owned()), environment("RUSTUP_TOOLCHAIN").unwrap_or_else(|| "native".to_owned()));
+        let (cache_root, entry) = (self.store.join("u"), self.root.join(unit_cache::ENTRY));
+        let chain = unit_cache::Chain { cache_root: &cache_root, lane: &lane, lane_root, scheduler, compiler: &compiler, toolchain: &toolchain, focus: &[], slots: tokens as u64, workspace_root: &self.root };
+        unit_cache::block(&chain, &entry).unwrap_or_default()
+    }
 }
 
 impl Session for Launch {
@@ -540,7 +589,8 @@ impl Session for Launch {
             }
         }
         if let (Some(started), Ok(wrapper)) = (&self.broker, std::env::current_exe()) {
-            child.env("RUSTC_WRAPPER", wrapper).env("SEMIO_CARGO_WRAPPER", "1").env("SEMIO_BUILD_BROKER", started.endpoint()).env("SEMIO_BUILD_PASS", "cargo").env("SEMIO_COMPILER_PARALLELISM", tokens.to_string());
+            child.env("RUSTC_WRAPPER", &wrapper).env("SEMIO_CARGO_WRAPPER", "1").env("SEMIO_BUILD_BROKER", started.endpoint()).env("SEMIO_BUILD_PASS", "cargo").env("SEMIO_COMPILER_PARALLELISM", tokens.to_string());
+            for (name, value) in self.unit_cache(child, &wrapper, tokens) { child.env(name, value); }
         }
         self.ledger.mark("scheduler", "ready");
         self.ledger.mark("child", "begin");
@@ -548,4 +598,67 @@ impl Session for Launch {
     }
 
     fn into_any(self: Box<Self>) -> Box<dyn std::any::Any> { self }
+}
+
+#[cfg(test)]
+#[test]
+fn a_launch_refuses_an_unmounted_store_before_anything_is_written_below_it() {
+    use store::Host;
+    use std::cell::Cell;
+    struct Fake { mounted: Cell<bool>, works: bool }
+    impl Host for Fake {
+        fn mounted(&self, _: &Path, _: &Path) -> bool { self.mounted.get() }
+        fn attach(&self, _: &Path, _: &Path) -> Result<(), String> { self.mounted.set(self.works); Ok(()) }
+    }
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/unmounted-launch.json")).unwrap();
+    for (index, row) in cases.as_array().unwrap().iter().enumerate() {
+        let root = std::env::temp_dir().join(format!("semio-launch-gate-{}-{index}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let partition = root.join(".cache").join("b").join("r");
+        std::fs::create_dir_all(&partition).unwrap();
+        if row["image"].as_bool().unwrap() { std::fs::write(partition.join("fixed.dmg"), "image").unwrap(); }
+        match row["mount"].as_str().unwrap() {
+            "stray" => { std::fs::create_dir_all(partition.join("m").join("timing")).unwrap(); std::fs::write(partition.join("m").join("profile-guard.json"), "{}").unwrap(); }
+            "empty" => std::fs::create_dir_all(partition.join("m")).unwrap(),
+            _ => {}
+        }
+        let before: Vec<String> = std::fs::read_dir(partition.join("m")).map(|rows| rows.flatten().map(|row| row.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
+        let host = Fake { mounted: Cell::new(row["mounted"].as_bool().unwrap()), works: row["attachWorks"].as_bool().unwrap() };
+        let outcome = Launch::begin_at(&root, &["test".to_owned()], false, &host, row["images"].as_bool().unwrap());
+        assert_eq!(outcome.is_err(), row["refused"].as_bool().unwrap(), "{}", row["name"]);
+        if row["refused"].as_bool().unwrap() {
+            let mut after: Vec<String> = std::fs::read_dir(partition.join("m")).map(|rows| rows.flatten().map(|row| row.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
+            let mut expected = before.clone();
+            after.sort();
+            expected.sort();
+            assert_eq!(after, expected, "{}: nothing is written below an unmounted store", row["name"]);
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn a_launch_in_a_lane_whose_store_is_a_link_holds_and_reports_the_real_store() {
+    use store::Host;
+    struct Mounted;
+    impl Host for Mounted {
+        fn mounted(&self, _: &Path, _: &Path) -> bool { true }
+        fn attach(&self, _: &Path, _: &Path) -> Result<(), String> { Ok(()) }
+    }
+    let base = std::env::temp_dir().join(format!("semio-held-store-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let (machine, lane) = (base.join("machine").join("m"), base.join("lane"));
+    std::fs::create_dir_all(&machine).unwrap();
+    std::fs::create_dir_all(lane.join(".cache").join("b").join("r")).unwrap();
+    std::os::unix::fs::symlink(&machine, lane.join(STORE)).unwrap();
+    let launch = Launch::begin_at(&lane, &["check".to_owned()], false, &Mounted, false).unwrap();
+    let real = std::fs::canonicalize(&machine).unwrap();
+    assert_eq!(launch.store, real);
+    assert_eq!(store_of(&lane), real);
+    let record = held_record(0, Some("l1"), &launch.store, &|name| (name == "CARGO_TARGET_DIR").then(|| launch.store.join("u").join("l1").join("t").to_string_lossy().into_owned()), None);
+    assert_eq!(record["store"], real.to_string_lossy().as_ref());
+    assert!(record["target"].as_str().unwrap().starts_with(real.to_string_lossy().as_ref()), "{record}");
+    assert!(!record["store"].as_str().unwrap().starts_with(lane.to_string_lossy().as_ref()), "{record}");
+    let _ = std::fs::remove_dir_all(&base);
 }

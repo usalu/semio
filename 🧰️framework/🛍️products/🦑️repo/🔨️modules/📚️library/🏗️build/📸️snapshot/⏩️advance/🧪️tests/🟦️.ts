@@ -6,7 +6,8 @@ import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,r
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {snapshotAcquireV1,snapshotAdvanceV1,snapshotArgumentPathsV1,snapshotBasePathsV1,snapshotBaseReaderEnterV1,snapshotBaseReadersDrainV1,snapshotBaseReadersV1,snapshotInClosureV1,snapshotRefreshLaneV1,snapshotWithBaseLockV1,type SnapshotAdvancePortsV1} from "../🟦️.ts";
-import {snapshotDueV1,snapshotRunV1,snapshotTakeLaneV1,validateSnapshotReceiptV1} from "../../🟦️.ts";
+import {snapshotDueV1,snapshotRunV1,validateSnapshotReceiptV1} from "../../🟦️.ts";
+import {snapshotTakeLaneV1} from "../../🪨️lane-store/🟦️.ts";
 import {snapshotPlanRootsV1} from "../../📌️read/🟦️.ts";
 import {repoProfileV1} from "../../../⏱️profile/🟨️.mjs";
 import captureProfile from "./profile.vectors.json" with {type:"json"};
@@ -199,15 +200,16 @@ test("a missing generation in the journal reconciles the lane by manifest differ
  expect(latest.digest).toBe(oracle(root,all));
 }));
 
-test("a warm acquire does not list the closure: it touches only the journal's paths (a live file changed without a journal event stays unseen until a full verification)",scratch(async directory=>{
+test("a warm acquire does not copy the closure: a live file changed without a journal event is still seen, because the journal is witnessed by a stat scan and the receipt says so",scratch(async directory=>{
  const root=live(directory),options=ports(directory);
  event(options.store,1,"seed.rs");
  const first=(await acquire(root,"h95",options))!;
  write(root,"🧰️framework/a/y.ts","export const y=222;\n");
- const unseen=(await acquire(root,"h95",options))!;
- expect(unseen.digest).toBe(first.digest);expect(read(unseen.snapshotRoot,"🧰️framework/a/y.ts")).toBe("export const y=2;\n");
+ const seen=(await acquire(root,"h95",options))!;
+ expect(seen.digest).not.toBe(first.digest);expect(read(seen.snapshotRoot,"🧰️framework/a/y.ts")).toBe("export const y=222;\n");
+ expect([seen.via,seen.witnessed,seen.missed,seen.consistent]).toEqual(["journal",true,1,true]);
  const fresh=(await snapshotAcquireV1({root,lane:"h95",mode:"root",base:options.base!,build:true},{...options,fresh:true}))!;
- expect([fresh.via,fresh.generation]).toEqual(["listing",2]);expect(read(fresh.snapshotRoot,"🧰️framework/a/y.ts")).toBe("export const y=222;\n");
+ expect([fresh.via,fresh.generation]).toEqual(["listing",3]);expect(read(fresh.snapshotRoot,"🧰️framework/a/y.ts")).toBe("export const y=222;\n");
 }));
 
 test("paths named on the command line are verified against the live tree whatever the journal says",scratch(async directory=>{
@@ -251,26 +253,27 @@ test("the selected Cargo manifest refreshes modified, added and deleted sources 
  expect(refused.extraPaths).toEqual([]);
 }));
 
-test("the sources a test file reads at run time (oracle, cases, schema) are verified against the live tree although the journal is silent, and files outside its scope stay as the journal left them",scratch(async directory=>{
- const root=live(directory),options=ports(directory),lane="stale-inputs",kept=(staleInputs.before as Record<string,string>)[staleInputs.unchanged]!;
+test("the sources a test file reads at run time (oracle, cases, schema) are verified against the live tree although the journal is silent, as is every other file of the closure",scratch(async directory=>{
+ const root=live(directory),options=ports(directory),lane="stale-inputs";
  for(const [path,bytes] of Object.entries(staleInputs.before))write(root,path,bytes);
  event(options.store,1,"seed.rs");
  await acquire(root,lane,options);
  for(const [path,bytes] of Object.entries(staleInputs.after))write(root,path,bytes);
  rmSync(join(root,staleInputs.removed));
  const silent=(await acquire(root,lane,options))!;
- for(const path of Object.keys(staleInputs.after))expect(existsSync(join(silent.snapshotRoot,path))?read(silent.snapshotRoot,path):undefined).not.toBe((staleInputs.after as Record<string,string>)[path]);
+ for(const [path,bytes] of Object.entries(staleInputs.after))expect(read(silent.snapshotRoot,path)).toBe(bytes);
+ expect(existsSync(join(silent.snapshotRoot,staleInputs.removed))).toBe(false);
  const named=snapshotDoorRequestV1(root,["repo","test-file",staleInputs.test],["test-file"],{},"root","",root);
  expect(named.extraDirectories).toEqual([staleInputs.scope]);
  const next=(await acquire(root,lane,{...options,extraPaths:named.extraPaths,extraDirectories:named.extraDirectories}))!;
  expect(next.via).toBe("journal");
  for(const [path,bytes] of Object.entries(staleInputs.after))if(path!==staleInputs.unchanged)expect(read(next.snapshotRoot,path)).toBe(bytes);
  expect(existsSync(join(next.snapshotRoot,staleInputs.removed))).toBe(false);
- expect(read(next.snapshotRoot,staleInputs.unchanged)).toBe(kept);
+ expect(read(next.snapshotRoot,staleInputs.unchanged)).toBe(read(root,staleInputs.unchanged));
  const inside=Object.keys(staleInputs.before).filter(path=>path!==staleInputs.unchanged&&path!==staleInputs.removed).concat(["🧰️framework/m/new.py"]);
  const held=snapshotCutV1(options.base!,lane);
  for(const path of inside)expect(held.hashes.get(path)).toBe(createHash("sha256").update(readFileSync(join(root,path))).digest("hex"));
- expect(next.digest).not.toBe(silent.digest);
+ expect(next.digest).toBe(silent.digest);
  expect(validateSnapshotReceiptV1(next)).toEqual([]);
 }));
 
@@ -533,15 +536,15 @@ test("a lane never points into the live tree: a link under a Rust root that is n
  for(const snapshot of [lane,receipt.snapshotRoot]){expect(lstatSync(join(snapshot,"✏️s/🔌️plugins")).isSymbolicLink()).toBe(false);expect(read(snapshot,"✏️s/🔌️plugins/big.rs")).toBe("heavy");}
 }));
 
-test("a journal that stopped publishing never freezes the snapshot: a live edit without any event is seen once the declared full verification interval has passed",scratch(async directory=>{
+test("a journal that stopped publishing never freezes the snapshot: a live edit without any event is seen at once by the witness scan and again by the full verification",scratch(async directory=>{
  const root=live(directory),options=ports(directory),start=Date.now(),interval=policy.incremental.fullVerifySeconds*1000;
  event(options.store,1,"seed.rs");
  await acquire(root,"h95",{...options,now:()=>start});
  write(root,"🧰️framework/a/x.ts","export const x=7;\n");
  const early=(await acquire(root,"h95",{...options,now:()=>start+interval-1000}))!;
- expect([early.via,read(early.snapshotRoot,"🧰️framework/a/x.ts")]).toEqual(["journal","export const x=1;\n"]);
+ expect([early.via,early.witnessed,read(early.snapshotRoot,"🧰️framework/a/x.ts")]).toEqual(["journal",true,"export const x=7;\n"]);
  const late=(await acquire(root,"h95",{...options,now:()=>start+interval+1000}))!;
- expect([late.via,read(late.snapshotRoot,"🧰️framework/a/x.ts")]).toEqual(["listing","export const x=7;\n"]);
+ expect([late.via,late.witnessed,read(late.snapshotRoot,"🧰️framework/a/x.ts")]).toEqual(["listing",true,"export const x=7;\n"]);
 }));
 
 test("a materialized Cargo roster event invalidates the journal-only acquisition before its verification deadline",scratch(async directory=>{
@@ -827,4 +830,20 @@ test("an advance waits for the commands still copying their lane, names the type
  const stuck=snapshotBaseReaderEnterV1(options.base!);clock=0;
  await expect(snapshotBaseReadersDrainV1(options.base!,{now:()=>clock,sleep:async()=>{clock+=1000;}})).rejects.toThrow("snapshot-base-lock-busy");
  stuck();
+}));
+
+test("an edit the replica journal never named is still copied, and a journal that stalls cannot make the snapshot declare a stale cut consistent, equal to an independent SHA-256 oracle",scratch(async directory=>{
+ const root=live(directory),options=ports(directory);
+ event(options.store,1,"seed.rs");
+ await snapshotAdvanceV1({root,base:options.base!},options);
+ write(root,"🧰️framework/a/x.ts","export const x=123456;\n");
+ write(root,"🧰️framework/a/z.ts","export const z=3;\n");
+ rmSync(join(root,"🧰️framework/a/y.ts"));
+ const step=await snapshotAdvanceV1({root,base:options.base!},options);
+ expect([step.via,step.witnessed,step.missed,step.changed,step.consistent]).toEqual(["journal",true,3,3,true]);
+ const paths=[...all.filter(path=>path!=="🧰️framework/a/y.ts"),"🧰️framework/a/z.ts"];
+ expect(read(join(options.base!,"main"),"🧰️framework/a/x.ts")).toBe("export const x=123456;\n");
+ expect(step.digest).toBe(oracle(root,paths));
+ const idle=await snapshotAdvanceV1({root,base:options.base!},options);
+ expect([idle.changed,idle.missed,idle.digest]).toEqual([0,0,step.digest]);
 }));

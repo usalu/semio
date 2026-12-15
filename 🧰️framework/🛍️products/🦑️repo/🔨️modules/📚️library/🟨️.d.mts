@@ -4,6 +4,10 @@ export function nxBuildDependencyImplementationV1():string;
 export function nxBuildDependencyImplementationChangesV1():readonly string[];
 export function nxBuildDependencyImplementationRevisionsV1():readonly Readonly<{path:string;sha256:string}>[];
 export function nxBuildDependencyImplementationChangesFromV1(revisions:readonly Readonly<{path:string;sha256:string}>[]):readonly string[];
+/** 🔒️ Whether the implementation sources are read through the captured reader of a sealed snapshot. */
+export function nxBuildDependencySealedV1():boolean;
+/** 🔄️ The revisions whose file changed on the live tree since they were read. */
+export function nxBuildDependencyImplementationLiveChangesFromV1(revisions:readonly Readonly<{path:string;sha256:string}>[]):readonly Readonly<{path:string;sha256:string}>[];
 export function nxBuildDependencyImplementationProbeV1(options?:{timeoutMilliseconds?:number;maximumBytes?:number}):Readonly<{identity:string;revisions:readonly Readonly<{path:string;sha256:string}>[]}>;
 export function nxBuildEngineReferencesV1(source:string):readonly Readonly<{kind:"module"|"directory-url"|"file-url";specifier:string}>[];
 export function nxBuildEngineSourceFileV1(owner:string,specifier:string):string;

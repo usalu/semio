@@ -1,0 +1,112 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "rows": [
+    {
+     "path": "a",
+     "mode": 493
+    },
+    {
+     "path": "b",
+     "mode": 448
+    },
+    {
+     "path": "c",
+     "mode": 320
+    },
+    {
+     "path": "d",
+     "mode": 383
+    }
+   ],
+   "count": 0,
+   "sample": []
+  },
+  {
+   "rows": [
+    {
+     "path": "a/x",
+     "mode": 438
+    },
+    {
+     "path": "a",
+     "mode": 493
+    },
+    {
+     "path": "b",
+     "mode": 292
+    },
+    {
+     "path": "c",
+     "mode": 192
+    },
+    {
+     "path": "d",
+     "mode": 64
+    },
+    {
+     "path": "e",
+     "mode": 0
+    }
+   ],
+   "count": 5,
+   "sample": [
+    "a/x",
+    "b",
+    "c",
+    "d",
+    "e"
+   ]
+  },
+  {
+   "rows": [
+    {
+     "path": "p8",
+     "mode": 438
+    },
+    {
+     "path": "p7",
+     "mode": 438
+    },
+    {
+     "path": "p6",
+     "mode": 438
+    },
+    {
+     "path": "p5",
+     "mode": 438
+    },
+    {
+     "path": "p4",
+     "mode": 438
+    },
+    {
+     "path": "p3",
+     "mode": 438
+    },
+    {
+     "path": "p2",
+     "mode": 438
+    },
+    {
+     "path": "p1",
+     "mode": 438
+    }
+   ],
+   "count": 8,
+   "sample": [
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5"
+   ]
+  },
+  {
+   "rows": [],
+   "count": 0,
+   "sample": []
+  }
+ ]
+}

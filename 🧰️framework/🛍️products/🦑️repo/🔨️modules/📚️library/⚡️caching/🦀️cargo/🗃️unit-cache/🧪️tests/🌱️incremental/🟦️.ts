@@ -5,9 +5,9 @@ import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
-import {cargoScratchBaseV1} from "../🏖️scratch/🟦️.ts";
+import {cargoScratchSessionV1} from "../🏖️scratch/🟦️.ts";
 
-const here=fileURLToPath(new URL(".",import.meta.url)),script=resolve(here,"../../📜️script.ts"),cargo=process.env.SEMIO_TEST_CARGO??"cargo",base=cargoScratchBaseV1();
+const here=fileURLToPath(new URL(".",import.meta.url)),script=resolve(here,"../../📜️script.ts"),cargo=process.env.SEMIO_TEST_CARGO??"cargo",base=cargoScratchSessionV1();
 type Row={kind:string;crate:string;reason?:string};
 const events=(cache:string,lane:string):Row[]=>{const path=join(cache,"x",lane+".jsonl");return existsSync(path)?readFileSync(path,"utf8").split("\n").filter(Boolean).map(line=>JSON.parse(line) as Row):[];};
 /** 🦀️ One Cargo build of the leaf through the unit-cache wrapper in one lane; the inner compiler records every command line before it execs rustc. The scratch workspace lives below `cargoScratchBaseV1`, outside every enclosing Cargo configuration, workspace manifest and toolchain file, so no repository `.cargo/config.toml` reaches Cargo. */

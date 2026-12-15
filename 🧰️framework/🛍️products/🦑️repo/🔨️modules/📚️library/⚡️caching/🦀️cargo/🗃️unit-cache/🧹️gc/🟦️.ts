@@ -4,7 +4,8 @@ import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {pruneEntriesV1,recordEvictionV1} from "../💾️store/🟦️.ts";
 import {lanePathsV1,listLanesV1,removeLaneV1} from "../🧵️lane/🟦️.ts";
 import {collectIncrementalV1} from "./🌱️incremental/🟦️.ts";
-import {collectNativeCargoV1,type NativeCargoRunV1} from "./🦀️native/🟦️.ts";
+import {collectNativeCargoOrZeroV1,collectNativeCargoV1,type NativeCargoRunV1} from "./🦀️native/🟦️.ts";
+import {collectRelayoutLeftoversV1} from "./🧹️relayout-leftovers/🟦️.ts";
 import {type UnitImagesV1} from "./🧱️units/🟦️.ts";
 import {NATIVE_IMAGE_RELIEF_V1,nativeImagePressureV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
@@ -163,7 +164,18 @@ export function hostFreeBytesOfRootV1(root:string):number{
 export async function estimateUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;native?:NativeCargoRunV1}>={}):Promise<number>{
  const before=measureVolumeV1(store,1);
  let total=await collectNativeCargoV1(store,{dryRun:true,needBytes,signal:options.signal,run:options.native});const left=()=>Math.max(0,needBytes-total);
+ if(left()>0)total+=(await collectRelayoutLeftoversV1(join(store,"u"),{dryRun:true,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
  if(left()>0)total+=(await collectIncrementalV1(store,{dryRun:true,volumeBytes:before.volumeBytes,needBytes:left,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
+ return total;
+}
+
+/** 🧹️ Frees `needBytes` of the unit storage of `store`: the native Cargo collection (it never stops the stages behind it), the stale aside directories of an interrupted re-layout, then the idle incremental sessions, each asked only for what the stages before it left over; every stage is lock-aware and never takes what a live process or a lease holds. Answers the bytes freed.
+ * @see {@link estimateUnitStorageV1} the same stages as a dry run */
+export async function reclaimUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;native?:NativeCargoRunV1;write?:(line:string)=>void}>={}):Promise<number>{
+ const before=measureVolumeV1(store,1),write=options.write===undefined?{}:{write:options.write};
+ let total=await collectNativeCargoOrZeroV1(store,{dryRun:false,needBytes,signal:options.signal,run:options.native,...write});const left=()=>Math.max(0,needBytes-total);
+ if(left()>0)total+=(await collectRelayoutLeftoversV1(join(store,"u"),{dryRun:false,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
+ if(left()>0)total+=(await collectIncrementalV1(store,{dryRun:false,volumeBytes:before.volumeBytes,needBytes:left,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
  return total;
 }
 

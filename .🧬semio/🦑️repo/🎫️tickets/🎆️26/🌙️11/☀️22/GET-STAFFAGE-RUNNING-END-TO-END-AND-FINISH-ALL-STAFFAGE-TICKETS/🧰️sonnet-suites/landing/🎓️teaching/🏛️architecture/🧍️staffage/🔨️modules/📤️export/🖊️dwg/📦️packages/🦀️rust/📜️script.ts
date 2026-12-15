@@ -5,9 +5,9 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { digestPath, sourceDigest } from "./🔏️digest/🟦️.ts";
+import { digestPath, serves, sourceDigest, type Configuration } from "./🔏️digest/🟦️.ts";
 
-const configuration: "prototype" | "release" = process.env.SEMIO_BUILD_MODE === "release" ? "release" : "prototype";
+const configuration: Configuration = process.env.SEMIO_BUILD_MODE === "release" ? "release" : "prototype";
 const crate = import.meta.dirname;
 const manifest = join(crate, "Cargo.toml");
 const target = resolve(crate, "../..", "staffage_dwg.wasm");
@@ -19,10 +19,10 @@ function cargo(args: readonly string[], capture = false): { readonly status: num
   return { status: result.status ?? 1, stdout: result.stdout ?? "" };
 }
 
-/** 🧾️ Whether the installed module is the build of exactly these library sources in this configuration: then cargo, and the image of its target directory, are not needed. A module without a recorded configuration counts as current by its content digest alone. */
+/** 🧾️ Whether the installed module is the build of exactly these library sources in a configuration that serves this one ({@link serves}): then cargo, and the image of its target directory, are not needed. */
 function current(digest: string): boolean {
   const recorded = `${target}.configuration`;
-  return existsSync(target) && existsSync(digestPath(target)) && readFileSync(digestPath(target), "utf8").trim() === digest && (!existsSync(recorded) || readFileSync(recorded, "utf8").trim() === configuration);
+  return existsSync(target) && existsSync(digestPath(target)) && readFileSync(digestPath(target), "utf8").trim() === digest && serves(existsSync(recorded) ? readFileSync(recorded, "utf8").trim() : undefined, configuration);
 }
 
 /** 🕸️ Builds the WebAssembly module and installs it as `staffage_dwg.wasm`; returns the installed path. */

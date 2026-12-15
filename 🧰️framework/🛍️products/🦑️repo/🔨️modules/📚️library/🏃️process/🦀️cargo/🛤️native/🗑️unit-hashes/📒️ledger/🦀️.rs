@@ -221,7 +221,7 @@ pub fn admit(request: &Admission<'_>, ports: &mut Ports<'_>) -> Result<Lease, Re
     loop {
         if (ports.cancelled)() { return fail(&stop, &file, Refused::Cancelled); }
         if !beating {
-            match roomy(request.root, || std::fs::create_dir_all(&directory)).and_then(|()| write("waiting", None)) {
+            match roomy(request.root, || lanes::create_below_existing(&directory)).and_then(|()| write("waiting", None)) {
                 Ok(()) => { beating = true; beat(file.clone(), stop.clone()); }
                 Err(error) if error.raw_os_error() == Some(28) => { deferred += 1; if deferred >= number("claimAttempts") { return fail(&stop, &file, Refused::Full); } }
                 Err(_) => { return if request.minimum_bytes.is_some() { fail(&stop, &file, Refused::Full) } else { stop.store(true, Ordering::Release); Ok(Lease::unlimited()) }; }

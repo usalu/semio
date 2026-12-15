@@ -7,6 +7,7 @@ import type {RemoteCacheBlobRowV1,RemoteCacheDropV1} from "../🧹️collector/�
 import {entryReusedV1,keepValueV1,acquireRemoteCacheLockV1,planRemoteCacheBlobBoundV1,planRemoteCacheCollectionV1,REMOTE_CACHE_COLLECTOR_LOCK_V1,removeRemoteCacheEntryV1,walkRemoteCacheDirectoryV1,type RemoteCacheStepV1} from "../🧹️collector/🟦️.ts";
 import {parseRemoteCacheActionResultV1} from "../🔬️action-result/🟦️.ts";
 import {RemoteCacheLedgerV1,type RemoteCacheRetentionStatusV1} from "../🧾️ledger/🟦️.ts";
+import {RemoteCacheDroppedKeysV1} from "../🪦️dropped-keys/🟦️.ts";
 import {readCasPinsV1} from "../../🗄️cas/📌️pins/🟦️.ts";
 import {type RemoteCacheUploadDemandV1,foldPinFingerprintV1,planRemoteCachePinsV1,remoteCacheOwnHolderV1,remoteCachePinPassDueV1,REMOTE_CACHE_PIN_FINGERPRINT_SEED_V1,type RemoteCachePinSourceV1} from "../⚖️pin-budget/🟦️.ts";
 import {createCasSlicerV1,sortSlicedV1,type CasSlicerV1} from "../../🗄️cas/⏳️slices/🟦️.ts";
@@ -131,6 +132,7 @@ export class RemoteCacheStoreV1{
  private reserved=0;
  private clock=0;
  private readonly ledger:RemoteCacheLedgerV1|undefined;
+ private readonly dropped=new RemoteCacheDroppedKeysV1(20000);
  private scanned=false;
  private indexing:Promise<void>=Promise.resolve();
  private fullScanAt=0;
@@ -154,7 +156,7 @@ export class RemoteCacheStoreV1{
  private readonly causes=new Map<string,StaleCauseV1>();
  private causeBytes=0;
  private readonly writing=join(".tmp",`${process.pid}-${ownProcessIdentityV1().startMs}-${randomUUID()}`);
- private readonly options:RemoteCacheStoreOptionsV1; private constructor(options:RemoteCacheStoreOptionsV1){this.options=options;this.ledger=options.retention===undefined?undefined:new RemoteCacheLedgerV1({clock:()=>Date.now()});}
+ private options:RemoteCacheStoreOptionsV1; private constructor(options:RemoteCacheStoreOptionsV1){this.options=options;this.ledger=options.retention===undefined?undefined:new RemoteCacheLedgerV1({clock:()=>Date.now()});}
  /** 🫀️ A slicer whose every real yield of the event loop is announced as a `work` event: a collection that takes minutes shows progress to the launcher that watches the index read, and a loop that never yields shows none. */
  private slice():CasSlicerV1{
   const inner=this.options.slicer?.()??createCasSlicerV1(this.options.sliceMilliseconds??8),announce=this.options.onEvent;
@@ -201,6 +203,7 @@ export class RemoteCacheStoreV1{
   for(const name of await readdir(join(store.root,".tmp")))if(!/^\d+-\d+-/u.test(name)||!processHolderAliveV1({pid:Number.parseInt(name,10),startMs:Number(name.split("-")[1])}))await rm(join(store.root,".tmp",name),{recursive:true,force:true});
   await mkdir(store.temporary,{recursive:true});
   if(store.ledger)try{store.ledger.restore(JSON.parse(await readFile(join(store.root,".retention","ledger.json"),"utf8")));}catch{}
+  try{store.dropped.restore(JSON.parse(await readFile(join(store.root,".retention","dropped.json"),"utf8")));}catch{}
   if(options.host&&options.retention)try{await store.restorePins();}catch{}
   const ready=():void=>{options.onEvent?.({stage:"ready",entries:store.index.size,bytes:store.index.bytes});};
   if(options.startupScan==="await"){await store.restoreSnapshot();await store.scan(32,store.restored);await store.saveSnapshot();ready();void store.exclusively(()=>store.collect()).catch(()=>undefined);return store;}
@@ -355,6 +358,14 @@ export class RemoteCacheStoreV1{
   return {checked,dangling,repaired};
  }
 
+ /** 📏️ Sets the byte bound of a running store (the sizing of the policy recomputes it from the disk); a bound below what the store holds starts a collection that evicts down to it. Refuses a bound under two entries. */
+ retune(maximumBytes:number):void{
+  if(!Number.isSafeInteger(maximumBytes)||maximumBytes<this.options.maximumEntryBytes*2)throw Error("Finite remote cache bounds required: the store holds at least two entries");
+  if(maximumBytes===this.options.maximumBytes)return;
+  this.options={...this.options,maximumBytes};
+  if(this.index.bytes+this.reserved>maximumBytes)void this.collect().catch(()=>undefined);
+ }
+
  /** 📊️ Reports the current fill. */
  usage():RemoteCacheStoreUsageV1{return Object.freeze({entries:this.index.size,bytes:this.index.bytes,reservedBytes:this.reserved,maximumBytes:this.options.maximumBytes,maximumEntryBytes:this.options.maximumEntryBytes,slotted:this.index.slotted,...this.retentionStatus(),pins:this.pinStats,evictedEntries:this.evictedEntries,evictedBytes:this.evictedBytes,blobs:{referencedBytes:this.referencedBlobBytes,boundBytes:this.lastBound,evictedBytes:this.evictedBlobBytes,heldSharedBytes:this.heldSharedBytes,graph:{protectedEntries:this.protectedRows.size,protectedBytes:this.protectedBytes,reservedBytes:this.graphReserve(this.lastBound),evictedEntries:this.graphEvicted,supersededBytes:this.supersededBytes()}}});}
  private graphReserve(bound:number|null):number|null{const graph=this.options.graph;return bound===null||graph===undefined?null:Math.floor(bound*graph.sharePercent/100);}
@@ -403,7 +414,7 @@ export class RemoteCacheStoreV1{
   if(kind==="cas"&&this.options.host)return;
   const relative=this.relative(namespace,kind,key);
   try{await unlink(this.path(relative));}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
-  this.forget(relative);await removeRemoteCacheMetaV1(this.root,relative).catch(()=>undefined);
+  this.forget(relative);if(kind==="ac")this.dropped.add(relative);await removeRemoteCacheMetaV1(this.root,relative).catch(()=>undefined);
  }
 
  /** 🧹️ Plans and removes, in this order: unusable values, values that are stale against the synchronized tree or unreached (in enforce mode only; never one an active claim holds or one stored within the grace), values that declared nothing idle longer than the authored age, then the least valuable values (stale or unreached, undeclared, live; least recently used first) until the fill is at most nine tenths of the bound and, with an index budget, the entries at most nine tenths of the entry cap; every sweep records what it found (and, in dry-run mode, what it would retire) for `stalenessStatus`; afterwards it offers the blobs no remaining entry references to the host store, which keeps every blob a live pin, a recent access or a workspace hard link protects. Calls queue behind each other, and none runs before the index is complete. */
@@ -452,7 +463,7 @@ export class RemoteCacheStoreV1{
     if(this.ledger){const[namespace,kindName,,name]=drop.key.split("/");dropRows.push(this.ledger.drop({key:drop.key,reason:drop.reason,origin:this.origins?.origin(namespace!,kindName!,name!),storedAt,accessed,bytes:drop.size}));}
     const verdict=row<0?undefined:index.verdictOf(row),cause=drop.reason==="stale"&&verdict?.state==="stale"?verdict.cause:undefined;
     if(row>=0&&index.refsKnown(row))for(const id of index.refIds(row)){const hash=digests.hex(id);refs.add(hash);if(cause!==undefined)tombstones.set(hash,cause);}
-    this.forget(drop.key);
+    this.forget(drop.key);if(drop.key.split("/")[1]==="ac")this.dropped.add(drop.key);
     if(drop.reason==="stale")retiredNow++;
     removedEntries++;removedBytes+=drop.size;
    }
@@ -654,9 +665,11 @@ export class RemoteCacheStoreV1{
   }
   this.cursor=count===0?0:(this.cursor+batch)%count;return found;
  }
+ /** 🪦️ Whether the retention dropped this action result and the store still remembers it (the most recent twenty thousand; kept across restarts), so a lookup that finds nothing can be told from one of a key never stored. */
+ recentlyDropped(namespace:string,kind:RemoteCacheKindV1,key:string):boolean{return this.dropped.has(`${namespace}/${kind}/${key.slice(0,2)}/${key}`);}
  private async saveLedger():Promise<void>{
   if(this.ledger===undefined)return;
-  try{const directory=join(this.root,".retention");await mkdir(directory,{recursive:true});const temporary=join(directory,`ledger-${process.pid}.tmp`);await writeFile(temporary,JSON.stringify(this.ledger.snapshot()));await rename(temporary,join(directory,"ledger.json"));const retained=this.retentionStatus().retained;if(retained!==undefined){const record=join(directory,`status-${process.pid}.tmp`);await writeFile(record,JSON.stringify({version:1,atMs:Date.now(),retained}));await rename(record,join(directory,"status.json"));}}catch{}
+  try{const directory=join(this.root,".retention");await mkdir(directory,{recursive:true});const temporary=join(directory,`ledger-${process.pid}.tmp`);await writeFile(temporary,JSON.stringify(this.ledger.snapshot()));await rename(temporary,join(directory,"ledger.json"));const kept=join(directory,`dropped-${process.pid}.tmp`);await writeFile(kept,JSON.stringify(this.dropped.snapshot()));await rename(kept,join(directory,"dropped.json"));const retained=this.retentionStatus().retained;if(retained!==undefined){const record=join(directory,`status-${process.pid}.tmp`);await writeFile(record,JSON.stringify({version:1,atMs:Date.now(),retained}));await rename(record,join(directory,"status.json"));}}catch{}
  }
 
  /** 🪐️ Judges every row of the index against the synchronized tree ({@link judgeStalenessIndexV1}): the verdicts are written into the index as one byte per row, the answer is the rows in the order they were judged (`undefined` when staleness is off). */

@@ -29,10 +29,11 @@ describe("animation sampling", () => {
 
   it("matches three's keyframe interpolants", () => {
     const wave = doc.animations.find((a) => a.id === "wave")!;
-    const [arm, slider, colour] = wave.channels;
-    const q = (new QuaternionKeyframeTrack(".quaternion", arm!.times as number[], arm!.values as number[]) as any).createInterpolant();
-    const step = (new VectorKeyframeTrack(".position", slider!.times as number[], slider!.values as number[], InterpolateDiscrete) as any).createInterpolant();
-    const lerp = new VectorKeyframeTrack(".color", colour!.times as number[], (colour!.values as number[]).filter((_, i) => i % 4 !== 3), InterpolateLinear);
+    const [arm, slider, colour] = wave.tracks;
+    const timesOf = (track: (typeof wave.tracks)[number]): number[] => track.keys.map((key) => wave.times[key]!);
+    const q = (new QuaternionKeyframeTrack(".quaternion", timesOf(arm!), arm!.values as number[]) as any).createInterpolant();
+    const step = (new VectorKeyframeTrack(".position", timesOf(slider!), slider!.values as number[], InterpolateDiscrete) as any).createInterpolant();
+    const lerp = new VectorKeyframeTrack(".color", timesOf(colour!), (colour!.values as number[]).filter((_, i) => i % 4 !== 3), InterpolateLinear);
     expect(lerp.getValueSize()).toBe(3);
     for (const t of [0, 0.25, 0.5, 0.75, 1, 1.3, 1.9]) {
       const pose = poseModel(doc, { animation: "wave", timeS: t });
@@ -47,8 +48,8 @@ describe("animation sampling", () => {
 
   it("accumulates only opted-in loop translation across positive and negative cycles", () => {
     const v = data.cycleTravel;
-    const channel = { target: { node: "root", path: "translation" }, interpolation: "linear", times: [0, v.durationS], values: v.values, cycleTranslation: v.delta } as const;
-    const animation = { id: "travel", title: { en: "Travel", de: "Reise" }, durationS: v.durationS, loop: true, channels: [channel], events: [] } as const;
+    const channel = { target: { node: "root", path: "translation" }, interpolation: "linear", keys: [0, 1], values: v.values, cycleTranslation: v.delta } as const;
+    const animation = { id: "travel", title: { en: "Travel", de: "Reise" }, durationS: v.durationS, loop: true, times: [0, v.durationS], tracks: [channel], events: [] } as const;
     const moving = { ...doc, animations: [animation] } as ModelDocument;
     const track = new VectorKeyframeTrack(".position", [0, v.durationS], v.values).createInterpolant();
     for (const timeS of v.timesS) {
@@ -59,7 +60,7 @@ describe("animation sampling", () => {
       expect(new Vector3(world[12]!, world[13]!, world[14]!).distanceTo(expected)).toBeLessThan(1e-6);
     }
     for (const durationS of v.seamDurationsS) {
-      const timed = { ...moving, animations: [{ ...animation, durationS, channels: [{ ...channel, times: [0, durationS] }] }] } as ModelDocument;
+      const timed = { ...moving, animations: [{ ...animation, durationS, times: [0, durationS] }] } as ModelDocument;
       for (const offset of [-1e-8, 0, 1e-8]) {
         const timeS = 5 * durationS + offset;
         const expected = new Vector3(...v.delta).multiplyScalar(timeS / durationS);
@@ -68,7 +69,7 @@ describe("animation sampling", () => {
       }
     }
     for (const [durationS, cycle] of v.boundaryCases) {
-      const timed = { ...moving, animations: [{ ...animation, durationS, channels: [{ ...channel, times: [0, durationS] }] }] } as ModelDocument;
+      const timed = { ...moving, animations: [{ ...animation, durationS, times: [0, durationS] }] } as ModelDocument;
       for (const offset of [-1e-8, 0, 1e-8]) {
         const timeS = cycle * durationS + offset;
         const world = poseModel(timed, { animation: "travel", timeS }).world.root!;
@@ -78,10 +79,10 @@ describe("animation sampling", () => {
     }
     const invalid = { ...moving, animations: [{ ...animation, loop: false }] } as ModelDocument;
     const issue = validateModel(invalid).find((candidate) => candidate.path.endsWith("/cycleTranslation"))!;
-    expect(issue.code).toBe("bad-channel");
+    expect(issue.code).toBe("bad-track");
     expect(issue.message.en.length).toBeGreaterThan(0);
     expect(issue.message.de.length).toBeGreaterThan(0);
-    const stationary = { ...moving, animations: [{ ...animation, channels: [{ ...channel, cycleTranslation: undefined }] }] } as ModelDocument;
+    const stationary = { ...moving, animations: [{ ...animation, tracks: [{ ...channel, cycleTranslation: undefined }] }] } as ModelDocument;
     expect(poseModel(stationary, { animation: "travel", timeS: 2 }).world.root![12]).toBe(0);
   });
 

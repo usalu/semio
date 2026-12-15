@@ -49,7 +49,7 @@ test("a ledger read removes the grant of a dead process, the grant of a reused p
 test("the start of a real process is told to within two seconds, and an unknown pid has none",()=>{
  const started=processStartMillisecondsV1(process.pid);
  if(process.platform==="win32")expect(started).toBeUndefined();
- else expect(Math.abs(started!-(Date.now()-process.uptime()*1000))).toBeLessThan(2500);
+ else{const printed=spawnSync("ps",["-o","etime=","-p",String(process.pid)],{encoding:"utf8"}).stdout.trim(),parts=printed.split(/[-:]/u).map(Number),[seconds,minutes,hours,days]=[...parts].reverse(),elapsed=((days??0)*24*3600+(hours??0)*3600+(minutes??0)*60+(seconds??0))*1000;expect(Math.abs(started!-(Date.now()-elapsed)),"within the whole second ps prints").toBeLessThan(2000);}
  const dead=spawnSync(process.execPath,["--eval","0"]);
  expect(dead.status).toBe(0);expect(processStartMillisecondsV1(dead.pid!)).toBeUndefined();
  expect(processStartMillisecondsV1(0)).toBeUndefined();expect(processStartMillisecondsV1(process.pid,"win32")).toBeUndefined();

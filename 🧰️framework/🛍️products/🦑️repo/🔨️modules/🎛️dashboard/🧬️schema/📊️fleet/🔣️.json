@@ -164,7 +164,12 @@
             "cache.refused.gateway",
             "cache.refused.timeout",
             "cache.refused.unreachable",
-            "cache.refused.other"
+            "cache.refused.healing",
+            "cache.refused.other",
+            "cache.remote.ac.miss.new",
+            "cache.remote.ac.miss.evicted",
+            "cache.remote.ac.miss.stale",
+            "cache.remote.ac.miss.other"
           ]
         },
         {

@@ -53,6 +53,32 @@ fn refused_accept_settles_through_finish_refused_and_drops_without_assert(){
  }).unwrap()}).unwrap();assert!(authority.into_recipient().is_ok());
 }
 
+/// 🛟️ An error injected mid-turn leaves actions in every phase; abandoning settles them all so the issuer retires and nothing panics on drop.
+#[test]
+fn abandon_settles_actions_held_by_an_errored_turn_in_every_phase(){
+ struct Acceptor;
+ impl OriginalConstructionRecipient for Acceptor{
+  type Context<'a,'b>=() where 'b:'a;
+  fn validate_context<'a,'b>(&self,_:&())->Result<(),ValueError> where 'b:'a{Ok(())}
+  fn source_turn<'a,'b>(&self,_:&())->Option<crate::OriginalSourceTurnIdentity> where 'b:'a{None}
+  fn grant<'r,'a,'b>(&mut self,_:&mut (),q:OriginalConstructionGrant<'r>)->OriginalConstructionGrantComplete<'r> where 'b:'a{q.complete(Ok(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:usize::MAX,maximum_release_bytes:usize::MAX,maximum_depth:1,..Default::default()}))}
+  fn accept<'r,'a,'b>(&mut self,_:&mut (),r:OriginalConstructionAccept<'r>)->OriginalConstructionAcceptComplete<'r> where 'b:'a{r.complete(Ok(()))}
+  fn submitted<'a,'b>(&self,_:&())->RetainedCloneProgress where 'b:'a{Default::default()}
+ }
+ let mut payer=crate::OriginalWorkAuthority::new(ConstructionTestWork);let mut authority=OriginalConstructionAuthority::new(Acceptor);
+ payer.with_loan(&mut None,|work_loan|{let mut work_loan=work_loan.reborrow();let mut work=crate::OriginalWork::empty();work.recipient=Some(&mut work_loan);authority.with_loan(&mut (),|loan|{
+  let borrow=crate::OriginalWorkBorrow::new(&mut work);let(mut fresh,mut granted,mut accepted,mut pending)=(None,None,None,None);
+  loan.begin(Default::default(),&mut fresh,&borrow).unwrap();
+  loan.begin(Default::default(),&mut granted,&borrow).unwrap();loan.quote(granted.as_mut().unwrap()).unwrap();loan.recover_grant(granted.as_mut().unwrap()).unwrap().unwrap().unwrap();
+  loan.begin(Default::default(),&mut accepted,&borrow).unwrap();loan.quote(accepted.as_mut().unwrap()).unwrap();loan.recover_grant(accepted.as_mut().unwrap()).unwrap().unwrap().unwrap();loan.post(accepted.as_mut().unwrap(),Default::default(),None).unwrap();
+  loan.begin(Default::default(),&mut pending,&borrow).unwrap();loan.quote(pending.as_mut().unwrap()).unwrap();
+  assert!(loan.has_live_actions());
+  loan.abandon(&mut fresh);loan.abandon(&mut granted);loan.abandon(&mut accepted);loan.abandon(&mut pending);
+  assert!(fresh.is_none()&&granted.is_none()&&accepted.is_none()&&pending.is_none()&&!loan.has_live_actions());
+  let mut completion=None;loan.abandon_completion(&mut completion);assert!(completion.is_none());
+ }).unwrap()}).unwrap();assert!(authority.into_recipient().is_ok());
+}
+
 #[test]
 fn construction_completion_retries_refused_receipts_without_another_completion(){
  struct Producer{refusals:usize}

@@ -3,6 +3,12 @@
 use super::*;
 
 //#region 🧩️Job
+enum Recovery {
+    Backtrack,
+    Restart,
+    Fail(WfcFailureKind),
+}
+
 impl<T: Topology + Clone> WfcJob<T> {
     fn acquire_source(&mut self) {
         let Some(source) = self.pop_queue() else {
@@ -93,11 +99,61 @@ impl<T: Topology + Clone> WfcJob<T> {
         self.state.arc_cursor.as_mut().expect("arc cursor").clear_arc();
     }
 
+    fn wiped_node(&self) -> Option<NodeId> {
+        self.state.contradiction.or_else(|| self.state.domain_counts.iter().position(|&count| count == 0).map(NodeId::from_index))
+    }
+
+    fn failure_of(&self, kind: WfcFailureKind) -> WfcFailure {
+        WfcFailure { kind, node: self.wiped_node().map(NodeId::get), attempts: self.state.attempt + 1, backtracks: self.state.backtracks, observations: self.state.observations }
+    }
+
+    /// 🧯️ The typed reason this job ended without a solution, `None` while it is running or solved.
+    pub fn failure(&self) -> Option<WfcFailure> {
+        if self.state.stage != WfcStage::Complete || (self.state.contradiction.is_none() && self.state.empty_count == 0) {
+            return None;
+        }
+        Some(self.state.failure.unwrap_or_else(|| self.failure_of(WfcFailureKind::Unsatisfiable)))
+    }
+
+    fn recovery(&self) -> Recovery {
+        if self.state.decisions.is_empty() {
+            return Recovery::Backtrack;
+        }
+        if self.config.max_backtracks.is_some_and(|limit| self.state.backtracks >= limit) {
+            return Recovery::Fail(WfcFailureKind::BacktrackBudgetExhausted);
+        }
+        match self.config.restart.backtrack_budget(u64::from(self.state.attempt)) {
+            Some(budget) if self.state.attempt_backtracks >= budget => {
+                if self.state.attempt.saturating_add(1) < self.config.max_attempts {
+                    Recovery::Restart
+                } else {
+                    Recovery::Fail(WfcFailureKind::AttemptsExhausted)
+                }
+            }
+            _ => Recovery::Backtrack,
+        }
+    }
+
     pub(super) fn detect(&mut self) {
         if self.state.contradiction.is_some() || self.state.empty_count > 0 {
-            self.state.backtrack_frame = self.state.decisions.pop();
-            self.state.backtracks += 1;
-            self.state.stage = WfcStage::BacktrackTrailEntry;
+            match self.recovery() {
+                Recovery::Backtrack => {
+                    self.state.backtrack_frame = self.state.decisions.pop();
+                    self.state.backtracks += 1;
+                    self.state.attempt_backtracks += 1;
+                    self.state.stage = WfcStage::BacktrackTrailEntry;
+                }
+                Recovery::Restart => {
+                    self.state.backtrack_frame = self.state.decisions.first().copied();
+                    self.state.decisions.clear();
+                    self.state.restarting = true;
+                    self.state.stage = WfcStage::BacktrackTrailEntry;
+                }
+                Recovery::Fail(kind) => {
+                    self.state.failure = Some(self.failure_of(kind));
+                    self.state.stage = WfcStage::Complete;
+                }
+            }
         } else if self.state.queue.is_empty() && self.state.arc_cursor.is_none() {
             self.state.stage = if self.state.singleton_count == self.state.domains.len() { WfcStage::Complete } else { WfcStage::CommitSlot };
         } else {
@@ -124,6 +180,13 @@ impl<T: Topology + Clone> WfcJob<T> {
         self.state.contradiction = None;
         self.state.arc_cursor = None;
         self.reset_queue();
+        if std::mem::take(&mut self.state.restarting) {
+            self.state.attempt += 1;
+            self.state.attempt_backtracks = 0;
+            self.state.rng = JobRng::for_attempt(self.state.operation_seed, self.state.attempt);
+            self.state.stage = WfcStage::FindMinimumEntropySlot;
+            return;
+        }
         self.remove_pattern(frame.node, frame.candidate, true);
         self.state.revisions[frame.node.index()] += 1;
         if self.state.domain_counts[frame.node.index()] == 0 {
@@ -170,6 +233,8 @@ impl<T: Topology + Clone> WfcJob<T> {
                     self.state.observations,
                     self.state.compatibility_edges,
                     self.state.backtracks,
+                    u64::from(self.state.attempt),
+                    self.state.attempt_backtracks,
                     self.state.domains.len() as u64,
                     self.model.pattern_count() as u64,
                     self.state.trail.len() as u64,

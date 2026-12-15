@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/change-edge/schema.json",
+  "title": "ChangeEdge",
+  "x-semio-invariant": [
+    {
+      "id": "no-self-loop",
+      "description": {
+        "en": "An adjacency edge connects two different slots, so fromSlotId differs from toSlotId.",
+        "de": "Eine Nachbarschaftskante verbindet zwei verschiedene Slots, fromSlotId unterscheidet sich also von toSlotId."
+      }
+    }
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fromSlotId",
+    "id",
+    "relation",
+    "toSlotId"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Edge",
+          "de": "Kante"
+        },
+        "ref": {
+          "kind": "edge"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "fromSlotId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "From slot",
+          "de": "Von Slot"
+        },
+        "ref": {
+          "kind": "slot",
+          "domain": "slot",
+          "granularity": "slot"
+        },
+        "group": "target",
+        "order": 20
+      }
+    },
+    "toSlotId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "To slot",
+          "de": "Zu Slot"
+        },
+        "ref": {
+          "kind": "slot",
+          "domain": "slot",
+          "granularity": "slot"
+        },
+        "group": "target",
+        "order": 30
+      }
+    },
+    "relation": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Relation",
+          "de": "Relation"
+        },
+        "group": "rule",
+        "order": 40
+      }
+    }
+  }
+}

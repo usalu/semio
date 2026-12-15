@@ -42,7 +42,7 @@ const signingOf=(origin:string):FleetCollectSigningV1=>{
 };
 
 test("source snapshot namespace is kept by real overlay preview and explicit cleanup",async()=>{
- const {landOverlayBaseV1}=await import("../../🚉️land/🟦️.ts"),{cleanRemoteRootsV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),{readSnapshotPolicyV1}=await import("../../📸️snapshot/🟦️.ts"),db=new Database(":memory:");
+ const {landOverlayBaseV1}=await import("../../🚉️land/🏠️overlay-base/🟦️.ts"),{cleanRemoteRootsV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),{readSnapshotPolicyV1}=await import("../../📸️snapshot/🟦️.ts"),db=new Database(":memory:");
  const root=mkdtempSync(join(tmpdir(),"fleet-snapshot-")),env={SEMIO_LAND_CACHE:join(root,"land")},base=landOverlayBaseV1(root,env),snapshot=readSnapshotPolicyV1().storage.directory;
  try{
   const rows=JSON.parse(await Bun.file(join(import.meta.dir,"🧫️fixtures/snapshot-namespace.json")).text()) as {name:string;protected:boolean}[];
@@ -66,7 +66,7 @@ test("worker overlay custody protects held and unowned roots while retired roots
 });
 
 test("real overlay preview follows ownership and age vectors",async()=>{
- const {landOverlayBaseV1}=await import("../../🚉️land/🟦️.ts"),{remoteOverlayClaimV1,remoteOverlayMarkV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),db=new Database(":memory:"),root=mkdtempSync(join(tmpdir(),"fleet-age-")),env={SEMIO_LAND_CACHE:join(root,"land")},base=landOverlayBaseV1(root,env),releases:(()=>void)[]=[];
+ const {landOverlayBaseV1}=await import("../../🚉️land/🏠️overlay-base/🟦️.ts"),{remoteOverlayClaimV1,remoteOverlayMarkV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),db=new Database(":memory:"),root=mkdtempSync(join(tmpdir(),"fleet-age-")),env={SEMIO_LAND_CACHE:join(root,"land")},base=landOverlayBaseV1(root,env),releases:(()=>void)[]=[];
  try{
   const rows=JSON.parse(await Bun.file(join(import.meta.dir,"🧫️fixtures/overlay-lifetime.json")).text()) as {id:string;marked:boolean;held:boolean;ageHours:number;eligible:boolean}[];
   for(const row of rows){const name="w-"+row.id;mkdirSync(join(base,name),{recursive:true});if(row.marked)remoteOverlayMarkV1(join(base,name));if(row.held){const release=await remoteOverlayClaimV1(base,name);expect(release).toBeDefined();releases.push(release!);}const age=(Date.now()-row.ageHours*HOUR)/1000;utimesSync(join(base,name),age,age);const expected=(db.query("select ? and not ? and ?>=6 as eligible").get(row.marked,row.held,row.ageHours) as {eligible:number}).eligible===1;expect(row.eligible).toBe(expected);}
@@ -247,7 +247,7 @@ const tree=()=>{
  writeFileSync(made.alive+P.leakedImages.creatorSuffix,JSON.stringify({pid:111}));writeFileSync(made.gone+P.leakedImages.creatorSuffix,JSON.stringify({pid:222}));
  symlinkSync(made.old,join(root,base,"🧰️scripts","link.dmg"));
  writeFileSync(join(root,base,"🧰️scripts","notes.md"),"x");
- const holders:string[]=[],detached:string[]=[],detaching={ok:true},ports:LeakedImagePortsV1={now:()=>NOW,attached:async()=>new Map([[made.mounted,["/dev/disk9"]],[made.scratch,["/dev/disk10"]]]),detach:async devices=>{if(detaching.ok)detached.push(...devices);return detaching.ok;},holders:async path=>{holders.push(path.split("/").pop()!);return path.endsWith("held.dmg")?1:0;},alive:pid=>pid===111,scratchRoots:()=>[scratch]};
+ const holders:string[]=[],detached:string[]=[],detaching={ok:true},ports:LeakedImagePortsV1={now:()=>NOW,attached:async()=>new Map([[made.mounted,["/dev/disk9"]],[made.scratch,["/dev/disk10"]]]),detach:async (_image,devices)=>{if(detaching.ok)detached.push(...devices);return detaching.ok;},holders:async path=>{holders.push(path.split("/").pop()!);return path.endsWith("held.dmg")?1:0;},alive:pid=>pid===111,scratchRoots:()=>[scratch]};
  return{root,scratch,made,ports,holders,detached,detaching,cleanup:()=>{rmSync(root,{recursive:true,force:true});rmSync(scratch,{recursive:true,force:true});}};
 };
 

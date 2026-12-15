@@ -67,7 +67,8 @@ export class ProtectedActorResponseCaptureV1 {
     task=this.capture(response).catch(this.refuse).finally(()=>this.pending.delete(task));this.pending.add(task);
     try{if(url.pathname.endsWith("/manifest"))this.manifests.set(JSON.stringify(parseDocumentOpenIntentV1(response.request().postDataJSON())),task);}catch(error){this.refuse(error);}
   };
-  constructor(private readonly network:ProtectedActorNetworkPortV1,private readonly hubUrl:string,private readonly wanted?:Readonly<{selection:ProtectedActorSelectionV1;kindId:string}>){network.on("response",this.observe);}
+  private readonly network:ProtectedActorNetworkPortV1;private readonly hubUrl:string;private readonly wanted?:Readonly<{selection:ProtectedActorSelectionV1;kindId:string}>;
+  constructor(network:ProtectedActorNetworkPortV1,hubUrl:string,wanted?:Readonly<{selection:ProtectedActorSelectionV1;kindId:string}>){this.network=network;this.hubUrl=hubUrl;this.wanted=wanted;network.on("response",this.observe);}
   private retire():void{for(const input of this.inputs){input.release();this.bodies.delete(input.body);input.body.fill(0);}this.inputs.length=0;}
   private async capture(response:ProtectedActorResponsePortV1):Promise<void>{
     const asset=new URL(response.url()).pathname.split("/").at(-1)!,request=response.request(),intent=parseDocumentOpenIntentV1(request.postDataJSON()),key=JSON.stringify(intent);

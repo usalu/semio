@@ -33,10 +33,12 @@ def lend(policy,ledger,queue,now):
     view_ledger=[{**g,"reservedMegabytes":max(0,g["reservedMegabytes"]-charged[g["id"]])} if g["id"] in charged else g for g in ledger]
     return view_ledger,[w for w in queue if w["request"]["id"] not in priced],[priced[w["request"]["id"]] for w in queue if w["request"]["id"] in priced],lent
 
+def bare(result):return {**result,"decisions":[{key:value for key,value in row.items() if key!="trace"} for row in result["decisions"]]}
+
 def evaluate(policy,host,ledger,queue,now):
     view_ledger,rest,lent_waiters,lent=lend(policy,ledger,queue,now)
     if not lent_waiters:
-        return {"view":{"ledger":view_ledger,"waiters":rest,"lentWaiters":[],"lent":{}},"expect":upgrade.evaluate(policy,host,view_ledger,rest,now)}
+        return {"view":{"ledger":view_ledger,"waiters":rest,"lentWaiters":[],"lent":{}},"expect":bare(upgrade.evaluate(policy,host,view_ledger,rest,now))}
     free={**host,"availableMegabytes":host["totalMegabytes"]}
     unpriced=[{**g,"reservedMegabytes":0,"observedMegabytes":0} for g in view_ledger]
     first=upgrade.evaluate(policy,free,unpriced,lent_waiters,now)["decisions"]
@@ -46,21 +48,21 @@ def evaluate(policy,host,ledger,queue,now):
         if d["verdict"]=="admit":
             reserved=worth["fixedMegabytes"]+d["jobs"]*worth["perJobMegabytes"];d={**d,"reservedMegabytes":reserved,"reason":"lent"}
             w=next(x for x in queue if x["request"]["id"]==d["id"]);taken[worth["holder"]]=taken.get(worth["holder"],0)+reserved
-            row={"id":d["id"],"operation":w["request"]["operation"],"jobs":d["jobs"],"cpu":d["jobs"]*w["request"]["cpuPerJob"],"reservedMegabytes":reserved,"admittedAtMs":now,"observedMegabytes":None,"pid":w["pid"],"bootAtMs":0,"holder":worth["holder"]}
+            row={"id":d["id"],"operation":w["request"]["operation"],"jobs":d["jobs"],"cpu":d["jobs"]*w["request"]["cpuPerJob"],"reservedMegabytes":reserved,"admittedAtMs":now,"observedMegabytes":None,"priority":w["request"]["priority"],"pid":w["pid"],"bootAtMs":0,"holder":worth["holder"]}
             if w.get("session") is not None:row["session"]=w["session"]
             started.append(row)
         decisions.append(d)
     second_ledger=[{**g,"reservedMegabytes":max(0,g["reservedMegabytes"]-taken[g["id"]])} if g["id"] in taken else g for g in view_ledger]+started
     result=upgrade.evaluate(policy,host,second_ledger,rest,now)
-    return {"view":{"ledger":view_ledger,"waiters":rest,"lentWaiters":lent_waiters,"lent":lent},"expect":{**result,"decisions":decisions+result["decisions"]}}
+    return {"view":{"ledger":view_ledger,"waiters":rest,"lentWaiters":lent_waiters,"lent":lent},"expect":bare({**result,"decisions":decisions+result["decisions"]})}
 
 NOW=1_800_000_000_000
 def host(total,available,**over):
     return {"version":1,"atMs":NOW,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":available,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":2,**over}
 def holder(reserved,observed,**over):
-    return {"id":"showholder1","operation":"show","jobs":1,"cpu":1,"reservedMegabytes":reserved,"admittedAtMs":NOW-10000,"observedMegabytes":observed,"pid":4242,"bootAtMs":1_700_000_000_000,"label":"projects","rampMilliseconds":300000,**over}
+    return {"id":"showholder1","operation":"show","jobs":1,"cpu":1,"reservedMegabytes":reserved,"admittedAtMs":NOW-10000,"observedMegabytes":observed,"priority":"interactive","pid":4242,"bootAtMs":1_700_000_000_000,"label":"projects","rampMilliseconds":300000,**over}
 def child(identifier,reserved,observed,holder_id="showholder1",**over):
-    return {"id":identifier,"operation":"exec","jobs":reserved//1536,"cpu":reserved//1536,"reservedMegabytes":reserved,"admittedAtMs":NOW-5000,"observedMegabytes":observed,"pid":4243,"bootAtMs":1_700_000_000_000,"holder":holder_id,**over}
+    return {"id":identifier,"operation":"exec","jobs":reserved//1536,"cpu":reserved//1536,"reservedMegabytes":reserved,"admittedAtMs":NOW-5000,"observedMegabytes":observed,"priority":"interactive","pid":4243,"bootAtMs":1_700_000_000_000,"holder":holder_id,**over}
 def workers(identifier="farmreq0001",preferred=8,holder_id="showholder1",arrived=NOW-1000,**over):
     return {"request":{"id":identifier,"operation":"exec","priority":"batch","minimumJobs":1,"preferredJobs":preferred,"fixedMegabytes":0,"perJobMegabytes":1536,"cpuPerJob":1,"elastic":True,"label":"graph-farm","holder":holder_id,**over},"arrivedAtMs":arrived,"pid":4243}
 def other(identifier,fixed,arrived=NOW-2000):

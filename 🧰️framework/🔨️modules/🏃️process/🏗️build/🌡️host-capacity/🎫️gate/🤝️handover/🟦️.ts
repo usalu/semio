@@ -1,9 +1,11 @@
+import {realHostScheduleV1} from "../⏱️schedule/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {utimesSync} from "node:fs";
 import {decideHostHandoverV1,describeHostHandoverRefusalV1,formatHostCapacityV1,isCurrentHostGrantV1,isHostCapacityV1,requireHostCapacityV1,type HostGrantV1,type HostHandoverV1,type HostPlanV1,type HostRequestV1} from "../../📏️decision/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import type {HostCapacityOptionsV1,HostLedgerPrimitivesV1,HostProcessIdentityV1} from "../📋️contract/🟦️.ts";
 import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
+import {requireHostGrantV1} from "../../🧗️ladder/🟦️.ts";
 
 /** 🪪️ The identity of the parent process, read from the system process table when no test replaces it. */
 const parentIdentityV1=async():Promise<HostProcessIdentityV1|undefined>=>{const row=(await import("../../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts")).systemAncestryV1()[0];return row?{pid:row.pid,started:row.started}:undefined;};
@@ -17,7 +19,7 @@ export async function claimHostGrantHandoverV1(ledger:HostLedgerPrimitivesV1,opt
  const parent=await(options.parent??parentIdentityV1)().catch(()=>undefined);
  while(!takeLock(directory,now(),policy,pid)){
   checkResourceLeaseControl(options.control);
-  try{await delay(Math.max(1,policy.wait.pollMilliseconds*(0.75+Math.random()*0.5)),undefined,{signal:options.control.signal});}catch(error){throw options.control.signal.aborted?options.control.signal.reason:error;}
+  try{await delay(Math.max(1,policy.wait.pollMilliseconds*(0.75+Math.random()*0.5)),options.control.signal);}catch(error){throw options.control.signal.aborted?options.control.signal.reason:error;}
  }
  const fence=ledger.fence(directory,pid);
  try{
@@ -25,7 +27,7 @@ export async function claimHostGrantHandoverV1(ledger:HostLedgerPrimitivesV1,opt
   const current=path!==undefined&&grant!==null&&isCurrentHostGrantV1({grant,expectedId:id,pidAlive:alive(grant.pid,grant.startMs),nowMs:at,bootAtMs:bootAt(directory,at),modifiedAtMs:modified(path)},policy);
   const verdict=decideHostHandoverV1({grant,grantCurrent:current,offered,operation:request.operation,parent:parent??null,nowMs:at});
   if(!verdict.adopt){write(formatHostCapacityV1(language,"handoverRefused",{reason:describeHostHandoverRefusalV1(language,verdict.reason)}));return undefined;}
-  const{handover:_,...rest}=grant!,taken=requireHostCapacityV1<HostGrantV1>("Grant",{...rest,pid,bootAtMs:bootAt(directory,at)});
+  const{handover:_,...rest}=grant!,taken=requireHostGrantV1({...rest,pid,bootAtMs:bootAt(directory,at)});
   if(!fence.holds())return undefined;
   await writeGrant(directory,taken,{signal:options.control.signal,check:()=>{
    checkResourceLeaseControl(options.control);if(!fence.holds())throw refuseProcessV1("failed","build.host-grant-writer-lost-ledger-custody");
@@ -40,11 +42,11 @@ export async function parkHostGrantV1(ledger:HostLedgerPrimitivesV1,input:Readon
  const {protocol,readJson,writeJson}=ledger,churn=await import("../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts"),{lentSinceMs:_,...base}=input.state,policy=input.options.policy,write=input.options.write??(line=>process.stderr.write(line+"\n"));
  writeJson(input.path,base);
  let live=true,unregister=()=>{};
- const touch=setInterval(()=>{try{utimesSync(input.path,new Date(),new Date());}catch{}},policy.wait.heartbeatMilliseconds),release=():void=>{
-  if(!live)return;live=false;clearInterval(touch);clearTimeout(expiry);process.removeListener("exit",release);unregister();
+ const schedule=input.options.schedule??realHostScheduleV1,touch=schedule.every(()=>{try{utimesSync(input.path,new Date(),new Date());}catch{}},policy.wait.heartbeatMilliseconds),release=():void=>{
+  if(!live)return;live=false;touch();expiry();process.removeListener("exit",release);unregister();
   const row=readJson(input.path) as {pid?:unknown}|undefined;if(row===undefined||row.pid===input.pid)input.cleanup();
- },expiry=setTimeout(release,protocol.parkMaximumMilliseconds);
- touch.unref();expiry.unref();process.once("exit",release);
+ },expiry=schedule.after(release,protocol.parkMaximumMilliseconds);
+ process.once("exit",release);
  unregister=churn.registerRestartCustodyV1({name:"host-capacity",settle:release,offer:async()=>{
   if(!live)return{};
   const started=await(input.options.self??selfStartedV1)().catch(()=>undefined);if(started===undefined)return{};

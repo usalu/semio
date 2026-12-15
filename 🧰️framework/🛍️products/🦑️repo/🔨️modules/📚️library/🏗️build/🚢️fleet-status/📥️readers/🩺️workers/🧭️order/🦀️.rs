@@ -40,6 +40,7 @@ pub const RECENT: Shape = Shape::Obj(&[("hours", Shape::Leaf), ("ok", Shape::Lea
 pub const DETAILS: Shape = Shape::Obj(&[
     ("access", Shape::Leaf),
     ("collect", Shape::Obj(&[("id", Shape::Leaf), ("ageSeconds", Shape::Leaf), ("state", Shape::Leaf), ("bytes", Shape::Leaf), ("dryRun", Shape::Leaf)])),
+    ("crashLoops", Shape::Leaf),
     ("disk", Shape::Obj(&[("ageSeconds", Shape::Leaf), ("freeBytes", Shape::Leaf), ("totalBytes", Shape::Leaf), ("imagesBytes", Shape::Leaf), ("ticketOutputBytes", Shape::Leaf),
         ("largest", Shape::Obj(&[("name", Shape::Leaf), ("bytes", Shape::Leaf)]))])),
     ("hostName", Shape::Obj(&[("state", Shape::Leaf), ("label", Shape::Leaf), ("others", Shape::Leaf)])),

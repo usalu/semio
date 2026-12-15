@@ -11,7 +11,8 @@
  * @see https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_variants
  * @see https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer
  */
-import type { Animation, Channel, Material, ModelDocument, Node, Operation, Primitive, Slug, Text } from "../../🧬️schema/🟦️.ts";
+import { trackTimes } from "../../🎞️keys/🟦️.ts";
+import type { Animation, Material, ModelDocument, Node, Operation, Primitive, Slug, Text, Track } from "../../🧬️schema/🟦️.ts";
 import { poseModel, sampleMaterials } from "../../🦴️mechanism/🟦️.ts";
 import type { PoseSelector } from "../../🦴️mechanism/🟦️.ts";
 import { qNormalize } from "../../🧮️math/🟦️.ts";
@@ -192,21 +193,22 @@ const PATH_TYPE: Record<string, [string, ElementType]> = { translation: ["transl
 function animationJson(animation: Animation, known: ReadonlySet<string>, instances: readonly Map<string, number>[], materials: Map<string, number>, buffer: BufferBuilder, pace: Pace): Json {
   const samplers: Json[] = [];
   const channels: Json[] = [];
-  animation.channels.forEach((channel: Channel, c) => {
-    const where = `animation ${animation.id} channel ${c}`;
+  animation.tracks.forEach((channel: Track, c) => {
+    const keyTimes = trackTimes(animation, channel);
+    const where = `animation ${animation.id} track ${c}`;
     const target = channel.target;
     const [, type] = PATH_TYPE[target.path]!;
     const width = type === "VEC4" ? 4 : 3;
-    if (channel.values.length !== channel.times.length * width) throw new Error(`${where}: ${channel.times.length} keys of ${type} need ${channel.times.length * width} values`);
-    for (let i = 0; i < channel.times.length; i += 1) if (pace.tick(), !(channel.times[i]! >= 0) || (i > 0 && !(channel.times[i]! > channel.times[i - 1]!))) throw new Error(`${where}: times must be non-negative and strictly increasing`);
+    if (channel.values.length !== keyTimes.length * width) throw new Error(`${where}: ${keyTimes.length} keys of ${type} need ${keyTimes.length * width} values`);
+    for (let i = 0; i < keyTimes.length; i += 1) if (pace.tick(), !(keyTimes[i]! >= 0) || (i > 0 && !(keyTimes[i]! > keyTimes[i - 1]!))) throw new Error(`${where}: times must be non-negative and strictly increasing`);
     if ("node" in target && !known.has(target.node)) throw new Error(`unknown node ${target.node}`);
     const targets = "node" in target ? instances.flatMap((nodes) => (nodes.has(target.node) ? [nodes.get(target.node)!] : [])) : [];
     if ("node" in target && targets.length === 0) return;
     let values: readonly number[] = channel.values;
-    if (target.path === "rotation") values = Array.from({ length: channel.times.length }, (_, k) => unit(channel.values.slice(k * 4, k * 4 + 4))).flat();
+    if (target.path === "rotation") values = Array.from({ length: keyTimes.length }, (_, k) => unit(channel.values.slice(k * 4, k * 4 + 4))).flat();
     const sampler = samplers.length;
     samplers.push({
-      input: buffer.add(channel.times, ComponentType.Float, "SCALAR", { bounds: true }),
+      input: buffer.add(keyTimes, ComponentType.Float, "SCALAR", { bounds: true }),
       output: buffer.add(values, ComponentType.Float, type),
       interpolation: channel.interpolation === "step" ? "STEP" : "LINEAR",
     });
@@ -328,7 +330,7 @@ export function encodeGlb(whole: ModelDocument, options: GlbOptions, operation: 
     for (const animation of document.animations) {
       step(0.8 + (0.18 * gltfAnimations.length) / Math.max(1, document.animations.length));
       gltfAnimations.push(animationJson(animation, known, instanceNodes, materialIndex, buffer, pace));
-      if (animation.channels.some((channel) => "material" in channel.target)) used.add("KHR_animation_pointer");
+      if (animation.tracks.some((channel) => "material" in channel.target)) used.add("KHR_animation_pointer");
     }
 
   const asset: Json = { version: "2.0", generator: GENERATOR, extras: { schema: document.version, id: document.id, title: title(document.title), ...(document.provenance === undefined ? {} : { provenance: JSON.parse(JSON.stringify(document.provenance)) }) } };

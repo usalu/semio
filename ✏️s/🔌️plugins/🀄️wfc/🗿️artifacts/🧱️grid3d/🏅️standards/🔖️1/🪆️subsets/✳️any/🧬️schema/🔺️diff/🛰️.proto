@@ -161,4 +161,5 @@ message Grid3dDiff {
   Grid3dRulesDelta rules = 13;
   Grid3dPinnedDelta pinned = 14;
   Grid3dMaskedDelta masked = 15;
+  optional Grid3dSolver solver = 16;
 }

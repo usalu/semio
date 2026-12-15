@@ -140,10 +140,10 @@ where
 
     /// ➡ Decodes the forward or inverse mutation.
     pub(super) fn step_decode_forward(&mut self,cx:&mut StepContext<'_>)->PersistedDocumentHydrationStep<P,M>{
-        if self.original_failure.is_some()||self.original_context_failure.is_some(){return self.reject(MemberOpenDiagnostic::Replay)}
+        if self.has_original_failure_to_retire(){return self.reject(MemberOpenDiagnostic::Replay)}
         let count={let edit=&self.history.as_ref().expect("original History remains").edits[self.edit_index];if self.phase==Phase::DecodeForward{edit.ops.len()}else{edit.inverse.len()}};
         if self.operation_index==count{self.operation_index=0;self.phase=if self.phase==Phase::DecodeForward{Phase::DecodeInverse}else{Phase::DecodeMetadata};cx.consume_fuel(1);return PersistedDocumentHydrationStep::Pending(self.progress())}
-        if !self.step_native_mutation(cx){return if self.original_failure.is_some()||self.original_context_failure.is_some(){self.reject(MemberOpenDiagnostic::Replay)}else{PersistedDocumentHydrationStep::Pending(self.progress())}}
+        if !self.step_native_mutation(cx){return if self.has_original_failure_to_retire(){self.reject(MemberOpenDiagnostic::Replay)}else{PersistedDocumentHydrationStep::Pending(self.progress())}}
         let inverse=self.phase==Phase::DecodeInverse;let edit=self.pending_edit.as_mut().expect("the typed edit remains owned");
         if inverse&&!edit.inverse.has_reserved_slot(){
             let grant=cx.retained_grant();let copy=match edit.inverse.next_reserve_copy_byte_demand(){Ok(value)=>value,Err(error)=>{*self.original_failure=Some(ValueError::from(error).into());return self.reject(MemberOpenDiagnostic::Capacity)}};

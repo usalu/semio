@@ -24,7 +24,8 @@
         "precision": 0,
         "group": "grid",
         "order": 10
-      }
+      },
+      "maximum": 128
     },
     "height": {
       "type": "integer",
@@ -40,7 +41,8 @@
         "precision": 0,
         "group": "grid",
         "order": 20
-      }
+      },
+      "maximum": 128
     }
   }
 }

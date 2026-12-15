@@ -92,6 +92,7 @@ pub fn fixture_base() -> crate::Grid3dSnapshot {
         ],
         pinned: vec![Grid3dPinnedCell { x: 0, y: 0, z: 0, tile_id: "floor".into() }],
         masked: vec![Grid3dCell { x: 1, y: 1, z: 1 }],
+        solver: Grid3dSolver::default(),
     }
 }
 
@@ -129,6 +130,7 @@ pub fn fixture_vectors() -> Vec<(&'static str, &'static str, crate::Grid3dMutati
         ("📍️unpin-cell", "📍️releases-the-origin-cell", unpin_cell(0, 0, 0)),
         ("🚫️mask-cell", "🚫️carves", mask_cell(Grid3dCell { x: 0, y: 1, z: 1 })),
         ("🔓️unmask-cell", "🔓️restores", unmask_cell(1, 1, 1)),
+        ("🎛️change-solver", "🎛️retunes-the-solve", change_solver(Grid3dSolver { heuristic: Grid3dHeuristic::Mrv, max_backtracks: Some(1000), restart: Grid3dRestart { kind: Grid3dRestartKind::Geometric, base: Some(4), factor: Some(1.5) }, max_attempts: 3 })),
     ]
 }
 

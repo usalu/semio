@@ -1,5 +1,5 @@
 //! ⚖️ The Rust evaluator holds the growth of a running grant behind an aged head of the line like the shared vectors, the independent Python oracle and the TypeScript evaluator.
-//! The policy is the pinned one of the TypeScript suites (`../📌️policy/🟦️.ts`): floor 12.5 percent, head of the line after 60 s, no backfill allowance, no light lane.
+//! The policy is the pinned one of the TypeScript suites (`../📌️policy/🟦️.ts`): floor 12.5 percent, head of the line after 60 s, no backfill allowance, no backfill horizon, no light lane.
 //! @see ./🧫️fixtures/🔣️.json
 //! @see ./🟦️.ts
 use semio_framework_capacity_decision::{evaluate, with_unmanaged};
@@ -14,7 +14,7 @@ fn policy() -> Value {
     let mut policy = build["hostCapacity"].clone();
     policy["memory"]["floorBasisPoints"] = json!(1250);
     let wait = policy["wait"].as_object_mut().unwrap();
-    for name in ["backfillAllowanceMilliseconds", "backfillAssumedMilliseconds", "backfillFreezeMilliseconds"] { wait.remove(name); }
+    for name in ["backfill", "backfillAllowanceMilliseconds", "backfillAssumedMilliseconds", "backfillFreezeMilliseconds"] { wait.remove(name); }
     wait.insert("headOfLineMilliseconds".into(), json!(60000));
     policy.as_object_mut().unwrap().remove("lightLane");
     policy

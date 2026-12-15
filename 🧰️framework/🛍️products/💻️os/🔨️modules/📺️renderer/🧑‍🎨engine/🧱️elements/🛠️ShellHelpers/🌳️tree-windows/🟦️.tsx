@@ -169,6 +169,8 @@ export type TreeWindowSchedulerV1 = {
   readonly reportWindows: (bodyKey: string, requests: readonly { readonly nodeKey: string; readonly offset: number; readonly rows: number }[], viewportRows: number) => void;
   readonly openStatesFor: (bodyKey: string) => Readonly<Record<string, boolean>>;
   readonly viewStateFields: () => { readonly treeWindows?: readonly ViewTreeWindowRequest[]; readonly treeViewportRows?: number };
+  readonly stamp: () => number;
+  readonly markCovered: (bodyKeys: readonly string[], stamp: number) => void;
   readonly settled: (bodyKey: string) => void;
   readonly deferResourceContinuations: (bodyKeys: readonly string[]) => () => void;
   readonly reset: () => void;
@@ -194,6 +196,9 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
   const clearTimer = options.clearTimer ?? ((handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>));
   const bodies = new Map<string, TreeWindowBodyState>();
   const pending = new Set<string>();
+  const versions = new Map<string, number>();
+  let version = 0;
+  const changed = (bodyKey: string) => { versions.set(bodyKey, ++version); pending.add(bodyKey); };
   const inFlight = new Set<string>();
   const deferredResources = new Set<string>();
   const resourceBodies = new Map<string, string>();
@@ -269,7 +274,7 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       if ((state.formPages.get(windowId) ?? 0) === page) return;
       if (page === 0) state.formPages.delete(windowId);
       else state.formPages.set(windowId, page);
-      pending.add(bodyKey);
+      changed(bodyKey);
       if (windowId.startsWith(WINDOW_RESOURCE.prefix)) deferResource(bodyKey, windowId);
       else { const timer = resourceTimers.get(bodyKey); if (timer !== undefined) clearTimer(timer); resourceTimers.delete(bodyKey); deferredResources.delete(bodyKey); flush(); }
     },
@@ -281,7 +286,7 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
         state.measured.delete(nodeKey);
         state.windows.delete(nodeKey);
       }
-      pending.add(bodyKey);
+      changed(bodyKey);
       const timer = resourceTimers.get(bodyKey);
       if (timer !== undefined) clearTimer(timer);
       resourceTimers.delete(bodyKey);
@@ -304,7 +309,7 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       state.windows.clear();
       for (const [nodeKey, window] of next) state.windows.set(nodeKey, window);
       viewportRows = Math.max(viewportRows ?? 0, rows) || undefined;
-      pending.add(bodyKey);
+      changed(bodyKey);
       const timer = resourceTimers.get(bodyKey);
       if (timer !== undefined) clearTimer(timer);
       resourceTimers.delete(bodyKey);
@@ -335,6 +340,10 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       }
       const treeWindows = [...pages, ...flattened].slice(0, 128);
       return { ...(treeWindows.length > 0 ? { treeWindows } : {}), ...(viewportRows === undefined ? {} : { treeViewportRows: viewportRows }) };
+    },
+    stamp: () => version,
+    markCovered: (bodyKeys, stamp) => {
+      for (const bodyKey of bodyKeys) if ((versions.get(bodyKey) ?? 0) <= stamp && !inFlight.has(bodyKey) && !deferredResources.has(bodyKey)) pending.delete(bodyKey);
     },
     settled: (bodyKey) => {
       inFlight.delete(bodyKey);
@@ -379,6 +388,8 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       completedResources.clear();
       resourceLeases.clear();
       bodies.clear();
+      versions.clear();
+      version += 1;
       pending.clear();
       inFlight.clear();
       unsendable.clear();

@@ -24,5 +24,17 @@
     "bytes": 8,
     "refusalAvailable": 4,
     "oversizedCapacity": 64
+  },
+  "largeCanvas": {
+    "width": 32,
+    "height": 2,
+    "background": [
+      0,
+      0,
+      0,
+      255
+    ],
+    "whitePixel": 1,
+    "maxBatch": 48
   }
 }

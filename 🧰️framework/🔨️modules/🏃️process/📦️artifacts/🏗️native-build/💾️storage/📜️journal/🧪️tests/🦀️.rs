@@ -105,3 +105,25 @@ fn a_funding_association_is_only_created_by_the_replacement_issuer() {
     assert!(apply(&state(), &reserved(child.clone()), 100).is_ok());
     assert!(apply(&state(), &reserved(Allocation { kind: "compiler-workspace".to_owned(), ..child }), 100).unwrap_err().contains("child"));
 }
+
+const RELEASE: &str = include_str!("🔣️release.json");
+
+#[test]
+fn the_persistent_state_release_cases_equal_the_closed_schema_projection_and_the_sqlite_oracle() {
+    let mut at = std::env::current_dir().unwrap();
+    while !at.join(STORAGE).exists() { assert!(at.pop(), "workspace root not found"); }
+    let base = at.join(STORAGE).join("📜️journal/🧪️tests");
+    let output = std::process::Command::new("python3").args(["-I", &base.join("🐍️release.py").to_string_lossy(), &base.join("🔣️release.json").to_string_lossy()]).output().expect("python3 is required");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let answers: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let cases: Vec<Value> = serde_json::from_str(RELEASE).unwrap();
+    assert!(cases.len() > 1);
+    for case in cases {
+        let name = case["name"].as_str().unwrap();
+        let state: State = serde_json::from_value(case["state"].clone()).unwrap();
+        let outcome = serde_json::from_value::<Event>(case["event"].clone()).map_err(|error| error.to_string()).and_then(|event| apply(&state, &event, 1000));
+        assert_eq!(json!(outcome.is_ok()), case["accepted"], "{name}");
+        assert_eq!(answers[name], case["accepted"], "{name}");
+        if let Ok(next) = outcome { assert_eq!((next.sequence, next.allocations.len()), (state.sequence + 1, state.allocations.len() - 1), "{name}"); assert!(next.allocations.iter().all(|row| row.kind != "persistent-state"), "{name}"); }
+    }
+}

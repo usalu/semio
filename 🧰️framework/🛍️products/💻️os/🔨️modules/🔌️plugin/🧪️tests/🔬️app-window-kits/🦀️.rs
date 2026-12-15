@@ -391,6 +391,30 @@ mod window_kits_tests {
     }
 
     #[semio_framework_async_macros::async_test]
+    async fn table_cell_presentation_paints_idle_text_while_editing_keeps_the_canonical_value() {
+        let mut args = UiMapBuilder::try_new().expect("arguments");
+        args.try_insert("revision".into(), UiValue::Text(UiText::try_from_str("revision-a").expect("revision"))).expect("revision argument");
+        let row = editable_table_window_row_at(
+            "row-1",
+            "s.stdio.xlsx@ecma-376/*#editor",
+            Locale::En,
+            0,
+            [
+                WindowedEditableTableCell::new("0.5", "Value", "set-cell", UiValue::Map(args.finish())).publication_revision(semio_ui_contract::UiPublicationRevision(11)).presentation("50%"),
+                WindowedEditableTableCell::read_only("0.25", "Read only").presentation("25%"),
+            ],
+            Vec::new(),
+            None,
+        )
+        .expect("editable row");
+        let Component::Input(props) = &row.children[0].component else { panic!("editable input") };
+        assert_eq!(props.value.as_str(), "0.5");
+        assert_eq!(props.presentation.as_ref().map(UiText::as_str), Some("50%"));
+        let Component::TableRow(row_props) = &row.component else { panic!("editable row is a TableRow") };
+        assert_eq!(row_props.cells.iter().map(UiText::as_str).collect::<Vec<_>>(), ["50%", "25%"]);
+    }
+
+    #[semio_framework_async_macros::async_test]
     async fn a_deep_window_asking_for_the_whole_ledger_leaves_its_unrequested_ancestors_a_row() {
         let separator = semio_ui_contract::TREE_WINDOW_PATH_SEPARATOR;
         for rows in [1, 88, 89, 90, 128, 4096] {

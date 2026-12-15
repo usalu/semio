@@ -353,7 +353,8 @@ const unitsLength = (units: Units): number => units.kind === "items" ? units.ite
 
 class InversePlanner {
   readonly parts: SnapshotPatch[] = [];
-  constructor(readonly budget: number) {}
+  readonly budget: number;
+  constructor(budget: number) {this.budget=budget;}
 
   private limit(): never { throw new SnapshotEditError("stdio.snapshot-edit.inverse-limit", "", "the exact inverse exceeds its bounded number of parts"); }
 

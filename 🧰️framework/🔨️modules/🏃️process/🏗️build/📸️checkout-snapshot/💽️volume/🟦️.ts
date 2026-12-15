@@ -1,7 +1,8 @@
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {existsSync,mkdirSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync} from "node:fs";
-import {homedir} from "node:os";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {homedir,tmpdir} from "node:os";
+import {detachDiskImageV1} from "../../../💿️image-detach/🟦️.ts";
 import {dirname,isAbsolute,join,relative,sep} from "node:path";
 import {nativeImageAttachCommandV1} from "../../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/👤️owners/🟦️.ts";
 import {probeStorageKitSyncV1,refuseStorageKitWedgedV1} from "../../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/🩺️storagekit/🟦️.ts";
@@ -59,6 +60,7 @@ export function landOverlayVolumeObserveV1(home:string=homedir(),ports:LandOverl
  return Object.freeze({image:existsSync(paths.image),mounted,marked:mounted&&landOverlayVolumeMarkedV1(paths.mount,limits)});
 }
 
+const fill=(argument:string,values:Readonly<Record<string,string>>):string=>argument.replace(/<(\w+)>/gu,(_,key:string)=>values[key]??"");
 const text=(entry:Readonly<{en:string;de:string}>,values:Readonly<Record<string,string>>):string=>(entry.en+" | "+entry.de).replace(/\{(\w+)\}/gu,(_,key:string)=>values[key]??"");
 
 function lockV1(path:string,ports:LandOverlayVolumePortsV1,limits:LandOverlayVolumePolicyV1):()=>void{
@@ -98,11 +100,12 @@ export function landEnsureOverlayVolumeV1(home:string=homedir(),ports:LandOverla
    const next=landOverlayVolumeNextV1(platform,landOverlayVolumeObserveV1(home,ports,limits),limits);
    if(next==="ready")return done(paths.mount);
    let result:Readonly<{status:number|null;output:string}>={status:0,output:""};
-   if(next==="create")result=run("diskutil",["image","create","blank","--format","ASIF","--size",String(limits.maximumBytes),"--fs","APFS","--volumeName",limits.volumeName,paths.image]);
+   if(next==="create"){const seed=mkdtempSync(join(tmpdir(),"semio-lv-seed-"));try{landOverlayVolumeMarkV1(seed,limits);result=run(limits.create.program,limits.create.arguments.map(argument=>fill(argument,{megabytes:String(limits.maximumBytes/1048576),volumeName:limits.volumeName,uid:String(process.getuid?.()??0),gid:String(process.getgid?.()??0),seed,image:paths.image})));}finally{rmSync(seed,{recursive:true,force:true});}}
    else if(next==="attach"){mkdirSync(paths.mount,{recursive:true});result=attach();}
    else if(next==="mark"){
     landOverlayVolumeMarkV1(paths.mount,limits);
-    result=run("diskutil",["eject",paths.mount]);
+    const detached=detachDiskImageV1({image:paths.image,mount:paths.mount,force:"never"},{run:(program,args)=>{const ran=run(program,args);return{status:ran.status,stdout:ran.output,message:ran.output.trim().split("\n")[0]??""};}});
+    result={status:detached.detached?0:detached.status??1,output:detached.message??""};
     if(result.status===0)result=attach();
     else return done(paths.mount);
    }

@@ -30,7 +30,7 @@ const spilled=(count:number,weight:number)=>{
 test("streamed batches concatenate to exactly the eager assembly, in the same order, with the batch plan of the oracle, and the canonical digest agrees with Python",async()=>{
  const store=spilled(120,200);
  try{
-  const eager=assembleOwnersEagerV1(Object.fromEntries(store.names.map(name=>[name,store.spill.take(name)])),neutralize),budget=Math.floor(store.sizes.reduce((a,b)=>a+b,0)/9),streamed:[string,unknown][]=[],sizesSeen:number[][]=[];
+  const eager=assembleOwnersEagerV1(Object.fromEntries(store.names.map(name=>[name,store.spill.take(name)])),neutralize),budget=Math.floor(store.sizes.reduce((a,b)=>a+b,0)/9),streamed:(readonly [string,unknown])[]=[],sizesSeen:number[][]=[];
   for await(const batch of streamNeutralOwnersV1({names:store.names,read:name=>store.spill.take(name),neutralize,estimate:size,budgetBytes:budget})){streamed.push(...batch);sizesSeen.push(batch.map(([name])=>store.names.indexOf(name)));}
   expect(Object.keys(eager)).toEqual(streamed.map(([name])=>name));
   expect(canonical(Object.fromEntries(streamed))).toBe(canonical(eager));

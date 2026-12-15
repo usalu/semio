@@ -41,7 +41,8 @@ export type EntryRevision=Readonly<EntryObservation>;
 export class Management {
  private serial=0;
  private readonly issued=new WeakMap<EntryRevision,string>();
- constructor(private readonly port:ManagementPort){}
+ private readonly port:ManagementPort;
+ constructor(port:ManagementPort){this.port=port;}
  private check(signal:AbortSignal):void{if(signal.aborted)throw Error("cancelled");}
  async inspect(path:string,signal:AbortSignal):Promise<EntryRevision>{this.check(signal);validateRelative(path);const observed=await this.port.inspect(path);this.check(signal);if(!observed)throw Error("conflict");if(!Array.isArray(observed.nodes)||observed.nodes.length>contract.properties.policy.const.maximumTreeNodes)throw Error("too-many-entries");if(!observed.nodes.length||observed.nodes[0]!.suffix!==""||observed.nodes[0]!.identity!==observed.identity||observed.nodes[0]!.directory!==observed.directory)throw Error("conflict");const revision=Object.freeze({...observed,nodes:Object.freeze(observed.nodes.map(node=>Object.freeze({...node})))});this.issued.set(revision,path);return revision;}
  async execute(command:Command,expected:EntryRevision|undefined,signal:AbortSignal,progress:(stage:"checking"|"publishing"|"complete")=>void):Promise<Readonly<{commandId:string;recoveryPath?:string}>>{

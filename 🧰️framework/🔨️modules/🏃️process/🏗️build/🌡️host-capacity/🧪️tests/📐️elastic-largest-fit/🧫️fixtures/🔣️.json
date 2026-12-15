@@ -1,0 +1,14 @@
+{
+ "pair": {"availableMegabytes": 7037, "waiters": [{"id": "firstAAAAAAAAAAAAAAAAAAA", "megabytes": 3978, "minimumMegabytes": 768, "waitedSeconds": 5}, {"id": "secondAAAAAAAAAAAAAAAAAA", "megabytes": 3978, "minimumMegabytes": 768, "waitedSeconds": 1}]},
+ "_comment": "Hand-authored inputs, expectations derived by the independent Python oracle (python3 🐍️.py), never by the TypeScript or Rust implementation. The row is the root command of 2026-12-14: an elastic request of 3978 MB with a least of 768 MB (the flat script grant) on a 16384 MB host with 7037 MB available, 3276 MB floor and the pressure charge at its 1228 MB ceiling (4000 MB compressed): 2533 MB were spare, yet the light lane admitted it at exactly 768 MB and the warden ended it at 1068 MB as above its grant. `pair` is a round with two such roots: the earlier takes the spare, the later is admitted at least at its minimum; the decision counts the ramp of the earlier grant as it does for every grant, so no oracle value is fixed for it.",
+ "totalMegabytes": 16384,
+ "compressedMegabytes": 4000,
+ "cases": [
+  {"name": "the observed root: the largest amount that fits, 2533 of 3978 MB", "availableMegabytes": 7037, "waiters": [{"id": "rootAAAAAAAAAAAAAAAAAAAA", "megabytes": 3978, "minimumMegabytes": 768, "waitedSeconds": 0}]},
+  {"name": "more is spare than asked: the whole 3978 MB", "availableMegabytes": 12000, "waiters": [{"id": "rootAAAAAAAAAAAAAAAAAAAA", "megabytes": 3978, "minimumMegabytes": 768, "waitedSeconds": 0}]},
+  {"name": "less is spare than the minimum: the lane still starts it at 768 MB", "availableMegabytes": 4800, "waiters": [{"id": "rootAAAAAAAAAAAAAAAAAAAA", "megabytes": 3978, "minimumMegabytes": 768, "waitedSeconds": 0}]},
+  {"name": "spare equals the minimum exactly", "availableMegabytes": 5272, "waiters": [{"id": "rootAAAAAAAAAAAAAAAAAAAA", "megabytes": 3978, "minimumMegabytes": 768, "waitedSeconds": 0}]},
+  {"name": "one MB above the asked amount", "availableMegabytes": 8483, "waiters": [{"id": "rootAAAAAAAAAAAAAAAAAAAA", "megabytes": 3978, "minimumMegabytes": 768, "waitedSeconds": 0}]},
+  {"name": "a request without a minimum keeps its fixed memory (not elastic, small by its need)", "availableMegabytes": 7037, "waiters": [{"id": "fixedAAAAAAAAAAAAAAAAAAA", "megabytes": 512, "waitedSeconds": 0}]}
+ ]
+}

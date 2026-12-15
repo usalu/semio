@@ -7,6 +7,8 @@ import { Database } from "bun:sqlite";
 import Ajv from "ajv";
 import { isRepoErrorV1, renderRepoErrorV1 } from "../../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
 import { readRustSourceClosureV1, rustCfgMatchesV1, selectRustSourceV1 } from "../🟦️.ts";
+import { hermeticRustV1 } from "../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+const hermeticRust = hermeticRustV1();
 
 const corpus = JSON.parse(readFileSync(join(import.meta.dir, "🧫️fixtures/🔣️.json"), "utf8")) as { refusals: { name: string; source: string; key: string; values: Record<string, string | number> }[]; cases: { name: string; cfg: string[]; source: string; expected: string; oracle?: boolean }[]; closures:{name:string;cfg:string[];entry:string;files:Record<string,string>;expected:{path:string;kind:"source"|"embedded"}[]}[] };
 const normalize = (source: string) => source.replace(/\s+/gu, " ").trim();
@@ -25,7 +27,7 @@ test("a cfg-false attribute with nothing to own fails closed", () => {
 const expand = (directory: string, source: string, cfg: string[]) => {
   const file = join(directory, "oracle.rs"), flags = cfg.flatMap(value => ["--cfg", value.includes("=") ? value.replace(/=(.*)$/u, '="$1"') : value]);
   writeFileSync(file, source);
-  const run = spawnSync(process.env.RUSTC ?? "rustc", ["-Zunpretty=expanded", "--edition", "2021", "--crate-type", "lib", "--crate-name", "oracle", "-Awarnings", ...flags, file], { encoding: "utf8", env: { ...process.env, RUSTC_BOOTSTRAP: "1" } });
+  const run = spawnSync(hermeticRust.rustc, ["-Zunpretty=expanded", "--edition", "2021", "--crate-type", "lib", "--crate-name", "oracle", "-Awarnings", ...flags, file], { encoding: "utf8", env: { ...hermeticRust.environment, RUSTC_BOOTSTRAP: "1" } });
   if (run.status !== 0) throw Error(`rustc rejected ${JSON.stringify(source)}: ${run.stderr}`);
   return run.stdout;
 };
@@ -131,7 +133,7 @@ test("source refusals name file, line and column in both languages and agree wit
       for (const language of ["en", "de"]) expect(renderRepoErrorV1(error, language), row.name).toContain(`unit.rs:${row.values.line}:${row.values.column}`);
       const file = join(directory, "unit.rs");
       writeFileSync(file, row.source);
-      const run = spawnSync(process.env.RUSTC ?? "rustc", ["-Zunpretty=normal", "--edition", "2021", file], { encoding: "utf8", env: { ...process.env, RUSTC_BOOTSTRAP: "1" } });
+      const run = spawnSync(hermeticRust.rustc, ["-Zunpretty=normal", "--edition", "2021", file], { encoding: "utf8", env: { ...hermeticRust.environment, RUSTC_BOOTSTRAP: "1" } });
       expect(run.status, row.name).not.toBe(0);
       if (error.key.endsWith("unexpected")) { expect(run.stderr, row.name).toContain(`unit.rs:${row.values.line}:${row.values.column}`); continue; }
       const lines = run.stderr.split("\n"), label = lines.findIndex(text => /^\s*\|.*unclosed delimiter/u.test(text)), marker = /[-^] unclosed/u.test(lines[label]!) ? lines[label]! : lines[label - 2]!;

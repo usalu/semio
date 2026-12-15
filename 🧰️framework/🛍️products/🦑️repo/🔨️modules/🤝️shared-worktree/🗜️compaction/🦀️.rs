@@ -163,17 +163,21 @@ pub fn read_holders(store: &Path, now: f64, stale_ms: f64, cancelled: Cancelled<
         if let Ok(value) = serde_json::from_str::<Value>(&text) {
             if let (Some(at), Some(on), Some(found)) = (value["wallMs"].as_u64(), value["sync"].as_bool(), cursors_of(&value["cursors"])) { wall = at as f64; sync = on; cursors = found; }
         }
-        if retired(store, &origin) { ignored.insert(origin, Blocker::Retired); }
-        else if now - wall > stale_ms { ignored.insert(origin, Blocker::Stale); }
+        if now - wall > stale_ms { ignored.insert(origin, Blocker::Stale); }
         else if !sync { ignored.insert(origin, Blocker::Off); }
         else { holders.insert(origin, cursors); }
     }
     Ok((holders, ignored))
 }
 
-/// 🧗️ Tells whether the attestation of `origin` declares the capability `snapshot-resume` (a replica of that code resumes from the newest snapshot, so the retirement need not wait for it); a missing, unreadable or malformed attestation does not.
+/// 🧗️ Tells whether the attestation of `origin` declares the capability `journal-gap-jump` (a replica of that code jumps over a journal gap to the newest snapshot, so the retirement need not wait for it; plain `snapshot-resume` does not suffice); a missing, unreadable or malformed attestation does not.
 fn resumes(store: &Path, origin: &str) -> bool {
-    read_text(&store_paths(store).origins.join(origin).join("attest.json")).ok().flatten().and_then(|text| serde_json::from_str::<Value>(&text).ok()).is_some_and(|value| value["capabilities"].as_array().is_some_and(|list| list.iter().any(|item| item == "snapshot-resume")))
+    read_text(&store_paths(store).origins.join(origin).join("attest.json")).ok().flatten().and_then(|text| serde_json::from_str::<Value>(&text).ok()).is_some_and(|value| value["capabilities"].as_array().is_some_and(|list| list.iter().any(|item| item == "journal-gap-jump")))
+}
+
+/// 🧱️ The origins whose journal the retirement left standing and the holder that kept it: `{origin: {holder, segment}}`, the floor being the first segment kept.
+fn held_of(plan: &RetirementPlan) -> Value {
+    Value::Object(plan.origins.iter().filter_map(|(origin, item)| item.holder.as_ref().map(|holder| (origin.clone(), json!({"holder": holder, "segment": item.limit})))).collect())
 }
 
 /// 🍯️ Decides which journal segments may be removed: a segment goes when it lies wholly below the snapshot's cursor, below the head segment, below every holder's attested cursor and is at least `safety_ms` old; the removable segments are always a prefix of the origin's journal. Reads only.
@@ -426,7 +430,7 @@ pub fn write_record(store: &Path, record: &Value) -> Result<(), Error> {
 fn closed_record(record: &Value) -> bool {
     let count = |value: &Value| value.as_u64().is_some();
     record["version"] == 1 && count(&record["wallMs"]) && record["originId"].as_str().is_some_and(is_origin) && record["snapshot"]["hlc"].as_str().is_some_and(is_hlc) && record["snapshot"]["origin"].as_str().is_some_and(is_origin) && count(&record["snapshot"]["entries"])
-        && count(&record["segments"]["removed"]) && count(&record["segments"]["bytes"]) && ["removed", "bytes", "pending", "pendingBytes"].iter().all(|key| count(&record["blobs"][key])) && count(&record["snapshots"])
+        && count(&record["segments"]["removed"]) && count(&record["segments"]["bytes"]) && ["removed", "bytes", "pending", "pendingBytes"].iter().all(|key| count(&record["blobs"][key])) && count(&record["snapshots"]) && record.get("held").is_none_or(|held| held.as_object().is_some_and(|map| map.iter().all(|(origin, item)| is_origin(origin) && item["holder"].as_str().is_some_and(is_origin) && count(&item["segment"]))))
 }
 
 /// 🪘️ Reads the record of the last applied compaction; `None` when there is none or it is not valid.
@@ -566,7 +570,7 @@ pub fn fleet_compact(store: &Path, origin: &str, settings: &Settings, mode: Mode
             reclaim_staging(store, None, Some(STALE_STAGING_MS), now());
             let (files, bytes) = reclaim_litter(store, safety, now() as f64, cancelled)?;
             if files > 0 { sink(Event::Litter { files, bytes }); }
-            write_record(store, &json!({"version": 1, "wallMs": now(), "originId": origin, "snapshot": {"hlc": reference.hlc, "origin": reference.origin, "entries": entries}, "segments": {"removed": segments, "bytes": segment_bytes}, "blobs": {"removed": reclaimed.blobs, "bytes": reclaimed.bytes, "pending": reclaimed.pending, "pendingBytes": reclaimed.pending_bytes}, "snapshots": pruned}))?;
+            write_record(store, &json!({"version": 1, "wallMs": now(), "originId": origin, "snapshot": {"hlc": reference.hlc, "origin": reference.origin, "entries": entries}, "segments": {"removed": segments, "bytes": segment_bytes}, "blobs": {"removed": reclaimed.blobs, "bytes": reclaimed.bytes, "pending": reclaimed.pending, "pendingBytes": reclaimed.pending_bytes}, "snapshots": pruned, "held": held_of(&plan)}))?;
             sink(Event::Compacted { count: segments + reclaimed.blobs + pruned, bytes: segment_bytes + reclaimed.bytes });
         }
         Ok(Compaction { mode, snapshot: Some(reference.file), entries, segments, segment_bytes, blobs: reclaimed.blobs, blob_bytes: reclaimed.bytes, pending: reclaimed.pending, pending_bytes: reclaimed.pending_bytes, snapshots: pruned, ignored: plan.ignored, skipped: reclaimed.aborted.then_some(Skipped::Aborted) })

@@ -80,7 +80,7 @@ where
         let step = self.creation.advance(&input.snapshot_read, snapshot, &mut output, cx)?;
         Ok(match step {
             ArrayCreationStep::Pending if cx.retained_progress() == before => ArtifactCommandWorkStep::Pending { stage: STAGE, preview: b"" },
-            ArrayCreationStep::Pending => ArtifactCommandWorkStep::LiveProgress { stage: STAGE },
+            ArrayCreationStep::Pending => ArtifactCommandWorkStep::Progress { stage: STAGE, preview: b"" },
             ArrayCreationStep::Emitted => ArtifactCommandWorkStep::Complete(output.ok_or_else(|| ValueError::invariant("array creation emitted no mutation pages"))?),
             ArrayCreationStep::InvalidRange => return Err(super::xlsx_array_create_range_fault(None).into()),
             ArrayCreationStep::InvalidFormula => return Err(super::xlsx_array_create_formula_fault(None).into()),

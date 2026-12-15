@@ -203,7 +203,7 @@ fn the_finalize_prompt_is_operated_by_keyboard_alone() {
     key(&mut shell, &mut input, semio_ui_wgpu_input::KeyAction::Char("!".into()));
     key(&mut shell, &mut input, semio_ui_wgpu_input::KeyAction::Enter);
     assert!(!shell.chrome.chrome_build.dialog_open());
-    let submit = shell.settle.deferred_actions.pop().expect("the submit dispatched");
+    let submit = shell.settle.deferred_actions.pop().expect("the submit dispatched").action;
     assert_eq!((submit.controller_id.as_str(), submit.action.as_str()), ("test", "historyEditCommit"));
     assert_eq!(serde_json::to_value(submit.args.expect("args")).expect("wire"), serde_json::json!({ "generation": choosing.generation, "name": "Edited history!" }));
 
@@ -216,13 +216,13 @@ fn the_finalize_prompt_is_operated_by_keyboard_alone() {
     key(&mut shell, &mut input, semio_ui_wgpu_input::KeyAction::Tab);
     key(&mut shell, &mut input, semio_ui_wgpu_input::KeyAction::Tab);
     key(&mut shell, &mut input, semio_ui_wgpu_input::KeyAction::Enter);
-    let overwrite = shell.settle.deferred_actions.pop().expect("the overwrite choice dispatched without a name");
+    let overwrite = shell.settle.deferred_actions.pop().expect("the overwrite choice dispatched without a name").action;
     assert_eq!(serde_json::to_value(overwrite.args.expect("args")).expect("wire"), serde_json::json!({ "generation": choosing.generation, "choice": "overwrite" }));
 
     open_finalize_prompt(&mut shell, "Edited history");
     key(&mut shell, &mut input, semio_ui_wgpu_input::KeyAction::Escape);
     assert!(!shell.chrome.chrome_build.dialog_open());
-    let back = shell.settle.deferred_actions.pop().expect("Escape answered");
+    let back = shell.settle.deferred_actions.pop().expect("Escape answered").action;
     assert_eq!((back.action.as_str(), back.args), ("historyEditBack", None), "Escape goes back to reviewing — it never discards");
     assert!(!shell.settle.deferred_actions.iter().any(|action| matches!(action.action.as_str(), "historyEditDiscard" | "historyEditExit")));
 }

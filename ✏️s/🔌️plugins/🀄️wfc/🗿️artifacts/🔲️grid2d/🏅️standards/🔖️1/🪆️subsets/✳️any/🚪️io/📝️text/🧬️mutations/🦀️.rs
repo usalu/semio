@@ -14,6 +14,9 @@ pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.gram
 use crate::schema::mutations::change_cell_size::ChangeCellSize;
 use crate::schema::mutations::change_periodicity::ChangePeriodicity;
 use crate::schema::mutations::change_seed::ChangeSeed;
+use crate::schema::mutations::change_rule::ChangeRule;
+use crate::schema::mutations::change_solver::ChangeSolver;
+use crate::schema::mutations::change_tile_label::ChangeTileLabel;
 use crate::schema::mutations::change_tile_media::ChangeTileMedia;
 use crate::schema::mutations::change_tile_weight::ChangeTileWeight;
 use crate::schema::mutations::create_rule::CreateRule;
@@ -26,8 +29,8 @@ use crate::schema::mutations::resize_grid::ResizeGrid;
 use crate::schema::mutations::unmask_cell::UnmaskCell;
 use crate::schema::mutations::unpin_cell::UnpinCell;
 use crate::schema::mutations::Grid2dMutation;
-use crate::standards::v1::subsets::any::io::text::snapshot::{rule_from_dsl, rule_to_dsl, tile_from_dsl, tile_to_dsl, WfcAdjacencyRule2dDsl, WfcTile2dDsl};
-use crate::schema::snapshot::WfcTileMedia2d;
+use crate::standards::v1::subsets::any::io::text::snapshot::{direction_from_token, direction_token, rule_from_dsl, rule_to_dsl, tile_from_dsl, tile_to_dsl, WfcAdjacencyRule2dDsl, WfcTile2dDsl};
+use crate::schema::snapshot::{WfcHeuristic2d, WfcRestart2d, WfcTileMedia2d};
 
 //#region 🔖️OpTextMirror
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslEnum)]
@@ -86,6 +89,21 @@ pub enum Grid2dOperationDsl {
         x: u32,
         y: u32,
     },
+    ChangeTileLabel {
+        id: String,
+        label: Option<String>,
+    },
+    ChangeRule {
+        id: String,
+        direction: String,
+        allowed: bool,
+    },
+    ChangeSolver {
+        heuristic: WfcHeuristic2d,
+        max_backtracks: Option<u64>,
+        restart: WfcRestart2d,
+        max_attempts: u32,
+    },
 }
 
 pub fn operation_to_dsl(operation: &Grid2dMutation) -> Grid2dOperationDsl {
@@ -104,6 +122,9 @@ pub fn operation_to_dsl(operation: &Grid2dMutation) -> Grid2dOperationDsl {
         Grid2dMutation::UnpinCell(UnpinCell { x, y }) => Grid2dOperationDsl::UnpinCell { x: *x, y: *y },
         Grid2dMutation::MaskCell(MaskCell { x, y }) => Grid2dOperationDsl::MaskCell { x: *x, y: *y },
         Grid2dMutation::UnmaskCell(UnmaskCell { x, y }) => Grid2dOperationDsl::UnmaskCell { x: *x, y: *y },
+        Grid2dMutation::ChangeTileLabel(ChangeTileLabel { id, label }) => Grid2dOperationDsl::ChangeTileLabel { id: id.clone(), label: label.clone() },
+        Grid2dMutation::ChangeRule(ChangeRule { id, direction, allowed }) => Grid2dOperationDsl::ChangeRule { id: id.clone(), direction: direction_token(*direction).to_owned(), allowed: *allowed },
+        Grid2dMutation::ChangeSolver(ChangeSolver { heuristic, max_backtracks, restart, max_attempts }) => Grid2dOperationDsl::ChangeSolver { heuristic: *heuristic, max_backtracks: *max_backtracks, restart: *restart, max_attempts: *max_attempts },
     }
 }
 
@@ -129,6 +150,9 @@ pub fn operation_from_dsl(operation: Grid2dOperationDsl) -> Result<Grid2dMutatio
         Grid2dOperationDsl::UnpinCell { x, y } => Grid2dMutation::UnpinCell(UnpinCell { x, y }),
         Grid2dOperationDsl::MaskCell { x, y } => Grid2dMutation::MaskCell(MaskCell { x, y }),
         Grid2dOperationDsl::UnmaskCell { x, y } => Grid2dMutation::UnmaskCell(UnmaskCell { x, y }),
+        Grid2dOperationDsl::ChangeTileLabel { id, label } => Grid2dMutation::ChangeTileLabel(ChangeTileLabel { id, label }),
+        Grid2dOperationDsl::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction_from_token(&direction)?, allowed }),
+        Grid2dOperationDsl::ChangeSolver { heuristic, max_backtracks, restart, max_attempts } => Grid2dMutation::ChangeSolver(ChangeSolver { heuristic, max_backtracks, restart, max_attempts }),
     })
 }
 //#endregion 🔖️OpTextMirror
@@ -193,6 +217,9 @@ use semio_framework_value_derive::{FromValue, ToValue};
 use crate::standards::v1::subsets::any::schema::mutations::change_cell_size::change_cell_size;
 use crate::standards::v1::subsets::any::schema::mutations::change_periodicity::change_periodicity;
 use crate::standards::v1::subsets::any::schema::mutations::change_seed::change_seed;
+use crate::standards::v1::subsets::any::schema::mutations::change_rule::change_rule;
+use crate::standards::v1::subsets::any::schema::mutations::change_solver::change_solver;
+use crate::standards::v1::subsets::any::schema::mutations::change_tile_label::change_tile_label;
 use crate::standards::v1::subsets::any::schema::mutations::change_tile_media::change_tile_media;
 use crate::standards::v1::subsets::any::schema::mutations::change_tile_weight::change_tile_weight;
 use crate::standards::v1::subsets::any::schema::mutations::create_rule::create_rule;

@@ -9,7 +9,8 @@ export function* ifcLevelElevationSteps(rows:readonly {level:number;height:numbe
 }
 /** 🏢️ Ordered groups cache only prefixes that exactly preserve original filtered addition order. */
 export class IfcPreparedLevels {
- private constructor(readonly rows:readonly {level:number;height:number}[],readonly counts:ReadonlyMap<number,number>,readonly positive:ReadonlyMap<number,number>|undefined,readonly negative:ReadonlyMap<number,number>|undefined){}
+ readonly rows:readonly {level:number;height:number}[];readonly counts:ReadonlyMap<number,number>;readonly positive:ReadonlyMap<number,number>|undefined;readonly negative:ReadonlyMap<number,number>|undefined;
+ private constructor(rows:readonly {level:number;height:number}[],counts:ReadonlyMap<number,number>,positive:ReadonlyMap<number,number>|undefined,negative:ReadonlyMap<number,number>|undefined){this.rows=rows;this.counts=counts;this.positive=positive;this.negative=negative;}
  count(level:number):number{return Number.isNaN(level)?0:this.counts.get(level)??0;}
  *elevationSteps(level:number):IfcIoSteps<number>{const cache=level>=0?this.positive:this.negative;if(cache?.has(level)){yield;return cache.get(level)!;}return yield* ifcLevelElevationSteps(this.rows,level);}
  static *prepare(rows:readonly {level:number;height:number}[]):IfcIoSteps<IfcPreparedLevels>{

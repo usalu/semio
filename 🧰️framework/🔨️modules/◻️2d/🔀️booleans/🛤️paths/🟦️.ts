@@ -32,7 +32,9 @@ export class PathBooleanJob{
  private retiredFlats:RetainedWorkRetirementCursor[]=[];
  private booleanRetirement:BooleanRetirement|null=null;private retained:BooleanOperand[]=[];private retainedOperand:BooleanOperand|null=null;
  private cancelled=false;private transferred=false;private failure:unknown=null;
- constructor(private input:PathBooleanInput){
+ private input:PathBooleanInput;
+ constructor(input:PathBooleanInput){
+  this.input=input;
   if(!Array.isArray(input.operands)||input.operands.length<1||input.operands.length>1024)invalid("Invalid boolean path operands");
   const check=new BooleanJob({...input,operands:[{contours:[],fillRule:"nonzero"}]});check.cancel();this.input={...input};
  }

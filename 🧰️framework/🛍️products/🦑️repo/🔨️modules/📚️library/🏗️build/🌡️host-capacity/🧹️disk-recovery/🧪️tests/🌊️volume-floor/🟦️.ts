@@ -77,7 +77,8 @@ test("the real staging writer retires the dead and unowned staging directories o
  expect(await realDiskWritersV1({workspace:bare,home:bare,tmp:bare,uid:501,environment:{}}).find(item=>item.row.id==="fleet-store-staging")!.collect!({needBytes:0})).toBe(0);
 });
 
-class Volume{free:number;constructor(readonly total:number,free:number){this.free=free;}facts=():DiskFactsV1=>({partition:"/",totalBytes:this.total,freeBytes:this.free});}
+class Volume{free:number;readonly total: number;
+constructor(total:number,free:number){ this.total=total;this.free=free;}facts=():DiskFactsV1=>({partition:"/",totalBytes:this.total,freeBytes:this.free});}
 const stub=(volume:Volume,id:string,priority:number,holds:number,log:string[],patch:Partial<DiskWriterRowV1>={}):DiskWriterV1=>{
  let left=holds;
  const row:DiskWriterRowV1={id,priority,class:"derivable",relief:"host",root:"/"+id,collector:"age-prune",command:"repo cache gc",bound:{en:"b",de:"b"},...patch};

@@ -242,6 +242,14 @@ pub fn analyze(facts: &Json) -> Analysis {
         sink.add("tools.path-shadow", "warn", shadow.g("tool").s(), d(&[("tool", shadow.g("tool").clone()), ("path", shadow.g("path").clone()), ("found", Json::Str(shadow.g("version").as_str().unwrap_or("unknown").to_owned())), ("pinned", shadow.g("pinned").clone())]), None);
     }
 
+    let worktree = facts.g("tools").g("worktreeVolume");
+    if !worktree.is_null() {
+        let volume = worktree.g("volume").s();
+        if !volume.is_empty() && !policy.g("tools").g("nativeVolumes").as_array().iter().any(|row| row.s().eq_ignore_ascii_case(volume)) {
+            sink.add("tools.worktree-volume", "warn", worktree.g("path").s(), d(&[("path", worktree.g("path").clone()), ("volume", worktree.g("volume").clone())]), None);
+        }
+    }
+
     if !leases.is_null() {
         let lp = policy.g("leases");
         for cycle in leases.g("cycles").as_array() {

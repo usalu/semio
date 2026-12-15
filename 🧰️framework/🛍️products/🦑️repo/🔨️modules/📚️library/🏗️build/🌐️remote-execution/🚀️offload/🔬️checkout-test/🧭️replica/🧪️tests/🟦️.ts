@@ -1,7 +1,7 @@
 import {afterAll,expect,test} from "bun:test";
 import readiness from "../../../../🛰️sidecar/🚦️ready/🧬️schema/🔣️.json" with {type:"json"};
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {checkoutReplicaIncompleteV1,fleetCheckoutReplicaV1,type CheckoutPollReadV1} from "../🟦️.ts";
@@ -133,4 +133,13 @@ test("a worker whose record publishes a stale launcher is no peer although it po
  expect(await peers(),"a polling worker with the current code is a peer").toEqual(["g1-peer"]);
  expect(await peers({code:"stage-failed",en:"e",de:"d"}),"another refusal does not block").toEqual(["g1-peer"]);
  expect(await peers({code:"stale-launcher",en:"e",de:"d"}),"a stale launcher blocks").toEqual([]);
+});
+
+test("a replica that finds no peer says for each worker of the platform what it is doing and what its previous attempt failed with, in both languages",async()=>{
+ const {root,store}=fleet({"g1-self":{platform:"windows",ready:true,state:"ready",ageMs:4000},"g1-peer":{platform:"windows",ready:false,state:"running",ageMs:2000},"g1-mac":{platform:"macos",ready:false,state:"running",ageMs:2000}},"g1-self");
+ const file=join(store,"v1","origins","g1-peer","ready.json"),record=JSON.parse(readFileSync(file,"utf8"));
+ writeFileSync(file,JSON.stringify({...record,stage:"native",stageIndex:1,stageCount:5,lastFailure:{stage:"native",atMs:1,exit:1,code:"stage-failed",fault:"error: could not compile `semio-framework-repo-cli`"}}));
+ const view=fleetCheckoutReplicaV1(root,()=>now)!;
+ expect(await view.peers!("win32-x64")).toEqual([]);
+ expect(await view.refused!("win32-x64")).toEqual({en:": g1-peer working in stage native 1/5: its previous attempt failed with: error: could not compile `semio-framework-repo-cli`",de:": g1-peer working in Stufe native 1/5: sein voriger Versuch scheiterte mit: error: could not compile `semio-framework-repo-cli`"});
 });

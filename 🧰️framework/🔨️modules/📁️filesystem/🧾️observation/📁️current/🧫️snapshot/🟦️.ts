@@ -9,7 +9,8 @@ const inside=(root:string,path:string):boolean=>{const tail=relative(root,path);
  * @see ../../../../../🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🧪️tests/🟦️.ts */
 export class PhysicalSnapshotsV1 {
  private readonly clones=new Map<string,string>();private sequence=0;private ready:Promise<unknown>|undefined;
- constructor(readonly directory:string,readonly roots:readonly string[]){for(const path of[directory,...roots])if(!isAbsolute(path)||resolve(path)!==path||path.includes("\0"))throw Error("Canonical snapshot path required");}
+ readonly directory:string;readonly roots:readonly string[];
+ constructor(directory:string,roots:readonly string[]){this.directory=directory;this.roots=roots;for(const path of[directory,...roots])if(!isAbsolute(path)||resolve(path)!==path||path.includes("\0"))throw Error("Canonical snapshot path required");}
  /** 🎯️ Whether an observed file belongs to a shared root whose writers this store defends against. */
  covers(path:string):boolean{return this.roots.some(root=>inside(root,path));}
  /** 🌐️ Whether a directory is a shared root or lies below one: other writers add entries to it while an observer depends on a subset. */

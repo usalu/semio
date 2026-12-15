@@ -57,7 +57,7 @@ test("the gate runs a general step beside a link step, waits a second link step 
 test("the gate source calls the lane decision where a grant is admitted",()=>{
  const source=readFileSync(fileURLToPath(new URL("../../../🎫️gate/🟦️.ts",import.meta.url)),"utf8");
  expect(source).toContain("decideLaneAdmissionV1(");
- expect(source.indexOf("decideLaneAdmissionV1(")).toBeLessThan(source.indexOf("const offeredGrant="));
+ expect(source.indexOf("decideLaneAdmissionV1(")).toBeLessThan(source.indexOf("const offeredGrant:"));
 });
 
 

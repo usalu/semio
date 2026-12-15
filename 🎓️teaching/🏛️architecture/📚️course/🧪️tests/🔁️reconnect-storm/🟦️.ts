@@ -130,7 +130,8 @@ class Storm {
   readonly cycles: Cycle[] = [];
   readonly counts: Record<string, number> = {};
   private pending: string[] = [];
-  constructor(private readonly learners: readonly Learner[], private readonly random: () => number) {}
+  private readonly learners: readonly Learner[];private readonly random: () => number;
+  constructor(learners: readonly Learner[], random: () => number) {this.learners=learners;this.random=random;}
 
   private count(kind: string): void {
     this.counts[kind] = (this.counts[kind] ?? 0) + 1;

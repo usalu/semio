@@ -101,6 +101,16 @@ impl GatePolicy {
         })
     }
 
+    /// 🔨️ The question of a holder that rebuilds: does the host carry the whole reservation of its serving grant again? It samples the host with `probe`, quotes the grant as an upgrade to its whole reservation (the twin of `placeInPlace` in the TypeScript holder) and asks the decision for it; the answer is yes when the decision admits the quote.
+    /// @see ../../🧪️tests/🔨️rebuild-wait/🔣️.json
+    pub fn rebuild_port(&self, probe: std::sync::Arc<dyn Fn(&str, &[&str]) -> Option<String> + Send + Sync>, total: Option<u64>, cores: Option<u64>) -> semio_framework_capacity_ledger::RebuildPort {
+        let document = self.plan.document().clone();
+        semio_framework_capacity_ledger::RebuildPort { carries: std::sync::Arc::new(move |grant, ledger, waiters, now| {
+            let Some(sample) = sampling::sample(&document, &Value::Null, total, cores, &|| now, &|binary, args| probe(binary, args), &|| false) else { return false; };
+            semio_framework_capacity_decision::rebuild_carries(&document, &sample.host, grant, ledger, waiters, now)
+        }) }
+    }
+
     pub fn sample_host(&self, previous: &Value, total: Option<u64>, cores: Option<u64>, now: &dyn Fn() -> u64,
         query: &sampling::Probe<'_>, cancelled: &dyn Fn() -> bool) -> Option<Sample> {
         sampling::sample(self.plan.document(), previous, total, cores, now, query, cancelled)
@@ -353,13 +363,13 @@ impl<'a> Pending<'a> {
         if !self.fresh(host, at, policy) { return Ok(Err(Wait::FreshSample)); }
         if policy::warden_holds(warden.as_ref(), self.minimum_memory, &self.prepared.request.operation, at)? { return Ok(Err(Wait::Warden)); }
         let held_host = policy::with_warden_held(host, warden.as_ref(), at);
-        let (jobs, memory, reason) = match policy::pick(policy, self, &held_host, &roster, at, ports.cancelled)? {
-            policy::Choice::Admit {jobs,memory,reason} => { self.unreachable_since = None; (jobs,memory,reason) }
+        let (jobs, memory, reason, admission) = match policy::pick(policy, self, &held_host, &roster, at, ports.cancelled)? {
+            policy::Choice::Admit {jobs,memory,reason,admission} => { self.unreachable_since = None; (jobs,memory,reason,admission) }
             policy::Choice::Wait(reason) => { self.unreachable_since = None; return Ok(Err(reason)); }
             policy::Choice::Unreachable {capacity,facts} => {
                 let since = *self.unreachable_since.get_or_insert(at);
                 let limit = policy.plan.document()["wait"]["unreachableMilliseconds"].as_u64();
-                if limit.is_some_and(|limit| at.saturating_sub(since) >= limit) { return Err(Error::Unreachable { text: notice::unreachable_refusal(&self.prepared.request.operation, &facts, at.saturating_sub(since)), requested_megabytes: facts.least_megabytes(), grantable_megabytes: facts.grantable_megabytes() }); }
+                if limit.is_some_and(|limit| at.saturating_sub(since) >= limit) { return Err(Error::Unreachable { text: notice::unreachable_refusal(&self.prepared.request.operation, &facts, at.saturating_sub(since), &notice::holders(warden.as_ref())), requested_megabytes: facts.least_megabytes(), grantable_megabytes: facts.grantable_megabytes() }); }
                 return Ok(Err(Wait::Capacity(capacity)));
             }
         };
@@ -377,10 +387,11 @@ impl<'a> Pending<'a> {
         let mut row = json!({"revision":1,"id":self.prepared.request.id,"operation":self.prepared.request.operation,
             "jobs":jobs,"cpu":plan.cpu,"reservedMegabytes":memory,"admittedAtMs":current,"observedMegabytes":null,
             "pid":holder.pid,"startMs":holder.start_ms,"bootAtMs":holder.boot_at_ms,
-            "priority":self.waiter["request"]["priority"],"arrivedAtMs":self.arrived_at,"plan":serde_json::from_str::<Value>(&wire_plan).map_err(io::Error::other)?});
+            "priority":AdmissionReceipt::declared_ladder(&self.waiter["request"]).0,"arrivedAtMs":self.arrived_at,"plan":serde_json::from_str::<Value>(&wire_plan).map_err(io::Error::other)?});
         for name in ["rampMilliseconds","rampSlot","curveMegabytes","unitPeakMegabytes","expectedMilliseconds","label"] {
             if let Some(value)=self.waiter["request"].get(name) {row[name]=value.clone();}
         }
+        if let Some(admission) = admission { row["admission"] = admission; }
         if self.retained { row["retainReservation"]=true.into(); }
         if let Some(session) = self.waiter.get("session") { row["session"] = session.clone(); }
         if let Some(cwd) = self.prepared.cwd().to_str() { row["checkout"] = cwd.into(); }
@@ -397,6 +408,7 @@ impl<'a> Pending<'a> {
             result => result?,
         };
         self.published = false;
+        receipt.declare_ladder(&AdmissionReceipt::declared_ladder(&self.waiter["request"]).1,policy.lock_wait)?;
         let minimum=semio_framework_capacity_ledger::Minimum {memory,cpu:plan.cpu};
         let learning=learning::Class::new(self.prepared,policy,host,jobs,total);
         Ok(Ok(Grant { receipt,plan,reserved_megabytes:memory,available_megabytes,reason,preferred_jobs:self.prepared.request.preferred_jobs,waited_seconds:(current.saturating_sub(self.arrived_at) as f64/1000.).round() as u64,soft_reason:semio_framework_capacity_decision::soft_reason(policy.plan.document(),host).unwrap_or("load"),wire_plan,minimum,learning,wanted_megabytes:self.prepared.request.booking(jobs).map_err(Error::Request)?,minimum_megabytes:self.minimum_memory }))

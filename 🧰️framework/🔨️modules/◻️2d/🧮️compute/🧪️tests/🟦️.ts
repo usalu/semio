@@ -17,7 +17,9 @@ const require = createRequire(import.meta.url);
 class Lru implements LruReference {
   length = 0;
   private readonly cache: LRUCache<string, Uint8Array>;
-  constructor(private readonly options: { max: number; length(value: Uint8Array): number }) {
+  private readonly options: { max: number; length(value: Uint8Array): number };
+  constructor(options: { max: number; length(value: Uint8Array): number }) {
+    this.options = options;
     this.cache = new LRUCache<string, Uint8Array>({ maxSize: options.max, sizeCalculation: () => 1, dispose: value => { this.length -= options.length(value); } });
   }
   get itemCount(): number { return this.cache.size; }

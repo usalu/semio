@@ -114,6 +114,8 @@
           "registryMode":"none",
           "admission":{"operation":"tool-query","kind":"script"},
           "environment":{"RUSTUP_AUTO_INSTALL":"0"},
+          "probeTimeoutMilliseconds":30000,
+          "readOnly":{"rust":["show","active-toolchain"],"rustup":["--version"]},
           "managerPinFormat":"rows",
           "toolchainPinFormat":"regex",
           "channelKey":"channel",

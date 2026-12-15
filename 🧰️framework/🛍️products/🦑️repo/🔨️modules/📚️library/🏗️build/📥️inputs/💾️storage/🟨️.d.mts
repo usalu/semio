@@ -95,3 +95,5 @@ export function projectSourcePathV1(path:string):string;
 export function isBuildGraphOwnerRecordPathV1(path:string):boolean;
 /** 🗂️ The directory of an inference leaf below the namespace root: the namespace itself for a shared leaf and without a live scope, the live selection or context otherwise. */
 export function buildGraphInferenceDirectoryV1(namespace:string,scope:Readonly<{selection?:string;dataset?:string}>,shared?:boolean):string;
+/** 🧭️ Appends one closed row of an optional publication decision to `optional-trace.jsonl` beside the graph store (rotated past one MiB); never throws. */
+export function traceOptionalPublicationV1(scope:Readonly<{store:Readonly<{root:string}>}>,row:Readonly<Record<string,unknown>>):void;

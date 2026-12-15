@@ -31,7 +31,7 @@ test("nothing to rename answers the same array, and an unreadable row stays",()=
 });
 
 test("a rebased row holds when the answer under the running root is the stored one, and not otherwise",()=>{
-  registerGlobalFactV1("rebase-probe",(root:string,segments:string[],fact:{where:string})=>root===now&&fact.where===root+"/"+segments[0]);
+  registerGlobalFactV1("rebase-probe",(root:string,segments:string[],fact:unknown)=>root===now&&(fact as {where:string}).where===root+"/"+segments[0]);
   const stored=[{kind:"global",path:JSON.stringify(["rebase-probe",old,["q"]]),fact:JSON.stringify({where:old+"/q"})}];
   expect(observationRowsHoldV1(stored as never)).toBe(false);
   expect(observationRowsHoldV1(rebaseGlobalRowsV1(stored,now) as never)).toBe(true);

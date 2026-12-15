@@ -15,10 +15,16 @@ fn literal() -> String { let case = fixture(); case["literal"]["unit"].as_str().
 fn limits() -> SqliteDatabaseLimits { SqliteDatabaseLimits { max_allocation_bytes: fixture()["maximumAllocationBytes"].as_u64().unwrap() as usize, ..SqliteDatabaseLimits::default() } }
 
 fn encode(source: &AllocationRecord, encoding: SnapshotEncoding, control: &mut SqliteSnapshotControl<'_>,snapshot_encoding_owner:&mut store::NativeSnapshotEncodeOwner<'_,'_>) -> Result<IoPayload, ValueError> {
-    record_encoded(encoding, fixture()["envelopeId"].as_str().unwrap(), AllocationRecord::__dsl_spec_producer(), |native| source.__dsl_to_record_controlled(native), control,snapshot_encoding_owner)
+    drain_encode(snapshot_encoding_owner);
+    let result=record_encoded(encoding, fixture()["envelopeId"].as_str().unwrap(), AllocationRecord::__dsl_spec_producer(), |native| source.__dsl_to_record_controlled(native), control,&mut *snapshot_encoding_owner);
+    drain_encode(snapshot_encoding_owner);
+    result
 }
 fn decode(payload: &IoPayload, control: &mut SqliteSnapshotControl<'_>,snapshot_decoding_owner:&mut store::NativeSnapshotDecodeOwner<'_,'_>) -> Result<AllocationRecord, ValueError> {
-    decode_at_binding(payload,control,&Cell::new(false),snapshot_decoding_owner)
+    drain_decode(snapshot_decoding_owner);
+    let result=decode_at_binding(payload,control,&Cell::new(false),&mut *snapshot_decoding_owner);
+    drain_decode(snapshot_decoding_owner);
+    result
 }
 fn drain_decode(owner:&mut store::NativeSnapshotDecodeOwner<'_,'_>){let grant=owner.grant();while owner.native().has_retirement_owner(){owner.native().close_original(grant).result.unwrap();}}
 fn drain_encode(owner:&mut store::NativeSnapshotEncodeOwner<'_,'_>){let grant=owner.grant();while owner.native().has_retirement_owner(){owner.native().close_original(grant).result.unwrap();}}
@@ -30,7 +36,7 @@ fn decode_at_binding(payload:&IoPayload,control:&mut SqliteSnapshotControl<'_>,b
 #[test]
 fn sqlite_snapshot_native_allocation_encode_settles_success_before_repeated_production() {
  let snapshot_policy=fixture();let snapshot_caller_grant:semio_framework_value::RetainedCloneGrant=serde_json::from_value(snapshot_policy["callerGrant"].clone()).unwrap();let snapshot_native_maximum=snapshot_policy["nativeMaximumBytes"].as_u64().unwrap()as usize;let snapshot_original_live=std::cell::Cell::new(true);
-let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snapshot_encoding_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut snapshot_encoding_native=semio_framework_value::NativeEncodeControl::new(snapshot_native_maximum,&mut snapshot_encoding_progress);snapshot_encoding_native.install_retirement_recipient(&mut snapshot_encoding_recipient).unwrap();let mut snapshot_encoding_owner=crate::os_store::NativeSnapshotEncodeOwner::new(&mut snapshot_encoding_native,snapshot_caller_grant);
+let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snapshot_encoding_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut snapshot_encoding_native=semio_framework_value::NativeEncodeControl::new(snapshot_native_maximum,&mut snapshot_encoding_progress);snapshot_encoding_native.install_retirement_recipient(&mut snapshot_encoding_recipient).unwrap();semio_framework_value_testing_admission::Authorities::new().lend_encode(&mut snapshot_encoding_native,snapshot_caller_grant,|snapshot_encoding_native|{let mut snapshot_encoding_owner=crate::os_store::NativeSnapshotEncodeOwner::new(snapshot_encoding_native,snapshot_caller_grant);
 
     let source = AllocationRecord { literal: literal() };
     for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
@@ -48,13 +54,14 @@ let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snaps
     }
 
 drop(snapshot_encoding_owner);while snapshot_encoding_native.has_retirement_owner(){snapshot_encoding_native.close_original(snapshot_caller_grant).result.unwrap();}
+Ok(())}).unwrap();
 }
 
 #[test]
 fn sqlite_snapshot_native_allocation_decode_settles_success_before_repeated_binding() {
  let snapshot_policy=fixture();let snapshot_caller_grant:semio_framework_value::RetainedCloneGrant=serde_json::from_value(snapshot_policy["callerGrant"].clone()).unwrap();let snapshot_native_maximum=snapshot_policy["nativeMaximumBytes"].as_u64().unwrap()as usize;let snapshot_original_live=std::cell::Cell::new(true);
-let mut snapshot_decoding_progress=|_|snapshot_original_live.get();let mut snapshot_decoding_recipient=semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();let mut snapshot_decoding_native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(snapshot_native_maximum,&mut snapshot_decoding_progress);snapshot_decoding_native.install_retirement_recipient(&mut snapshot_decoding_recipient).unwrap();let mut snapshot_decoding_owner=crate::os_store::NativeSnapshotDecodeOwner::new(&mut snapshot_decoding_native,snapshot_caller_grant);
-let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snapshot_encoding_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut snapshot_encoding_native=semio_framework_value::NativeEncodeControl::new(snapshot_native_maximum,&mut snapshot_encoding_progress);snapshot_encoding_native.install_retirement_recipient(&mut snapshot_encoding_recipient).unwrap();let mut snapshot_encoding_owner=crate::os_store::NativeSnapshotEncodeOwner::new(&mut snapshot_encoding_native,snapshot_caller_grant);
+let mut snapshot_decoding_progress=|_|snapshot_original_live.get();let mut snapshot_decoding_recipient=semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();let mut snapshot_decoding_native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(snapshot_native_maximum,&mut snapshot_decoding_progress);snapshot_decoding_native.install_retirement_recipient(&mut snapshot_decoding_recipient).unwrap();semio_framework_value_testing_admission::Authorities::new().lend(&mut snapshot_decoding_native,snapshot_caller_grant,|snapshot_decoding_native|{let mut snapshot_decoding_owner=crate::os_store::NativeSnapshotDecodeOwner::new(snapshot_decoding_native,snapshot_caller_grant);
+let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snapshot_encoding_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut snapshot_encoding_native=semio_framework_value::NativeEncodeControl::new(snapshot_native_maximum,&mut snapshot_encoding_progress);snapshot_encoding_native.install_retirement_recipient(&mut snapshot_encoding_recipient).unwrap();semio_framework_value_testing_admission::Authorities::new().lend_encode(&mut snapshot_encoding_native,snapshot_caller_grant,|snapshot_encoding_native|{let mut snapshot_encoding_owner=crate::os_store::NativeSnapshotEncodeOwner::new(snapshot_encoding_native,snapshot_caller_grant);
 
     let source = AllocationRecord { literal: literal() };
     for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
@@ -70,16 +77,18 @@ let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snaps
         assert_eq!(decode(&payload, &mut control,&mut snapshot_decoding_owner).unwrap().literal, source.literal);
     }
 
-drop(snapshot_decoding_owner);while snapshot_decoding_native.has_retirement_owner(){snapshot_decoding_native.close_original(snapshot_caller_grant).result.unwrap();}
 drop(snapshot_encoding_owner);while snapshot_encoding_native.has_retirement_owner(){snapshot_encoding_native.close_original(snapshot_caller_grant).result.unwrap();}
+Ok(())}).unwrap();
+drop(snapshot_decoding_owner);while snapshot_decoding_native.has_retirement_owner(){snapshot_decoding_native.close_original(snapshot_caller_grant).result.unwrap();}
+Ok(())}).unwrap();
 
 }
 
 #[test]
 fn sqlite_snapshot_native_allocation_canceled_input_and_output_keep_actual_admission() {
  let snapshot_policy=fixture();let snapshot_caller_grant:semio_framework_value::RetainedCloneGrant=serde_json::from_value(snapshot_policy["callerGrant"].clone()).unwrap();let snapshot_native_maximum=snapshot_policy["nativeMaximumBytes"].as_u64().unwrap()as usize;let snapshot_original_live=std::cell::Cell::new(true);
-let mut snapshot_decoding_progress=|_|snapshot_original_live.get();let mut snapshot_decoding_recipient=semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();let mut snapshot_decoding_native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(snapshot_native_maximum,&mut snapshot_decoding_progress);snapshot_decoding_native.install_retirement_recipient(&mut snapshot_decoding_recipient).unwrap();let mut snapshot_decoding_owner=crate::os_store::NativeSnapshotDecodeOwner::new(&mut snapshot_decoding_native,snapshot_caller_grant);
-let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snapshot_encoding_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut snapshot_encoding_native=semio_framework_value::NativeEncodeControl::new(snapshot_native_maximum,&mut snapshot_encoding_progress);snapshot_encoding_native.install_retirement_recipient(&mut snapshot_encoding_recipient).unwrap();let mut snapshot_encoding_owner=crate::os_store::NativeSnapshotEncodeOwner::new(&mut snapshot_encoding_native,snapshot_caller_grant);
+let mut snapshot_decoding_progress=|_|snapshot_original_live.get();let mut snapshot_decoding_recipient=semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();let mut snapshot_decoding_native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(snapshot_native_maximum,&mut snapshot_decoding_progress);snapshot_decoding_native.install_retirement_recipient(&mut snapshot_decoding_recipient).unwrap();semio_framework_value_testing_admission::Authorities::new().lend(&mut snapshot_decoding_native,snapshot_caller_grant,|snapshot_decoding_native|{let mut snapshot_decoding_owner=crate::os_store::NativeSnapshotDecodeOwner::new(snapshot_decoding_native,snapshot_caller_grant);
+let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snapshot_encoding_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut snapshot_encoding_native=semio_framework_value::NativeEncodeControl::new(snapshot_native_maximum,&mut snapshot_encoding_progress);snapshot_encoding_native.install_retirement_recipient(&mut snapshot_encoding_recipient).unwrap();semio_framework_value_testing_admission::Authorities::new().lend_encode(&mut snapshot_encoding_native,snapshot_caller_grant,|snapshot_encoding_native|{let mut snapshot_encoding_owner=crate::os_store::NativeSnapshotEncodeOwner::new(snapshot_encoding_native,snapshot_caller_grant);
 
     let source = AllocationRecord { literal: literal() }; let neutral = fixture(); let threshold = neutral["literal"]["cancelAfterBytes"].as_u64().unwrap() as usize;
     let observed=Cell::new(false);let mut callback=|event:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|{if event.total==source.literal.len()&&event.completed>threshold&&event.completed<event.total{assert_eq!(event.owned_bytes,neutral["cancellation"]["stages"][0]["ownedLiteralBytes"].as_u64().unwrap()as usize);observed.set(true);false}else{true}};let mut borrowed=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(0,&mut callback);assert!(matches!(borrowed.borrow_text(source.literal.as_bytes()),Err(ValueError{kind:ValueRefusalKind::Canceled,..})));assert!(observed.get());assert_eq!(borrowed.owned_bytes(),0);assert!(matches!(borrowed.copy_text(&source.literal),Err(ValueError{kind:ValueRefusalKind::OwnershipLimit,..})));assert_eq!(borrowed.owned_bytes(),0);
@@ -103,16 +112,18 @@ let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snaps
         }
     }
 
-drop(snapshot_decoding_owner);while snapshot_decoding_native.has_retirement_owner(){snapshot_decoding_native.close_original(snapshot_caller_grant).result.unwrap();}
 drop(snapshot_encoding_owner);while snapshot_encoding_native.has_retirement_owner(){snapshot_encoding_native.close_original(snapshot_caller_grant).result.unwrap();}
+Ok(())}).unwrap();
+drop(snapshot_decoding_owner);while snapshot_decoding_native.has_retirement_owner(){snapshot_decoding_native.close_original(snapshot_caller_grant).result.unwrap();}
+Ok(())}).unwrap();
 }
 
 #[test]
 fn sqlite_snapshot_native_allocation_typed_refusal_keeps_admission_and_literal_error() {
  let snapshot_policy=fixture();let snapshot_caller_grant:semio_framework_value::RetainedCloneGrant=serde_json::from_value(snapshot_policy["callerGrant"].clone()).unwrap();let snapshot_native_maximum=snapshot_policy["nativeMaximumBytes"].as_u64().unwrap()as usize;let snapshot_original_live=std::cell::Cell::new(true);
-let mut snapshot_decoding_progress=|_|snapshot_original_live.get();let mut snapshot_decoding_recipient=semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();let mut snapshot_decoding_native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(snapshot_native_maximum,&mut snapshot_decoding_progress);snapshot_decoding_native.install_retirement_recipient(&mut snapshot_decoding_recipient).unwrap();let mut snapshot_decoding_owner=crate::os_store::NativeSnapshotDecodeOwner::new(&mut snapshot_decoding_native,snapshot_caller_grant);
+let mut snapshot_decoding_progress=|_|snapshot_original_live.get();let mut snapshot_decoding_recipient=semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();let mut snapshot_decoding_native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(snapshot_native_maximum,&mut snapshot_decoding_progress);snapshot_decoding_native.install_retirement_recipient(&mut snapshot_decoding_recipient).unwrap();semio_framework_value_testing_admission::Authorities::new().lend(&mut snapshot_decoding_native,snapshot_caller_grant,|snapshot_decoding_native|{let mut snapshot_decoding_owner=crate::os_store::NativeSnapshotDecodeOwner::new(snapshot_decoding_native,snapshot_caller_grant);
 
-let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snapshot_encoding_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut snapshot_encoding_native=semio_framework_value::NativeEncodeControl::new(snapshot_native_maximum,&mut snapshot_encoding_progress);snapshot_encoding_native.install_retirement_recipient(&mut snapshot_encoding_recipient).unwrap();let mut snapshot_encoding_owner=crate::os_store::NativeSnapshotEncodeOwner::new(&mut snapshot_encoding_native,snapshot_caller_grant);
+let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snapshot_encoding_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut snapshot_encoding_native=semio_framework_value::NativeEncodeControl::new(snapshot_native_maximum,&mut snapshot_encoding_progress);snapshot_encoding_native.install_retirement_recipient(&mut snapshot_encoding_recipient).unwrap();semio_framework_value_testing_admission::Authorities::new().lend_encode(&mut snapshot_encoding_native,snapshot_caller_grant,|snapshot_encoding_native|{let mut snapshot_encoding_owner=crate::os_store::NativeSnapshotEncodeOwner::new(snapshot_encoding_native,snapshot_caller_grant);
 
     let source = AllocationRecord { literal: literal() };
     let neutral:serde_json::Value=crate::fixture_json(file!(), "../../../../../../../../🔨️modules/🌱️value/⚠️refusal/🧪️tests/🧫️fixtures/🔣️.json");
@@ -133,7 +144,9 @@ let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snaps
         }
     }
 
-drop(snapshot_encoding_owner);while snapshot_encoding_native.has_retirement_owner(){snapshot_encoding_native.close_original(snapshot_caller_grant).result.unwrap();}
 
+drop(snapshot_encoding_owner);while snapshot_encoding_native.has_retirement_owner(){snapshot_encoding_native.close_original(snapshot_caller_grant).result.unwrap();}
+Ok(())}).unwrap();
 drop(snapshot_decoding_owner);while snapshot_decoding_native.has_retirement_owner(){snapshot_decoding_native.close_original(snapshot_caller_grant).result.unwrap();}
+Ok(())}).unwrap();
 }

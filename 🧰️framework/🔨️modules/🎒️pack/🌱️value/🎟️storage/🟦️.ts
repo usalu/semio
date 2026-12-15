@@ -3,7 +3,8 @@ export interface PackStackGrant{items:number;copy:number;capacity:number;release
 export interface PackStackLayout{vector:number;frame:number;length:number;pending:number}
 export class PackStackStorage{
  private allocated=0;private roots=0;private pending=false;private closed=false;
- constructor(private readonly frames:number,private readonly layout:PackStackLayout){}
+ private readonly frames:number;private readonly layout:PackStackLayout;
+ constructor(frames:number,layout:PackStackLayout){this.frames=frames;this.layout=layout;}
  admissionDemand():PackStackGrant{return this.allocated===0?{items:1,copy:this.layout.vector,capacity:this.frames*this.layout.frame,release:0,depth:1}:PackStackStorage.zero()}
  admit(grant:PackStackGrant):PackStackGrant{const demand=this.admissionDemand();if(!PackStackStorage.funded(grant,demand)||demand.items===0)return PackStackStorage.zero();this.allocated=demand.capacity;return demand}
  initialize(roots:number,pending:boolean):void{if(this.allocated===0||roots<0||roots>2||(pending&&roots!==2))throw Error("Invalid original stack roots");this.roots=roots;this.pending=pending}
@@ -18,7 +19,8 @@ export class PackStackStorage{
 /** 📋️ Eager logical page custody progresses independently of unconsumed reserved entries. */
 export class PackEagerCapacity{
  private admitted=0;private metadata=false;private original:object|undefined;
- constructor(private readonly pageItems:number,private readonly maximum:number){}
+ private readonly pageItems:number;private readonly maximum:number;
+ constructor(pageItems:number,maximum:number){this.pageItems=pageItems;this.maximum=maximum;}
  capacity():number{return this.admitted}
  capture(original:object):void{if(this.original!==undefined||this.admitted===0)throw Error("Missing original reserved capacity");this.original=original}
  borrowed():object|undefined{return this.original}
@@ -29,7 +31,8 @@ export class PackEagerCapacity{
 /** 🏷️ Logical original Unicode scalars and spans remain private through cancellation. */
 export class PackSymbolStorage{
  private readonly scalars:string[]=[];private readonly spans:{start:number;count:number;utf8:number}[]=[];private published=0;private pendingBytes=0;private closed=false;
- constructor(private readonly maximumSymbols:number,private readonly maximumScalars:number,private readonly maximumBytes:number){}
+ private readonly maximumSymbols:number;private readonly maximumScalars:number;private readonly maximumBytes:number;
+ constructor(maximumSymbols:number,maximumScalars:number,maximumBytes:number){this.maximumSymbols=maximumSymbols;this.maximumScalars=maximumScalars;this.maximumBytes=maximumBytes;}
  append(character:string):void{if(this.closed||Array.from(character).length!==1||this.scalars.length===this.maximumScalars)throw Error("Original scalar refusal");const bytes=new TextEncoder().encode(character).length;if(this.pendingBytes+bytes+this.spans.reduce((sum,span)=>sum+span.utf8,0)>this.maximumBytes)throw Error("Original UTF8 refusal");this.scalars.push(character);this.pendingBytes+=bytes}
  publish():void{if(this.closed||this.spans.length===this.maximumSymbols)throw Error("Original span refusal");this.spans.push({start:this.published,count:this.scalars.length-this.published,utf8:this.pendingBytes});this.published=this.scalars.length;this.pendingBytes=0}
  symbolCount():number{return this.spans.length}

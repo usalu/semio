@@ -578,6 +578,68 @@
         }
       }
     },
+    "ProgressScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "bytes",
+        "newestMs",
+        "holder"
+      ],
+      "properties": {
+        "identity": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "newestMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "holder": {
+          "enum": [
+            "live",
+            "dead",
+            "unknown",
+            "none"
+          ]
+        }
+      }
+    },
+    "ProgressPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nowMs",
+        "protectedMs",
+        "scopes"
+      ],
+      "properties": {
+        "nowMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "protectedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "scopes": {
+          "type": "array",
+          "maxItems": 65536,
+          "items": {
+            "$ref": "#/definitions/ProgressScope"
+          }
+        }
+      }
+    },
     "RetirementState": {
       "type": "object",
       "additionalProperties": false,
@@ -1096,7 +1158,7 @@
       "const": {
         "version": 1,
         "maximumInputFrames": 256,
-        "maximumInputBytes": 16777216,
+        "maximumInputBytes": 67108864,
         "maximumOutputBytes": 16777216,
         "maximumOutputLines": 128,
         "maximumFailureBytes": 8192,
@@ -1381,13 +1443,13 @@
               },
               "failureName": {
                 "enum": [
-                  "Error",
+                  "RepoError",
                   "SyntaxError"
                 ]
               },
               "message": {
                 "enum": [
-                  "Explicit terminal closure frame required",
+                  "invalid caching.storage.explicit-terminal-closure-frame-required {}",
                   "Invalid JSON DATA"
                 ]
               },
@@ -1639,7 +1701,7 @@
               "repeat": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 16777217
+                "maximum": 67108865
               },
               "suffix": {
                 "type": "string",
@@ -1651,7 +1713,7 @@
               "bytes": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 16777217
+                "maximum": 67108865
               },
               "frames": {
                 "type": [
@@ -1659,7 +1721,7 @@
                   "null"
                 ],
                 "minimum": 1,
-                "maximum": 4
+                "maximum": 16
               }
             }
           }

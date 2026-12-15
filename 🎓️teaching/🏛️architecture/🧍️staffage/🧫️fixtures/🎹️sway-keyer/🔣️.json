@@ -1,6 +1,6 @@
 {
  "case": "🎹️sway-keyer",
- "description": "The contact spans of a walking clip of 1.2 s (the spans of walking-commuter): the left foot is on the ground 0 to 0.75 s (heel 0 to 0.375, ball 0.15 to 0.75), the right foot 0.6 to 1.35 s (heel 0.6 to 0.975, ball 0.75 to 1.2 and 0 to 0.15, which wraps). Feet stand 0.089 m left and right of the line of the body. The pendulum scenario transforms the stance target of this clip into the centre-of-mass place whose zero-moment point it is (cart-table model, centre of mass 0.92 m above the ground).",
+ "description": "The contact spans of a walking clip of 1.2 s (the spans of walking-commuter): the left foot is on the ground 0 to 0.75 s (heel 0 to 0.375, ball 0.15 to 0.75), the right foot 0.6 to 1.35 s (heel 0.6 to 0.975, ball 0.75 to 1.2 and 0 to 0.15, which wraps). Feet stand 0.089 m left and right of the line of the body. The pendulum scenario transforms the stance target of this clip into the centre-of-mass place whose zero-moment point it is (cart-table model, centre of mass 0.92 m above the ground). The along scenario blends the places of the anchors that are loaded: each anchor weighs a smoothed on/off of its spans (ramp 0.1 s) times the weight of its foot.",
  "durationS": 1.2,
  "loop": true,
  "spans": [
@@ -85,5 +85,14 @@
    224,
    240
   ]
+ },
+ "along": {
+  "rampS": 0.1,
+  "anchorXM": {
+   "heel-l": -0.04,
+   "ball-l": 0.14,
+   "heel-r": 0.36,
+   "ball-r": 0.54
+  }
  }
 }

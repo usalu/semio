@@ -141,6 +141,28 @@ pub fn definition() -> WindowKindDefinition {
     }
 }
 
+/// ⚙️ The solver settings form: select and number fields, each labelled in both languages; blank numbers mean unlimited or unset.
+fn solver_args() -> Vec<ActionArgDef> {
+    use semio_plugin::ActionArgOption;
+    vec![
+        ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Heuristik"), vec![
+            ActionArgOption::new("weighted-entropy", LocalizedLabel::native("Weighted entropy", "Gewichtete Entropie")),
+            ActionArgOption::new("mrv", LocalizedLabel::native("Minimum remaining values", "Minimale verbleibende Werte")),
+            ActionArgOption::new("scanline", LocalizedLabel::native("Scanline", "Zeilenweise")),
+        ]).default_value(&"weighted-entropy"),
+        ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack budget (blank: unlimited)", "Rücksprung-Budget (leer: unbegrenzt)")),
+        ActionArgDef::select("restart", LocalizedLabel::native("Restart schedule", "Neustartplan"), vec![
+            ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
+            ActionArgOption::new("fixed", LocalizedLabel::native("Fixed", "Fest")),
+            ActionArgOption::new("geometric", LocalizedLabel::native("Geometric", "Geometrisch")),
+            ActionArgOption::new("luby", LocalizedLabel::native("Luby", "Luby")),
+        ]).default_value(&"never"),
+        ActionArgDef::number("restartBase", LocalizedLabel::native("Restart base (blank for never)", "Neustart-Basis (leer bei nie)")),
+        ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart factor (geometric only)", "Neustart-Faktor (nur geometrisch)")),
+        ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts", "Versuche")).default_value(&1.0),
+    ]
+}
+
 /// 🧱️ The graph verbs every window of the artifact resolves: whole-artifact commands, every one `Migrated`.
 pub fn commands() -> Vec<CommandDefinition> {
     let mut commands = vec![
@@ -158,6 +180,7 @@ pub fn commands() -> Vec<CommandDefinition> {
             command("pin-slot", "Pin Slot", "Slot festlegen", vec![slot_arg(), ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel"))]),
             command("unpin-slot", "Unpin Slot", "Slot freigeben", vec![slot_arg()]),
             command("change-seed", "Change Seed", "Seed ändern", vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).default_value(&0.0)]),
+            command("change-solver", "Change Solver", "Solver ändern", solver_args()),
     ];
     for command in &mut commands {
         command.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;

@@ -37,8 +37,11 @@ export function importProfileFor(modelDefinitionId: string): ModelImportProfile 
 /** 🚫️ Thrown by {@link typologyFromStepLayer} when no import profile is registered for the model definition; never answered with an empty typology. */
 export class ImportProfileMissingError extends Error {
   readonly code = "cad.import-profile.missing";
-  constructor(readonly modelDefinitionId: string, readonly layerName: string) {
+  readonly modelDefinitionId: string;readonly layerName: string;
+  constructor(modelDefinitionId: string, layerName: string) {
     super(`cad.import-profile.missing: no STEP import profile is registered for model definition '${modelDefinitionId}' (layer '${layerName}')`);
+    this.modelDefinitionId = modelDefinitionId;
+    this.layerName = layerName;
     this.name = "ImportProfileMissingError";
   }
 }

@@ -48,6 +48,24 @@ pub mod standards {
                             pub mod tests_biases_the_solve_towards_empty;
                         }
                         #[path = "."]
+                        pub mod change_tile_label {
+                            #[cfg(test)]
+                            #[path = "../../🧬️mutations/📛️change-tile-label/🧪️tests/📛️relabels/🦀️.rs"]
+                            pub mod tests_relabels_the_empty_tile;
+                        }
+                        #[path = "."]
+                        pub mod change_rule {
+                            #[cfg(test)]
+                            #[path = "../../🧬️mutations/🔀️change-rule/🧪️tests/🔀️forbids/🦀️.rs"]
+                            pub mod tests_forbids_the_right_hand_pair;
+                        }
+                        #[path = "."]
+                        pub mod change_solver {
+                            #[cfg(test)]
+                            #[path = "../../🧬️mutations/🎛️change-solver/🧪️tests/🎛️retunes-the-solve/🦀️.rs"]
+                            pub mod tests_retunes_the_solve;
+                        }
+                        #[path = "."]
                         pub mod change_tile_media {
                             #[cfg(test)]
                             #[path = "../../🧬️mutations/🎨️change-tile-media/🧪️tests/🎨️redraws/🦀️.rs"]

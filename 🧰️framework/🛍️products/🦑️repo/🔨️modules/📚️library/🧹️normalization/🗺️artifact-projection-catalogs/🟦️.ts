@@ -1,9 +1,8 @@
 import { requireRecord, type UnknownRecord } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { type LoadedTaxonomy } from "../🔣️taxonomy/📚️loaded/🟦️.ts";
 import { type SemanticPathProjectionContract } from "../🔣️taxonomy/🧭️path-projection/🟦️.ts";
-import { sha256, assertLexicalInputOutsideOpaque, lstatOrNull } from "../📁️input/🟦️.ts";
+import { assertLexicalInputOutsideOpaque, lstatOrNull } from "../📁️input/🟦️.ts";
 import { readFileSync, readdirSync } from "node:fs";
-import { canonicalJson } from "../../🧾️serialization/🔣️json/🟦️.ts";
 import { parseCurrentSourceApprovals, semanticExactOwnedFileCatalog } from "../../🔍️discovery/✅️owned-file-approvals/🟦️.ts";
 import { semanticPackageIgnoredGeneratedOutputPaths, semanticPackageProjectionAuthority, semanticPackageProjectionCatalog } from "../../🔍️discovery/🎁️package-projection/🟦️.ts";
 import { type SemanticPackageProjectionCatalog, type OwnerProjectionEntry, type OwnerProjectionPolicy } from "../../🔍️discovery/📦️package-projection-contracts/🟦️.ts";
@@ -13,9 +12,9 @@ import { jsonDocumentDuplicateKeys } from "../../🧬️schema/🔣️json-docum
 import { mutationOwnerIdentity } from "../../🔍️discovery/🪪️mutation-owner-identity/🟦️.ts";
 import { basename, dirname, posix } from "node:path";
 import { type SemanticProjectionAuthorityNode } from "../../🔍️discovery/🧱️path-projection-contracts/🟦️.ts";
-import { TICKET_IMPORTANT_EXACT_GOVERNED_SOURCES, TICKET_IMPORTANT_EXACT_MUTATIONS_CATALOG_PATH, type TaxonomyInventoryEntry, type TaxonomyLeafPreimage, requireTaxonomyValue } from "../📜️plan-contracts/🟦️.ts";
+import { type TaxonomyInventoryEntry, requireTaxonomyValue } from "../📜️plan-contracts/🟦️.ts";
 import { absolutePath, isExcluded, violation } from "../🏷️file-kind-matching/🟦️.ts";
-import { generatorPathCompare, parseLeafPreimage, planPath, planRecord, planString } from "../🧾️plan-parsing/🟦️.ts";
+import { generatorPathCompare } from "../🧾️plan-parsing/🟦️.ts";
 import type { MutableInventoryEntry } from "../📸️repository-capture/🟦️.ts";
 import { entrySubtree, pathPolicyViolations } from "../👥️mutation-projection/🟦️.ts";
 
@@ -203,79 +202,6 @@ export function exactOwnedEvidenceProblems(repoRoot: string, entry: OwnerProject
     }
   }
   return problems;
-}
-
-export interface TicketImportantExactMutationAuthority {
-  readonly catalogPath: string;
-  readonly catalogContentHash: string;
-  readonly caseId: string;
-  readonly disposition: "move" | "remove";
-  readonly sourcePath: string;
-  readonly destinationPath: string | null;
-  readonly sourcePreimage: Extract<TaxonomyLeafPreimage, { nodeKind: "file" }>;
-}
-
-export function ticketImportantExactMutationCases(repoRoot: string): readonly TicketImportantExactMutationAuthority[] {
-  const catalogPath = TICKET_IMPORTANT_EXACT_MUTATIONS_CATALOG_PATH;
-  const catalog = absolutePath(repoRoot, catalogPath);
-  const catalogStat = lstatOrNull(catalog);
-  if (!catalogStat) {
-    const governed = TICKET_IMPORTANT_EXACT_GOVERNED_SOURCES.find((path) => lstatOrNull(absolutePath(repoRoot, path)) !== null);
-    if (governed) throw new Error(`Ticket important exact mutation catalog is absent for governed source ${governed}`);
-    return [];
-  }
-  if (!catalogStat.isFile() || catalogStat.isSymbolicLink()) throw new Error("Ticket important exact mutation catalog must be a regular file");
-  const bytes = readFileSync(catalog);
-  const root = planRecord(JSON.parse(bytes.toString("utf8")) as unknown, "ticket important exact mutation catalog", ["schemaVersion", "cases"]);
-  if (root.schemaVersion !== 1 || !Array.isArray(root.cases)) throw new Error("Ticket important exact mutation catalog schema is invalid");
-  const catalogContentHash = sha256(bytes);
-  const rows = root.cases.map((value, index) => {
-    const row = planRecord(value, `ticket important exact mutation catalog cases[${index}]`, ["id", "disposition", "sourcePath", "destinationPath", "sourcePreimage"]);
-    if (row.disposition !== "move" && row.disposition !== "remove") throw new Error(`Ticket important exact mutation catalog case ${index} has an invalid disposition`);
-    const sourcePreimage = parseLeafPreimage(row.sourcePreimage, `ticket important exact mutation catalog cases[${index}].sourcePreimage`);
-    if (sourcePreimage.nodeKind !== "file" || row.disposition === "remove" && (sourcePreimage.size !== 0 || row.destinationPath !== null) || row.disposition === "move" && typeof row.destinationPath !== "string") throw new Error(`Ticket important exact mutation catalog case ${index} has invalid leaf evidence`);
-    return { catalogPath, catalogContentHash, caseId: planString(row.id, `ticket important exact mutation catalog cases[${index}].id`), disposition: row.disposition, sourcePath: planPath(row.sourcePath, `ticket important exact mutation catalog cases[${index}].sourcePath`), destinationPath: row.destinationPath === null ? null : planPath(row.destinationPath, `ticket important exact mutation catalog cases[${index}].destinationPath`), sourcePreimage } as TicketImportantExactMutationAuthority;
-  });
-  if (new Set(rows.map((entry) => entry.caseId)).size !== rows.length || new Set(rows.map((entry) => entry.sourcePath)).size !== rows.length || rows.some((entry, index) => index > 0 && generatorPathCompare(requireTaxonomyValue(rows[index - 1],"rows[index - 1]").caseId, entry.caseId) >= 0)) throw new Error("Ticket important exact mutation catalog identities must be unique and bytewise sorted");
-  return rows;
-}
-
-/** 🧩️ Resolves only a frozen exact ticket-important physical mutation with complete leaf evidence. */
-export function ticketImportantExactMutationAuthority(repoRoot: string, sourcePath: string, sourcePreimage: TaxonomyLeafPreimage): TicketImportantExactMutationAuthority | null {
-  return ticketImportantExactMutationCases(repoRoot).find((entry) => entry.sourcePath === sourcePath && canonicalJson(entry.sourcePreimage) === canonicalJson(sourcePreimage)) ?? null;
-}
-
-export function ticketManifestState(content: string | undefined): "closed" | "invalid" | "missing" | "open" {
-  if (content === undefined) return "missing";
-  try {
-    const value = JSON.parse(content) as unknown;
-    const status = typeof value === "object" && value !== null && !Array.isArray(value) ? (value as UnknownRecord).status : undefined;
-    return status === "closed" || status === "open" ? status : "invalid";
-  } catch { return "invalid"; }
-}
-
-export function validateTicketImportantDirectories(repoRoot: string, entries: Map<string, MutableInventoryEntry>, directoryKindByPath: ReadonlyMap<string, string>, fixedDirectoryContractByPath: ReadonlyMap<string, string>): void {
-  const directories = [...entries.values()].filter((entry) => entry.nodeKind === "directory" && ["ticket-important", "ticket-important-history"].includes(directoryKindByPath.get(entry.sourcePath) ?? ""));
-  const childrenByDirectory = new Map(directories.map((directory) => [directory.sourcePath, [] as MutableInventoryEntry[]]));
-  for (const entry of entries.values()) childrenByDirectory.get(dirname(entry.sourcePath))?.push(entry);
-  for (const directory of directories) {
-    const kindId = directoryKindByPath.get(directory.sourcePath)!;
-    const ownerPath = dirname(directory.sourcePath);
-    const children = childrenByDirectory.get(directory.sourcePath)!;
-    const leaf = children.length === 1 && children[0]?.nodeKind === "file" && basename(children[0].sourcePath) === "📝️.md" ? children[0] : undefined;
-    const manifestPath = `${ownerPath}/🎫️ticket.json`;
-    const manifest = entries.get(manifestPath);
-    const manifestContent = manifest?.nodeKind === "file" && manifest.fixedContractId === "ticket-manifest" ? readFileSync(absolutePath(repoRoot, manifestPath), "utf8") : undefined;
-    const manifestState = ticketManifestState(manifestContent);
-    const ownerClaimed = fixedDirectoryContractByPath.get(ownerPath) === "ticket-slug";
-    const rawAbsent = !entries.has(`${ownerPath}/📌️important.md`);
-    const lifecycleAdmitted = kindId === "ticket-important" && manifestState === "open";
-    const historyAdmitted = kindId === "ticket-important-history" && (manifestState === "missing" || manifestState === "invalid" || manifestState === "closed" && Boolean(leaf && leaf.size > 0));
-    if (ownerClaimed && leaf && rawAbsent && (lifecycleAdmitted || historyAdmitted)) continue;
-    const problem = violation("projection-only-owner-invalid", directory.sourcePath, `${kindId} must be an exact ticket-owned lifecycle/history directory with one Markdown leaf and no raw sibling`);
-    directory.violations.push(problem);
-    for (const child of children) child.violations.push({ ...problem, path: child.sourcePath });
-  }
 }
 
 /** 🛂️ Whether the direct children of one `🧬️mutations` root are payload owners that must carry their own canonical descriptor. A fixture mirror (`🧪️tests/🧫️fixtures/🧬️mutations`) and a codec projection (`🚪️io/<representation>/🧬️mutations`) consume the schema-side owner, which holds the descriptor. @see https://json-schema.org/draft-07/schema */

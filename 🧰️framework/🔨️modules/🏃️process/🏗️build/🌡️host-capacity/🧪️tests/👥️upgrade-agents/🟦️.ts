@@ -2,6 +2,7 @@
  * @see ../🐍️oracle/🐍️.py
  * @see ./🥒️.feature
  * @see ../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️18/GET-CODEBASE-RUNNING-END-TO-END-AGAIN/result-agents16.md */
+import {realHostScheduleV1} from "../../🎫️gate/⏱️schedule/🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../🔖️identity/🟦️.ts";
 import {expect} from "bun:test";
 import {defineTestAdapter} from "@semio-tech/framework/test/adapter";
@@ -20,8 +21,8 @@ const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"ag16-")
 const sweep=()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});};
 const machine=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:0,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:15490,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:27,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
 const session=(index:number)=>`a0000000000${index}.claude`;
-const running=(id:string,owner:number,reservedMegabytes:number,observedMegabytes=400):HostGrantV1=>({id,operation:"run",jobs:8,cpu:8,reservedMegabytes,admittedAtMs:900_000,observedMegabytes,pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),rampMilliseconds:168_836,resumedAtMs:901_000,upgradedAtMs:901_000});
-const quiet=(id:string,owner:number,arrivedAtMs:number):HostGrantV1=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:1502,admittedAtMs:arrivedAtMs,observedMegabytes:200,pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),quiet:true,arrivedAtMs,rampMilliseconds:60_000});
+const running=(id:string,owner:number,reservedMegabytes:number,observedMegabytes=400):HostGrantV1=>({id,operation:"run",jobs:8,cpu:8,reservedMegabytes,admittedAtMs:900_000,observedMegabytes,priority:"interactive",pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),rampMilliseconds:168_836,resumedAtMs:901_000,upgradedAtMs:901_000});
+const quiet=(id:string,owner:number,arrivedAtMs:number):HostGrantV1=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:1502,admittedAtMs:arrivedAtMs,observedMegabytes:200,priority:"interactive",pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),quiet:true,arrivedAtMs,rampMilliseconds:60_000});
 const full=(id:string,fixedMegabytes:number,perJobMegabytes:number):HostRequestV1=>({id,operation:"run",priority:"interactive",minimumJobs:1,preferredJobs:8,fixedMegabytes,perJobMegabytes,cpuPerJob:1,rampMilliseconds:168_836});
 const growth=(grant:HostGrantV1,request:HostRequestV1):HostWaiterV1=>({request:{...request,minimumJobs:request.preferredJobs},arrivedAtMs:grant.arrivedAtMs!,pid:grant.pid,upgrade:true,session:grant.session!,weight:1,startMs:1});
 const verdict=(decisions:readonly {id:string;verdict:string;jobs:number;reservedMegabytes:number;reason:string}[],id:string)=>{const row=decisions.find(item=>item.id===id)!;return [row.verdict,row.jobs,row.reservedMegabytes,row.reason];};
@@ -75,7 +76,7 @@ function agents5(){
 async function agents6(){
  const directory=fresh(),id="inheritedaaaaa01",now=Date.now();
  mkdirSync(join(directory,"grants"),{recursive:true});mkdirSync(join(directory,"queue"),{recursive:true});
- const request=full(id,300,400),plan=planHostCapacityV1(policy,{totalMegabytes:16384},request,8),row:HostGrantV1={id,operation:"run",jobs:1,cpu:1,reservedMegabytes:2048,admittedAtMs:now,observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:hostBootAtV1(directory,now),quiet:true,arrivedAtMs:now};
+ const request=full(id,300,400),plan=planHostCapacityV1(policy,{totalMegabytes:16384},request,8),row:HostGrantV1={id,operation:"run",jobs:1,cpu:1,reservedMegabytes:2048,admittedAtMs:now,observedMegabytes:null,priority:"interactive",pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:hostBootAtV1(directory,now),quiet:true,arrivedAtMs:now};
  writeFileSync(join(directory,"grants",id+".format"),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",id+".json"),JSON.stringify(row));
  const grown=()=>{const{quiet:_,...rest}=row;writeFileSync(join(directory,"grants",id+".json"),JSON.stringify({...rest,jobs:6,cpu:6,reservedMegabytes:3500,upgradedAtMs:Date.now(),resumedAtMs:Date.now()}));};
  const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
@@ -88,7 +89,7 @@ async function agents6(){
 async function agents7(){
  for(const language of ["en","de"] as const){
   const a=running("courseaaa1",1,2861),b=running("printaaaa1",2,3649),c=quiet("dashaaaaa1",3,Date.now()-1000),request=full(c.id,404,410),lines:string[]=[],grants=[a,b,c];let state=c,polls=0;
-  const ledger={takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine(),atMs:Date.now()})};
+  const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine(),atMs:Date.now()})};
   const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
   const outcome=await upgradeHostGrantV1({ledger:ledger as never,directory:fresh(),policy:fast,request:{...request,minimumJobs:request.preferredJobs},control,state:()=>state,publish:next=>{state=next;},requested:()=>++polls<20,stopped:()=>false,now:Date.now,pid:c.pid,language,write:line=>lines.push(line),session:{address:c.session!,weight:1}});
   expect(outcome,language).toBe("upgraded");
@@ -124,7 +125,7 @@ async function agents11(){
  expect(expected,"the world is built so that the whole request does not fit, a part of it does, and one job of memory stays spare").toBe(4);
  for(const language of ["en","de"] as const)for(const narrowing of [true,false]){
   const peer={...running("printaaaa1",2,5486,3600),rampMilliseconds:10_000_000},other=quiet("dashaaaaa1",3,500_000),mine:HostGrantV1={...quiet("courseaaa9",1,500_000),reservedMegabytes:1502,observedMegabytes:held},lines:string[]=[],grants=[peer,other,mine];let state=mine,polls=0,clock=905_000;
-  const ledger={takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine({availableMegabytes:available,load:2}),atMs:clock})};
+  const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine({availableMegabytes:available,load:2}),atMs:clock})};
   const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
   const tuned=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:10,bypassMilliseconds:narrowing?decisionFixture.policy.wait.bypassMilliseconds:3_600_000}});
   const outcome=await upgradeHostGrantV1({ledger:ledger as never,directory:fresh(),policy:tuned,request:{...request,minimumJobs:request.preferredJobs},control,state:()=>state,publish:next=>{state=next;},requested:()=>++polls<(narrowing?300:40),stopped:()=>false,now:()=>(clock+=1000),pid:mine.pid,language,write:line=>lines.push(line),session:{address:mine.session!,weight:1}});
@@ -138,7 +139,7 @@ async function agents11(){
 async function agents12(){
  const floor=hostFloorMegabytesV1(fast,{totalMegabytes:16384}),peerUnrealized=5486-3600,available=floor+peerUnrealized+4000,request={...full("courseaaa9",404,700),rampSlot:true},held=200;
  const peer={...running("printaaaa1",2,5486,3600),rampMilliseconds:10_000_000},other=quiet("dashaaaaa1",3,500_000),mine:HostGrantV1={...quiet("courseaaa9",1,500_000),reservedMegabytes:1502,observedMegabytes:held},lines:string[]=[],grants=[peer,other,mine];let state=mine,polls=0,clock=905_000;
- const ledger={takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine({availableMegabytes:available,load:2}),atMs:clock})};
+ const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine({availableMegabytes:available,load:2}),atMs:clock})};
  const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
  const tuned=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:10,bypassMilliseconds:3_600_000}});
  const outcome=await upgradeHostGrantV1({ledger:ledger as never,directory:fresh(),policy:tuned,request:{...request,minimumJobs:request.preferredJobs},control,state:()=>state,publish:next=>{state=next;},requested:()=>++polls<40,stopped:()=>false,now:()=>(clock+=1000),pid:mine.pid,language:"en",write:line=>lines.push(line),session:{address:mine.session!,weight:1}});
@@ -148,7 +149,7 @@ async function agents12(){
 async function agents13(){
   for(const vector of rebookingFixture)for(const language of ["en","de"] as const){
    const grant={...running("rebookaaa1",1,vector.from),jobs:1,cpu:1,rebuildScope:"source123"},request={...full(grant.id,vector.to,0),minimumJobs:1,preferredJobs:1},lines:string[]=[];let polls=0;
-   const ledger={takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>[grant],readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine(),pressure:"critical" as const,atMs:Date.now()})};
+   const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>[grant],readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine(),pressure:"critical" as const,atMs:Date.now()})};
    const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
    await upgradeHostGrantV1({ledger:ledger as never,directory:fresh(),policy:fast,request,control,state:()=>grant,publish:()=>undefined,requested:()=>++polls<2,stopped:()=>false,now:Date.now,pid:grant.pid,language,write:line=>lines.push(line),...vector.rebuild?{rebuildAskedAtMs:Date.now()-1}:{}});
    expect(lines.length,vector.name).toBeGreaterThan(0);

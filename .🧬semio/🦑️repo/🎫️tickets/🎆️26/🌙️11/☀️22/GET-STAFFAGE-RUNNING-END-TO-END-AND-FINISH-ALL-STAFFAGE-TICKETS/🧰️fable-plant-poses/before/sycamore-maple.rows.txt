@@ -1,0 +1,20 @@
+BEFORE sycamore-maple 1:500 summer-calm | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0265 | plan iou 1.000 h 0.0187 PASS
+BEFORE sycamore-maple 1:500 summer-breeze | elevation iou 1.000 h 0.0187 | front iou 0.995 h 0.1010 | plan iou 0.993 h 0.0839 PASS
+BEFORE sycamore-maple 1:500 storm | elevation iou 1.000 h 0.0187 | front iou 0.972 h 0.5283 MISS | plan iou 0.960 h 0.6084 MISS FAIL
+BEFORE sycamore-maple 1:500 samara-laden | elevation iou 1.000 h 0.0265 | front iou 0.998 h 0.0593 | plan iou 0.997 h 0.0562 PASS
+BEFORE sycamore-maple 1:500 midsummer-drought | elevation iou 1.000 h 0.0187 | front iou 0.996 h 0.0773 | plan iou 0.995 h 0.0750 PASS
+BEFORE sycamore-maple 1:200 summer-calm | elevation iou 1.000 h 0.0300 | front iou 1.000 h 0.0335 | plan iou 1.000 h 0.0075 PASS
+BEFORE sycamore-maple 1:200 summer-breeze | elevation iou 1.000 h 0.0300 | front iou 0.995 h 0.1001 MISS | plan iou 0.994 h 0.0825 MISS FAIL
+BEFORE sycamore-maple 1:200 storm | elevation iou 1.000 h 0.0300 | front iou 0.973 h 0.4710 MISS | plan iou 0.961 h 0.5835 MISS FAIL
+BEFORE sycamore-maple 1:200 samara-laden | elevation iou 1.000 h 0.0300 | front iou 0.998 h 0.0605 MISS | plan iou 0.997 h 0.0525 FAIL
+BEFORE sycamore-maple 1:200 midsummer-drought | elevation iou 1.000 h 0.0300 | front iou 0.997 h 0.0750 MISS | plan iou 0.995 h 0.0675 MISS FAIL
+BEFORE sycamore-maple 1:100 summer-calm | elevation iou 1.000 h 0.0075 | front iou 1.000 h 0.0075 | plan iou 1.000 h 0.0037 PASS
+BEFORE sycamore-maple 1:100 summer-breeze | elevation iou 1.000 h 0.0075 | front iou 0.995 h 0.1032 MISS | plan iou 0.994 h 0.0788 MISS FAIL
+BEFORE sycamore-maple 1:100 storm | elevation iou 1.000 h 0.0187 | front iou 0.973 h 0.4763 MISS | plan iou 0.961 h 0.5835 MISS FAIL
+BEFORE sycamore-maple 1:100 samara-laden | elevation iou 1.000 h 0.0075 | front iou 0.998 h 0.0610 MISS | plan iou 0.997 h 0.0525 MISS FAIL
+BEFORE sycamore-maple 1:100 midsummer-drought | elevation iou 1.000 h 0.0075 | front iou 0.997 h 0.0740 MISS | plan iou 0.995 h 0.0638 MISS FAIL
+BEFORE sycamore-maple 1:50 summer-calm | elevation iou 1.000 h 0.0119 | front iou 1.000 h 0.0112 | plan iou 1.000 h 0.0109 PASS
+BEFORE sycamore-maple 1:50 summer-breeze | elevation iou 1.000 h 0.0185 MISS | front iou 0.996 h 0.0856 MISS | plan iou 0.996 h 0.0765 MISS FAIL
+BEFORE sycamore-maple 1:50 storm | elevation iou 0.999 h 0.0225 MISS | front iou 0.978 h 0.6746 MISS | plan iou 0.974 h 0.4653 MISS FAIL
+BEFORE sycamore-maple 1:50 samara-laden | elevation iou 1.000 h 0.0159 MISS | front iou 0.999 h 0.0559 MISS | plan iou 0.998 h 0.0469 MISS FAIL
+BEFORE sycamore-maple 1:50 midsummer-drought | elevation iou 1.000 h 0.0168 MISS | front iou 0.998 h 0.0705 MISS | plan iou 0.997 h 0.0564 MISS FAIL

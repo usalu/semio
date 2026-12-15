@@ -1,0 +1,4 @@
+{"cases":[
+ {"name":"a deadline that fires while the child hangs kills it","abortAfterMilliseconds":150,"maximumElapsedMilliseconds":6000},
+ {"name":"a deadline that already fired never leaves a child running","abortAfterMilliseconds":0,"maximumElapsedMilliseconds":6000}
+],"foreignSignal":{"name":"a foreign signal still refuses beside the lease control","message":"Owned capture requires its original signal"}}

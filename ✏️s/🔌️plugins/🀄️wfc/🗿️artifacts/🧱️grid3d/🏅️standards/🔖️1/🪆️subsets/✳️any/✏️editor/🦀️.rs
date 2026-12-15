@@ -12,8 +12,8 @@ use crate::editor::grid3d::panels::artifact as artifact_panel;
 use crate::editor::grid3d::modes::edit::tools::fill as fill_tool;
 use crate::editor::grid3d::modes::edit::windows::{grid, preview};
 use crate::editor::grid3d::window::{addressed_config, config_from_view, Grid3dWindowConfigMutation, Grid3dWindowConfigSetActiveTile, Grid3dWindowConfigSetCamera};
-use crate::mutations::{change_cell_sizes, change_periodicity, change_seed, change_tile_media, change_tile_weight, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell};
-use crate::schema::snapshot::{tile_index, Grid3dAxis, Grid3dCell, Grid3dColor, Grid3dDirection, Grid3dMesh, Grid3dPinnedCell, Grid3dRule, Grid3dTile, Grid3dTileMedia};
+use crate::mutations::{change_solver, change_cell_sizes, change_periodicity, change_rule, change_seed, change_tile_label, change_tile_media, change_tile_weight, rename_tile, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell};
+use crate::schema::snapshot::{tile_index, Grid3dHeuristic, Grid3dRestart, Grid3dRestartKind, Grid3dSolver, Grid3dAxis, Grid3dCell, Grid3dColor, Grid3dDirection, Grid3dMesh, Grid3dPinnedCell, Grid3dRule, Grid3dTile, Grid3dTileMedia};
 use crate::{Grid3dMutation, Grid3dSnapshot, WFC_GRID3D_DIALECT, WFC_GRID3D_DOCUMENT_SCHEMA};
 use semio_plugin::ArtifactEditor;
 use semio_plugin::ArtifactView;
@@ -46,6 +46,8 @@ use crate::editor::grid3d::transient::{Grid3dTransient,Grid3dTransientMutation,S
 pub enum Grid3dEditorCommand {
     #[dsl(key = "changeSeed")]
     ChangeSeed { seed: u64 },
+    #[dsl(key = "changeSolver")]
+    ChangeSolver { heuristic: Grid3dHeuristic, max_backtracks: Option<u64>, restart: Grid3dRestartKind, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32 },
     #[dsl(key = "resizeGrid")]
     ResizeGrid { width: u32, height: u32, depth: u32 },
     #[dsl(key = "changeCellSizes")]
@@ -60,6 +62,14 @@ pub enum Grid3dEditorCommand {
     ChangeTileWeight { tile_id: String, weight: f64 },
     #[dsl(key = "changeTileColor")]
     ChangeTileColor { tile_id: String, r: u32, g: u32, b: u32, a: u32 },
+    #[dsl(key = "changeTileLabel")]
+    ChangeTileLabel { tile_id: String, label: Option<String> },
+    #[dsl(key = "renameTile")]
+    RenameTile { tile_id: String, new_id: String },
+    #[dsl(key = "changeTileShape")]
+    ChangeTileShape { tile_id: String, shape: String },
+    #[dsl(key = "changeRule")]
+    ChangeRule { id: String, tile_a_id: Option<String>, tile_b_id: Option<String>, direction: Grid3dDirection, allowed: bool },
     #[dsl(key = "createRule")]
     CreateRule { id: String, tile_a_id: String, tile_b_id: String, direction: Grid3dDirection, allowed: bool },
     #[dsl(key = "deleteRule")]
@@ -146,6 +156,28 @@ fn box_media(color: Grid3dColor) -> Grid3dTileMedia {
     Grid3dTileMedia::Mesh { mesh: Grid3dMesh { positions: Vec::new(), indices: Vec::new(), color: Some(color) } }
 }
 
+/// 🔷️ The primitive shapes a tile can take, by the id the `changeTileShape` verb accepts.
+pub const TILE_SHAPES: [&str; 3] = ["box", "wedge", "pyramid"];
+
+/// 🔷️ Unit-box triangle geometry of one primitive shape, tinted with `color`. The box stays the empty mesh every renderer already draws as a unit box.
+pub fn shape_media(shape: &str, color: Option<Grid3dColor>) -> Option<Grid3dTileMedia> {
+    let (positions, indices): (Vec<f64>, Vec<u32>) = match shape {
+        "box" => (Vec::new(), Vec::new()),
+        "wedge" => (
+            vec![0., 0., 0., 1., 0., 0., 1., 0., 1., 0., 0., 1., 0., 1., 0., 1., 1., 0.],
+            vec![0, 2, 1, 0, 3, 2, 0, 1, 5, 0, 5, 4, 0, 4, 3, 1, 2, 5, 3, 4, 5, 3, 5, 2],
+        ),
+        "pyramid" => (vec![0., 0., 0., 1., 0., 0., 1., 0., 1., 0., 0., 1., 0.5, 1., 0.5], vec![0, 2, 1, 0, 3, 2, 0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]),
+        _ => return None,
+    };
+    Some(Grid3dTileMedia::Mesh { mesh: Grid3dMesh { positions, indices, color } })
+}
+
+/// 🚨️ An app fault whose code selects the localized notice in `fault_notices`; the message stays the neutral English diagnostic.
+fn coded_fault(code: &'static str, message: String) -> Fault {
+    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message)
+}
+
 /// 📚️ The registered example an id names, or `None` for an id this artifact never published. An
 /// empty id selects the boot document; an unknown id FAULTS rather than silently opening an empty grid — the navbar picker sends the id it
 /// read off the manifest, so a mismatch is a real registration bug and has to be loud.
@@ -157,14 +189,38 @@ pub fn example_snapshot(example_id: &str) -> Option<Grid3dSnapshot> {
     }
 }
 
-/// 🔁️ The sanctioned whole-document replace: a `LoadDocument` effect over a freshly packed snapshot
-/// and an EDIT-FREE op log (`store::os_store::text_format::empty_document_spr`). Never a live `ArtifactEnvelope` minted just
-/// to print it — such an envelope owns a bounded retirement authority whose `Drop` traps the guest
-/// (`🧊️process3d`'s own boot `setActiveExample` incident).
-pub fn reset_document_effect(document: &Grid3dSnapshot) -> semio_framework::kernel::Effect {
-    let pack = <Grid3dSnapshot as pack::snapshot::ArtifactPack>::encode_pack(document);
-    let spr = ::semio_framework_async::poll::resolve_ready(store::os_store::text_format::empty_document_spr("grid3d", WFC_GRID3D_DOCUMENT_SCHEMA));
-    semio_framework::kernel::Effect::LoadDocument { pack, spr }
+/// 🌱️ The mutation batch that turns `current` into `target`: unmask, drop every tile (cascading its rules and pins), set the scalars and axes that differ, then create the example's tiles, rules, pins and masks. Applied as ONE tool transaction it is one undoable history row, like grid2d's `example_load_mutations`.
+pub fn example_load_mutations(current: &Grid3dSnapshot, target: &Grid3dSnapshot) -> Vec<Grid3dMutation> {
+    let mut steps: Vec<Grid3dMutation> = Vec::new();
+    steps.extend(current.masked.iter().map(|cell| unmask_cell(cell.x, cell.y, cell.z)));
+    steps.extend(current.tiles.iter().map(|tile| delete_tile(tile.id.clone())));
+    let resized = (current.width, current.height, current.depth) != (target.width, target.height, target.depth);
+    if resized {
+        steps.push(resize_grid(target.width, target.height, target.depth));
+    }
+    if current.seed != target.seed {
+        steps.push(change_seed(target.seed));
+    }
+    if current.solver != target.solver {
+        steps.push(change_solver(target.solver.clone()));
+    }
+    for (axis, now, wanted, extent_changed) in [
+        (Grid3dAxis::X, &current.cell_sizes_x, &target.cell_sizes_x, current.width != target.width),
+        (Grid3dAxis::Y, &current.cell_sizes_y, &target.cell_sizes_y, current.height != target.height),
+        (Grid3dAxis::Z, &current.cell_sizes_z, &target.cell_sizes_z, current.depth != target.depth),
+    ] {
+        if now != wanted || extent_changed {
+            steps.push(change_cell_sizes(axis, wanted.clone()));
+        }
+    }
+    if (current.periodic_x, current.periodic_y, current.periodic_z) != (target.periodic_x, target.periodic_y, target.periodic_z) {
+        steps.push(change_periodicity(target.periodic_x, target.periodic_y, target.periodic_z));
+    }
+    steps.extend(target.tiles.iter().cloned().map(create_tile));
+    steps.extend(target.rules.iter().cloned().map(create_rule));
+    steps.extend(target.pinned.iter().cloned().map(pin_cell));
+    steps.extend(target.masked.iter().cloned().map(mask_cell));
+    steps
 }
 //#endregion 🔖️Helpers
 
@@ -192,6 +248,14 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
     };
     match action {
         "changeSeed" => Ok(Grid3dEditorCommand::ChangeSeed { seed: float("seed").filter(|seed| *seed >= 0.0).map(|seed| seed as u64).ok_or_else(|| missing("seed"))? }),
+        "changeSolver" => Ok(Grid3dEditorCommand::ChangeSolver {
+            heuristic: text("heuristic").map_or(Some(Grid3dHeuristic::default()), |token| Grid3dHeuristic::parse(&token)).ok_or_else(|| missing("heuristic"))?,
+            max_backtracks: float("maxBacktracks").filter(|budget| *budget >= 0.0).map(|budget| budget as u64),
+            restart: text("restart").map_or(Some(Grid3dRestartKind::default()), |token| Grid3dRestartKind::parse(&token)).ok_or_else(|| missing("restart"))?,
+            restart_base: float("restartBase").filter(|base| *base >= 0.0).map(|base| base as u64),
+            restart_factor: float("restartFactor"),
+            max_attempts: count("maxAttempts").unwrap_or(1),
+        }),
         "resizeGrid" => Ok(Grid3dEditorCommand::ResizeGrid { width: count("width").ok_or_else(|| missing("width"))?, height: count("height").ok_or_else(|| missing("height"))?, depth: count("depth").ok_or_else(|| missing("depth"))? }),
         "changeCellSizes" => {
             let axis = text("axis").and_then(|token| [Grid3dAxis::X, Grid3dAxis::Y, Grid3dAxis::Z].into_iter().find(|axis| axis.label().eq_ignore_ascii_case(&token))).ok_or_else(|| missing("axis"))?;
@@ -208,6 +272,16 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
             let color = color("");
             Ok(Grid3dEditorCommand::ChangeTileColor { tile_id: text("tileId").or_else(|| text("id")).ok_or_else(|| missing("tileId"))?, r: color.r, g: color.g, b: color.b, a: color.a })
         }
+        "changeTileLabel" => Ok(Grid3dEditorCommand::ChangeTileLabel { tile_id: text("tileId").or_else(|| text("id")).ok_or_else(|| missing("tileId"))?, label: text("label").filter(|label| !label.trim().is_empty()) }),
+        "renameTile" => Ok(Grid3dEditorCommand::RenameTile { tile_id: text("tileId").or_else(|| text("id")).ok_or_else(|| missing("tileId"))?, new_id: text("newId").ok_or_else(|| missing("newId"))? }),
+        "changeTileShape" => Ok(Grid3dEditorCommand::ChangeTileShape { tile_id: text("tileId").or_else(|| text("id")).ok_or_else(|| missing("tileId"))?, shape: text("shape").ok_or_else(|| missing("shape"))? }),
+        "changeRule" => Ok(Grid3dEditorCommand::ChangeRule {
+            id: text("id").ok_or_else(|| missing("id"))?,
+            tile_a_id: text("tileAId").filter(|tile| !tile.is_empty()),
+            tile_b_id: text("tileBId").filter(|tile| !tile.is_empty()),
+            direction: text("direction").and_then(|token| Grid3dDirection::ALL.into_iter().find(|direction| direction.label().eq_ignore_ascii_case(&token))).ok_or_else(|| missing("direction"))?,
+            allowed: flag("allowed").unwrap_or(true),
+        }),
         "createRule" => Ok(Grid3dEditorCommand::CreateRule {
             id: text("id").ok_or_else(|| missing("id"))?,
             tile_a_id: text("tileAId").ok_or_else(|| missing("tileAId"))?,
@@ -267,6 +341,7 @@ pub fn grid3d_command_emit(
     let window_config = config_from_view(cfg);
     let mutation = match command {
         Grid3dEditorCommand::ChangeSeed { seed } => change_seed(*seed),
+        Grid3dEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => change_solver(Grid3dSolver { heuristic: *heuristic, max_backtracks: *max_backtracks, restart: Grid3dRestart { kind: *restart, base: *restart_base, factor: *restart_factor }, max_attempts: *max_attempts }),
         Grid3dEditorCommand::ResizeGrid { width, height, depth } => resize_grid(*width, *height, *depth),
         Grid3dEditorCommand::ChangeCellSizes { axis, sizes } => change_cell_sizes(*axis, sizes.clone()),
         Grid3dEditorCommand::ChangePeriodicity { periodic_x, periodic_y, periodic_z } => change_periodicity(*periodic_x, *periodic_y, *periodic_z),
@@ -279,9 +354,33 @@ pub fn grid3d_command_emit(
             let color = Grid3dColor { r: *r, g: *g, b: *b, a: *a };
             let media = match tile_index(document, tile_id).map(|index| &document.tiles[index].media) {
                 Some(Grid3dTileMedia::Mesh { mesh }) => Grid3dTileMedia::Mesh { mesh: Grid3dMesh { positions: mesh.positions.clone(), indices: mesh.indices.clone(), color: Some(color) } },
-                _ => box_media(color),
+                Some(Grid3dTileMedia::MeshChild { .. }) => {
+                    return Err(coded_fault(
+                        "wfc.grid3d.tile.colour-needs-inline-mesh",
+                        format!("Tile \"{tile_id}\" uses a composed mesh child whose colours come from that child; change its shape first to recolour it."),
+                    ));
+                }
+                None => box_media(color),
             };
             change_tile_media(tile_id.clone(), media)
+        }
+        Grid3dEditorCommand::ChangeTileLabel { tile_id, label } => change_tile_label(tile_id.clone(), label.clone()),
+        Grid3dEditorCommand::RenameTile { tile_id, new_id } => rename_tile(tile_id.clone(), new_id.clone()),
+        Grid3dEditorCommand::ChangeTileShape { tile_id, shape } => {
+            let color = match tile_index(document, tile_id).map(|index| &document.tiles[index].media) {
+                Some(Grid3dTileMedia::Mesh { mesh }) => mesh.color,
+                _ => None,
+            };
+            let media = shape_media(shape, color).ok_or_else(|| coded_fault("wfc.grid3d.tile.unknown-shape", format!("Unknown tile shape \"{shape}\"; use one of {}.", TILE_SHAPES.join(", "))))?;
+            change_tile_media(tile_id.clone(), media)
+        }
+        Grid3dEditorCommand::ChangeRule { id, tile_a_id, tile_b_id, direction, allowed } => {
+            let existing = document.rules.iter().find(|rule| &rule.id == id);
+            let resolve = |given: &Option<String>, current: Option<&String>| given.clone().or_else(|| current.cloned());
+            let (Some(tile_a_id), Some(tile_b_id)) = (resolve(tile_a_id, existing.map(|rule| &rule.tile_a_id)), resolve(tile_b_id, existing.map(|rule| &rule.tile_b_id))) else {
+                return Err(coded_fault("wfc.grid3d.rule.unknown", format!("No rule with id \"{id}\" exists.")));
+            };
+            change_rule(id.clone(), tile_a_id, tile_b_id, *direction, *allowed)
         }
         Grid3dEditorCommand::CreateRule { id, tile_a_id, tile_b_id, direction, allowed } => {
             create_rule(Grid3dRule { id: id.clone(), tile_a_id: tile_a_id.clone(), tile_b_id: tile_b_id.clone(), direction: *direction, allowed: *allowed })
@@ -327,12 +426,12 @@ pub fn grid3d_command_emit(
         }
         Grid3dEditorCommand::SetActiveExample { example_id } => {
             let Some(next_document) = example_snapshot(example_id) else {
-                return Err(Fault::from(format!("wfc.grid3d.example.unknown '{example_id}'")));
+                return Err(coded_fault("wfc.grid3d.example.unknown", format!("No bundled example named \"{example_id}\" exists.")));
             };
             if &next_document == document {
                 return Ok(Emit::default());
             }
-            return Ok(Emit::effect(reset_document_effect(&next_document)));
+            return Ok(Emit::tool_once(GRID3D_EDITOR_APP_ID, "load-example", doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str()), example_load_mutations(document, &next_document)));
         }
     };
     Ok(Emit::mutations(vec![mutation]))
@@ -346,6 +445,7 @@ pub fn grid3d_command_emit(
 /// window declares it.
 pub const GRID3D_RETAINED_TOOL_IDS: &[&str] = &[
     "changeSeed",
+    "changeSolver",
     "resizeGrid",
     "changeCellSizes",
     "changePeriodicity",
@@ -353,6 +453,10 @@ pub const GRID3D_RETAINED_TOOL_IDS: &[&str] = &[
     "deleteTile",
     "changeTileWeight",
     "changeTileColor",
+    "changeTileLabel",
+    "renameTile",
+    "changeTileShape",
+    "changeRule",
     "createRule",
     "deleteRule",
     "pinCell",
@@ -386,12 +490,13 @@ const fn window_config_route(tool_id: &'static str) -> semio_plugin::ArtifactToo
     semio_plugin::ArtifactToolPublicationContract { tool_id, lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] }
 }
 
-/// 🛣️ One lane per route, read off each arm of `grid3d_command_emit`. The example picker is
-/// `HostOnly`: it answers a whole-document `Effect::LoadDocument`, which is not an edit, so
-/// re-picking the open example mints no phantom undo entry.
+/// 🛣️ One lane per route, read off each arm of `grid3d_command_emit`. The example picker rides the
+/// artifact lane: a switch is one tool transaction of existing mutations, so it undoes as one row,
+/// and re-picking the open example emits nothing and mints no phantom undo entry.
 pub const GRID3D_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
     semio_plugin::ArtifactToolPublicationContract { tool_id: "commit-fill", lanes: &[semio_plugin::ArtifactToolPublicationLane::Transient] },
     artifact_route("changeSeed"),
+    artifact_route("changeSolver"),
     artifact_route("resizeGrid"),
     artifact_route("changeCellSizes"),
     artifact_route("changePeriodicity"),
@@ -399,6 +504,10 @@ pub const GRID3D_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationC
     artifact_route("deleteTile"),
     artifact_route("changeTileWeight"),
     artifact_route("changeTileColor"),
+    artifact_route("changeTileLabel"),
+    artifact_route("renameTile"),
+    artifact_route("changeTileShape"),
+    artifact_route("changeRule"),
     artifact_route("createRule"),
     artifact_route("deleteRule"),
     artifact_route("pinCell"),
@@ -411,7 +520,7 @@ pub const GRID3D_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationC
     semio_plugin::ArtifactToolPublicationContract { tool_id: grid::ACTION_WORLD_PICK, lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
     window_config_route("setActiveTile"),
     window_config_route("setCamera"),
-    semio_plugin::ArtifactToolPublicationContract { tool_id: grid::ACTION_SET_ACTIVE_EXAMPLE, lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    artifact_route(grid::ACTION_SET_ACTIVE_EXAMPLE),
     semio_plugin::ArtifactToolPublicationContract { tool_id: "solve", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
 ];
 
@@ -528,13 +637,20 @@ impl ArtifactEditor for Grid3dEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 5]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 12]> = std::sync::LazyLock::new(|| {
             [
             ("wfc.grid3d.fill.invalid", LocalizedLabel::native("The fill result is invalid.", "Das Füllergebnis ist ungültig.")),
             ("wfc.grid3d.fill.stale", LocalizedLabel::native("This fill belongs to an older document revision.", "Dieses Füllergebnis gehört zu einem älteren Dokumentstand.")),
             ("wfc.grid3d.window.required", LocalizedLabel::native("This action needs an open grid window.", "Diese Aktion braucht ein geöffnetes Rasterfenster.")),
             ("wfc.grid3d.window.kind-required", LocalizedLabel::native("This action is not available in this window.", "Diese Aktion ist in diesem Fenster nicht verfügbar.")),
             ("wfc.grid3d.tile.none-armed", LocalizedLabel::native("Arm a tile before pinning a cell.", "Vor dem Fixieren einer Zelle eine Kachel wählen.")),
+            ("wfc.grid3d.tile.colour-needs-inline-mesh", LocalizedLabel::native("This tile uses a composed mesh child whose colours come from that child; change its shape first to recolour it.", "Diese Kachel nutzt ein eingebundenes Netz-Kind, dessen Farben vom Kind stammen; zum Umfärben zuerst die Form ändern.")),
+            ("wfc.grid3d.tile.unknown-shape", LocalizedLabel::native("This tile shape is not known; use box, wedge or pyramid.", "Diese Kachelform ist unbekannt; erlaubt sind Quader, Keil und Pyramide.")),
+            ("wfc.grid3d.example.unknown", LocalizedLabel::native("This example does not exist.", "Dieses Beispiel existiert nicht.")),
+            ("wfc.grid3d.rule.unknown", LocalizedLabel::native("This rule does not exist.", "Diese Regel existiert nicht.")),
+            ("mutation.limit", LocalizedLabel::native("This would exceed the size limit of the grid, its tiles or its rules.", "Das würde die Größenbegrenzung des Rasters, seiner Kacheln oder seiner Regeln überschreiten.")),
+            ("mutation.no-op", LocalizedLabel::native("Nothing changed: the document already looks like this.", "Nichts geändert: Das Dokument sieht bereits so aus.")),
+            ("mutation.duplicate-id", LocalizedLabel::native("This id is already in use.", "Diese Kennung ist bereits vergeben.")),
             ]
         });
         &*NOTICES
@@ -632,6 +748,7 @@ impl ArtifactEditor for Grid3dEditor {
         match command {
             Grid3dEditorCommand::CommitFill {..}=>"commit-fill",
             Grid3dEditorCommand::ChangeSeed { .. } => "changeSeed",
+            Grid3dEditorCommand::ChangeSolver { .. } => "changeSolver",
             Grid3dEditorCommand::ResizeGrid { .. } => "resizeGrid",
             Grid3dEditorCommand::ChangeCellSizes { .. } => "changeCellSizes",
             Grid3dEditorCommand::ChangePeriodicity { .. } => "changePeriodicity",
@@ -639,6 +756,10 @@ impl ArtifactEditor for Grid3dEditor {
             Grid3dEditorCommand::DeleteTile { .. } => "deleteTile",
             Grid3dEditorCommand::ChangeTileWeight { .. } => "changeTileWeight",
             Grid3dEditorCommand::ChangeTileColor { .. } => "changeTileColor",
+            Grid3dEditorCommand::ChangeTileLabel { .. } => "changeTileLabel",
+            Grid3dEditorCommand::RenameTile { .. } => "renameTile",
+            Grid3dEditorCommand::ChangeTileShape { .. } => "changeTileShape",
+            Grid3dEditorCommand::ChangeRule { .. } => "changeRule",
             Grid3dEditorCommand::CreateRule { .. } => "createRule",
             Grid3dEditorCommand::DeleteRule { .. } => "deleteRule",
             Grid3dEditorCommand::PinCell { .. } => "pinCell",
@@ -708,9 +829,9 @@ impl ArtifactEditor for Grid3dEditor {
         factory_type: Grid3dRetainedCommandJobFactory,
         contract: semio_framework::ToolExecutionContract::bounded_first_step(GRID3D_RETAINED_RAW_BYTES, 4_096, 1, GRID3D_RETAINED_OUTPUT_BYTES, 7_500),
         tools: [
-            "changeSeed", "resizeGrid", "changeCellSizes", "changePeriodicity",
-            "createTile", "deleteTile", "changeTileWeight", "changeTileColor",
-            "createRule", "deleteRule",
+            "changeSeed", "changeSolver", "resizeGrid", "changeCellSizes", "changePeriodicity",
+            "createTile", "deleteTile", "changeTileWeight", "changeTileColor", "changeTileLabel", "renameTile", "changeTileShape",
+            "createRule", "changeRule", "deleteRule",
             "pinCell", "unpinCell", "maskCell", "unmaskCell",
             "pickCell", "worldSelect", "setHover", "worldPick", "setActiveTile", "setCamera", "setActiveExample", "solve", "commit-fill"
         ]
@@ -754,7 +875,7 @@ impl Grid3dEditor {
         match body_key {
             artifact_panel::WFC_GRID3D_BODY_ARTIFACT=>artifact_panel::render(doc.snapshot,view_state).map(semio_plugin::built_to_component_tree),
             grid::BODY_KEY=>grid::render(doc.snapshot,&window_config,&[],None,grid3d_active_utility(Some(view_state)),view_state.locale).map(semio_plugin::built_to_component_tree),
-            preview::BODY_KEY=>preview::render(doc.snapshot,&window_config,transient,doc.tool_run(),doc.render_operation_ref().map(|operation|&operation.canonical_base_revision),view_state.locale).map(semio_plugin::built_to_component_tree),
+            preview::BODY_KEY=>preview::render(doc.snapshot,&window_config,transient,doc.original_tool_run(),doc.render_operation_ref().map(|operation|&operation.canonical_base_revision),view_state.locale).map(semio_plugin::built_to_component_tree),
             _=>semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -791,6 +912,7 @@ pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
         .action_destructive("deleteRule")
         .action_destructive(grid::ACTION_SET_ACTIVE_EXAMPLE)
         .action_describe("changeSeed", semio_ui_locale::LocalizedLabel::native("Sets the random seed the 3D solve starts from; the same seed, tiles and rules always produce the same block arrangement.", "Legt den Zufallsstartwert des 3D-Lösers fest; derselbe Startwert mit denselben Kacheln und Regeln ergibt immer dieselbe Blockanordnung."))
+        .action_describe("changeSolver", semio_ui_locale::LocalizedLabel::native("Sets how the 3D solve searches: which cell it collapses next, how many backtracks one attempt may spend, when it restarts, and how many attempts it makes before giving up; the same settings always give the same result for one seed.", "Legt fest, wie der 3D-Löser sucht: welche Zelle er als nächstes festlegt, wie viele Rückschritte ein Versuch aufbrauchen darf, wann er neu startet und wie viele Versuche er macht, bevor er aufgibt; dieselben Einstellungen ergeben mit demselben Seed immer dasselbe Ergebnis."))
         .action_describe("resizeGrid", semio_ui_locale::LocalizedLabel::native("Sets the 3D grid to the given width, height and depth in cells; refused when a pinned or masked cell would fall outside the new extent.", "Setzt das 3D-Raster auf die angegebene Breite, Höhe und Tiefe in Zellen; wird abgelehnt, wenn eine angeheftete oder ausgeblendete Zelle außerhalb läge."))
         .action_describe("changeCellSizes", semio_ui_locale::LocalizedLabel::native("Rewrites the per-cell sizes along one axis, which makes the 3D grid non-uniform; the list must have one size per cell of that axis.", "Schreibt die Zellgrößen entlang einer Achse neu und macht das 3D-Raster damit ungleichmäßig; die Liste braucht genau eine Größe pro Zelle dieser Achse."))
         .action_describe("changePeriodicity", semio_ui_locale::LocalizedLabel::native("Sets whether the 3D grid wraps around along x, y and z, so blocks on one face must fit the blocks on the opposite face.", "Legt fest, ob das 3D-Raster entlang x, y und z umläuft, sodass Blöcke an einer Seite zu denen an der gegenüberliegenden Seite passen müssen."))
@@ -798,6 +920,10 @@ pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
         .action_describe("deleteTile", semio_ui_locale::LocalizedLabel::native("Removes a block tile together with every adjacency rule and every cell pin that names it.", "Entfernt eine Blockkachel samt aller Nachbarschaftsregeln und Zellanheftungen, die sie nennen."))
         .action_describe("changeTileWeight", semio_ui_locale::LocalizedLabel::native("Sets how strongly the 3D solve favours one tile when several fit a cell; a higher weight makes it more frequent.", "Legt fest, wie stark der 3D-Löser eine Kachel bevorzugt, wenn mehrere in eine Zelle passen; ein höheres Gewicht macht sie häufiger."))
         .action_describe("changeTileColor", semio_ui_locale::LocalizedLabel::native("Recolours one block tile to the given RGBA value, keeping its mesh if it has one; its id, weight and rules stay unchanged.", "Färbt eine Blockkachel auf den angegebenen RGBA-Wert um und behält ein vorhandenes Netz bei; Id, Gewicht und Regeln bleiben unverändert."))
+        .action_describe("changeTileLabel", semio_ui_locale::LocalizedLabel::native("Sets or clears the display label of one block tile; its id, weight, colour and rules stay unchanged.", "Setzt oder entfernt die Anzeigebezeichnung einer Blockkachel; ID, Gewicht, Farbe und Regeln bleiben unverändert."))
+        .action_describe("renameTile", semio_ui_locale::LocalizedLabel::native("Gives a block tile a new id and updates every adjacency rule and cell pin that names it; refused when the new id is taken.", "Gibt einer Blockkachel eine neue ID und aktualisiert alle Nachbarschaftsregeln und Zellanheftungen, die sie nennen; abgelehnt, wenn die neue ID vergeben ist."))
+        .action_describe("changeTileShape", semio_ui_locale::LocalizedLabel::native("Replaces a tile's geometry with one primitive shape (box, wedge or pyramid), keeping its colour; this also replaces a composed mesh child.", "Ersetzt die Geometrie einer Kachel durch eine Grundform (Quader, Keil oder Pyramide) und behält ihre Farbe; ersetzt auch ein eingebundenes Netz-Kind."))
+        .action_describe("changeRule", semio_ui_locale::LocalizedLabel::native("Edits one existing adjacency rule in place: its direction, whether it allows or forbids the pair, and optionally its two tiles.", "Bearbeitet eine bestehende Nachbarschaftsregel an Ort und Stelle: Richtung, ob sie das Paar erlaubt oder verbietet, und optional ihre beiden Kacheln."))
         .action_describe("createRule", semio_ui_locale::LocalizedLabel::native("Allows or forbids tile B on one of the six faces of tile A; pairs no rule mentions are forbidden, so the rules are a closed allow-list.", "Erlaubt oder verbietet Kachel B an einer der sechs Seiten von Kachel A; Paare ohne Regel sind verboten, die Regeln bilden also eine geschlossene Positivliste."))
         .action_describe("deleteRule", semio_ui_locale::LocalizedLabel::native("Removes one adjacency rule by id; since unmentioned pairs are forbidden, deleting an allowing rule narrows what the solve may place.", "Entfernt eine Nachbarschaftsregel anhand ihrer Id; da nicht genannte Paare verboten sind, schränkt das Löschen einer erlaubenden Regel den Löser ein."))
         .action_describe("pinCell", semio_ui_locale::LocalizedLabel::native("Fixes the cell at x, y, z to the given tile before solving; refused on a masked cell, and a pin already there is replaced.", "Legt die Zelle an x, y, z vor dem Lösen auf die angegebene Kachel fest; bei einer ausgeblendeten Zelle abgelehnt, eine vorhandene Anheftung wird ersetzt."))

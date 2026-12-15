@@ -97,7 +97,10 @@ const edit = (state: ReturnType<typeof base>, step: { op: string; field: string;
 class History {
   past: ReturnType<typeof base>[] = [];
   future: ReturnType<typeof base>[] = [];
-  constructor(public present = base()) {}
+  present: ReturnType<typeof base>;
+  constructor(present = base()) {
+    this.present = present;
+  }
   do(step: { op: string; field: string; number: number }) {
     this.past.push(this.present);
     this.present = edit(this.present, step);

@@ -66,7 +66,12 @@ export class OwnedStagedControls {
   #sequence = 0n;
   #closed = false;
   #presentation: object = Object.freeze({});
-  constructor(private readonly source: StagedOwnedSurface, private readonly surface: string, private readonly session: StagedFormSession<number, number>, private readonly staged: (result: Extract<StagedIntentResult, { kind: "staged" }>) => void) {
+  private readonly source: StagedOwnedSurface;private readonly surface: string;private readonly session: StagedFormSession<number, number>;private readonly staged: (result: Extract<StagedIntentResult, { kind: "staged" }>) => void;
+  constructor(source: StagedOwnedSurface, surface: string, session: StagedFormSession<number, number>, staged: (result: Extract<StagedIntentResult, { kind: "staged" }>) => void) {
+    this.source = source;
+    this.surface = surface;
+    this.session = session;
+    this.staged = staged;
     if (!surface) throw new Error("staging.surface");
     this.reads = {
       subscribeView: (notify) => {

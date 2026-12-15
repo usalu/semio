@@ -42,13 +42,9 @@ func FinishTicket(ticket *Ticket, summary string, files []string, noManagement b
 		}
 	}
 
-	importantPreimage, err := inspectTicketImportantDocument(ticket)
-	if err != nil {
-		return err
-	}
-
 	var tickFilesResult *TicketDiffs
 	if (!bulk || len(files) > 0) && !noManagement {
+		var err error
 		tickFilesResult, err = ComputeTicketFiles(ticket, files)
 		if err != nil {
 			return err
@@ -156,12 +152,6 @@ func FinishTicket(ticket *Ticket, summary string, files []string, noManagement b
 		Summary:    summary,
 		Files:      interactionFiles,
 	}
-	if _, err := inspectTicketImportantDocument(ticket); err != nil {
-		return err
-	}
-	if err := removeTicketImportantDocument(importantPreimage); err != nil {
-		return fmt.Errorf("remove important document: %w", err)
-	}
 	previousSummary := ticket.Summary
 	previousStatus := ticket.Status
 	previousInteractions := append([]Interaction(nil), ticket.Interactions...)
@@ -172,9 +162,6 @@ func FinishTicket(ticket *Ticket, summary string, files []string, noManagement b
 		ticket.Summary = previousSummary
 		ticket.Status = previousStatus
 		ticket.Interactions = previousInteractions
-		if restoreErr := restoreTicketImportantDocument(importantPreimage); restoreErr != nil {
-			return fmt.Errorf("save ticket: %w; restore important document: %v", err, restoreErr)
-		}
 		return err
 	}
 	if _, err := purgeTicketGeneratedOutput(true, ticket.FolderPath); err != nil {
@@ -281,10 +268,6 @@ func ReopenTicket(ticket *Ticket, prompt, llm, effort, client, draft string, goa
 		}
 	}
 
-	importantCreation, err := ensureTicketImportantDocument(ticket)
-	if err != nil {
-		return err
-	}
 	previousGoal := ticket.Goal
 	previousParent := ticket.Parent
 	previousStatus := ticket.Status
@@ -315,9 +298,6 @@ func ReopenTicket(ticket *Ticket, prompt, llm, effort, client, draft string, goa
 		ticket.Status = previousStatus
 		ticket.Interactions = previousInteractions
 		ticket.Sessions = previousSessions
-		if rollbackErr := rollbackTicketImportantCreation(importantCreation); rollbackErr != nil {
-			return fmt.Errorf("save ticket: %w; rollback important document: %v", err, rollbackErr)
-		}
 		return err
 	}
 	ticketID := FormatTicketRelPath(ticket.Year, ticket.Month, ticket.Day, ticket.Slug)

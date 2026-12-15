@@ -1,0 +1,62 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs
+index 59864be3310..d2eb0c593dd 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs
+@@ -62,18 +62,46 @@ pub fn measure_lane(paths: &lanes::LanePaths) -> (u64, u64, u64) {
+     (temporaries + tree_bytes(&paths.base, Some(&paths.temporaries)), incremental, temporaries)
+ }
+ 
+-/// 🔭️ Measures every lane of a cache root for the collector and records each size beside a recorded lane, where the pool reads it. A lane whose directory is the mount point of its own image is `own`.
++/// 📏️ The size a lane recorded when it was last measured, while it is younger than the schema's fresh age (`apply.measureFreshMilliseconds`): a collection that decides what to give back must not walk every tree of a host that holds hundreds of gigabytes again for a size it knows within the hour.
++fn recorded_size(paths: &lanes::LanePaths, now_ms: u64) -> Option<(u64, u64, u64)> {
++    let row: Value = serde_json::from_str(&std::fs::read_to_string(&paths.size).ok()?).ok()?;
++    let measured = row["measuredMs"].as_u64()?;
++    if now_ms.saturating_sub(measured) >= number("measureFreshMilliseconds") { return None; }
++    Some((row["bytes"].as_u64()?, row["incrementalBytes"].as_u64()?, row["temporariesBytes"].as_u64()?))
++}
++
++/// 🔭️ Measures every lane of a cache root for the collector (the lanes in parallel, at most `apply.measureThreads` at once, and a lane with a fresh recorded size not at all) and records each size beside a recorded lane, where the pool reads it. A lane whose directory is the mount point of its own image is `own`.
+ pub fn list_lanes(root: &Path, now_ms: u64) -> Vec<Lane> {
+-    lanes::lane_ids(root).into_iter().filter(|id| !lanes::reserved(id)).filter_map(|id| {
+-        let paths = lanes::lane_paths(root, &id)?;
+-        let last_used_ms = lanes::lane_used_ms(root, &id);
+-        let (bytes, incremental_bytes, temporaries_bytes) = measure_lane(&paths);
+-        let record = lanes::read_lane(root, &id);
+-        if record.is_some() { let _ = lanes::write_atomic(&paths.size, &json!({"bytes": bytes, "incrementalBytes": incremental_bytes, "measuredMs": now_ms, "temporariesBytes": temporaries_bytes}).to_string()); }
+-        let hold = record.as_ref().and_then(|row| row.hold_until_ms);
+-        let own = std::fs::symlink_metadata(&paths.base).ok().zip(paths.base.parent().and_then(|parent| std::fs::symlink_metadata(parent).ok())).is_some_and(|(base, parent)| base.dev() != parent.dev());
+-        Some(Lane { live: lanes::lane_live(&paths), retained: lanes::lane_retained(&id, last_used_ms, now_ms, hold) || lanes::lane_recent(record.as_ref().and_then(|row| row.flavour.as_deref()), last_used_ms, now_ms), held: hold.is_some_and(|until| until > now_ms), own, id, bytes, incremental_bytes, last_used_ms })
+-    }).collect()
++    let ids: Vec<String> = lanes::lane_ids(root).into_iter().filter(|id| !lanes::reserved(id)).collect();
++    let next = std::sync::atomic::AtomicUsize::new(0);
++    let slots: Vec<std::sync::Mutex<Option<Lane>>> = ids.iter().map(|_| std::sync::Mutex::new(None)).collect();
++    std::thread::scope(|scope| {
++        for _ in 0..(number("measureThreads") as usize).clamp(1, ids.len().max(1)) {
++            scope.spawn(|| loop {
++                let at = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++                let Some(id) = ids.get(at) else { break };
++                *slots[at].lock().expect("lane slot") = lane_row(root, id, now_ms);
++            });
++        }
++    });
++    slots.into_iter().filter_map(|slot| slot.into_inner().expect("lane slot")).collect()
++}
++
++fn lane_row(root: &Path, id: &str, now_ms: u64) -> Option<Lane> {
++    let paths = lanes::lane_paths(root, id)?;
++    let last_used_ms = lanes::lane_used_ms(root, id);
++    let record = lanes::read_lane(root, id);
++    let (bytes, incremental_bytes, temporaries_bytes) = match recorded_size(&paths, now_ms) {
++        Some(known) => known,
++        None => {
++            let measured = measure_lane(&paths);
++            if record.is_some() { let _ = lanes::write_atomic(&paths.size, &json!({"bytes": measured.0, "incrementalBytes": measured.1, "measuredMs": now_ms, "temporariesBytes": measured.2}).to_string()); }
++            measured
++        }
++    };
++    let hold = record.as_ref().and_then(|row| row.hold_until_ms);
++    let own = std::fs::symlink_metadata(&paths.base).ok().zip(paths.base.parent().and_then(|parent| std::fs::symlink_metadata(parent).ok())).is_some_and(|(base, parent)| base.dev() != parent.dev());
++    Some(Lane { live: lanes::lane_live(&paths), retained: lanes::lane_retained(id, last_used_ms, now_ms, hold) || lanes::lane_recent(record.as_ref().and_then(|row| row.flavour.as_deref()), last_used_ms, now_ms), held: hold.is_some_and(|until| until > now_ms), own, id: id.to_owned(), bytes, incremental_bytes, last_used_ms })
+ }
+ 
+ /// 🗑️ What to remove of a lane.

@@ -1,4 +1,6 @@
 import {spawn} from "node:child_process";
+import {listIndexedFilesV1,type ListingControlV1} from "./📇️listing/🟦️.ts";
+import type {withHostCapacityV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts";
 import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,readdirSync,readFileSync,realpathSync,renameSync,statSync,writeFileSync} from "node:fs";
 import {homedir} from "node:os";
@@ -30,11 +32,11 @@ export type TypecheckPlanV1=Readonly<{version:1;touched:readonly string[];import
 /** 🩻️ One compiler diagnostic; `checked` is false when it lies in a file the call did not name or import-link. */
 export type TypecheckDiagnosticV1=Readonly<{file:string;line:number;column:number;code:string;message:string;checked:boolean}>;
 /** 📤️ The structured result of one run. */
-export type TypecheckResultV1=Readonly<{version:1;status:"passed"|"failed";seconds:number;files:number;importers:number;truncated:boolean;errors:number;elsewhere:number;drift:readonly (DeclarationDriftV1&Readonly<{declaration:string;script:string}>)[];diagnostics:readonly TypecheckDiagnosticV1[];ran?:TypecheckRanV1}>;
+export type TypecheckResultV1=Readonly<{version:1;status:"passed"|"failed";seconds:number;files:number;importers:number;truncated:boolean;errors:number;elsewhere:number;drift:readonly (DeclarationDriftV1&Readonly<{declaration:string;script:string}>)[];diagnostics:readonly TypecheckDiagnosticV1[];unrefreshed?:readonly string[];ran?:TypecheckRanV1}>;
 /** 📍️ Where a run happened: on a fleet worker (its name and the seconds) or here with the reason. */
 export type TypecheckRanV1=Readonly<{where:"fleet"|"local";worker?:string;seconds?:number;reason:string;detail:string}>;
 /** 🔌️ What the compiler step needs and gives back; tests replace it. */
-export type TypecheckCompileV1=(request:Readonly<{root:string;script:string;configuration:string;timeoutMs:number;heapMegabytes:number;listOnly?:boolean;includeProgram?:boolean;signal?:AbortSignal;environment?:NodeJS.ProcessEnv;onSpawn?:(pid:number,kill:()=>void)=>(()=>void)|void}>)=>Promise<Readonly<{status:number|null;output:string;files?:readonly string[]}>>;
+export type TypecheckCompileV1=(request:Readonly<{root:string;script:string;configuration:string;timeoutMs:number;heapMegabytes:number;listOnly?:boolean;includeProgram?:boolean;signal?:AbortSignal;environment?:NodeJS.ProcessEnv;onSpawn?:(pid:number,kill:()=>void)=>(()=>void)|void;capacity?:typeof withHostCapacityV1}>)=>Promise<Readonly<{status:number|null;output:string;files?:readonly string[]}>>;
 /** 🧰️ What the run touches besides the checkout; tests replace them. */
 export type TypecheckPortsV1=Readonly<{cacheDirectory?:string;generatorCacheDirectory?:string;compile?:TypecheckCompileV1;ensureCompiler?:(signal?:AbortSignal)=>Promise<void>;produceInputs?:(targets:readonly string[],signal?:AbortSignal,settled?:(target:string)=>void)=>Promise<void>;producerIndex?:GeneratedInputIndexV1;liveRoot?:string;notice?:(line:string)=>void;signal?:AbortSignal;now?:()=>number}>;
 
@@ -148,10 +150,12 @@ const writeAtomic=(path:string,text:string):void=>{
  renameSync(temporary,path);
 };
 
-const scanFiles=(root:string,limits:TypecheckPolicyV1):string[]=>{
- const found:string[]=[];
- for(const scan of limits.scanRoots){const directory=resolve(root,scan);if(existsSync(directory))walk(directory,limits,found);}
- return found;
+/** 📇️ The files below the scan roots, from the stored listing of the machine cache when `cacheDirectory` is given: only directories whose stamp changed are read again.
+ * @see ./📇️listing/🟦️.ts */
+const scanFiles=(root:string,limits:TypecheckPolicyV1,cacheDirectory?:string,control?:ListingControlV1):string[]=>{
+ const roots=limits.scanRoots.map(scan=>resolve(root,scan)).filter(directory=>existsSync(directory));
+ if(cacheDirectory!==undefined)try{mkdirSync(cacheDirectory,{recursive:true});}catch{}
+ return listIndexedFilesV1(roots,{skipDirectories:limits.skipDirectories,accepts:path=>isChecked(path,limits)||isScript(path,limits)||isDeclaration(path,limits),signature:JSON.stringify([limits.checkExtensions,limits.scriptExtensions,limits.declarationExtensions])},cacheDirectory===undefined?undefined:join(cacheDirectory,"listing.json"),{},control);
 };
 
 /** 🧭️ Finds the files that import any of the targets, reading only the sources whose size or time changed since the last call (the index lives in the machine cache and survives restarts). */
@@ -161,7 +165,7 @@ export function typecheckImportersV1(root:string,targets:readonly string[],cache
  try{index=JSON.parse(readFileSync(indexPath,"utf8")) as IndexV1;}catch{index={};}
  const next:IndexV1={},found:string[]=[];
  let changed=false;
- for(const path of scanFiles(root,limits)){
+ for(const path of scanFiles(root,limits,cacheDirectory)){
   if(!isChecked(path,limits)&&!isDeclaration(path,limits))continue;
   const name=posix(relative(root,path)),stat=statSync(path),known=index[name];
   let row=known;
@@ -219,7 +223,7 @@ export function typecheckCompilerFilesV1(output:string,root:string,environment:N
 
 /** ⚙️ Runs the compiler script under the runtime that runs this program, without a shell; stopped at the budget or when the signal fires. Inside a frozen command it also asks the compiler for its file list and records it as the files the check used. */
 export const typecheckCompileV1:TypecheckCompileV1=async request=>{
- const {withTypecheckCompilerCapacityV1}=await import("./🛂️capacity/🟦️.ts");
+ const {withTypecheckCompilerCapacityV1,typecheckSelectionFilesV1}=await import("./🛂️capacity/🟦️.ts");
  return withTypecheckCompilerCapacityV1(request.environment??process.env,request.signal,async (environment,signal)=>{
  request={...request,environment,signal};
  if(process.env[nativeCompiler.definitions.Port.const.environment]){
@@ -247,13 +251,13 @@ export const typecheckCompileV1:TypecheckCompileV1=async request=>{
  });
  return selection?withTypecheckBuildInfoV1(request.configuration,typecheckSelectionPathsV1(cache,selection.project,selection.selection).incremental,
   request.listOnly===true,request.signal,execute):execute();
- });
+ },request.capacity,typecheckSelectionFilesV1(request.configuration));
 };
 
 /** 🔍️ Every declaration pair below the scan roots, for the whole-tree drift law. */
-export function typecheckAllPairsV1(root:string,limits:TypecheckPolicyV1=rules):TypecheckTouchedV1["pairs"]{
+export function typecheckAllPairsV1(root:string,limits:TypecheckPolicyV1=rules,cacheDirectory?:string,control?:ListingControlV1):TypecheckTouchedV1["pairs"]{
  const pairs:{script:string;declaration:string}[]=[];
- for(const path of scanFiles(root,limits)){
+ for(const path of scanFiles(root,limits,cacheDirectory,control)){
   if(!isDeclaration(path,limits))continue;
   const declaration=posix(relative(root,path)),script=scriptOf(declaration,limits);
   if(existsSync(resolve(root,script)))pairs.push({script,declaration});
@@ -283,6 +287,21 @@ async function requireCompilerV1(script:string,ports:TypecheckPortsV1,language:T
  if(!existsSync(script))throw refuseTypecheckV1("missing","compiler.missing",{script:limits.compiler.script});
 }
 
+/** ⏲️ A signal that ends with the signal of the caller or after `milliseconds`, whichever comes first; `expired` tells the bound from the caller, `release` frees the timer and the listener. */
+export function boundedSignalV1(signal:AbortSignal|undefined,milliseconds:number):Readonly<{signal:AbortSignal;expired:()=>boolean;release:()=>void}>{
+ const controller=new AbortController();let expired=false;
+ const stop=()=>controller.abort(signal?.reason),timer=setTimeout(()=>{expired=true;controller.abort();},milliseconds);
+ if(signal?.aborted)stop();else signal?.addEventListener("abort",stop,{once:true});
+ return Object.freeze({signal:controller.signal,expired:()=>expired,release:()=>{clearTimeout(timer);signal?.removeEventListener("abort",stop);}});
+}
+
+/** 🚦️ Judges a finished check: passed when no error is counted and no declaration drifted. A generated output that could not be refreshed (no answer within the bound, its generator failed or is being edited) never fails a check and never waits: the last output that exists is used as it is, and the check lists it as stale (`unrefreshed`; the errors counted against it still fail). Vectors: `🏃️local/🧪️tests/refresh-outcomes.json`, shared with the Rust twin. */
+export function typecheckStatusV1(errors:number,drift:number,unrefreshed:readonly string[]):"passed"|"failed"{void unrefreshed;return errors===0&&drift===0?"passed":"failed";}
+/** 💬️ Why a production ended: no answer within the bound, or the message of what failed. */
+export function productionReasonV1(bound:Readonly<{expired:()=>boolean}>,error:unknown,language:TypecheckLanguageV1,limits:TypecheckPolicyV1):string{
+ return bound.expired()?typecheckTextV1(language,"reason.bound",{seconds:Math.round(limits.staleRefreshMs/1000)}):String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters);
+}
+
 /** 🗒️ Names the files a call checks: the touched ones and, unless refused or too many, their direct importers, grouped by the project each is checked in. */
 export function planTypecheckV1(root:string,touched:TypecheckTouchedV1,options:Pick<TypecheckOptionsV1,"noImporters">,cacheDirectory:string,limits:TypecheckPolicyV1=rules):TypecheckPlanV1&Readonly<{groups:ReadonlyMap<string,Readonly<{project:{id:string;tsconfig:string};files:readonly string[]}>>;found:number}>{
  const importers=options.noImporters||!touched.check.length?[]:typecheckImportersV1(root,touched.check,cacheDirectory,limits).filter(file=>!touched.check.includes(file)),truncated=importers.length>limits.limits.maximumImporters,used=truncated?[]:importers;
@@ -299,7 +318,7 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
  notice(typecheckTextV1(language,"progress.index",{count:touched.check.length}));
  const plan=planTypecheckV1(root,touched,options,cacheDirectory,limits);
  if(plan.truncated)notice(typecheckTextV1(language,"progress.truncated",{count:plan.found,maximum:limits.limits.maximumImporters}));
- const diagnostics:TypecheckDiagnosticV1[]=[],checked=new Set(plan.files);
+ const diagnostics:TypecheckDiagnosticV1[]=[],unrefreshed:string[]=[],checked=new Set(plan.files);
  recordUsedV1(process.env,plan.files);
  if(plan.files.length)await requireCompilerV1(script,ports,language,limits,notice);
  for(const {project,files} of plan.groups.values()){
@@ -322,12 +341,15 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
    if(stale.length){
     const targets=stale.map(row=>row.target);
     notice(typecheckTextV1(language,"progress.stale",{count:targets.length,targets:targets.join(", ")}));
-    const observed=new Map(stale.map(row=>[row.target,row]));
-    try{await ports.produceInputs(targets,ports.signal,target=>{signalled();const row=observed.get(target);if(!row)throw refuseBuildV1("invalid","typecheck.unexpected-generated-owner-settlement",{target:String(target)});writeAskedOwnersV1(generatorCache,[row]);settledTargets.push(target);observed.delete(target);});signalled();if(observed.size)throw refuseBuildV1("invalid","typecheck.generated-owners-did-not-settle",{value:[...observed.keys()].join(", ")});}
+    const observed=new Map(stale.map(row=>[row.target,row])),bound=boundedSignalV1(ports.signal,limits.staleRefreshMs);
+    try{await ports.produceInputs(targets,bound.signal,target=>{signalled();const row=observed.get(target);if(!row)throw refuseBuildV1("invalid","typecheck.unexpected-generated-owner-settlement",{target:String(target)});writeAskedOwnersV1(generatorCache,[row]);settledTargets.push(target);observed.delete(target);});signalled();if(observed.size)throw refuseBuildV1("invalid","typecheck.generated-owners-did-not-settle",{value:[...observed.keys()].join(", ")});}
     catch(error){
      signalled();
-     throw refuseTypecheckV1("failed","generate.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});
+     unrefreshed.push(...observed.keys());
+     const reason=productionReasonV1(bound,error,language,limits);
+     notice(typecheckTextV1(language,"progress.unrefreshed",{count:unrefreshed.length,targets:unrefreshed.join(", "),reason}));
     }
+    finally{bound.release();}
     signalled();
    }
   }
@@ -342,7 +364,8 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
    const targets=typecheckPendingTargetsV1(root,producers,ports.liveRoot);
    if(targets.length){
     notice(typecheckTextV1(language,"progress.generate",{count:targets.length,targets:targets.join(", ")}));
-    try{await ports.produceInputs(targets,ports.signal);}catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","generate.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
+    const bound=boundedSignalV1(ports.signal,limits.staleRefreshMs);
+    try{await ports.produceInputs(targets,bound.signal);}catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","generate.failed",{reason:productionReasonV1(bound,error,language,limits)});}finally{bound.release();}
     signalled();
    }
    try{declarations=await typecheckResolveDeclarationsV1(root,producers,ports.liveRoot,undefined,ports.signal);}
@@ -358,7 +381,14 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
    if(owners.length){
     const live=ports.liveRoot??root,before=typecheckOutputStampV1(live,contracts,owners);
     notice(typecheckTextV1(language,"progress.imported",{count:owners.length,targets:owners.join(", ")}));
-    try{await ports.produceInputs(owners,ports.signal);}catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","generate.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
+    const bound=boundedSignalV1(ports.signal,limits.staleRefreshMs);
+    try{await ports.produceInputs(owners,bound.signal);}
+    catch(error){
+     signalled();
+     unrefreshed.push(...owners);
+     notice(typecheckTextV1(language,"progress.unrefreshed",{count:owners.length,targets:owners.join(", "),reason:productionReasonV1(bound,error,language,limits)}));
+    }
+    finally{bound.release();}
     signalled();
     if(typecheckOutputStampV1(live,contracts,owners)!==before){
      try{outcome=await compile({root,script,configuration,timeoutMs:limits.budgetMs,heapMegabytes:typecheckHeapMegabytesV1(limits),signal:ports.signal});await declarations?.recheck();}
@@ -373,7 +403,7 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
  }
  signalled();
  const drift=typecheckDriftV1(root,options.declarations?typecheckAllPairsV1(root,limits):touched.pairs),counted=diagnostics.filter(row=>options.allErrors||row.checked),errors=counted.length;
- return Object.freeze({version:1,status:errors===0&&drift.length===0?"passed":"failed",seconds:Math.round((now()-begin)/10)/100,files:plan.files.length,importers:plan.importers.length,truncated:plan.truncated,errors,elsewhere:diagnostics.length-errors,drift,diagnostics:Object.freeze(counted.slice(0,limits.limits.maximumDiagnostics))});
+ return Object.freeze({version:1,status:typecheckStatusV1(errors,drift.length,unrefreshed),seconds:Math.round((now()-begin)/10)/100,files:plan.files.length,importers:plan.importers.length,truncated:plan.truncated,errors,elsewhere:diagnostics.length-errors,drift,diagnostics:Object.freeze(counted.slice(0,limits.limits.maximumDiagnostics)),...unrefreshed.length?{unrefreshed:Object.freeze([...unrefreshed])}:{}});
 }
 
 /** 📃️ Renders a plan, one line per file. */
@@ -389,7 +419,8 @@ export function renderTypecheckResultV1(result:TypecheckResultV1,language:Typech
   else if(row.kind==="phantom")lines.push(typecheckTextV1(language,"row.drift.phantom",{declaration:row.declaration,name:row.name,script:row.script}));
   else lines.push(typecheckTextV1(language,"row.drift.arity",{declaration:row.declaration,name:row.name,script:row.script,found:row.found??"",expected:row.expected??""}));
  }
+ for(const target of result.unrefreshed??[])lines.push(typecheckTextV1(language,"row.unrefreshed",{target}));
  const shared={files:result.files,importers:result.importers,elsewhere:result.elsewhere,seconds:result.seconds};
- lines.push(result.status==="passed"?typecheckTextV1(language,"totals.passed",shared):typecheckTextV1(language,"totals.failed",{...shared,errors:result.errors,drift:result.drift.length}));
+ lines.push(result.status==="passed"?(result.unrefreshed?.length?typecheckTextV1(language,"totals.passedStale",{...shared,stale:result.unrefreshed.length}):typecheckTextV1(language,"totals.passed",shared)):typecheckTextV1(language,"totals.failed",{...shared,errors:result.errors,drift:result.drift.length}));
  return lines.join("\n");
 }

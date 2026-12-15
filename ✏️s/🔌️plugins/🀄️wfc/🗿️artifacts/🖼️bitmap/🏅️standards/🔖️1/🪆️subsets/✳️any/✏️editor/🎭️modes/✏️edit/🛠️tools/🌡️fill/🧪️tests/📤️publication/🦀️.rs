@@ -30,9 +30,13 @@ fn final_tick_admission_controls_the_actual_completion_port() {
                 Ok(())
             }).unwrap();
             let admitted = case["admitted"].as_bool().unwrap();
-            let commit = case["commit"].as_bool().unwrap();
-            assert_eq!(port.has_effects(), commit, "{} pending={pending}", case["id"]);
-            assert_eq!(job.committed_solve().is_some(), commit);
+            let publish = case["publishPreview"].as_bool().unwrap();
+            assert_eq!(port.has_effects(), publish, "{} pending={pending}", case["id"]);
+            assert_eq!(job.committed_solve().is_some(), publish);
+            if let Some(solve) = job.committed_solve() {
+                assert_eq!(solve.contradiction, contradiction);
+                assert_eq!(solve.output_pixels.is_some(), !contradiction);
+            }
             assert_eq!(job.publication.as_ref().is_some_and(|publication| !publication.is_fault()), admitted);
             if !admitted { assert_eq!(job.last_payload(), Some(&previous)); }
             if !admitted && !case["cancelled"].as_bool().unwrap() {

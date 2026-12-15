@@ -1,4 +1,5 @@
 //! 🔎️ The typed Layout candidate retains its original pair and structured refusal through envelope admission.
+extern crate semio_os_kernel as store;
 use semio_framework_dsl_record::receiving::OwnedSlot;
 use semio_framework_job::OriginalSourceBinding;
 use semio_framework_value::{NativeDecodeControl, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};
@@ -117,3 +118,10 @@ impl LayoutOriginalBody {
         self.hydration.as_mut().ok_or_else(|| invalid("original Layout hydration is absent"))
     }
 }
+
+#[path = "edge-expected.rs"] mod edge_expected;
+#[path = "edge-factory.rs"] mod edge_factory;
+#[path = "edge-job.rs"] mod edge_job;
+#[path = "pair-admission.rs"] mod pair_admission;
+#[path = "query-factory.rs"] mod query_factory;
+#[path = "replay-admission.rs"] mod replay_admission;

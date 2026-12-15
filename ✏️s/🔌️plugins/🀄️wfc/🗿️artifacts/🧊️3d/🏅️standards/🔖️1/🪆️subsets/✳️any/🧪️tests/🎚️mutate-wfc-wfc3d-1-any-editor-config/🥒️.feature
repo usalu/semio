@@ -23,6 +23,7 @@ Feature: Apply every config state-lane mutation of s.wfc.wfc3d's ✏️editor/�
       | id |
       | change-active-tile |
       | change-camera |
+      | change-orbit |
       | replace-config |
 
   @id-inverse
@@ -36,4 +37,5 @@ Feature: Apply every config state-lane mutation of s.wfc.wfc3d's ✏️editor/�
       | id |
       | change-active-tile |
       | change-camera |
+      | change-orbit |
       | replace-config |

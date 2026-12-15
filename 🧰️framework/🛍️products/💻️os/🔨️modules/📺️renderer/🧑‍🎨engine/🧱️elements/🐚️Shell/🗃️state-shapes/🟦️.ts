@@ -29,10 +29,13 @@ export type PluginRuntimeState = {
   readonly instanceFault: WindowFault | null;
 };
 
+/** 🪪️ What the shell holds of one window's body: the store its mounted body subscribes to and the body's activity. The body itself lives only in that store, so a body change never moves the shell state record. */
+export type WindowUiHeadV1 = { readonly store: UiDocumentStore; readonly activity?: BuiltNode["activity"] };
+
 /** 🪟️ Window UI/engagements/measures are keyed by window INSTANCE id, never by window kind — two
  * instances of the same kind (e.g. split top/perspective panes) must never share chrome or options. */
 export type WindowUiState = {
-  readonly windowUiByWindowId: Readonly<Record<string, BuiltNode>>;
+  readonly windowUiByWindowId: Readonly<Record<string, WindowUiHeadV1>>;
   readonly windowEngagementsByWindowId: Readonly<Record<string, WindowEngagement>>;
   readonly windowMeasuresByWindowId: Readonly<Record<string, readonly WindowMeasure[]>>;
   /** 🛠️ Mode-level tool measures, keyed by TOOL id (never a window id) — see `DocumentApp::tool_measures`. */

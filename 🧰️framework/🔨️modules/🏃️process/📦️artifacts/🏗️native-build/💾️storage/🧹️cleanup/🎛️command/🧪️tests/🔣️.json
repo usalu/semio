@@ -335,7 +335,8 @@
       "attached": true,
       "foreign": true,
       "live": false,
-      "decision": "foreign"
+      "decision": "orphan",
+      "final": false
     },
     {
       "id": "retire-race-detached",
@@ -343,7 +344,8 @@
       "attached": false,
       "foreign": false,
       "live": false,
-      "decision": "other"
+      "decision": "other",
+      "final": false
     },
     {
       "id": "bare-message",
@@ -351,7 +353,8 @@
       "attached": true,
       "foreign": true,
       "live": false,
-      "decision": "foreign"
+      "decision": "foreign",
+      "final": false
     },
     {
       "id": "claim-changed",
@@ -359,7 +362,8 @@
       "attached": true,
       "foreign": false,
       "live": false,
-      "decision": "other"
+      "decision": "other",
+      "final": false
     },
     {
       "id": "other-request",
@@ -367,7 +371,8 @@
       "attached": true,
       "foreign": false,
       "live": false,
-      "decision": "other"
+      "decision": "other",
+      "final": false
     },
     {
       "id": "disposable-fixture-child",
@@ -375,7 +380,8 @@
       "attached": true,
       "live": true,
       "foreign": true,
-      "decision": "live"
+      "decision": "live",
+      "final": false
     },
     {
       "id": "detached-live-user",
@@ -383,7 +389,35 @@
       "attached": false,
       "live": true,
       "foreign": false,
+      "decision": "other",
+      "final": false
+    },
+    {
+      "id": "retire-race-detached-final",
+      "message": "Exact original parent child allocation required: no funded child at /x below /y",
+      "attached": false,
+      "foreign": false,
+      "live": false,
+      "final": true,
+      "decision": "orphan"
+    },
+    {
+      "id": "detached-live-user-final",
+      "message": "Exact original parent child allocation required: no funded child at /x below /y",
+      "attached": false,
+      "foreign": false,
+      "live": true,
+      "final": true,
       "decision": "other"
+    },
+    {
+      "id": "duplicate-allocation-is-never-an-orphan",
+      "message": "Exact original parent child allocation required: duplicate at /x below /y",
+      "attached": true,
+      "foreign": true,
+      "live": false,
+      "final": true,
+      "decision": "foreign"
     }
   ]
 }

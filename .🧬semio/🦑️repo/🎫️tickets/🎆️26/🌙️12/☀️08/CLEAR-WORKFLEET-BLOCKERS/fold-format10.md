@@ -1,0 +1,10 @@
+# Fold of the ladder staging into grant format 10 and the single hostCapacity policy (plan, MEM)
+
+Order matters: TS and Rust change in one window, after the Rust ladder compiled green (post LANDED), never TS first (a promoted TS runtime at format 10 would refuse the format-9 Rust binaries).
+
+1. Schema `🧬️schema/🔣️.json`: `Grant` gains `priority` enum with `speculative`, `pausable`, `heavy`, `servingSinceMs`; `Protocol.grantFormat` 10; delete `GrantLadder` and its x-contract entry; `Policy.memory.serving`, `Policy.wait.heavyBasisPoints`, `classPreempt`, `unreachableYieldMilliseconds` stay. Regenerate `🗜️runtime` (scratchpad regen script: writes `capacityRuntimeTextV1()`).
+2. Shipped `policy.json`: move `hostCapacityLadder.memory.serving` and `.wait.*` into `hostCapacity.memory` and `hostCapacity.wait`; delete `hostCapacityLadder`.
+3. TS: delete `🧗️ladder` sidecar code (`splitHostGrantLadderV1`, `mergeHostGrantLadderV1`, `requireHostGrantV1` become plain `requireHostCapacityV1("Grant")`), `mergeHostLadderPolicyV1`, the optional `ladder` argument of `readHostCapacityPolicyV1` and its 8 callers (warden main, admission x4, scheduler store, control, workers, ci-report script, resident worker), the `.ladder` write/remove in gate (`writeGrantV1`, `publish`, cleanup), status reader and warden loop merges, upgrade/handover `requireHostGrantV1`.
+4. Fixtures: foreign-row fingerprint for format 10 (recompute with the fingerprint helper of the test), outdated-binary test numbers, ladder tests (`buildPolicy.hostCapacityLadder` becomes `hostCapacity`, python oracle `🐍️.py` merge lines), unreachable-head tests (both languages), Rust ladder test (`policy()` merge helpers).
+5. Rust: status reader `🎫️gate/📖️status/🦀️.rs` reads the plain grant (no `.ladder`), `Priority::Speculative` accepted where grants are parsed.
+6. Verify: `bun test` HC suite, library host-capacity tests that read the policy, `repo cargo check/test -p semio-framework-capacity-decision` and the gate crates, policy-literals law; install request lists both languages together.

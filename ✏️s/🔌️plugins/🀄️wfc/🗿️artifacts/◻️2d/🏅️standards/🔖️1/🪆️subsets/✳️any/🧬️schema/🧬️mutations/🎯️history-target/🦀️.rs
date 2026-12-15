@@ -14,6 +14,9 @@ impl Wfc2dMutation {
         match self {
             DragSlots(op) => op.targets.get(index).map(String::as_str),
             SetSlotPositions(op) => op.positions.get(index).map(|position| position.id.as_str()),
+            ChangeTileLabel(op) if index == 0 => Some(op.tile_id.as_str()),
+            ChangeRule(op) if index == 0 => Some(op.id.as_str()),
+            ChangeEdgeRelation(op) if index == 0 => Some(op.id.as_str()),
             _ => None,
         }
     }

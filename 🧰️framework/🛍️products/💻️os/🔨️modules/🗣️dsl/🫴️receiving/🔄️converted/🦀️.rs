@@ -121,6 +121,10 @@ impl<M: OriginalConvertedOperation> OpBinaryReceivingCursor<M> for ConvertedOper
         M::conversion_work_demand(state, &self.input.value, body)
     }
 
+    fn step_item_demand(&self, source: &[u8], body: usize) -> Result<usize, ValueError> {
+        if !self.received && !self.inner.is_ready() { self.inner.step_item_demand(source, body) } else { Ok(1) }
+    }
+
     fn step(
         &mut self, source: &[u8], native: &mut NativeDecodeControl<'_>, body: usize,
         grant: RetainedCloneGrant,

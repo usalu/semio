@@ -119,8 +119,6 @@ mod subject {
                 Json::Object(vec![
                     ("folder".to_string(), Json::String(layout.ticket_dir(&id))),
                     ("document".to_string(), Json::String(layout.document_path(&id))),
-                    ("importantDir".to_string(), Json::String(layout.important_dir(&id))),
-                    ("importantDocument".to_string(), Json::String(layout.important_path(&id))),
                 ]),
             ));
         }

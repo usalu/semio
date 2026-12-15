@@ -12208,7 +12208,6 @@ name = "semio-hub-sourcing"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-async-macros",
  "semio-framework-dispatch-macros",
  "semio-framework-job",
  "semio-framework-pack",
@@ -12224,18 +12223,6 @@ dependencies = [
  "semio-s-artifact-stdio-semio",
  "semio-s-artifact-stdio-zip",
  "semio-ui-scene",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-hub-sourcing-component"
-version = "0.1.0"
-dependencies = [
- "semio-framework-async",
- "semio-framework-pack",
- "semio-hub-sourcing",
- "semio-plugin",
 ]
 
 [[package]]
@@ -16136,6 +16123,12 @@ dependencies = [
  "semio-framework-pack",
  "semio-framework-tool-run",
  "semio-framework-trace",
+ "semio-hub-wfc-apps",
+ "semio-hub-wfc-bitmap-registration",
+ "semio-hub-wfc-grid2d-registration",
+ "semio-hub-wfc-grid3d-registration",
+ "semio-hub-wfc-wfc2d-registration",
+ "semio-hub-wfc-wfc3d-registration",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-wfc-2d",
@@ -16147,6 +16140,63 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-hub-wfc-apps"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-tool-run",
+ "semio-hub-wfc-bitmap-editor-app",
+ "semio-hub-wfc-bitmap-viewer-app",
+ "semio-hub-wfc-grid2d-editor-app",
+ "semio-hub-wfc-grid2d-viewer-app",
+ "semio-hub-wfc-grid3d-editor-app",
+ "semio-hub-wfc-grid3d-viewer-app",
+ "semio-hub-wfc-wfc2d-editor-app",
+ "semio-hub-wfc-wfc2d-viewer-app",
+ "semio-hub-wfc-wfc3d-editor-app",
+ "semio-hub-wfc-wfc3d-viewer-app",
+ "semio-os-kernel",
+ "semio-plugin",
+]
+
+[[package]]
+name = "semio-hub-wfc-bitmap-editor-app"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-tool-run",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-wfc-bitmap",
+]
+
+[[package]]
+name = "semio-hub-wfc-bitmap-registration"
+version = "0.1.0"
+dependencies = [
+ "semio-hub-wfc-apps",
+ "semio-plugin",
+ "semio-s-artifact-wfc-bitmap",
+]
+
+[[package]]
+name = "semio-hub-wfc-bitmap-viewer-app"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-tool-run",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-wfc-bitmap",
+]
+
+[[package]]
 name = "semio-hub-wfc-component"
 version = "0.1.0"
 dependencies = [
@@ -16155,6 +16205,146 @@ dependencies = [
  "semio-hub-wfc",
  "semio-plugin",
  "serde_json",
+]
+
+[[package]]
+name = "semio-hub-wfc-grid2d-editor-app"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-tool-run",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-wfc-grid2d",
+]
+
+[[package]]
+name = "semio-hub-wfc-grid2d-registration"
+version = "0.1.0"
+dependencies = [
+ "semio-hub-wfc-apps",
+ "semio-plugin",
+ "semio-s-artifact-wfc-grid2d",
+]
+
+[[package]]
+name = "semio-hub-wfc-grid2d-viewer-app"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-tool-run",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-wfc-grid2d",
+]
+
+[[package]]
+name = "semio-hub-wfc-grid3d-editor-app"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-tool-run",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-wfc-grid3d",
+]
+
+[[package]]
+name = "semio-hub-wfc-grid3d-registration"
+version = "0.1.0"
+dependencies = [
+ "semio-hub-wfc-apps",
+ "semio-plugin",
+ "semio-s-artifact-wfc-grid3d",
+]
+
+[[package]]
+name = "semio-hub-wfc-grid3d-viewer-app"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-tool-run",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-wfc-grid3d",
+]
+
+[[package]]
+name = "semio-hub-wfc-wfc2d-editor-app"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-tool-run",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-wfc-2d",
+]
+
+[[package]]
+name = "semio-hub-wfc-wfc2d-registration"
+version = "0.1.0"
+dependencies = [
+ "semio-hub-wfc-apps",
+ "semio-plugin",
+ "semio-s-artifact-wfc-2d",
+]
+
+[[package]]
+name = "semio-hub-wfc-wfc2d-viewer-app"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-tool-run",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-wfc-2d",
+]
+
+[[package]]
+name = "semio-hub-wfc-wfc3d-editor-app"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-tool-run",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-wfc-3d",
+]
+
+[[package]]
+name = "semio-hub-wfc-wfc3d-registration"
+version = "0.1.0"
+dependencies = [
+ "semio-hub-wfc-apps",
+ "semio-plugin",
+ "semio-s-artifact-wfc-3d",
+]
+
+[[package]]
+name = "semio-hub-wfc-wfc3d-viewer-app"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-tool-run",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-wfc-3d",
 ]
 
 [[package]]
@@ -18800,6 +18990,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-async-sync",
  "semio-framework-job",
+ "semio-framework-job-native-turn",
  "semio-framework-job-payload",
  "semio-framework-job-worker",
  "semio-framework-job-worker-authority",
@@ -20622,6 +20813,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-commit-witness"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-plugin-component-receipt"
 version = "0.1.0"
 dependencies = [
@@ -20757,6 +20956,7 @@ dependencies = [
  "semio-plugin-operation",
  "semio-plugin-ownership",
  "semio-plugin-window-config",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde",
@@ -22457,6 +22657,7 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin-child",
+ "semio-plugin-commit-witness",
  "semio-plugin-composition-publication",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -22876,6 +23077,7 @@ dependencies = [
  "semio-plugin-mounted-owner",
  "semio-plugin-operation",
  "semio-plugin-ownership",
+ "semio-plugin-publication-mounted",
  "semio-plugin-result-page",
  "semio-plugin-window-config",
  "semio-plugin-window-config-original",
@@ -23248,7 +23450,6 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-os-store-engine-bundle",
- "semio-os-store-snapshot-clone",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",
@@ -91349,6 +91550,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-binary",
  "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-xlsx-base-anchor-revision",
  "semio-s-artifact-stdio-xlsx-base-commands",
  "semio-s-artifact-stdio-xlsx-base-inferences",
  "semio-s-artifact-stdio-xlsx-base-io",
@@ -91361,6 +91563,16 @@ dependencies = [
  "semio-s-artifact-stdio-zip",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-xlsx-base-anchor-revision"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-stdio-xlsx-base-commands",
+ "semio-s-artifact-stdio-xlsx-base-model",
 ]
 
 [[package]]
@@ -95466,8 +95678,10 @@ dependencies = [
  "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-os-command",
  "semio-os-kernel",
  "semio-os-store-mutation-report",
+ "semio-os-store-one-item",
  "semio-plugin",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-semio-image",

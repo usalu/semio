@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "description": "The lowest protocol of the fleet counts only origins whose roster state is active: an origin with retired.json (retired) or parked.json (parked) never holds the fleet back, an origin that attested more than liveSeconds ago is gone, an origin without protocol.json reads protocol 1. A parked or retired origin may only return to active when it advertises protocol 4 (the lift gate), so a parked reader never receives marks it rejects.",
+ "liveSeconds": 604800,
+ "own": "g1-own",
+ "protocol": 4,
+ "cases": [
+  {"name": "every active origin reads protocol 4", "origins": {"g1-a": {"protocol": 4, "ageSeconds": 10}, "g1-b": {"protocol": 4, "ageSeconds": 10}}, "lowest": 4},
+  {"name": "an active origin at protocol 3 holds the fleet back", "origins": {"g1-a": {"protocol": 4, "ageSeconds": 10}, "g1-b": {"protocol": 3, "ageSeconds": 10}}, "lowest": 3},
+  {"name": "a retired origin at protocol 2 does not count", "origins": {"g1-a": {"protocol": 4, "ageSeconds": 10}, "g1-b": {"protocol": 2, "ageSeconds": 10, "state": "retired"}}, "lowest": 4},
+  {"name": "a parked origin without protocol.json does not count", "origins": {"g1-a": {"protocol": 4, "ageSeconds": 10}, "g1-b": {"protocol": null, "ageSeconds": 10, "state": "parked"}}, "lowest": 4},
+  {"name": "an origin that attested more than liveSeconds ago is gone", "origins": {"g1-a": {"protocol": 4, "ageSeconds": 10}, "g1-b": {"protocol": 1, "ageSeconds": 700000}}, "lowest": 4},
+  {"name": "an active origin without protocol.json reads protocol 1", "origins": {"g1-a": {"protocol": 4, "ageSeconds": 10}, "g1-b": {"protocol": null, "ageSeconds": 10}}, "lowest": 1},
+  {"name": "only retired or parked origins leave the own protocol", "origins": {"g1-a": {"protocol": 2, "ageSeconds": 10, "state": "retired"}, "g1-b": {"protocol": 3, "ageSeconds": 10, "state": "parked"}}, "lowest": 4}
+ ],
+ "lifts": [
+  {"name": "a parked origin at protocol 4 may return to active", "state": "parked", "protocol": 4, "allowed": true},
+  {"name": "a parked origin at protocol 3 may not", "state": "parked", "protocol": 3, "allowed": false},
+  {"name": "a retired origin without protocol.json may not", "state": "retired", "protocol": null, "allowed": false},
+  {"name": "an active origin has nothing to lift", "state": "active", "protocol": 2, "allowed": true}
+ ]
+}

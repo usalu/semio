@@ -1,0 +1,16 @@
+--- 🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs
++++ 🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs
+@@ -407,11 +407,12 @@
+                 let since=now-head_waited;
+                 let taken:Number=state.decisions.iter().filter(|row|row.text("verdict")=="admit").map(|row|row.number("reservedMegabytes")).sum();
+                 let ahead:Number=active.iter().filter(|grant|!grant.row.yes("quiet")&&grant.row.number("admittedAtMs")>=since).map(|grant|grant.committed).sum::<Number>()+taken;
++                let cold_ahead:Number=active.iter().filter(|grant|!grant.row.yes("quiet")&&grant.row.number("admittedAtMs")>=since&&grant.row.optional("durationMilliseconds").is_none()).count() as Number+state.decisions.iter().filter(|row|row.text("verdict")=="admit"&&waiters.iter().any(|waiter|waiter["request"].text("id")==row.text("id")&&waiter["request"].optional("durationMilliseconds").is_none())).count() as Number;
+                 let running:Vec<super::horizon::Running>=active.iter().map(|grant|super::horizon::Running{
+                     megabytes:grant.row.optional("observedMegabytes").unwrap_or_else(||grant.row.number("reservedMegabytes")),
+                     age:(now-grant.row.optional("resumedAtMs").unwrap_or_else(||grant.row.number("admittedAtMs"))).max(0.),
+                     duration:grant.row.optional("durationMilliseconds")}).collect();
+-                return super::horizon::admits(rule,&super::horizon::Facts{need:head,spare:(room+taken).max(0.),drained:b.drain.max(0.),backfilled:ahead,candidate:need,duration:request.optional("durationMilliseconds"),running:&running}).then_some(Number::INFINITY);
++                return super::horizon::admits(rule,&super::horizon::Facts{need:head,spare:(room+taken).max(0.),drained:b.drain.max(0.),backfilled:ahead,candidate:need,duration:request.optional("durationMilliseconds"),prior:request.optional("priorDurationMilliseconds"),cold_ahead,running:&running}).then_some(Number::INFINITY);
+             }
+             let margin=state.easy_margin?;
+             let expected=request.optional("expectedMilliseconds");

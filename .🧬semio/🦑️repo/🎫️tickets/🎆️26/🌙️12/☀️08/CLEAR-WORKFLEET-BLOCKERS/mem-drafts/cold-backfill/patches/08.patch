@@ -1,0 +1,10 @@
+--- 🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪜️phases/🚪️gate/🟦️.ts
++++ 🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪜️phases/🚪️gate/🟦️.ts
+@@ -42,6 +42,7 @@
+ },30000);
+ 
+ test("a full rebuild replacement lends before custody and books the exact footprint after the earlier waiter",async()=>{
++ while(processStartV1(process.pid)===undefined)await sleep(20);
+  const directory=fresh(),stop=new AbortController(),floor=hostFloorMegabytesV1(policy,host());
+  let available=24000,waiting=false,earlierRunning=false,booked=false;let releaseEarlier:()=>void=()=>undefined;
+  const sample=async()=>({host:{...host(),availableMegabytes:available},swappedOutMegabytes:0});

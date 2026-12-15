@@ -13,6 +13,8 @@ pub const BITMAP_EDITOR_CONTROLLER_ID: &str = "s.wfc.bitmap@1/*#editor";
 pub enum BitmapEditorCommand {
     #[dsl(key = "change-seed")]
     ChangeSeed { seed: u64 },
+    #[dsl(key = "change-solver")]
+    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32 },
     #[dsl(key = "resize-input")]
     ResizeInput { width: u32, height: u32 },
     #[dsl(key = "set-input-pixels")]
@@ -60,6 +62,15 @@ pub enum BitmapEditorCommand {
     /// 🎥️ The canvas host's debounced camera echo: declared and inert, every pointer verb carries world coordinates.
     #[dsl(key = "setCamera")]
     SyncCamera,
+    /// 🧹️ Releases every pinned output cell as one undoable event.
+    #[dsl(key = "clear-pins")]
+    ClearPins,
+    /// 💧️ Arms the palette colour under one input cell as the window's brush colour.
+    #[dsl(key = "pick-color")]
+    PickColor { x: u32, y: u32 },
+    /// 🪣️ Floods the 4-connected input region around one cell with a palette colour, the armed one when absent.
+    #[dsl(key = "fill-region")]
+    FillRegion { x: u32, y: u32, color: Option<u32> },
 }
 
 impl protocol::OpBinary for BitmapEditorCommand {
@@ -81,6 +92,7 @@ impl protocol::OpBinary for BitmapEditorCommand {
 /// exact string).
 pub const BITMAP_TOOL_IDS: &[&str] = &[
     "change-seed",
+    "change-solver",
     "resize-input",
     "set-input-pixels",
     "add-palette-color",
@@ -102,6 +114,9 @@ pub const BITMAP_TOOL_IDS: &[&str] = &[
     "canvasPointerUp",
     "canvasDoubleClick",
     "setCamera",
+    "clear-pins",
+    "pick-color",
+    "fill-region",
 ];
 
 /// 🏷️ The manifest action id one command was declared under — command-log labelling and the
@@ -109,6 +124,7 @@ pub const BITMAP_TOOL_IDS: &[&str] = &[
 pub fn bitmap_command_id(command: &BitmapEditorCommand) -> &'static str {
     match command {
         BitmapEditorCommand::ChangeSeed { .. } => "change-seed",
+        BitmapEditorCommand::ChangeSolver { .. } => "change-solver",
         BitmapEditorCommand::ResizeInput { .. } => "resize-input",
         BitmapEditorCommand::SetInputPixels { .. } => "set-input-pixels",
         BitmapEditorCommand::AddPaletteColor { .. } => "add-palette-color",
@@ -130,6 +146,20 @@ pub fn bitmap_command_id(command: &BitmapEditorCommand) -> &'static str {
         BitmapEditorCommand::CanvasPointerUp { .. } => "canvasPointerUp",
         BitmapEditorCommand::CanvasDoubleClick => "canvasDoubleClick",
         BitmapEditorCommand::SyncCamera => "setCamera",
+        BitmapEditorCommand::ClearPins => "clear-pins",
+        BitmapEditorCommand::PickColor { .. } => "pick-color",
+        BitmapEditorCommand::FillRegion { .. } => "fill-region",
+    }
+}
+
+/// 🎛️ The solver settings a `change-solver` command carries: the select tokens are validated by the action bridge, so an unknown token only falls back to its default, and every numeric rule is left to the mutation's own refusal.
+pub fn command_solver(heuristic: &str, max_backtracks: Option<u64>, restart: &str, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32) -> crate::schema::snapshot::BitmapSolver {
+    use crate::schema::snapshot::{BitmapHeuristic, BitmapRestart, BitmapRestartKind, BitmapSolver};
+    BitmapSolver {
+        heuristic: BitmapHeuristic::parse(heuristic).unwrap_or(BitmapHeuristic::WeightedEntropy),
+        max_backtracks,
+        restart: BitmapRestart { kind: BitmapRestartKind::parse(restart).unwrap_or(BitmapRestartKind::Never), base: restart_base, factor: restart_factor },
+        max_attempts,
     }
 }
 
@@ -215,49 +245,106 @@ pub(super) mod args_bridge {
         Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("wfc bitmap has no command for action '{action}'"))
     }
 
+    /// 🚫️ A refused action argument — absent or malformed — answered by name so the shell shows the localized notice instead of acting on a guess.
+    fn refused(code: &'static str, key: &str) -> Fault {
+        Fault::new(FaultOrigin::App, FaultCode::new(code), code).with_param("arg", key)
+    }
+
+    /// 🔢️ A required whole non-negative argument: a JSON integer, or an integer string, never rounded through a float.
+    fn whole<T: TryFrom<u64>>(args: Option<&semio_framework_value::DslValue>, key: &str) -> Result<T, Fault> {
+        let value = field(args, key).filter(|value| !matches!(value, semio_framework_value::DslValue::Null)).ok_or_else(|| refused("wfc.bitmap.arg.missing", key))?;
+        let exact = value.as_u64().or_else(|| value.as_str().and_then(|text| text.trim().parse::<u64>().ok())).or_else(|| value.as_f64().filter(|number| number.is_finite() && *number >= 0.0 && number.fract() == 0.0 && *number <= 9_007_199_254_740_991.0).map(|number| number as u64));
+        exact.and_then(|number| T::try_from(number).ok()).ok_or_else(|| refused("wfc.bitmap.arg.invalid", key))
+    }
+
+    fn required_flag(args: Option<&semio_framework_value::DslValue>, key: &str) -> Result<bool, Fault> {
+        flag(args, key).ok_or_else(|| refused(if field(args, key).is_some() { "wfc.bitmap.arg.invalid" } else { "wfc.bitmap.arg.missing" }, key))
+    }
+
+    /// 🔢️ An optional whole argument: absent, `null` and the empty string all mean "not set"; anything else must be a whole number.
+    fn optional_whole<T: TryFrom<u64>>(args: Option<&semio_framework_value::DslValue>, key: &str) -> Result<Option<T>, Fault> {
+        match field(args, key) {
+            None | Some(semio_framework_value::DslValue::Null) => Ok(None),
+            Some(value) if value.as_str().is_some_and(|text| text.trim().is_empty()) => Ok(None),
+            Some(_) => whole::<T>(args, key).map(Some),
+        }
+    }
+
+    /// 🔢️ An optional decimal argument with the same "not set" spellings as [`optional_whole`], finite when present.
+    fn optional_decimal(args: Option<&semio_framework_value::DslValue>, key: &str) -> Result<Option<f64>, Fault> {
+        match field(args, key) {
+            None | Some(semio_framework_value::DslValue::Null) => Ok(None),
+            Some(value) if value.as_str().is_some_and(|text| text.trim().is_empty()) => Ok(None),
+            Some(_) => number(args, key).filter(|value| value.is_finite()).map(Some).ok_or_else(|| refused("wfc.bitmap.arg.invalid", key)),
+        }
+    }
+
+    /// 🎛️ A required select token that must be one of the known spellings.
+    fn token(args: Option<&semio_framework_value::DslValue>, key: &str, known: fn(&str) -> bool) -> Result<String, Fault> {
+        let value = required_text(args, key)?;
+        if known(&value) { Ok(value) } else { Err(refused("wfc.bitmap.arg.invalid", key)) }
+    }
+
+    fn required_text(args: Option<&semio_framework_value::DslValue>, key: &str) -> Result<String, Fault> {
+        text(args, key).ok_or_else(|| refused("wfc.bitmap.arg.missing", key))
+    }
+
+    /// 🌱️ The ground: a palette index, or an explicit `null` that switches it off; an absent key is refused, never read as "clear".
+    fn ground(args: Option<&semio_framework_value::DslValue>) -> Result<Option<u32>, Fault> {
+        match field(args, "ground") {
+            None => Err(refused("wfc.bitmap.arg.missing", "ground")),
+            Some(semio_framework_value::DslValue::Null) => Ok(None),
+            Some(_) => whole::<u32>(args, "ground").map(Some),
+        }
+    }
+
     pub fn command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<BitmapEditorCommand, Fault> {
         let u32_or = |key: &str, fallback: u32| number(args, key).map_or(fallback, |value| value.max(0.0) as u32);
-        let u64_or = |key: &str, fallback: u64| number(args, key).map_or(fallback, |value| value.max(0.0) as u64);
-        let usize_or = |key: &str, fallback: usize| number(args, key).map_or(fallback, |value| value.max(0.0) as usize);
         let bool_or = |key: &str, fallback: bool| flag(args, key).unwrap_or(fallback);
         Ok(match action {
-            "change-seed" => BitmapEditorCommand::ChangeSeed { seed: u64_or("seed", 1) },
-            "resize-input" => BitmapEditorCommand::ResizeInput { width: u32_or("width", 16), height: u32_or("height", 16) },
+            "change-seed" => BitmapEditorCommand::ChangeSeed { seed: whole(args, "seed")? },
+            "change-solver" => BitmapEditorCommand::ChangeSolver {
+                heuristic: token(args, "heuristic", |value| crate::schema::snapshot::BitmapHeuristic::parse(value).is_some())?,
+                max_backtracks: optional_whole(args, "maxBacktracks")?,
+                restart: token(args, "restart", |value| crate::schema::snapshot::BitmapRestartKind::parse(value).is_some())?,
+                restart_base: optional_whole(args, "restartBase")?,
+                restart_factor: optional_decimal(args, "restartFactor")?,
+                max_attempts: whole(args, "maxAttempts")?,
+            },
+            "resize-input" => BitmapEditorCommand::ResizeInput { width: whole(args, "width")?, height: whole(args, "height")? },
             "set-input-pixels" => BitmapEditorCommand::SetInputPixels {
-                x: u32_or("x", 0),
-                y: u32_or("y", 0),
-                width: u32_or("width", 1),
-                height: u32_or("height", 1),
-                pixels: crate::standards::v1::subsets::any::io::text::snapshot::decode_pixel_text(&text(args, "pixels").unwrap_or_default()).map_err(|error| Fault::from(error.to_string()))?,
+                x: whole(args, "x")?,
+                y: whole(args, "y")?,
+                width: whole(args, "width")?,
+                height: whole(args, "height")?,
+                pixels: crate::standards::v1::subsets::any::io::text::snapshot::decode_pixel_text(&required_text(args, "pixels")?).map_err(|error| Fault::from(error.to_string()))?,
             },
-            "add-palette-color" => BitmapEditorCommand::AddPaletteColor { index: usize_or("index", 0), r: u32_or("r", 0), g: u32_or("g", 0), b: u32_or("b", 0), a: u32_or("a", 255) },
-            "change-palette-color" => BitmapEditorCommand::ChangePaletteColor { index: usize_or("index", 0), r: u32_or("r", 0), g: u32_or("g", 0), b: u32_or("b", 0), a: u32_or("a", 255) },
-            "remove-palette-color" => BitmapEditorCommand::RemovePaletteColor { index: usize_or("index", 0) },
-            "resize-output" => BitmapEditorCommand::ResizeOutput { width: u32_or("width", 24), height: u32_or("height", 24), periodic: bool_or("periodic", true) },
-            "change-model" => BitmapEditorCommand::ChangeModel {
-                pattern_size: u32_or("patternSize", 3),
-                symmetry: u32_or("symmetry", 8),
-                periodic_input: bool_or("periodicInput", true),
-                ground: number(args, "ground").map(|value| value.max(0.0) as u32),
-            },
-            "pin-pixel" => BitmapEditorCommand::PinPixel { x: u32_or("x", 0), y: u32_or("y", 0), color: u32_or("color", 0) },
-            "unpin-pixel" => BitmapEditorCommand::UnpinPixel { x: u32_or("x", 0), y: u32_or("y", 0) },
-            "set-active-color" => BitmapEditorCommand::SetActiveColor { index: u32_or("index", 0) },
+            "add-palette-color" => BitmapEditorCommand::AddPaletteColor { index: whole(args, "index")?, r: whole(args, "r")?, g: whole(args, "g")?, b: whole(args, "b")?, a: whole(args, "a")? },
+            "change-palette-color" => BitmapEditorCommand::ChangePaletteColor { index: whole(args, "index")?, r: whole(args, "r")?, g: whole(args, "g")?, b: whole(args, "b")?, a: whole(args, "a")? },
+            "remove-palette-color" => BitmapEditorCommand::RemovePaletteColor { index: whole(args, "index")? },
+            "resize-output" => BitmapEditorCommand::ResizeOutput { width: whole(args, "width")?, height: whole(args, "height")?, periodic: required_flag(args, "periodic")? },
+            "change-model" => BitmapEditorCommand::ChangeModel { pattern_size: whole(args, "patternSize")?, symmetry: whole(args, "symmetry")?, periodic_input: required_flag(args, "periodicInput")?, ground: ground(args)? },
+            "pin-pixel" => BitmapEditorCommand::PinPixel { x: whole(args, "x")?, y: whole(args, "y")?, color: whole(args, "color")? },
+            "unpin-pixel" => BitmapEditorCommand::UnpinPixel { x: whole(args, "x")?, y: whole(args, "y")? },
+            "clear-pins" => BitmapEditorCommand::ClearPins,
+            "pick-color" => BitmapEditorCommand::PickColor { x: whole(args, "x")?, y: whole(args, "y")? },
+            "fill-region" => BitmapEditorCommand::FillRegion { x: whole(args, "x")?, y: whole(args, "y")?, color: match field(args, "color") { None => None, Some(_) => Some(whole(args, "color")?) } },
+            "set-active-color" => BitmapEditorCommand::SetActiveColor { index: whole(args, "index")? },
             "paint-stroke" => {
                 let (xs, ys) = points(args)?;
-                BitmapEditorCommand::PaintStroke { xs, ys, color: number(args, "color").map(|value| value.max(0.0) as u32), phase: text(args, "phase"), reason: text(args, "reason") }
+                BitmapEditorCommand::PaintStroke { xs, ys, color: match field(args, "color") { None => None, Some(_) => Some(whole(args, "color")?) }, phase: text(args, "phase"), reason: text(args, "reason") }
             }
             "solve" => BitmapEditorCommand::Solve,
             "setActiveExample" => BitmapEditorCommand::SetActiveExample { example_id: text(args, "exampleId").unwrap_or_else(|| super::set_active_example::BITMAP_EXAMPLE_BOOT_ID.to_string()) },
             "commit-fill-solve" => BitmapEditorCommand::CommitFillSolve {
                 pixels: text(args, "pixels").unwrap_or_default(),
                 contradiction: bool_or("contradiction", false),
-                width: u32_or("width", 0),
-                height: u32_or("height", 0),
-                source_revision: text(args, "sourceRevision").unwrap_or_default(),
+                width: whole(args, "width")?,
+                height: whole(args, "height")?,
+                source_revision: required_text(args, "sourceRevision")?,
             },
             "pin-preview" => BitmapEditorCommand::PinPreview,
-            "pin-solution" => BitmapEditorCommand::PinSolution { pixels: text(args, "pixels").unwrap_or_default(), contradiction: bool_or("contradiction", false) },
+            "pin-solution" => BitmapEditorCommand::PinSolution { pixels: required_text(args, "pixels")?, contradiction: bool_or("contradiction", false) },
             "canvasPointerDown" => BitmapEditorCommand::CanvasPointerDown { surface_id: text(args, "surfaceId").unwrap_or_default(), world_x: number(args, "worldX"), world_y: number(args, "worldY"), button: u32_or("button", 0) },
             "canvasPointerMove" => {
                 let (world_xs, world_ys) = world_samples(args);

@@ -169,6 +169,20 @@ fn inverse(&self, base: &$state) -> Result<Vec<Self>, $crate::__value::ValueErro
                 let text = std::str::from_utf8(&inner).map_err(|error| $crate::__kernel::PackError::from($crate::__value::ValueError::from(error)))?;
                 $crate::__pack_json::from_json_str(text, $crate::__pack_json::JsonMemberPolicy::Reject).map_err($crate::__kernel::PackError::from)
             }
+
+            fn decode_pack_from_source<S: $crate::__value::ByteReadSource + ?Sized>(source: &S, _options: &$crate::__kernel::PackDecodeOptions) -> Result<Self, $crate::__kernel::PackError> {
+                if source.byte_len() == 0 {
+                    return Ok(Self::default());
+                }
+                let (envelope, inner) = $crate::__kernel::semio_format::unwrap_binary_source(source).map_err(|error| $crate::__kernel::PackError::from(error.into_value_error()))?;
+                if !envelope.matches_identity($envelope, $crate::__kernel::semio_format::Component::Pack, 1) {
+                    return Err($crate::__kernel::PackError::from($crate::__value::ValueError::new($crate::__value::ValueRefusalKind::InvalidValue, concat!($envelope, " pack envelope mismatch"))));
+                }
+                let mut bytes = vec![0u8; $crate::__value::ByteReadSource::byte_len(&inner)];
+                $crate::__value::ByteReadSource::read_bytes(&inner, 0, &mut bytes);
+                let text = std::str::from_utf8(&bytes).map_err(|error| $crate::__kernel::PackError::from($crate::__value::ValueError::from(error)))?;
+                $crate::__pack_json::from_json_str(text, $crate::__pack_json::JsonMemberPolicy::Reject).map_err($crate::__kernel::PackError::from)
+            }
         }
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for $state {
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}

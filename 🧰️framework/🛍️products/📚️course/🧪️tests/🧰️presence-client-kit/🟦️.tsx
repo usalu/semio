@@ -21,10 +21,12 @@ export class FakeSocket implements PresenceSocket {
   readonly sent: unknown[] = [];
   closed = false;
 
+  readonly url: string;
+  readonly protocol: string;
   constructor(
-    readonly url: string,
-    readonly protocol: string,
-  ) {}
+    url: string,
+    protocol: string,
+  ) {this.url = url;this.protocol = protocol;}
 
   send(data: string): void {
     this.sent.push(JSON.parse(data));

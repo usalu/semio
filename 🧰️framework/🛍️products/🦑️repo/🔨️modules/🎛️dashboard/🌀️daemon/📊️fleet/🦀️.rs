@@ -283,7 +283,7 @@ mod tests {
         feed.pending.insert(source.clone(), Pending { id, request: request.clone(), started: now, saved: None, preview: None, cancelled: Arc::new(AtomicBool::new(false)) });
         feed.sender.send((source, Observation::Complete(Reader::default(), read_snapshot(None, &request, ipc::now_ms())))).unwrap();
         let poller = super::super::transport::Poller::new().unwrap();
-        let root = PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").unwrap());
+        let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
         feed.pump(&mut clients, &root, &poller.waker());
         let observed: Vec<_> = clients.iter().filter(|(_, client)| client.fleet.as_ref().unwrap().sent.is_some()).map(|(id, _)| id).collect();
         assert_eq!(serde_json::to_value(observed).unwrap(), sharing["receives"]);
@@ -305,7 +305,7 @@ mod tests {
 
     #[test]
     fn stored_configuration_recovers_without_restarting_the_feed() {
-        let directory = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifact directory");
+        let directory = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
         let root = PathBuf::from(directory).join(format!("f-{}", std::process::id()));
         let _ = std::fs::create_dir_all(root.join(".cache/f"));
         let machine = root.join(".cache/f/machine.json");

@@ -444,7 +444,9 @@ export class Scene3d {
   private readonly ratio: number;
   private presenting: ((canvas: HTMLCanvasElement) => void) | null = null;
 
-  constructor(readonly options: Scene3dOptions, backend: RenderBackend, kind: string) {
+  readonly options: Scene3dOptions;
+  constructor(options: Scene3dOptions, backend: RenderBackend, kind: string) {
+    this.options = options;
     this.backendKind = kind;
     this.renderer = new Scene3dRenderer(backend, options);
     this.rig = createCameraRig(options.rig ?? "broadcast");

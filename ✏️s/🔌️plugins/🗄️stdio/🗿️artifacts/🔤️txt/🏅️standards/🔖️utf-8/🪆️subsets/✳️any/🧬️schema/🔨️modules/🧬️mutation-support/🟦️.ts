@@ -2,7 +2,8 @@
 export type TxtMutationDecodeErrorCode = 'record' | 'keys' | 'u32' | 'unicode';
 
 export class TxtMutationDecodeError extends Error {
-  constructor(readonly code: TxtMutationDecodeErrorCode, readonly path: string) { super(`txt.mutation.${code}:${path}`); }
+  readonly code: TxtMutationDecodeErrorCode;readonly path: string;
+  constructor(code: TxtMutationDecodeErrorCode, path: string) { super(`txt.mutation.${code}:${path}`);this.code=code;this.path=path; }
 }
 
 export type TxtWireRecord = Record<string, unknown>;

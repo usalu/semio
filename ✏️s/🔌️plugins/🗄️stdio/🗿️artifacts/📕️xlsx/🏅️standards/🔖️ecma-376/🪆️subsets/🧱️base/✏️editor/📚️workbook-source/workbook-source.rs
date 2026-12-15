@@ -3,7 +3,7 @@ use super::{Arc,OriginalTurnFailure,RetainedCloneProgress,RetainedCloneStep,Reta
 use super::workbook_entries::{WorkbookEntriesCursor,WorkbookEntryStatus};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::{WorkbookRelationshipCursor,WorksheetPartCursor,RelationshipTargetCursor};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::revision::{XmlNode,WorksheetChildInsertion};
-use semio_s_artifact_stdio_xlsx_base_worksheet_source::insertion_revision::InsertionRevisionOutput;
+use semio_s_artifact_stdio_xlsx_base_worksheet_source::{OriginalWorksheetRead,insertion_revision::InsertionRevisionOutput};
 
 /// 🚦 The host retains caller-paid path storage and never copies sheet names.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -132,6 +132,10 @@ impl<'a> WorkbookSource<'a>{
     }
     pub fn current(&self,cx:&StepContext<'_>)->Result<&XlsxSnapshot,ValueError>{
         if !self.settled{return Err(ValueError::invariant("workbook source receipt requires retirement"))}Ok(self.proof.authenticated_read(self.generation,self.revision,self.owner,cx)?.snapshot())
+    }
+    /// 🔐 Reports whether the given read is the exact authenticated Original read held by this source.
+    pub fn matches_read(&self,read:&OriginalWorksheetRead,cx:&StepContext<'_>)->Result<bool,ValueError>{
+        if !self.settled{return Err(ValueError::invariant("workbook source receipt requires retirement"))}Ok(std::ptr::eq(self.proof.authenticated_read(self.generation,self.revision,self.owner,cx)?,read))
     }
     pub fn insertion_tree(&self,cx:&StepContext<'_>)->Result<(&XmlNode,&XmlNode,WorksheetChildInsertion),ValueError>{
         self.current(cx)?;let (_,_,site)=self.proof.authenticate(self.generation,self.revision,self.owner,cx)?;let (root,node)=self.proof.cell_revision_tree().ok_or_else(||ValueError::invariant("insertion tree absent"))?;Ok((root,node,site))

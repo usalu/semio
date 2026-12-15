@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "description": "One crate whose lib root lies outside its package root, built from two snapshot copies of the source into one shared build directory; the second copy changes the lib root.",
+  "cargoFlags": [
+    "-Zchecksum-freshness",
+    "-Zbuild-dir-new-layout"
+  ],
+  "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"pk/rust\"]\nresolver=\"2\"\n",
+    "pk/rust/Cargo.toml": "[package]\nname=\"demo\"\nversion=\"0.1.0\"\nedition=\"2021\"\nworkspace=\"../..\"\n[lib]\npath=\"../lib.rs\"\n",
+    "pk/lib.rs": "pub fn f()->u32{1}\n"
+  },
+  "edit": {
+    "pk/lib.rs": "pub fn f()->u32{1}\npub fn g()->u32{2}\n"
+  },
+  "compiledMarker": "Compiling demo",
+  "steps": [
+    {
+      "snapshot": "a",
+      "from": null,
+      "edited": false,
+      "compilesWithoutRebase": true,
+      "compiles": true
+    },
+    {
+      "snapshot": "b",
+      "from": "a",
+      "edited": true,
+      "compilesWithoutRebase": false,
+      "compiles": true
+    },
+    {
+      "snapshot": "c",
+      "from": "b",
+      "edited": false,
+      "compilesWithoutRebase": false,
+      "compiles": false
+    }
+  ]
+}

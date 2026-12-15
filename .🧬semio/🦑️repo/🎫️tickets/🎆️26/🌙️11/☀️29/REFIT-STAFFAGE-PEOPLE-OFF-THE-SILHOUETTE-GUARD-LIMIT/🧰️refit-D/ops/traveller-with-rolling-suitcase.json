@@ -125,5 +125,9 @@
   {"op": "loft", "scale": "100", "solid": "lapel-l", "views": ["elevation", "plan"], "like": "coat"},
   {"op": "loft", "scale": "100", "solid": "lapel-r", "views": ["elevation", "plan"], "like": "coat"},
   {"op": "loft", "scale": "100", "solid": "scarf-front", "views": ["elevation", "plan"], "like": "coat"},
-  {"op": "note", "scale": "100", "key": "silhouette", "en": "Both lapels and the front of the scarf are drawn as the lofts of their solids in side view and plan, so the coat covers the whole of its solids there.", "de": "Beide Revers und die Vorderseite des Schals sind in Seitenansicht und Grundriss als Lofts ihrer Körper gezeichnet, damit der Mantel dort seine Körper ganz deckt."}
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Both lapels and the front of the scarf are drawn as the lofts of their solids in side view and plan, so the coat covers the whole of its solids there.", "de": "Beide Revers und die Vorderseite des Schals sind in Seitenansicht und Grundriss als Lofts ihrer Körper gezeichnet, damit der Mantel dort seine Körper ganz deckt."},
+  {"op": "loft", "scale": "100", "solid": "sleeve-l"},
+  {"op": "loft", "scale": "100", "solid": "forearm-l"},
+  {"op": "loft", "scale": "100", "solid": "wrist-l"},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "The left sleeve, forearm and wrist are drawn as the lofts of their solids in all three views, so the pulling arm stays true when its elbow bends in the walk.", "de": "Der linke Ärmel, der linke Unterarm und das linke Handgelenk sind in allen drei Ansichten als Lofts ihrer Körper gezeichnet, damit der Zugarm stimmt, wenn sich sein Ellbogen beim Gehen beugt."}
 ]

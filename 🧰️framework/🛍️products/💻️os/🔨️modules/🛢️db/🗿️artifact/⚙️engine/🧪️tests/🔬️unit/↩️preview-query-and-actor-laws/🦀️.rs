@@ -284,7 +284,7 @@ async fn a_history_transition_naming_another_actors_operation_is_refused_before_
     let write = |id: &str, actor: &str, at: u64| protocol::MutationEnvelope {
         mutation_id: protocol::MutationId(id.to_string()),
         document_id: document.clone(),
-        actor: protocol::ActorId(actor.to_string()),
+        actor: protocol::ActorId(actor.to_string().into()),
         dependencies: Vec::new(),
         observed: None,
         target: vec![id.to_string()],

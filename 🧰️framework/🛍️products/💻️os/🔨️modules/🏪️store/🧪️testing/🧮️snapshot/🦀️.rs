@@ -147,6 +147,11 @@ impl ArtifactPack for DemoSnapshot {
         let (record, _report) = pack_rt::decode_document(&inner, &Self::__dsl_spec(), options)?;
         Self::__dsl_from_record(&record).map_err(text_error_to_pack_error)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &PackDecodeOptions) -> Result<Self, PackError> {
+        MEMBER_SNAPSHOT_DECODE_COUNT.with(|count| count.set(count.get() + 1));
+        let record = semio_os_store_text_io::decode_enveloped_document_from_source(source, <Self as ArtifactDsl>::envelope_id(), &Self::__dsl_spec(), options)?;
+        Self::__dsl_from_record(&record).map_err(text_error_to_pack_error)
+    }
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
         Some(Self::__dsl_spec())
     }
@@ -269,6 +274,9 @@ impl ArtifactPack for RetainedTextSnapshot {
 
     fn decode_pack_with(bytes: &[u8], options: &PackDecodeOptions) -> Result<Self, PackError> {
         Self::from_value(<semio_framework_value::DslValue as ArtifactPack>::decode_pack_with(bytes, options)?).map_err(PackError::from)
+    }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &PackDecodeOptions) -> Result<Self, PackError> {
+        Self::from_value(<semio_framework_value::DslValue as ArtifactPack>::decode_pack_from_source(source, options)?).map_err(PackError::from)
     }
 }
 

@@ -7,7 +7,8 @@ import {SnapshotGraphRead,type ContentOwner} from './🟦️.ts';
 import {LayoutValidationCursor} from '../🧳️retained/🟦️.ts';
 const grant={maximumItems:64,maximumCopyBytes:16777216,maximumCapacityBytes:16777216,maximumReleaseBytes:16777216,maximumDepth:64};
 class Overlay extends SnapshotGraphRead{
- constructor(live:LayoutArtifact,readonly frames:readonly Frame[],readonly members:readonly string[],readonly removedParent:boolean,readonly cached:readonly string[]|undefined){super(live)}
+ readonly frames:readonly Frame[];readonly members:readonly string[];readonly removedParent:boolean;readonly cached:readonly string[]|undefined;
+ constructor(live:LayoutArtifact,frames:readonly Frame[],members:readonly string[],removedParent:boolean,cached:readonly string[]|undefined){super(live);this.frames=frames;this.members=members;this.removedParent=removedParent;this.cached=cached;}
  override frameCount(owner:ContentOwner){return owner.kind==='page'&&owner.index===0?this.frames.length:super.frameCount(owner)}
  override frame(owner:ContentOwner,row:number){return owner.kind==='page'&&owner.index===0?this.frames[row]!:super.frame(owner,row)}
  override memberCount(owner:ContentOwner,layer:number){return owner.kind==='page'&&owner.index===0&&layer===0?this.members.length:super.memberCount(owner,layer)}

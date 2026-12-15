@@ -61,7 +61,8 @@
         ".phases",
         ".stats",
         ".upgrade",
-        ".need"
+        ".need",
+        ".ladder"
       ]
     }
   }

@@ -1,5 +1,8 @@
 {
-  "variant": "gis2d",
+  "variants": [
+    "gis2d",
+    "gis3d"
+  ],
   "root": "gis",
   "expected": [
     "gis",

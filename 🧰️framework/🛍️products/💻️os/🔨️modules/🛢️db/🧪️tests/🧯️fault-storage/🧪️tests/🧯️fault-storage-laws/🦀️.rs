@@ -3,7 +3,7 @@ use super::*;
 use db_storage::FaultScript;
 use std::{cell::RefCell, rc::Rc};
 #[cfg(test)]
-use pack::corruption_testing as pack_corruption;
+use pack_framework::corruption_testing as pack_corruption;
 
 /// 🧵️ Each law owns its pool: the process entry-point pool belongs to the process's real entry
 /// point (the CLI), and a law that claimed it with its own sizing would refuse every other one.
@@ -50,8 +50,8 @@ async fn workload_gen_disjoint_batch_is_deterministic_and_covers_distinct_paths(
     assert_ne!(ops_a, ops_c, "a different seed must generate different actor/value draws");
     let mut paths: std::collections::HashSet<String> = std::collections::HashSet::new();
     for envelope in ops_a.iter() {
-        let decoded = db_artifact_contract::decode_pathmap_json(&envelope.diff.payload).await.unwrap();
-        paths.extend(decoded.as_object().unwrap().keys().cloned());
+        let entries = db_artifact_contract::diff_entries(&envelope.diff).await.unwrap();
+        paths.extend(entries.into_iter().map(|(path, _)| path));
     }
     assert_eq!(paths.len(), 8, "disjoint_batch must touch exactly `count` distinct paths");
 }
@@ -202,7 +202,7 @@ async fn law_overlay_structural_sharing() {
 /// per this crate's own module doc), proving `db_wal::replay_document` never panics on a
 /// corrupted WAL segment, only ever returns an `Err` (or, rarely, coincidentally still decodes).
 mod exhaustive {
-    use pack::corruption_testing as pack_corruption;
+    use pack_framework::corruption_testing as pack_corruption;
     use super::*;
 
     // 🚫️async: E1-adjacent — consumed as `impl Fn(&[u8]) -> Result<(), String>` by

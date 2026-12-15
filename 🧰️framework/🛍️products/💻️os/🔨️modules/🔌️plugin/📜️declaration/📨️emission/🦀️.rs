@@ -11,6 +11,7 @@ extern crate semio_os_kernel as store;
 pub mod child_emit_preparation;
 #[allow(unused_imports)]
 pub use child_emit_preparation::*;
+pub use semio_plugin_window_transient::window_transient::{EphemeralWrite,EPHEMERAL_WRITE_MAXIMUM};
 #[doc(hidden)]
 #[path = "🛬️lifted/🪟️surface/🦀️.rs"]
 pub mod surface_contract;
@@ -96,6 +97,8 @@ pub struct Emit<Mutation, ConfigMutation = NoConfigMutation, DraftMutation = NoD
     /// after this emit's own mutation lanes have landed, through the one single-writer path the
     /// reserved interaction verbs already use. Empty by default, so no other app changes.
     pub interaction_writes: Vec<InteractionWrite>,
+    /// 🪶️ Latest-wins window-owned transient replacements published by one typed operation without a journal row or persistence; empty by default.
+    pub ephemeral_writes: Vec<EphemeralWrite>,
     /// 🧵️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (design-abi.md §4): zero-or-more tasks
     /// spawned onto this actor's `LocalExecutor` alongside this SAME gesture — `dispatch_emit`
     /// spawns each one (quota-gated, key-deduped) right after the mutation lanes above have
@@ -149,6 +152,7 @@ impl<Mutation, ConfigMutation, DraftMutation> Default for Emit<Mutation, ConfigM
             owned_child_emits:Vec::new(),
             child_preparations: std::collections::VecDeque::new(),
             interaction_writes: Vec::new(),
+            ephemeral_writes: Vec::new(),
             tasks: Vec::new(),
         }
     }

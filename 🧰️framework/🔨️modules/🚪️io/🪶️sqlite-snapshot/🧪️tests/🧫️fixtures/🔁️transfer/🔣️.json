@@ -9,6 +9,8 @@
   "schemaSql": "CREATE TABLE transfer_literal (id INTEGER PRIMARY KEY, literal TEXT NOT NULL);",
   "literal": "literal 世界 🌠 complete transfer",
   "maximumAllocationBytes": 1048576,
+  "retirementMarginBytes": 211773,
+  "retirementMarginPercent": 25,
   "exportCopies": 2,
   "importCopies": 2,
   "exportPhases": [

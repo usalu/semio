@@ -12,7 +12,7 @@ import treeScope from "./🧫️fixtures/🌳️tree-scope.json" with {type:"jso
 import nativeRates from "../📥️readers/🦀️native/🧪️tests/🔣️.json" with {type:"json"};
 import {fleetDurationV1,fleetOfflineCauseV1,fleetTextV1,formatFleetReportV1,summarizeFleetV1,validateFleetFactsV1,validateFleetReportV1,type FleetFactsV1,type FleetLanguageV1,type FleetReportV1 as FleetReport} from "../🟦️.ts";
 import {METRICS_CATALOGUE_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
-import {readFleetWorkersV1,readFleetBacklogV1,readFleetRatesV1,collectFleetFactsV1,readFleetBazelV1,readFleetHostNamesV1,readFleetGenerationV1,readFleetSealedV1,readWorkerAccessV1,readWorkerMappingV1,readWorkerTreesV1,treeDifferenceV1,workerMemoryOfV1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
+import {readFleetWorkersV1,readFleetBacklogV1,readFleetRatesV1,collectFleetFactsV1,readFleetBazelV1,readFleetHostNamesV1,readFleetSidecarCrashesV1,readFleetGenerationV1,readFleetSealedV1,readWorkerAccessV1,readWorkerMappingV1,readWorkerTreesV1,treeDifferenceV1,workerMemoryOfV1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
 import {fleetArgumentsV1,runFleetCliV1} from "../⌨️command/🟦️.ts";
 import {filterFleetReportV1,fleetOriginsV1,formatFleetSummaryV1,renderFleetJsonV1,selectFleetSectionsV1,summarizeFleetReportV1,validateFleetSelectionV1,validateFleetSummaryV1} from "../🟦️.ts";
 import {requireHostWardenV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
@@ -80,7 +80,7 @@ test("a worker that the remote cache refuses is named with its count in both lan
  const found=python(77,400).filter(row=>row.report.findings.some((finding:any)=>finding.id==="worker-cache-refused"));
  expect(found.length).toBeGreaterThan(0);
  for(const row of found){
-  const finding=row.report.findings.find((entry:any)=>entry.id==="worker-cache-refused")!,origin=finding.subject,rates=row.facts.rates.origins[origin];
+  const finding=row.report.findings.find((entry:any)=>entry.id==="worker-cache-refused")!,origin=finding.subject,rates=row.facts.rates!.origins[origin];
   const count=(rates["cache.refused.unauthorized"]?.[0]??0)+(rates["cache.refused.forbidden"]?.[0]??0);
   expect(count).toBeGreaterThanOrEqual(2);expect(finding.values.refused).toBe(count);
   expect(finding.text).toContain(row.language==="en"?"the remote cache refused its credential":"hat seine Zugangsdaten");
@@ -647,6 +647,28 @@ test("fleet status shows the host name state per origin: ok, duplicate (naming t
  }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
 
+test("fleet status names a sidecar role that crashes again and again, with its last refusal and its wait, fresh publications only, in both languages, equal to the Python oracle",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"fleet-crashes-")),now=Date.now();
+ const publish=(origin:string,body:unknown)=>{mkdirSync(join(root,"v1","origins",origin),{recursive:true});writeFileSync(join(root,"v1","origins",origin,"sidecar-crashes.json"),JSON.stringify(body));};
+ try{
+  const loop={role:"cache",crashes:4,code:1,seconds:300,refusal:"invalid native-build.storage.image-not-mounted-writer-refused"};
+  publish("g1-m01",{version:1,atMs:now-1000,loops:[loop]});publish("g1-m08",{version:1,atMs:now-3600000,loops:[loop]});publish("g1-m10",{version:1,atMs:now,loops:[]});publish("g1-m13",{version:1,atMs:now,loops:[{role:"Bad Role",crashes:3,code:1,seconds:15,refusal:""},{role:"spool",crashes:3,code:2,seconds:60,refusal:""}]});
+  const found=await readFleetSidecarCrashesV1(root,["g1-m01","g1-m08","g1-m10","g1-m13","g1-m15"],now);
+  expect(Object.fromEntries(found)).toEqual({"g1-m01":[loop],"g1-m13":[{role:"spool",crashes:3,code:2,seconds:60,refusal:""}]});
+  const base=plain(cases[0]!.facts) as unknown as FleetFactsV1,rows=["g1-m01","g1-m08","g1-m13"].map(origin=>({...workerRow(origin),...found.has(origin)?{crashLoops:found.get(origin)!}:{}}));
+  const facts={...base,workers:{offlineSeconds:600,rows}} as unknown as FleetFactsV1;
+  expect(validator("Facts")(facts),JSON.stringify(validator("Facts").errors?.[0])).toBe(true);
+  const english=summarizeFleetV1(facts,"en"),german=summarizeFleetV1(facts,"de");
+  expect(validator("Report")(english),JSON.stringify(validator("Report").errors?.[0])).toBe(true);
+  expect(english.findings.filter(row=>row.id==="worker-sidecar-crash-loop").map(row=>`${row.severity}:${row.subject}`)).toEqual(["warn:g1-m01","warn:g1-m13"]);
+  expect(english.findings.find(row=>row.subject==="g1-m01"&&row.id==="worker-sidecar-crash-loop")!.text).toContain("its sidecar cache crashed 4 times in a row (last status 1) and starts again after 5 min; last refusal: invalid native-build.storage.image-not-mounted-writer-refused");
+  expect(german.findings.find(row=>row.subject==="g1-m13"&&row.id==="worker-sidecar-crash-loop")!.text).toContain("sein Begleitdienst spool ist 3-mal hintereinander abgestürzt (letzter Status 2)");
+  expect(english.findings.find(row=>row.subject==="g1-m13"&&row.id==="worker-sidecar-crash-loop")!.text).toContain("last refusal: -");
+  const file=join(root,"facts.json");writeFileSync(file,JSON.stringify(facts));
+  for(const language of ["en","de"] as const)expect(JSON.parse(runOracle(["summarize",file,language])).findings).toEqual(plain((language==="en"?english:german).findings));
+ }finally{rmSync(root,{recursive:true,force:true});}
+},300000);
+
 test("repo fleet hostname apply prints the plan with the exact sudo command, asks on the terminal only, never takes --yes and runs the tool only after a yes",async()=>{
  const root=mkdtempSync(join(tmpdir(),"fleet-hostname-cli-"));
  try{
@@ -716,7 +738,7 @@ test("rates: every counter comes with trailing windows read from the metric ring
   closeMetricsRingsV1(handle);
   await storeGateV1.settle(base);
   const found=await readFleetRatesV1({root:"/w",environment:{SEMIO_FLEET_STORE_ROOT:base},language:"en",now:()=>now,signal:new AbortController().signal});
-  expect(found.rates!.windowsSeconds).toEqual([900,3600,86400]);
+  expect(found.rates!.windowsSeconds,"five minutes, one hour, one day").toEqual([300,3600,86400]);
   expect(Object.keys(found.rates!.origins)).toEqual(["a"]);
   expect(found.rates!.origins.a!["warden.cancelled"]).toEqual([10,10,10]);expect(found.rates!.origins.a!["build.units.skipped"]).toEqual([120,120,120]);
   await storeGateV1.settle(join(base,"absent"));
@@ -725,8 +747,8 @@ test("rates: every counter comes with trailing windows read from the metric ring
   const report=summarizeFleetV1(facts,"en");
   expect(report.rates!.fleet["warden.cancelled"]).toEqual([10,10,10]);expect(validateFleetReportV1(report)).toEqual([]);
   const text=formatFleetReportV1("en",report);
-  expect(text).toContain("Counters in the last 15 min / 60 min / 24.0 h:");expect(text).toContain("  Units skipped: 120 / 120 / 120 (1 machines)".replace("Units skipped",metricLabelOf("build.units.skipped")));expect(text.some(line=>line.endsWith(": 10 / 10 / 10 (1 machines)"))).toBe(true);
-  expect(formatFleetReportV1("de",summarizeFleetV1(facts,"de")).some(line=>line.startsWith("Zähler in den letzten 15 min"))).toBe(true);
+  expect(text).toContain("Counters in the last 5 min / 60 min / 24.0 h:");expect(text).toContain("  Units skipped: 120 / 120 / 120 (1 machines)".replace("Units skipped",metricLabelOf("build.units.skipped")));expect(text.some(line=>line.endsWith(": 10 / 10 / 10 (1 machines)"))).toBe(true);
+  expect(formatFleetReportV1("de",summarizeFleetV1(facts,"de")).some(line=>line.startsWith("Zähler in den letzten 5 min"))).toBe(true);
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 

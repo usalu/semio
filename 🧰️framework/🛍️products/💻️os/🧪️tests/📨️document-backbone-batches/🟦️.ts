@@ -24,7 +24,8 @@ export async function registerDocumentBackboneBatchTests(vitest: Vitest, depende
       const broadcasts: unknown[] = [];
       class BoundPortBroadcastChannel {
         onmessage: ((event: MessageEvent) => void) | null = null;
-        constructor(readonly name: string) {}
+        readonly name: string;
+        constructor(name: string) {this.name=name;}
         postMessage(value: unknown): void { broadcasts.push(value); }
         close(): void {}
       }

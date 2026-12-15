@@ -1,0 +1,25 @@
+{
+  "requests": [
+    { "id": "catalog", "valid": true, "request": { "version": 1, "stage": "catalog", "workspace": "/w" } },
+    { "id": "session", "valid": true, "request": { "version": 1, "stage": "session", "workspace": "/w", "variant": "bim", "profile": "prototype" } },
+    { "id": "generated-react", "valid": true, "request": { "version": 1, "stage": "generated", "workspace": "/w", "variant": "bim", "scan": "react", "configured": "/w/catalog" } },
+    { "id": "boot-components", "valid": true, "request": { "version": 1, "stage": "boot-components", "workspace": "/w", "variant": "bim", "profile": "prototype", "generated": [["run", "a:generate"]], "freshLane": false, "strategy": "per-component" } },
+    { "id": "model-passes", "valid": true, "request": { "version": 1, "stage": "model-passes", "workspace": "/w", "profile": "release", "facet": "browser", "generated": [], "passes": [{ "selected": ["x"], "freshLane": true }] } },
+    { "id": "unknown-stage", "valid": false, "request": { "version": 1, "stage": "serve", "workspace": "/w" } },
+    { "id": "wrong-version", "valid": false, "request": { "version": 2, "stage": "catalog", "workspace": "/w" } },
+    { "id": "empty-workspace", "valid": false, "request": { "version": 1, "stage": "catalog", "workspace": "" } },
+    { "id": "extra-field", "valid": false, "request": { "version": 1, "stage": "catalog", "workspace": "/w", "secret": "x" } },
+    { "id": "bad-profile", "valid": false, "request": { "version": 1, "stage": "session", "workspace": "/w", "profile": "nightly" } },
+    { "id": "bad-generated", "valid": false, "request": { "version": 1, "stage": "generated", "workspace": "/w", "generated": [[1]] } },
+    { "id": "bad-pass", "valid": false, "request": { "version": 1, "stage": "model-passes", "workspace": "/w", "passes": [{ "selected": [] }] } }
+  ],
+  "results": [
+    { "id": "catalog", "stage": "catalog", "valid": true, "result": { "version": 1, "stage": "catalog", "root": "/w/catalog" } },
+    { "id": "session", "stage": "session", "valid": true, "result": { "version": 1, "stage": "session", "refreshed": false } },
+    { "id": "boot", "stage": "boot-components", "valid": true, "result": { "version": 1, "stage": "boot-components", "componentIds": ["a", "b"], "restaged": true } },
+    { "id": "generated", "stage": "generated", "valid": true, "result": { "version": 1, "stage": "generated", "generated": [["run", "a:generate"]] } },
+    { "id": "other-stage", "stage": "catalog", "valid": false, "result": { "version": 1, "stage": "session", "refreshed": true } },
+    { "id": "extra-field", "stage": "catalog", "valid": false, "result": { "version": 1, "stage": "catalog", "root": "/w", "extra": 1 } },
+    { "id": "not-an-object", "stage": "catalog", "valid": false, "result": [1] }
+  ]
+}

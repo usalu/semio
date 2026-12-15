@@ -12,6 +12,7 @@ import { ArchiveProvider, useArchive } from "../../🔨️modules/🧭️context
 import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
 import { ArchiveStore, memoryStorage } from "../../🔨️modules/💾️persistence/🟦️.ts";
 import { PREVIEW_LIVE_BUDGET_POINTS, PreviewLiveSet } from "../../🔨️modules/🖼️previews/🚦️live/🟦️.ts";
+import { DRAWING_POOL } from "../../🔨️modules/🧮️pipeline/🏁️drawing/queue.ts";
 import { defaultQuery, evaluateState, statePoints } from "../../🔨️modules/🧮️pipeline/🟦️.ts";
 import { drawingBench, type DrawingReply, type DrawingRequest } from "../../🔨️modules/🧮️pipeline/🏁️drawing/🟦️.ts";
 import type { Row } from "../../🔨️modules/🔎️search/🟦️.ts";
@@ -172,7 +173,7 @@ describe("🚦️ preview liveness", () => {
     expect(set.load).toEqual({ seats: 0, live: 0, points: 0 });
   });
 
-  it("ends the drawing worker once every still figure has arrived and starts it again for a live preview", async () => {
+  it("ends the drawing workers once every still figure has arrived and starts it again for a live preview", async () => {
     observeIntersections();
     const workers: { readonly requests: DrawingRequest[]; ended: boolean }[] = [];
     vi.stubGlobal("Worker", class {
@@ -192,15 +193,17 @@ describe("🚦️ preview liveness", () => {
     cards.forEach((card) => scrollTo(card, "far"));
     await vi.waitFor(() => expect(cards.every((card) => card.querySelector("[data-preview] svg") !== null)).toBe(true));
     expect(cards.map(state)).toEqual(["still", "still", "still"]);
-    expect(workers).toHaveLength(1);
-    expect(workers[0]!.ended).toBe(true);
-    expect(workers[0]!.requests.filter((request) => request.kind === "draw")).toHaveLength(3);
+    const stills = workers.length;
+    expect(stills).toBeGreaterThanOrEqual(1);
+    expect(stills).toBeLessThanOrEqual(DRAWING_POOL.cap);
+    expect(workers.every((worker) => worker.ended)).toBe(true);
+    expect(workers.flatMap((worker) => worker.requests).filter((request) => request.kind === "draw")).toHaveLength(3);
     scrollTo(cards[1]!, "inside");
     expect(state(cards[1]!)).toBe("live");
-    expect(workers).toHaveLength(2);
-    expect(workers[1]!.ended).toBe(false);
+    expect(workers).toHaveLength(stills + 1);
+    expect(workers[stills]!.ended).toBe(false);
     scrollTo(cards[1]!, "far");
     expect(state(cards[1]!)).toBe("still");
-    expect(workers[1]!.ended).toBe(true);
+    expect(workers[stills]!.ended).toBe(true);
   });
 });

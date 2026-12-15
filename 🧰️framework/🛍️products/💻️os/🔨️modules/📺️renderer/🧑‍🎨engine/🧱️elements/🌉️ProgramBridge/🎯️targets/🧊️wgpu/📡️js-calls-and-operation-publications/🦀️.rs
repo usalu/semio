@@ -225,11 +225,12 @@ pub struct OperationPublication {
     pub history_patch: Option<semio_framework::kernel::HistoryPatch>,
     pub fault: Option<String>,
     pub resync: bool,
+    pub requested_effects: Vec<semio_framework::kernel::Effect>,
 }
 
 /// 🧯️ What an unreadable bridge answer becomes: a fault the shell tells, and a re-read of everything it may have hidden.
 fn unreadable_operation_publication(detail: String) -> OperationPublication {
-    OperationPublication { completed: false, ui_scope: semio_framework::kernel::UiDirtyScope::Full, history_patch: None, fault: Some(format!("wgpu-bridge.operation-publication.unreadable: {detail}")), resync: true }
+    OperationPublication { completed: false, ui_scope: semio_framework::kernel::UiDirtyScope::Full, history_patch: None, fault: Some(format!("wgpu-bridge.operation-publication.unreadable: {detail}")), resync: true, requested_effects: Vec::new() }
 }
 
 /// 🏁️ Reads the bridge's publication array (`takeOperationPublications`). An array or an entry this host cannot read is
@@ -259,6 +260,10 @@ fn operation_publication_from_json(entry: &serde_json::Value) -> Result<Operatio
         history_patch,
         fault: member("fault").and_then(serde_json::Value::as_str).map(str::to_string),
         resync: member("resync").and_then(serde_json::Value::as_bool).unwrap_or(false),
+        requested_effects: match member("requestedEffects") {
+            Some(effects) => semio_framework_pack_json::from_json_str::<Vec<semio_framework::kernel::Effect>>(&effects.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| format!("requestedEffects: {error}"))?,
+            None => Vec::new(),
+        },
     })
 }
 

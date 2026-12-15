@@ -121,10 +121,14 @@ export function spawnNativeLaw(options: HubCollaborationOptionsV1, law: string, 
 
 /** 🤝️ The browser half of the native law's file handshake (`native-<step>.json` ← native, `react-<step>.json` ← browser). */
 export class Handshake {
+  readonly dir: string;
+  private readonly record: (name: string, pass: boolean, detail: unknown) => void;
   constructor(
-    readonly dir: string,
-    private readonly record: (name: string, pass: boolean, detail: unknown) => void,
+    dir: string,
+    record: (name: string, pass: boolean, detail: unknown) => void,
   ) {
+    this.dir = dir;
+    this.record = record;
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
   }

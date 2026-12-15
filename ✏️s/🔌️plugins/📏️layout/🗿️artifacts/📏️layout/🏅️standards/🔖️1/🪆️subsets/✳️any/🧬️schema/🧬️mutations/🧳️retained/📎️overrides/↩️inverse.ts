@@ -4,7 +4,8 @@ import type{Grant,Receipt}from'../../../🔺️diff/🧳️retained/📋️keyed
 const fixed=()=>({copyBytes:2048,capacityBytes:0,releaseBytes:0,depth:1}),admits=(g:Grant,d:ReturnType<typeof fixed>)=>g.maximumItems>0&&g.maximumCopyBytes>=d.copyBytes&&g.maximumCapacityBytes>=d.capacityBytes&&g.maximumReleaseBytes>=d.releaseBytes&&g.maximumDepth>=d.depth;
 /** ↩️ The original Page identity and affected override vector prepare individually under one original baseline binding. */
 class OverrideFieldsPreparation{private b:LayoutSnapshot|LayoutMutation|undefined;private phase=0;private index=0;private offset=0;private id='';private text='';private textCapacity=0;private idCapacity=0;private rowCapacity=0;private eventCapacity=0;private movedKeys=0;private rows:PageOverride[]=[];private event:LayoutMutation|undefined;private closing=false;
- constructor(private mode:'baseline'|'authored',private page:number){}
+ private mode:'baseline'|'authored';private page:number;
+ constructor(mode:'baseline'|'authored',page:number){this.mode=mode;this.page=page;}
  ready(){return this.phase===11&&!this.closing}
  private verify(b:LayoutSnapshot|LayoutMutation){if(this.closing||this.b!==undefined&&this.b!==b)throw Error('original override fields source changed');if(this.mode==='authored'){if(!('SetPageOverrides'in b))throw Error('original authored override command required');return b.SetPageOverrides}if(!('pages'in b)||!b.pages[this.page])throw Error('original override Page missing');return b.pages[this.page]!}
  demand(b:LayoutSnapshot|LayoutMutation){const original=this.verify(b),d=fixed();if(this.phase===1)d.capacityBytes=256;else if(this.phase===2)d.capacityBytes=original.id.length*2;else if(this.phase===4)d.capacityBytes=original.overrides.length*128;else if(this.phase===6)d.capacityBytes=original.overrides[this.index]!.objectId.length*2;return d}

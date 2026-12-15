@@ -18,7 +18,8 @@ declare module "../🧩️hub/🟦️.ts" {
 /** 🩹️ Offers the guest's UI patches to the main thread, feeds the verdicts back and drives a turn to its settled result. */
 export class ReservationUiPatches {
   private readonly session: ReservationSession;
-  constructor(private readonly hub: ReservationHub) { this.session = hub.session; }
+  private readonly hub: ReservationHub;
+  constructor(hub: ReservationHub) {this.hub=hub; this.session = hub.session; }
 
   captureUiPatch(value: BrowserActorChildValue, lifetime: ActorInstanceLifetime) {
     const result = browserActorTurnResult(value);

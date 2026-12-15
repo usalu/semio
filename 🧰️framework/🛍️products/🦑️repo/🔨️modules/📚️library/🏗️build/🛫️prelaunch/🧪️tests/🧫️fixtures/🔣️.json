@@ -1,0 +1,92 @@
+{
+ "cases": [
+  {
+   "name": "clean",
+   "crates": 2,
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///w/a#a@0.1.0\", \"target\": {\"name\": \"a\"}}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///w/b#b@0.1.0\", \"target\": {\"name\": \"b\"}}",
+    "{\"reason\": \"build-finished\", \"success\": true}"
+   ],
+   "outcome": "clean",
+   "errors": 0,
+   "done": 2,
+   "diagnostics": []
+  },
+  {
+   "name": "warning-only",
+   "crates": 1,
+   "lines": [
+    "{\"reason\": \"compiler-message\", \"package_id\": \"path+file:///w/a#a@0.1.0\", \"target\": {\"name\": \"a\"}, \"message\": {\"level\": \"warning\", \"code\": {\"code\": \"unused\"}, \"message\": \"unused variable\", \"spans\": [{\"file_name\": \"a.rs\", \"line_start\": 3, \"column_start\": 9, \"is_primary\": true}], \"rendered\": \"warning: unused variable\"}}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///w/a#a@0.1.0\", \"target\": {\"name\": \"a\"}}",
+    "{\"reason\": \"build-finished\", \"success\": true}"
+   ],
+   "outcome": "clean",
+   "errors": 0,
+   "done": 1,
+   "diagnostics": [
+    [
+     "a",
+     "unused",
+     false,
+     "a.rs",
+     3,
+     9
+    ]
+   ]
+  },
+  {
+   "name": "three-errors-two-crates",
+   "crates": 3,
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///w/a#a@0.1.0\", \"target\": {\"name\": \"a\"}}",
+    "{\"reason\": \"compiler-message\", \"package_id\": \"path+file:///w/b#b@0.1.0\", \"target\": {\"name\": \"b\"}, \"message\": {\"level\": \"error\", \"code\": {\"code\": \"E0599\"}, \"message\": \"no method frame\", \"spans\": [{\"file_name\": \"b/t.rs\", \"line_start\": 14, \"column_start\": 5, \"is_primary\": true}], \"rendered\": \"error: no method frame\"}}",
+    "{\"reason\": \"compiler-message\", \"package_id\": \"path+file:///w/b#b@0.1.0\", \"target\": {\"name\": \"b\"}, \"message\": {\"level\": \"error\", \"code\": {\"code\": \"E0603\"}, \"message\": \"function is private\", \"spans\": [{\"file_name\": \"b/u.rs\", \"line_start\": 4, \"column_start\": 22, \"is_primary\": true}], \"rendered\": \"error: function is private\"}}",
+    "{\"reason\": \"compiler-message\", \"package_id\": \"path+file:///w/c#c@0.1.0\", \"target\": {\"name\": \"c\"}, \"message\": {\"level\": \"error\", \"code\": null, \"message\": \"aborting\", \"spans\": [{\"file_name\": \"c.rs\", \"line_start\": 1, \"column_start\": 1, \"is_primary\": true}], \"rendered\": \"error: aborting\"}}",
+    "{\"reason\": \"build-finished\", \"success\": false}"
+   ],
+   "outcome": "broken",
+   "errors": 3,
+   "done": 1,
+   "diagnostics": [
+    [
+     "b",
+     "E0599",
+     true,
+     "b/t.rs",
+     14,
+     5
+    ],
+    [
+     "b",
+     "E0603",
+     true,
+     "b/u.rs",
+     4,
+     22
+    ],
+    [
+     "c",
+     null,
+     true,
+     "c.rs",
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "truncated",
+   "crates": 2,
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///w/a#a@0.1.0\", \"target\": {\"name\": \"a\"}}"
+   ],
+   "outcome": "unavailable",
+   "errors": 0,
+   "done": 1,
+   "diagnostics": []
+  }
+ ],
+ "cancelAfterLines": 1,
+ "cancelCase": "three-errors-two-crates"
+}

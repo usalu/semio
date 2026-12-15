@@ -345,6 +345,28 @@ fn view_cache_hands_back_only_the_accepted_entry_under_its_digest_and_displaces_
     drain(contexts);drain(view);
 }
 
+/// ♻️ App retirement pays the parked command view through the same original close as every other projection, so a close that finds the view cache nonempty never drops its ordered roots live.
+#[test]
+fn original_close_retires_the_parked_command_view_cache_before_the_registry_drops(){
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🪟️surface-context-lifecycle/🔣️.json")).unwrap();
+    let view:ViewModel=serde_json::from_value(fixture["view"].clone()).unwrap();
+    assert!(!view.active_utility_by_window_id.is_empty());
+    let mut contexts=SurfaceContexts::default();
+    contexts.put_view_cache([3u8;32],std::sync::Arc::new(view.clone()));
+    assert!(!contexts.original_terminal_is_empty());
+    let stock=RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,maximum_depth:656};
+    let turn=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:656};
+    let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(43),semio_framework_job::Generation(1),stock,||Some(1),u64::MAX,1_000_000_000);
+    for _ in 0..1<<12{
+        if contexts.original_terminal_is_empty(){break}
+        caller.retirement_turn(turn,|cx|contexts.close_original_step(cx)).expect("original close turn");
+    }
+    assert!(contexts.original_terminal_is_empty());
+    drop(contexts);
+    caller.retire(stock);
+    drain(view);
+}
+
 /// 🔎️ Deciding whether a mounted projection still is the host's projection (the refresh's skip test) never builds, and so never drops, a second host view: with two windows in the utility map, the live guard stays quiet and every stored projection is recognised.
 #[test]
 fn recognising_the_mounted_projection_of_the_host_view_drops_no_live_ordered_root(){

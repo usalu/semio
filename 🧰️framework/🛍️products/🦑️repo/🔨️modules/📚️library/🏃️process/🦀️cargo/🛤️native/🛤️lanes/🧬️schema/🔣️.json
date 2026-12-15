@@ -139,6 +139,7 @@
           },
           "maximumLanesPerWorkspace": 4,
           "estimate": {"percentileBasisPoints": 9500, "floorBytes": 4294967296, "freeFloorBytes": 2147483648, "smallSampleCount": 10, "smallSampleRankBasisPoints": 5000},
+          "room": {"publicationFile": "disk-watermark.json", "publicationStaleMilliseconds": 30000, "liveMeasureMilliseconds": 15000},
           "catalogClaim": "pool-catalog"
         },
         "lock": {
@@ -199,6 +200,10 @@
               "poolCannotHold": {
                       "en": "[repo cargo] the lanes of build flavour {flavour} need {needMib} MiB but the compiler image holds {imageMib} MiB below its high-water mark; no lane was removed, the build continues and refills from the shared unit cache (enlarge the image or build a smaller flavour)",
                       "de": "[repo cargo] Die Lanes der Build-Variante {flavour} brauchen {needMib} MiB, das Compiler-Image fasst unterhalb seiner Hochwassermarke aber nur {imageMib} MiB; es wurde keine Lane entfernt, der Build läuft weiter und füllt sich aus dem gemeinsamen Unit-Cache (Image vergrößern oder eine kleinere Variante bauen)"
+              },
+              "poolWaiting": {
+                      "en": "[repo cargo] the lane pool waits for room for a new lane: it needs about {wantedMib} MiB; {freeMib} MiB are free on the disk, {floorMib} MiB of them stay free for the disk recovery, so the room is {roomMib} MiB; {runningCount} running lanes of the flavour hold {writtenMib} MiB already and are still expected to write {growthMib} MiB more (final size minus what they have written); {keptMib} MiB belong to running or requested lanes, the image holds {capacityMib} MiB and {reclaimableMib} MiB of idle lanes could be removed; the lane fits once a running build ends, so nothing was removed and this build holds no lane while it waits",
+                      "de": "[repo cargo] Der Lane-Pool wartet auf Platz für eine neue Lane: sie braucht etwa {wantedMib} MiB; {freeMib} MiB sind auf der Platte frei, davon bleiben {floorMib} MiB für die Plattenrückgewinnung frei, der Platz beträgt also {roomMib} MiB; {runningCount} laufende Lanes der Variante halten schon {writtenMib} MiB und werden voraussichtlich noch {growthMib} MiB schreiben (Endgröße minus bereits Geschriebenes); {keptMib} MiB gehören laufenden oder angeforderten Lanes, das Image fasst {capacityMib} MiB und {reclaimableMib} MiB ruhender Lanes ließen sich entfernen; die Lane passt, sobald ein laufender Build endet, daher wurde nichts entfernt und dieser Build hält während des Wartens keine Lane"
               },
               "poolRefused": {
                       "en": "[repo cargo] the lane pool cannot hold a new lane even when every idle lane is removed: it needs about {wantedMib} MiB, {keptMib} MiB belong to running or requested lanes, the image holds {capacityMib} MiB and {freeMib} MiB are free on the volume ({reclaimableMib} MiB of idle lanes could be removed) and the running lanes of the flavour are still expected to write {growthMib} MiB; no lane was removed (end a running build, enlarge the capacity or build a smaller flavour)",

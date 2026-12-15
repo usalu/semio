@@ -1,0 +1,16 @@
+BEFORE atlas-cedar 1:500 calm | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE atlas-cedar 1:500 windy | elevation iou 1.000 h 0.0187 | front iou 0.987 h 0.0593 | plan iou 1.000 h 0.0187 PASS
+BEFORE atlas-cedar 1:500 storm | elevation iou 1.000 h 0.0187 | front iou 0.884 h 0.3226 MISS | plan iou 0.999 h 0.0375 FAIL
+BEFORE atlas-cedar 1:500 snow | elevation iou 1.000 h 0.0187 | front iou 0.902 h 0.2965 MISS | plan iou 0.999 h 0.0265 FAIL
+BEFORE atlas-cedar 1:200 calm | elevation iou 1.000 h 0.0150 | front iou 1.000 h 0.0106 | plan iou 1.000 h 0.0075 PASS
+BEFORE atlas-cedar 1:200 windy | elevation iou 1.000 h 0.0075 | front iou 0.986 h 0.0739 MISS | plan iou 1.000 h 0.0075 FAIL
+BEFORE atlas-cedar 1:200 storm | elevation iou 1.000 h 0.0075 | front iou 0.871 h 1.0888 MISS | plan iou 1.000 h 0.0309 FAIL
+BEFORE atlas-cedar 1:200 snow | elevation iou 1.000 h 0.0075 | front iou 0.891 h 0.3287 MISS | plan iou 1.000 h 0.0237 FAIL
+BEFORE atlas-cedar 1:100 calm | elevation iou 1.000 h 0.0053 | front iou 1.000 h 0.0037 | plan iou 1.000 h 0.0037 PASS
+BEFORE atlas-cedar 1:100 windy | elevation iou 1.000 h 0.0053 | front iou 0.983 h 0.0906 MISS | plan iou 1.000 h 0.0075 FAIL
+BEFORE atlas-cedar 1:100 storm | elevation iou 1.000 h 0.0037 | front iou 0.859 h 1.1697 MISS | plan iou 1.000 h 0.0300 FAIL
+BEFORE atlas-cedar 1:100 snow | elevation iou 1.000 h 0.0053 | front iou 0.877 h 0.4181 MISS | plan iou 1.000 h 0.0265 FAIL
+BEFORE atlas-cedar 1:50 calm | elevation iou 1.000 h 0.0042 | front iou 0.999 h 0.0037 | plan iou 1.000 h 0.0019 PASS
+BEFORE atlas-cedar 1:50 windy | elevation iou 1.000 h 0.0027 | front iou 0.980 h 0.0948 MISS | plan iou 1.000 h 0.0056 FAIL
+BEFORE atlas-cedar 1:50 storm | elevation iou 1.000 h 0.0027 | front iou 0.849 h 0.8440 MISS | plan iou 0.999 h 0.0287 MISS FAIL
+BEFORE atlas-cedar 1:50 snow | elevation iou 1.000 h 0.0042 | front iou 0.872 h 0.7192 MISS | plan iou 0.999 h 0.0293 MISS FAIL

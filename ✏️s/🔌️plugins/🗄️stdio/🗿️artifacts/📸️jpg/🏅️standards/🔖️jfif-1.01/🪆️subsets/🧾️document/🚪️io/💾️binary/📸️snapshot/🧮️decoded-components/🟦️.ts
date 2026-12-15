@@ -8,7 +8,8 @@ function refusal(message:string):never{throw Error("JPEG components: "+message)}
 function extent(...factors:number[]):number{const value=factors.reduce((a,b)=>a*b,1);if(!Number.isSafeInteger(value)||value<0)refusal("working extent overflow");return value}
 class Entropy{
  at:number;private remaining=0;private accumulator=0;
- constructor(private source:Uint8Array,start:number){this.at=start}
+ private source:Uint8Array;
+ constructor(source:Uint8Array,start:number){this.source=source;this.at=start}
  bit():number{if(this.remaining===0){let byte=this.source[this.at++];if(byte===undefined)refusal("truncated entropy");if(byte===255){if(this.source[this.at++]!==0)refusal("marker inside entropy");byte=255;}this.accumulator=byte;this.remaining=8;}return(this.accumulator>>>--this.remaining)&1;}
  bits(count:number):number{let value=0;for(let i=0;i<count;i++)value=value*2+this.bit();return value}
  symbol(table:Huffman):number{let code=0;for(let length=1;length<=table.length;length++){code=code*2+this.bit();const value=table.codes.get(length*65536+code);if(value!==undefined)return value;}return refusal("Huffman code has no symbol")}

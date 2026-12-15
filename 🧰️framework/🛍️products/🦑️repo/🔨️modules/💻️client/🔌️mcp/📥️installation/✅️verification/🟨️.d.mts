@@ -8,6 +8,7 @@ export type NativeReleaseReceiptV1 = Readonly<{
     recipe: string;
     plan: string;
     observation: string;
+    grantFormat?: number;
     binary: Readonly<{ name: string; sha256: string; bytes: number }>;
 }>;
 

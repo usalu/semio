@@ -27,7 +27,7 @@ const world=(touched:Readonly<Record<string,number>>,dependents:Readonly<Record<
 test("the planner partitions like the Python oracle: groups of one workspace of at most the policy size, touched first, and the cap, the fan-out and the refusal follow from the policy numbers",()=>{
  expect(run.status).toBe(0);
  for(const row of fixture.cases){
-  const limits=rulesFor((row as {policy?:{rounds?:number}}).policy),{graph,scope}=world(row.touched,row.dependents),groups=rustPlanV1(graph,scope,undefined,limits),expected=oracle[row.id]!,fan=rustFanoutV1({crates:scope.touched.length+scope.dependents.length,groups:groups.length},limits);
+  const limits=rulesFor((row as {policy?:{rounds?:number}}).policy),{graph,scope}=world(row.touched as unknown as Record<string,number>,row.dependents as unknown as Record<string,number>),groups=rustPlanV1(graph,scope,undefined,limits),expected=oracle[row.id]!,fan=rustFanoutV1({crates:scope.touched.length+scope.dependents.length,groups:groups.length},limits);
   expect([row.id,groups.map(group=>({workspace:group.workspace,size:group.crates.length}))]).toEqual([row.id,expected.groups]);
   expect([row.id,groups.flatMap(group=>group.crates).sort()]).toEqual([row.id,[...scope.touched,...scope.dependents.map(entry=>entry.crate)].sort()]);
   expect([row.id,fan.kind,fan.crates,fan.maximumGroups,fan.maximumCrates]).toEqual([row.id,expected.kind,expected.crates,expected.maximumGroups,expected.maximumCrates]);

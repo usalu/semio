@@ -53,6 +53,22 @@ members = [
     "🧩️compositions/➗️mathematical/📦️packages/🦀️rust",
     "🧩️compositions/➗️mathematical/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🀄️wfc/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/◻️2d/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/◻️2d/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/◻️2d/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🔲️grid2d/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🔲️grid2d/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🔲️grid2d/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🖼️bitmap/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🖼️bitmap/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🖼️bitmap/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🧊️3d/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🧊️3d/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🧊️3d/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🧱️grid3d/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🧱️grid3d/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/🀄️wfc/🗃️apps/🧱️grid3d/📦️packages/🦀️rust",
     "🧩️compositions/🀄️wfc/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🌀️procedural/📦️packages/🦀️rust",
     "🧩️compositions/🌀️procedural/🗃️apps/✏️procedural-generation2d-editor/📦️packages/🦀️rust",
@@ -329,10 +345,6 @@ members = [
     "🧩️compositions/🪐️space/⚙️engine/🪐️space/🧱️foundation/📦️packages/🦀️rust",
     "🧩️compositions/🪐️space/📦️packages/🦀️rust",
     "🧩️compositions/🪐️space/🧩️component/📦️packages/🦀️rust",
-    "🧩️compositions/🪵️sourcing/📦️packages/🦀️rust",
-    "🧩️compositions/🪵️sourcing/🗃️apps/✏️sourcing-editor/📦️packages/🦀️rust",
-    "🧩️compositions/🪵️sourcing/🗃️apps/👁️sourcing-viewer/📦️packages/🦀️rust",
-    "🧩️compositions/🪵️sourcing/🧩️component/📦️packages/🦀️rust",
     "🧪️tests/🔏️trusted-catalog-profile/📦️packages/🦀️rust",
     "🧪️tests/🔬️bin-unit/🎲️hostile-input/🏛️laws/📦️packages/🦀️rust",
     "🧪️tests/🔬️bin-unit/👥️presence/🏛️laws/📦️packages/🦀️rust",
@@ -349,6 +361,7 @@ exclude = [
     "**/👽️guest/**",
     "**/🔮️oracles/**",
     "🧩️compositions/🗄️stdio/🔮️oracles/📦️packages/🦀️rust",
+    "🧩️compositions/🪵️sourcing",
 ]
 
 [workspace.metadata.semio.repository]
@@ -374,6 +387,22 @@ semio-hub-demonstrator-sourcing-editor-app = { path = "🧩️compositions/🎪�
 semio-hub-demonstrator-sourcing-viewer-app = { path = "🧩️compositions/🎪️demonstrator/🗃️apps/👁️sourcing-viewer/📦️packages/🦀️rust" }
 semio-hub-demonstrator-process-editor-app = { path = "🧩️compositions/🎪️demonstrator/🗃️apps/✏️process-editor/📦️packages/🦀️rust" }
 semio-hub-demonstrator-process-viewer-app = { path = "🧩️compositions/🎪️demonstrator/🗃️apps/👁️process-viewer/📦️packages/🦀️rust" }
+semio-hub-wfc-apps = { path = "🧩️compositions/🀄️wfc/🗃️apps/📦️packages/🦀️rust" }
+semio-hub-wfc-bitmap-registration = { path = "🧩️compositions/🀄️wfc/🗃️apps/🖼️bitmap/📦️packages/🦀️rust" }
+semio-hub-wfc-grid2d-registration = { path = "🧩️compositions/🀄️wfc/🗃️apps/🔲️grid2d/📦️packages/🦀️rust" }
+semio-hub-wfc-grid3d-registration = { path = "🧩️compositions/🀄️wfc/🗃️apps/🧱️grid3d/📦️packages/🦀️rust" }
+semio-hub-wfc-wfc2d-registration = { path = "🧩️compositions/🀄️wfc/🗃️apps/◻️2d/📦️packages/🦀️rust" }
+semio-hub-wfc-wfc3d-registration = { path = "🧩️compositions/🀄️wfc/🗃️apps/🧊️3d/📦️packages/🦀️rust" }
+semio-hub-wfc-bitmap-editor-app = { path = "🧩️compositions/🀄️wfc/🗃️apps/🖼️bitmap/✏️editor/📦️packages/🦀️rust" }
+semio-hub-wfc-bitmap-viewer-app = { path = "🧩️compositions/🀄️wfc/🗃️apps/🖼️bitmap/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-wfc-grid2d-editor-app = { path = "🧩️compositions/🀄️wfc/🗃️apps/🔲️grid2d/✏️editor/📦️packages/🦀️rust" }
+semio-hub-wfc-grid2d-viewer-app = { path = "🧩️compositions/🀄️wfc/🗃️apps/🔲️grid2d/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-wfc-grid3d-editor-app = { path = "🧩️compositions/🀄️wfc/🗃️apps/🧱️grid3d/✏️editor/📦️packages/🦀️rust" }
+semio-hub-wfc-grid3d-viewer-app = { path = "🧩️compositions/🀄️wfc/🗃️apps/🧱️grid3d/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-wfc-wfc2d-editor-app = { path = "🧩️compositions/🀄️wfc/🗃️apps/◻️2d/✏️editor/📦️packages/🦀️rust" }
+semio-hub-wfc-wfc2d-viewer-app = { path = "🧩️compositions/🀄️wfc/🗃️apps/◻️2d/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-wfc-wfc3d-editor-app = { path = "🧩️compositions/🀄️wfc/🗃️apps/🧊️3d/✏️editor/📦️packages/🦀️rust" }
+semio-hub-wfc-wfc3d-viewer-app = { path = "🧩️compositions/🀄️wfc/🗃️apps/🧊️3d/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-cad-editor-app = { path = "🧩️compositions/📐️cad/🗃️apps/✏️cad-editor/📦️packages/🦀️rust" }
 semio-hub-cad-viewer-app = { path = "🧩️compositions/📐️cad/🗃️apps/👁️cad-viewer/📦️packages/🦀️rust" }
 semio-hub-process-editor-app = { path = "🧩️compositions/🏭️process/🗃️apps/✏️process-editor/📦️packages/🦀️rust" }
@@ -421,8 +450,6 @@ semio-hub-procedural-generation3d-editor-app = { path = "🧩️compositions/�
 semio-hub-procedural-generation3d-viewer-app = { path = "🧩️compositions/🌀️procedural/🗃️apps/👁️procedural-generation3d-viewer/📦️packages/🦀️rust" }
 semio-hub-flow-editor-app = { path = "🧩️compositions/🌊️flow/🗃️apps/✏️flow-editor/📦️packages/🦀️rust" }
 semio-hub-flow-viewer-app = { path = "🧩️compositions/🌊️flow/🗃️apps/👁️flow-viewer/📦️packages/🦀️rust" }
-semio-hub-sourcing-editor-app = { path = "🧩️compositions/🪵️sourcing/🗃️apps/✏️sourcing-editor/📦️packages/🦀️rust" }
-semio-hub-sourcing-viewer-app = { path = "🧩️compositions/🪵️sourcing/🗃️apps/👁️sourcing-viewer/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-idf = { path = "../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/⚡️idf/📦️packages/🦀️rust" }
 semio-s-artifact-procedural-2d-viewer = { path = "../✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust" }
 semio-s-artifact-procedural-2d-model = { path = "../✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust" }

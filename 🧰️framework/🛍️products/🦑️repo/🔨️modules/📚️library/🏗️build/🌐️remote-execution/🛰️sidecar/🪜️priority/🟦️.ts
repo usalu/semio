@@ -2,14 +2,15 @@ import {spawnSync} from "node:child_process";
 import {getPriority,setPriority} from "node:os";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
+import {priorityClassesV1,type PriorityClassV1,type PriorityNameV1} from "../../../../../../../../🔨️modules/🏃️process/🪜️priority/🟦️.ts";
 
 /** 🏷️ The class names of the scheduling classes, as declared in `./🧬️schema/🔣️.json`. */
-export type ServicePriorityNameV1=keyof typeof schema.definitions.Classes.const;
+export type ServicePriorityNameV1=PriorityNameV1;
 /** 🎚️ The operating system facts of one scheduling class: nice value, macOS process type, systemd CPU and input/output scheduling, Windows task priority. */
-export type ServicePriorityClassV1=Readonly<{nice:number;darwin:Readonly<{processType:string;lowPriorityIo:boolean}>;linux:Readonly<{cpuSchedulingPolicy:string;ioSchedulingClass:string;ioSchedulingPriority?:number}>;windows:Readonly<{taskPriority:number}>}>;
+export type ServicePriorityClassV1=PriorityClassV1;
 
 /** 📜️ The declared classes, the class of each sidecar role and the class of each provisioned service. See `./🧬️schema/🔣️.json`. */
-export const servicePriorityV1=Object.freeze({classes:schema.definitions.Classes.const as Readonly<Record<ServicePriorityNameV1,ServicePriorityClassV1>>,roles:schema.definitions.Roles.const as Readonly<Record<string,ServicePriorityNameV1>>,services:schema.definitions.Services.const as Readonly<Record<string,ServicePriorityNameV1>>});
+export const servicePriorityV1=Object.freeze({classes:priorityClassesV1,roles:schema.definitions.Roles.const as Readonly<Record<string,ServicePriorityNameV1>>,services:schema.definitions.Services.const as Readonly<Record<string,ServicePriorityNameV1>>});
 
 /** 🧭️ The class of one sidecar role; a role that is not declared is refused instead of guessed. */
 export function servicePriorityOfRoleV1(role:string):ServicePriorityNameV1{

@@ -66,7 +66,6 @@ func ReadTicket(year, month, day int, slug string) (*Ticket, error) {
 	ticket.Slug = slug
 	ticket.FolderPath = folderPath
 	ticket.JsonPath = jsonPath
-	ticket.ImportantPath = GetImportantFilePath(year, month, day, slug)
 
 	return &ticket, nil
 }

@@ -72692,8 +72692,8 @@
           "de": "Abflug in den Flug"
         },
         "description": {
-          "en": "From the crouch the wings rise and beat down while the legs extend and push; the feet leave the ground at 0.36 s and three wing positions follow in climbing flight (about 0.36 s without ground contact). Wing beats are slowed to about 4 Hz for legibility; real take-off beats are faster.",
-          "de": "Aus dem Ducken heben sich die Flügel und schlagen nach unten, während die Beine strecken und abstoßen; die Füße verlassen den Boden bei 0,36 s, danach folgen drei Flügelstellungen im Steigflug (etwa 0,36 s ohne Bodenkontakt). Die Flügelschläge sind zur besseren Lesbarkeit auf etwa 4 Hz verlangsamt; echte Abflugschläge sind schneller."
+          "en": "From the crouch the wings rise and beat down while the legs extend and push; the feet stop carrying at 0.30 s, when the downstroke bears the bird and the toes only trail on the ground until the legs are stretched at 0.36 s, and three wing positions follow in climbing flight (about 0.42 s carried by the wings). Wing beats are slowed to about 4 Hz for legibility; real take-off beats are faster.",
+          "de": "Aus dem Ducken heben sich die Flügel und schlagen nach unten, während die Beine strecken und abstoßen; die Füße tragen ab 0,30 s nicht mehr, wenn der Abschlag den Vogel trägt und die Zehen nur noch über den Boden schleifen, bis die Beine bei 0,36 s gestreckt sind, danach folgen drei Flügelstellungen im Steigflug (etwa 0,42 s von den Flügeln getragen). Die Flügelschläge sind zur besseren Lesbarkeit auf etwa 4 Hz verlangsamt; echte Abflugschläge sind schneller."
         },
         "durationS": 0.72,
         "fps": 30,
@@ -72740,12 +72740,12 @@
           {
             "anchor": "contact-n",
             "fromS": 0,
-            "toS": 0.36
+            "toS": 0.3
           },
           {
             "anchor": "contact-f",
             "fromS": 0,
-            "toS": 0.36
+            "toS": 0.3
           }
         ],
         "phases": [
@@ -72761,7 +72761,7 @@
           {
             "id": "push-off",
             "fromS": 0.22,
-            "toS": 0.36,
+            "toS": 0.3,
             "title": {
               "en": "Downstroke and push-off",
               "de": "Abschlag und Abstoßen"
@@ -72769,7 +72769,7 @@
           },
           {
             "id": "flight",
-            "fromS": 0.36,
+            "fromS": 0.3,
             "toS": 0.72,
             "ballistic": true,
             "title": {
@@ -72798,20 +72798,20 @@
             "target": "contact-f"
           },
           {
-            "t": 0.36,
+            "t": 0.3,
             "kind": "contact-off",
             "title": {
-              "en": "Near foot leaves the ground",
-              "de": "Naher Fuß verlässt den Boden"
+              "en": "Near foot stops carrying",
+              "de": "Naher Fuß trägt nicht mehr"
             },
             "target": "contact-n"
           },
           {
-            "t": 0.36,
+            "t": 0.3,
             "kind": "contact-off",
             "title": {
-              "en": "Far foot leaves the ground",
-              "de": "Ferner Fuß verlässt den Boden"
+              "en": "Far foot stops carrying",
+              "de": "Ferner Fuß trägt nicht mehr"
             },
             "target": "contact-f"
           },

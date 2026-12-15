@@ -9,8 +9,11 @@ const Z = new Vector3(0, 0, 1);
 
 /** 🚫️ A refusal the Rust compute states as a fault: code and port. */
 export class Refusal extends Error {
-  constructor(readonly code: string, readonly port?: string) {
+  readonly code: string;readonly port?: string;
+  constructor(code: string, port?: string) {
     super(code);
+    this.code = code;
+    this.port = port;
   }
 }
 const refuse = (code: string, port?: string): never => {

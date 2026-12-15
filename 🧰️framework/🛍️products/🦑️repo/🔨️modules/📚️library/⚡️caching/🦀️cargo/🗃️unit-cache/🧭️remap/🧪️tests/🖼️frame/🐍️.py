@@ -1,4 +1,4 @@
-import json,posixpath,sys
+import json, re,posixpath,sys
 
 def absolute(base,value):
     return value if value=="" or value.startswith("/") else posixpath.normpath(posixpath.join(base,value))
@@ -21,6 +21,7 @@ def codegen(value,base):
 def frame(case):
     cwd,manifest,workspace,source,args=case["cwd"],case["manifest"],case["workspace"],case["source"],case["args"]
     if manifest is None or workspace is None or not manifest.startswith("/") or not workspace.startswith("/") or not cwd.startswith("/") or source=="" or not source.endswith(".rs"): return None
+    if re.search(r"(^|/)(registry/src|git/checkouts)/",manifest+"/"): return None
     root=workspace.rstrip("/") or "/"
     if cwd!=manifest or cwd==root or not (cwd+"/").startswith(root+"/"): return None
     crate=absolute(cwd,source)

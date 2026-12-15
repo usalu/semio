@@ -10,8 +10,15 @@ import fixture from"./🔣️.json"with{type:"json"};
 
 const read=(head:readonly string[])=>{try{return queuedSinceOfV1(head,fixture.now)??null;}catch{return"refused";}};
 
+type ReadingV1=ReturnType<typeof read>;
+/** 🧪️ Reads the output of the Python oracle into the type of a reading (a time, none, or the refusal); anything else fails here, at the loader. */
+const readOracleV1=(text:string):ReadingV1[]=>{
+ const rows:unknown=JSON.parse(text);
+ if(!Array.isArray(rows))throw new TypeError("the oracle must print an array");
+ return rows.map((row:unknown):ReadingV1=>{if(row===null||row==="refused"||typeof row==="number")return row;throw new TypeError("the oracle printed a reading of no known kind");});
+};
 test("--queued-since equals the independent python reading",()=>{
- const oracle=JSON.parse(Bun.spawnSync([requireTestToolV1("python"),"-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")]).stdout.toString()) as unknown[];
+ const oracle=readOracleV1(Bun.spawnSync([requireTestToolV1("python"),"-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")]).stdout.toString());
  expect(fixture.rows.map(row=>read(row.head))).toEqual(oracle);
  expect(oracle).toEqual(fixture.rows.map(row=>row.queuedSinceMs));
 });

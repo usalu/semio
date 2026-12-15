@@ -51,6 +51,14 @@ impl DocumentState {
         self.session.as_ref().filter(|session| session.app.controller_id == action.controller_id)
     }
 
+    /// 🪪️ Resolves an explicitly owned callback only against that live app instance.
+    pub fn action_session_for_owner(&self, action: &ActionDescriptor, plugins: &PluginState, owner: Option<(&str, u32)>) -> Option<&ActiveSession> {
+        match owner {
+            None => self.action_session(action, plugins),
+            Some((plugin, instance)) => self.session.iter().chain(self.spawned_session.iter().filter(|_| plugins.space_mode)).find(|session| session.plugin_id == plugin && session.instance_id == instance && session.app.controller_id == action.controller_id),
+        }
+    }
+
     /// 📨️ Commands select the declared plugin and app among the mounted sessions.
     pub fn command_session(&self, owner: &semio_framework::manifest::CommandOwnerAddress, window_id: Option<&str>, plugins: &PluginState) -> Option<&ActiveSession> {
         use semio_framework::manifest::CommandOwnerAddress;
@@ -128,7 +136,11 @@ impl DocumentState {
     pub fn activation_refresh_scope(session: &ActiveSession, window_kind_id: Option<&str>) -> UiDirtyScope {
         UiDirtyScope::Partial {
             window_bodies: session.app.window_kinds.iter().filter(|kind| window_kind_id.is_none_or(|id| kind.id == id)).map(|kind| kind.body_key.clone()).collect(),
-            panel_bodies: Vec::new(),
+            panel_bodies: semio_renderer_wgpu_shell_plugins::flatten_panel_tab_leaves(&session.app.panel_tabs)
+                .into_iter()
+                .filter(|tab| tab.id() == semio_ui_declaration::layout::FRAMEWORK_PANEL_TAB_TOOL_RUN_ID)
+                .filter_map(|tab| tab.body_key.clone())
+                .collect(),
             utilities: true,
             tools: true,
             engagements: true,

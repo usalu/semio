@@ -889,8 +889,11 @@ impl Supervisor {
 
     fn readiness(&self, session_id: &str) -> Option<bool> {
         let live = self.sessions.get(session_id)?;
+        let gate = live.info.command.label.verb == ipc::GATE_VERB;
         match live.info.status {
+            SessionStatus::Exited if gate && live.info.code == Some(0) => Some(true),
             SessionStatus::Exited | SessionStatus::Failed | SessionStatus::Interrupted | SessionStatus::TimedOut => None,
+            _ if gate => Some(false),
             _ if live.info.ready_url.is_some() => Some(true),
             SessionStatus::Running if live.info.command.ready.is_none() => Some(true),
             _ => Some(false),
@@ -922,7 +925,7 @@ impl Supervisor {
                 .filter(|live| !step.service && live.info.status == SessionStatus::Pending)
                 .and_then(|live| live.launch_receipt.clone());
             match self.start(&step.session_id, step.command.clone(), &environment, Some(owner), receipt) {
-                Ok(()) => { if step.command.ready.is_some() { if let Some(group) = self.groups.get_mut(group_id) { group.waiting = Some(step.session_id.clone()); } } }
+                Ok(()) => { if step.command.ready.is_some() || (step.service && step.command.label.verb == ipc::GATE_VERB) { if let Some(group) = self.groups.get_mut(group_id) { group.waiting = Some(step.session_id.clone()); } } }
                 Err(failure) => return self.fail_group(group_id, failure),
             }
         }
@@ -985,9 +988,15 @@ impl Supervisor {
     /// 🔚 A session left the live states: a group it belongs to may end with it.
     fn session_left(&mut self, session_id: &str) {
         let Some(group_id) = self.groups.values().find(|group| group.owns(session_id)).map(|group| group.id.clone()) else { return };
+        let passed = self.readiness(session_id) == Some(true);
         let Some(group) = self.groups.get(&group_id) else { return };
         if !group.ending && group.waiting.as_deref() == Some(session_id) {
-            self.fail_group(&group_id, Fail { code: code::SPAWN, message: "ended before it was ready".into(), session_id: Some(session_id.to_string()) });
+            if passed {
+                if let Some(group) = self.groups.get_mut(&group_id) { group.waiting = None; }
+                self.advance_group(&group_id);
+            } else {
+                self.fail_group(&group_id, Fail { code: code::SPAWN, message: "ended before it was ready".into(), session_id: Some(session_id.to_string()) });
+            }
         } else if !group.ending && group.stop == GroupStop::Together {
             let _ = self.end_group(&group_id, false);
         }

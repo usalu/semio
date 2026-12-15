@@ -35,6 +35,7 @@ pub fn document() -> Wfc2dSnapshot {
     Wfc2dSnapshot {
         schema: WFC_2D_DOCUMENT_SCHEMA.into(),
         seed: SEED,
+        solver: Default::default(),
         slots: vec![slot("bay-0-ground", 0.0, 2.0, None), slot("bay-0-top", 0.0, 0.0, None), slot("bay-1-ground", 2.0, 2.0, None), slot("bay-1-top", 2.0, 0.0, Some("roof"))],
         edges: vec![
             edge("edge-bay-0-stack", "bay-0-ground", "bay-0-top", RELATION_ABOVE),

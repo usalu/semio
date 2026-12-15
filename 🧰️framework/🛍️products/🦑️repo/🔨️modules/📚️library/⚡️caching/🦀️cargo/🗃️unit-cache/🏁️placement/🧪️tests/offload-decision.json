@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "description": "Language-neutral vectors of the per-unit offload decision line: every unit under a mode that may offload (anything but `never`) prints one bounded line with the decision and its reason, final or not; `never` prints nothing.",
+  "cases": [
+    {"name": "a pinned lib unit", "mode": "pin:g1-server", "crate": "semio_os_mcp_plugin_runtime", "target": "host", "offload": true, "queue": true, "reason": "pin"},
+    {"name": "a local slot keeps a calm unit", "mode": "distribute", "crate": "serde", "target": "host", "offload": false, "queue": false, "reason": "local-slot"},
+    {"name": "a unit above its parent grant leaves", "mode": "distribute", "crate": "semio_os_mcp_plugin_runtime", "target": "host", "offload": true, "queue": true, "reason": "beyond-grant"},
+    {"name": "a failed attempt names its reason and detail", "mode": "pin:g1-server", "crate": "k", "target": "wasm32-wasip2", "offload": false, "queue": false, "reason": "attempt-no-credential", "detail": "Unauthorized: bearer refused"},
+    {"name": "finals mode decides too", "mode": "finals", "crate": "c", "target": "host", "offload": false, "queue": false, "reason": "ineligible-primary"},
+    {"name": "never prints nothing", "mode": "never", "crate": "c", "target": "host", "offload": false, "queue": false, "reason": "never"},
+    {"name": "hostile text is bounded", "mode": "distribute", "crate": "x\n\"y", "target": "host", "offload": true, "queue": false, "reason": "headroom", "detail": "a b/c\nd"}
+  ]
+}

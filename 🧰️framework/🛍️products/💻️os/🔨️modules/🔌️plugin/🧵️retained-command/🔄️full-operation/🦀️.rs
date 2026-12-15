@@ -336,6 +336,8 @@ pub struct MountedTypedCommandFullOperation<A: ArtifactApp> {
     pub owned_child_group: Option<u64>,
     pub owned_child_committed: bool,
     pub owned_child_result_pending: bool,
+    pub admission_generation: u64,
+    pub committed_witness: Option<Box<semio_plugin_publication_mounted::provisional_witness::ProvisionalCommitWitness>>,
     pub captured_child_content: Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<ChildContentView>>,
     pub captured_child_content_generation: u64,
     pub page_publication:MountedPagePublication,
@@ -421,6 +423,7 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
   if self.stage!=MountedTypedCommandFullOperationStage::Retiring{return "the operation is not retiring yet"}
   if self.result_page_retirement_pending(){return "its result page retirement"}
   if !self.page_publication.terminal_is_empty(){return "its page publication close"}
+  if self.committed_witness.is_some(){return "its committed witness close"}
   if self.result_page.is_some(){return "an unacknowledged result page"}
   if self.close_fault_pending(){return "its close fault"}
   if self.worker_retirement_pending(){return "its worker session, producer or refused admission"}
@@ -733,6 +736,12 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
     }
 
     pub fn acknowledge_result_page(&mut self, token: TypedOperationResultToken) -> Result<bool, Fault> {
+        if self.result_page.as_ref().is_some_and(|page| page.token == token && page.lane == TypedOperationResultLane::CommitWitness) && self.page_publication.unavailable_witness != Some(token) { return Ok(false) }
+        self.acknowledge_result_page_inner(token)
+    }
+
+    /// ✅️ Applies one exact page acknowledgement whose authority the caller already proved: a plain ACK for every lane except a committed witness page, which only its settled delivery receipt may acknowledge.
+    pub(crate) fn acknowledge_result_page_inner(&mut self, token: TypedOperationResultToken) -> Result<bool, Fault> {
         let Some(page) = self.result_page.as_ref() else { return Ok(false) };
         if page.token != token || self.stage != MountedTypedCommandFullOperationStage::AwaitingAck {
             return Ok(false);
@@ -764,6 +773,11 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         } else {
             MountedTypedCommandFullOperationStage::Publishing
         };
+        if lane == TypedOperationResultLane::CommitWitness && self.page_publication.unavailable_witness == Some(token) {
+            self.page_publication.unavailable_witness = None;
+            self.page_publication.witness_requested = false;
+            self.page_publication.plan = self.page_publication.deferred_terminal.take();
+        }
         if self.stage==MountedTypedCommandFullOperationStage::Retiring{if let Some(owner)=self.diagnostics.as_mut(){owner.begin_close();}}
         Ok(true)
     }
@@ -876,6 +890,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         let item = RetirementDemand { depth: 1, ..Default::default() };
         if self.result_page_retirement_pending(){return self.result_page_retirement_demands(body);}
         if !self.page_publication.terminal_is_empty(){return self.page_publication.close_demands(body);}
+        if let Some(owner)=self.committed_witness.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<Box<semio_plugin_publication_mounted::provisional_witness::ProvisionalCommitWitness>>>(),release_bytes:size_of::<semio_plugin_publication_mounted::provisional_witness::ProvisionalCommitWitness>(),..item})}else{owner.retirement_demands()}}
         if self.close_fault_pending() { return self.close_fault_demands(body); }
         if self.worker_retirement_pending() { return self.worker_retirement_demands(body); }
         if let Some(owner)=self.diagnostics.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<diagnostic_publication::OperationDiagnosticPublication>>(),..item})}else{owner.next_demand(body)}}
@@ -909,6 +924,11 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         if self.terminal_is_empty() { return Ok(PluginLifecycleStep::Complete(empty)); }
         let demand = self.retirement_demands(grant.maximum_copy_bytes)?;
         if !plugin_grant_funds(demand, grant) { return Ok(PluginLifecycleStep::Progress(empty)); }
+        if let Some(owner)=self.committed_witness.as_mut(){
+            if !owner.terminal_is_empty(){return semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx,grant,demand,|_,effect|Ok((PluginLifecycleStep::Progress(owner.close_step(effect)?.progress()),false))).map_err(semio_framework_job::OriginalTurnFailure::from);}
+            drop(self.committed_witness.take());
+            return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_bytes:size_of::<Option<Box<semio_plugin_publication_mounted::provisional_witness::ProvisionalCommitWitness>>>(),released_bytes:size_of::<semio_plugin_publication_mounted::provisional_witness::ProvisionalCommitWitness>(),..item}));
+        }
         if self.close_fault_pending(){return semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx,grant,demand,|_,effect|Ok((PluginLifecycleStep::Progress(self.close_fault_step(effect)?.progress()),false))).map_err(semio_framework_job::OriginalTurnFailure::from);}
         if self.worker_retirement_pending() { return self.retire_worker_step(cx); }
         if self.pending_window_config_receipt.take().is_some(){return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_bytes:size_of::<store::os_store::presence::LaneItemReceipt>(),..item}));}
@@ -1002,6 +1022,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
             && self.pending_child_publication.is_none()
             && self.owned_child_group.is_none()
             && self.captured_child_content.is_none()
+            && self.committed_witness.is_none()
             && self.result_page.is_none()&&self.page_publication.terminal_is_empty()
             && self.diagnostics.is_none()
             && self.raw_input.is_none()

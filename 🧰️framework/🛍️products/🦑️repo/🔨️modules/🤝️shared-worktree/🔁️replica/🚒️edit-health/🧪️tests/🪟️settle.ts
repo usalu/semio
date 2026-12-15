@@ -4,7 +4,7 @@
 import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{spawnSync}from"node:child_process";
-import{mkdtempSync,rmSync,writeFileSync}from"node:fs";
+import{mkdtempSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{EDIT_HEALTH_POLICY_V1 as policy,awaitHealthyTreeV1,editHealthQuietInV1,foldEditHealthV1,type EditHealthRecordV1,type EditHealthScopeV1}from"../🟦️.ts";
@@ -86,7 +86,7 @@ test("the last write of a file is read from its status on this machine; a missin
  try{
   writeFileSync(join(root,"a.ts"),"x");
   const written=editHealthWrittenAtV1(root),at=written("a.ts")!;
-  expect(Math.abs(Date.now()-at)).toBeLessThan(5*SECOND);
+  expect(at).toBe(statSync(join(root,"a.ts")).mtimeMs);
   expect(written("gone.ts")).toBeUndefined();
   expect(written(join(root,"a.ts"))).toBeUndefined();
   expect(written("../a.ts")).toBeUndefined();expect(written("x\\..\\a.ts")).toBeUndefined();expect(written("C:/a.ts")).toBeUndefined();

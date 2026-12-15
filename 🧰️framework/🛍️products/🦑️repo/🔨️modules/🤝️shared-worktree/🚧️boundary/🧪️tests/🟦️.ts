@@ -3,13 +3,14 @@ import Ajv from "ajv";
 import {createHash} from "node:crypto";
 import {closeSync,existsSync,openSync,readFileSync,renameSync,utimesSync,writeSync} from "node:fs";
 import {chmod,mkdir,mkdtemp,readdir,rm,symlink,truncate,utimes,writeFile} from "node:fs/promises";
+import {execFileSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import foldTable from "../🔤️fold/🔣️.json" with {type:"json"};
 import gitignoreOracle from "ignore";
-import {absoluteUnitsV1,caseDependentIgnoresV1,compileIgnoreV1,foldNameV1,pathBudgetV1,PATH_LIMIT_UNITS_V1,gitPrivateV1,gitSharedV1,hashFileV1,linkRefusalV1,localOnlyPathV1,localOnlyRefusalV1,LOCAL_ONLY_POLICY_V1,refusePathV1,scanSharedV1,sharedV1,type FleetPathRefusalV1} from "../🟦️.ts";
+import {absoluteUnitsV1,caseDependentIgnoresV1,compileIgnoreV1,foldNameV1,pathBudgetV1,PATH_LIMIT_UNITS_V1,gitPrivateV1,gitSharedV1,hashFileV1,linkRefusalV1,litterFilesV1,litterPathV1,litterVolumeWarningV1,LITTER_POLICY_V1,localOnlyPathV1,localOnlyRefusalV1,LOCAL_ONLY_POLICY_V1,refusePathV1,scanSharedV1,sharedV1,sweepLitterV1,type FleetPathRefusalV1} from "../🟦️.ts";
 
 type Group={name:string;lines?:string[];source?:"repository";cases:{path:string;directory:boolean;ignored:boolean}[]};
 type PathCase={path:string;times?:number;suffix?:string;refusal:FleetPathRefusalV1|null};
@@ -391,5 +392,67 @@ describe("local-only paths never leave the machine",()=>{
  test("the refusal text is bilingual and names actor, path and owner",()=>{
   const text=localOnlyRefusalV1("replica","t/🗑️generated");
   for(const part of["replica","t/🗑️generated",LOCAL_ONLY_POLICY_V1.owner,"Refused","Abgelehnt"])expect(text).toContain(part);
+ });
+});
+
+describe("operating-system litter never leaves the machine and is swept",()=>{
+ type LitterCase={path:string;litter:boolean;note:string};
+ const rows=fixture.litter as unknown as LitterCase[];
+ test("the fixture and the policy validate against the schema",()=>{
+  const ajv=new Ajv({strict:false});
+  expect(ajv.validate({definitions:schema.definitions,$ref:"#/definitions/Fixture"},fixture)).toBe(true);
+ });
+ test("litterPathV1 follows the language-agnostic vectors",()=>{for(const row of rows)expect(litterPathV1(row.path),`${row.path}: ${row.note}`).toBe(row.litter);});
+ test("the third-party gitignore matcher agrees",()=>{
+  const oracle=gitignoreOracle().add([...LITTER_POLICY_V1.names,...LITTER_POLICY_V1.prefixes.map(prefix=>prefix+"*")]);
+  for(const row of rows)expect(oracle.ignores(row.path),row.path).toBe(row.litter);
+ });
+ test("sharedV1 refuses litter even when the root .gitignore does not name it",()=>{
+  const ignore=compileIgnoreV1("");
+  for(const row of rows)if(row.litter)expect(sharedV1(row.path,false,ignore),row.path).toBe(false);
+  expect(sharedV1("src/a.ts",false,ignore)).toBe(true);
+ });
+ test("the scan publishes no litter and refuses nothing for it",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"litter-"));
+  try{
+   for(const file of["a/._b.ts","a/b.ts","._top","x/.DS_Store","._dir/f"]){await mkdir(dirname(join(root,file)),{recursive:true});await writeFile(join(root,file),"x");}
+   const scan=await scanSharedV1(root,compileIgnoreV1(""));
+   expect(scan.entries.map(entry=>entry.path)).toEqual(["a/b.ts"]);
+   expect(scan.refused).toEqual([]);
+  }finally{await rm(root,{recursive:true,force:true});}
+ });
+ test("the sweep removes exactly the litter, files and directories, and keeps the rest and .git",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"litter-"));
+  try{
+   for(const file of["a/._b.ts","a/b.ts","._top","x/.DS_Store","._dir/f",".git/._config","keep/._not-swept-in-git/.DS_Store"]){await mkdir(dirname(join(root,file)),{recursive:true});await writeFile(join(root,file),"x");}
+   expect(await litterFilesV1(root)).toEqual(["._dir","._top","a/._b.ts","keep/._not-swept-in-git","x/.DS_Store"]);
+   expect(await sweepLitterV1(root)).toEqual(["._dir","._top","a/._b.ts","keep/._not-swept-in-git","x/.DS_Store"]);
+   expect(await litterFilesV1(root)).toEqual([]);
+   expect(existsSync(join(root,"a/b.ts"))).toBe(true);
+   expect(existsSync(join(root,".git/._config"))).toBe(true);
+  }finally{await rm(root,{recursive:true,force:true});}
+ });
+ test("the volume warning is bilingual and silent for native-attribute file systems",()=>{
+  for(const volume of["apfs","ext4","ntfs","","APFS"])expect(litterVolumeWarningV1("/w",volume)).toBeUndefined();
+  const text=litterVolumeWarningV1("/w","exfat")!;
+  for(const part of["/w","exfat","APFS","verschieben"])expect(text).toContain(part);
+  expect(litterVolumeWarningV1("/w","msdos","en")).not.toContain("verschieben");
+ });
+});
+
+describe("the path law over the checked-in tree and its snapshot roots",()=>{
+ const repository=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,".git"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
+ const tracked=existsSync(join(repository,".git"))?execFileSync("git",["ls-files","-z"],{cwd:repository,maxBuffer:1<<28}).toString("utf8").split("\0").filter(Boolean):[];
+ test("no checked-in path exceeds the fleet limit in UTF-16 units",()=>{
+  const over=tracked.filter(path=>path.length>PATH_LIMIT_UNITS_V1);
+  expect(over.slice(0,5)).toEqual([]);
+ });
+ test("the longest checked-in path fits below every snapshot root of the platform budgets",()=>{
+  const longest=tracked.reduce((best,path)=>path.length>best.length?path:best,"a");
+  const roots={darwin:"/Users/"+"u".repeat(16)+"/.lv/o/0000/s/repo-99",linux:"/home/"+"u".repeat(16)+"/.l/0000/s/repo-99",win32:"C:\\Users\\"+"u".repeat(16)+"\\.l\\0000\\s\\repo-99"};
+  for(const [platform,root] of Object.entries(roots)){
+   const budget=pathBudgetV1(platform as NodeJS.Platform,true);
+   expect(absoluteUnitsV1(budget,root,longest),platform).toBeLessThanOrEqual(budget.limit);
+  }
  });
 });

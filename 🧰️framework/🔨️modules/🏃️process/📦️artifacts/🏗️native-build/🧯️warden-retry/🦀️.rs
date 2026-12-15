@@ -55,3 +55,13 @@ pub fn stage_killed_by_signal(messages: &[String]) -> bool {
 pub fn component_stage_replay(stages: &[(String, bool)]) -> bool {
     stages.iter().all(|(stage, ok)| !*ok || (stage != "browser" && stage != "complete"))
 }
+
+/// 🔁️ The other failures of a component build besides its failed passes: cancelled, driver, stage or job.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TempfailOthers { pub cancelled: bool, pub driver_failed: bool, pub stage_failed: bool, pub job_failed: bool }
+
+/// 🔁️ Whether a failed component build ended only on passes that waited too long for compiler admission or memory (one flag per failed pass) and nothing else failed; the twin of `componentPassTempfailOnlyV1`.
+/// @see ../🧪️tests/component-tempfail.json
+pub fn component_pass_tempfail_only(failed: &[bool], others: &TempfailOthers) -> bool {
+    !failed.is_empty() && failed.iter().all(|flag| *flag) && !others.cancelled && !others.driver_failed && !others.stage_failed && !others.job_failed
+}

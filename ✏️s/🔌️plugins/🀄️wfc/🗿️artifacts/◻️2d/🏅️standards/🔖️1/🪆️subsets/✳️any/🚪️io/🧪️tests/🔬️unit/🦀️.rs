@@ -53,3 +53,41 @@ fn native_mutation_text_and_binary_round_trip_change_seed() {
         operation
     );
 }
+
+fn tuned_solver() -> crate::schema::snapshot::Wfc2dSolver {
+    use crate::schema::snapshot::{Wfc2dHeuristic, Wfc2dRestart, Wfc2dRestartKind, Wfc2dSolver};
+    Wfc2dSolver { heuristic: Wfc2dHeuristic::Scanline, max_backtracks: Some(0), restart: Wfc2dRestart { kind: Wfc2dRestartKind::Geometric, base: Some(2), factor: Some(1.5) }, max_attempts: 3 }
+}
+
+#[test]
+fn native_mutation_text_and_binary_round_trip_change_solver() {
+    for solver in [tuned_solver(), crate::schema::snapshot::Wfc2dSolver::default()] {
+        let operation = crate::schema::mutations::change_solver::change_solver(solver);
+        let line = crate::standards::v1::subsets::any::io::text::mutations::print_op(&operation);
+        assert!(line.starts_with("change-solver "), "{line}");
+        assert_eq!(crate::standards::v1::subsets::any::io::text::mutations::parse_op(&line).expect("op text parses"), operation);
+        let bytes = crate::standards::v1::subsets::any::io::binary::mutations::encode_op(&operation).expect("op binary encodes");
+        assert_eq!(crate::standards::v1::subsets::any::io::binary::mutations::decode_op(&bytes).expect("op binary decodes"), operation);
+    }
+}
+
+#[test]
+fn invalid_solver_settings_are_refused_by_the_text_codec() {
+    for line in [
+        "change-solver heuristic=\"mrv\" restart-kind=\"never\" max-attempts=0",
+        "change-solver heuristic=\"bogus\" restart-kind=\"never\" max-attempts=1",
+        "change-solver heuristic=\"mrv\" restart-kind=\"fixed\" max-attempts=1",
+    ] {
+        assert!(crate::standards::v1::subsets::any::io::text::mutations::parse_op(line).is_err(), "{line}");
+    }
+}
+
+#[test]
+fn solver_settings_round_trip_through_every_snapshot_carrier() {
+    let mut document = examples::two_room_corridor::document();
+    document.solver = tuned_solver();
+    let printed = <Wfc2dSnapshot as ArtifactDsl>::print_dsl(&document);
+    assert_eq!(<Wfc2dSnapshot as ArtifactDsl>::parse_dsl(&printed).expect("snapshot text parses"), document);
+    let bytes = crate::standards::v1::subsets::any::io::binary::snapshot::encode(&document);
+    assert_eq!(crate::standards::v1::subsets::any::io::binary::snapshot::decode(&bytes).expect("snapshot pack decodes"), document);
+}

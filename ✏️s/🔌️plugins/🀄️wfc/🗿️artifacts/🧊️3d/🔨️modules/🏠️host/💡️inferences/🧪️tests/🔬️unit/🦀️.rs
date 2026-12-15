@@ -7,7 +7,7 @@ use crate::standards::v1::subsets::any::schema::inferences::Wfc3dInferenceCommit
 use std::collections::BTreeMap;
 use crate::host::inferences::*;
 use crate::standards::v1::subsets::any::schema::inferences::{Wfc3dEntropy, MAX_WFC3D_TILES};
-use crate::schema::snapshot::{GraphRule, Slot3d, SlotEdge, Tile, Wfc3dSnapshot, WFC3D_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{GraphRule, Slot3d, SlotEdge, Tile, Wfc3dRestart, Wfc3dRestartKind, Wfc3dSnapshot, Wfc3dSolver, WFC3D_DOCUMENT_SCHEMA};
 
 //#region 🧸️Fixtures
 fn tile(id: &str, weight: f64) -> Tile {
@@ -29,7 +29,21 @@ fn two_slot_two_tile() -> Wfc3dSnapshot {
         edges: vec![SlotEdge { id: "e1".into(), from_slot_id: "s1".into(), to_slot_id: "s2".into(), relation: "beside".into() }],
         tiles: vec![tile("a", 1.0), tile("b", 1.0)],
         rules: vec![GraphRule { id: "r-ab".into(), tile_a_id: "a".into(), tile_b_id: "b".into(), relation: None, allowed: true }],
+        solver: Wfc3dSolver::default(),
     }
+}
+
+/// 🧸️ Six free slots and an odd three-slot cycle that only alternating tiles may border: propagation cannot refute the cycle, so every refutation needs search and backtracking.
+fn thrashing(solver: Wfc3dSolver) -> Wfc3dSnapshot {
+    let mut snapshot = two_slot_two_tile();
+    snapshot.slots = (0..9).map(|index| slot(&format!("s{index}"), f64::from(index))).collect();
+    snapshot.edges = (0..3).map(|index| SlotEdge { id: format!("e{index}"), from_slot_id: format!("s{}", 6 + index), to_slot_id: format!("s{}", 6 + (index + 1) % 3), relation: "beside".into() }).collect();
+    snapshot.solver = solver;
+    snapshot
+}
+
+fn failure_code(solver: Wfc3dSolver) -> String {
+    solve_with_clock(&thrashing(solver), semio_framework_job::logical_now_us).expect_err("the odd cycle cannot be tiled").message().to_string()
 }
 //#endregion 🧸️Fixtures
 
@@ -188,4 +202,26 @@ fn the_inference_descriptor_carries_five_non_empty_facet_leaves() {
     for leaf in [descriptor.inference.rust, descriptor.inference.typescript, descriptor.inference.graphql, descriptor.inference.json_schema, descriptor.inference.proto] {
         assert!(!leaf.trim().is_empty());
     }
+}
+
+/// ⚙️ The document's solver settings reach the engine job: the default search proves the odd cycle unsatisfiable, a zero backtrack budget gives up with its own failure, and a restart schedule with several attempts exhausts them.
+#[test]
+fn the_solver_settings_reach_the_engine_job() {
+    assert_eq!(failure_code(Wfc3dSolver::default()), "wfc-unsatisfiable");
+    assert_eq!(failure_code(Wfc3dSolver { max_backtracks: Some(0), ..Wfc3dSolver::default() }), "wfc-backtrack-budget-exhausted");
+    let restarting = Wfc3dSolver { restart: Wfc3dRestart { kind: Wfc3dRestartKind::Fixed, base: Some(5), factor: None }, max_attempts: 3, ..Wfc3dSolver::default() };
+    assert_eq!(failure_code(restarting), "wfc-attempts-exhausted");
+}
+
+/// 🧭 The single mapping from document settings to the engine's job configuration.
+#[test]
+fn the_solver_maps_onto_the_engine_job_config() {
+    use semio_s_plugin_wfc_engine::job::{ObserveHeuristic, RestartSchedule, WfcJobConfig};
+    use crate::schema::snapshot::Wfc3dHeuristic;
+    let default = Wfc3dSolver::default().job_config();
+    let engine = WfcJobConfig::default();
+    assert_eq!((default.heuristic, default.max_backtracks, default.restart, default.max_attempts), (engine.heuristic, engine.max_backtracks, engine.restart, engine.max_attempts));
+    let tuned = Wfc3dSolver { heuristic: Wfc3dHeuristic::Scanline, max_backtracks: Some(9), restart: Wfc3dRestart { kind: Wfc3dRestartKind::Geometric, base: Some(4), factor: Some(1.5) }, max_attempts: 5 }.job_config();
+    assert_eq!((tuned.heuristic, tuned.max_backtracks, tuned.restart, tuned.max_attempts), (ObserveHeuristic::Scanline, Some(9), RestartSchedule::Geometric { base: 4, factor: 1.5 }, 5));
+    assert_eq!(Wfc3dSolver { restart: Wfc3dRestart { kind: Wfc3dRestartKind::Luby, base: Some(2), factor: None }, ..Wfc3dSolver::default() }.job_config().restart, RestartSchedule::Luby(2));
 }

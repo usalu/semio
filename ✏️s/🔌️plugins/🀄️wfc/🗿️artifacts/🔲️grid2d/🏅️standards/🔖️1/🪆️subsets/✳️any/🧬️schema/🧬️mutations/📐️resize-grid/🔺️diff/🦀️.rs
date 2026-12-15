@@ -8,6 +8,9 @@ pub fn diff(payload: &super::ResizeGrid, base: &Grid2dSnapshot) -> protocol::Mut
     if payload.width == 0 || payload.height == 0 {
         return protocol::MutationOutcome::fatal("mutation.invariant", format!("Grid extent must be positive, got {}×{}.", payload.width, payload.height), ["grid".to_string()]);
     }
+    if payload.width > crate::schema::snapshot::WFC_GRID2D_MAX_EXTENT || payload.height > crate::schema::snapshot::WFC_GRID2D_MAX_EXTENT {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Grid extent may not exceed {max}×{max} cells, got {}×{}.", payload.width, payload.height, max = crate::schema::snapshot::WFC_GRID2D_MAX_EXTENT), ["grid".to_string()]);
+    }
     if base.width == payload.width && base.height == payload.height {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Grid is already {}×{}.", payload.width, payload.height));
     }

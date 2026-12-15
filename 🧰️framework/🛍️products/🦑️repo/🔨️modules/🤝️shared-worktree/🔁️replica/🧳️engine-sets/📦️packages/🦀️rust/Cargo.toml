@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-engine-sets"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Atomic change sets of a shared-worktree replica: the table of marked sets, the verdict on one set, the compile-gate record and the all-or-none commit of its files"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-engine-sets"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-tiers = { path = "../../../../🎣️tiers/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

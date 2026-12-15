@@ -1,9 +1,11 @@
+import{detachTestMountV1}from"../../../../💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {open} from "node:fs/promises";
 import {join} from "node:path";
 import {createIssuedResourceControlV1} from "../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+import {hermeticScratchRootV1} from "../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {declareBuildTestEnvelopeV1,withBuildTestInvocationV1} from "../../../../🧪️testing/📥️invocation/🟦️.ts";
 import {openNativePlatformStorageV1,withNativePlatformExistingImageReadV1} from "../../../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import {captureNativePersistentStateExistingBackingContentV1,withNativePersistentStateTaskV1,withNativePersistentStateV1} from "../../../🟦️.ts";
@@ -22,17 +24,17 @@ import {releaseNativePersistentStateSourceV1,recheckNativePersistentStateRelease
 declareBuildTestEnvelopeV1({owner:"test:state-transfer-stage",maximumElapsedMilliseconds:180000,capabilities:{}});
 
 test.skipIf(process.platform!=="darwin")("State settles the imported backing, opens ordinary State and releases the exact old charge",()=>withBuildTestInvocationV1(async invocation=>{
- const scratch=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"st-"))),leaseDirectory=join(scratch,"l");
+ const scratch=realpathSync(mkdtempSync(join(hermeticScratchRootV1("stage"),"st-"))),leaseDirectory=join(scratch,"l");
  mkdirSync(leaseDirectory);
- const control=createIssuedResourceControlV1(invocation,"cache:state-transfer-stage",160000);
+ const control=createIssuedResourceControlV1(invocation,"cache:state-transfer-stage",300000);
  const filesystemBytes=1536*1024*1024,maximumPhysicalBytes=filesystemBytes+1024*1024;
  const options=(directory:string)=>({directory,leaseDirectory,filesystemBytes,maximumPhysicalBytes,control});
- const policy=(root:string)=>({version:1 as const,root,leaseDirectory,capacityBytes:maximumPhysicalBytes,maximumWorkspaceBytes:filesystemBytes,maximumArtifactBytes:root===destinationRoot?Math.floor(filesystemBytes/2):filesystemBytes});
+ const policy=(root:string)=>({version:1 as const,root,leaseDirectory,capacityBytes:maximumPhysicalBytes,maximumWorkspaceBytes:filesystemBytes,maximumArtifactBytes:root===destinationRoot?Math.floor(filesystemBytes*3/4):filesystemBytes});
  const sourceDirectory=join(scratch,"s"),destinationDirectory=join(scratch,"d"),root=join(sourceDirectory,"m"),destinationRoot=join(destinationDirectory,"m");
  const layout=persistentStateLayoutV1(root),destinationLayout=persistentStateLayoutV1(destinationRoot),backing=join(layout.directory,"fixed.dmg");
  const detach=(mount:string,file:string)=>{
   if(!existsSync(mount)||!existsSync(file)||lstatSync(mount).dev===lstatSync(file).dev)return;
-  const result=spawnSync("repo",["tools","exec","--light","hdiutil","--","detach",mount],{encoding:"utf8"});
+  const result=detachTestMountV1(mount);
   expect(result.status,result.stderr).toBe(0);
  };
  try{
@@ -123,4 +125,4 @@ test.skipIf(process.platform!=="darwin")("State settles the imported backing, op
   detach(destinationRoot,join(destinationDirectory,"fixed.dmg"));
   rmSync(scratch,{recursive:true,force:true});
  }
-}),170000);
+}),330000);

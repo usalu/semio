@@ -375,7 +375,8 @@ export function catalogOutputInventory(outDir: string): { directories: string[];
 
 
 export class GenerateScript extends BundleScript {
-  constructor(root:string,repoRoot:string,invocation:ScriptInvocation,readonly publication:CatalogPublicationV1=parseCatalogPublicationV1(neutralPublication)){super(root,repoRoot,invocation);}
+  readonly publication: CatalogPublicationV1;
+  constructor(root:string,repoRoot:string,invocation:ScriptInvocation,publication:CatalogPublicationV1=parseCatalogPublicationV1(neutralPublication)){super(root,repoRoot,invocation); this.publication=publication;}
   run(_segments: string[]): void {
     const repoRoot = this.repoRoot;
     const recording = recordingCatalogViewV1(registryCatalogInputView(repoRoot, TAXONOMY), repoRoot);
@@ -403,7 +404,9 @@ export function catalogObservationsV1(repoRoot: string, publication: CatalogPubl
 
 /** 🔏️ Prints the digest of everything `generate` reads; the generating target declares it as its runtime input so a cache hit can never outlive a composition, descriptor, schema or generator change. */
 export class InputsScript extends BundleScript {
-  constructor(root:string,repoRoot:string,invocation:ScriptInvocation,readonly publication:CatalogPublicationV1,readonly sources:readonly string[]){super(root,repoRoot,invocation);}
+  readonly publication: CatalogPublicationV1;
+  readonly sources: readonly string[];
+  constructor(root:string,repoRoot:string,invocation:ScriptInvocation,publication:CatalogPublicationV1,sources:readonly string[]){super(root,repoRoot,invocation); this.publication=publication;this.sources=sources;}
   run(_segments: string[]): void {
     const view = registryCatalogInputView(this.repoRoot, TAXONOMY);
     console.log(catalogInputsDigestV1(this.repoRoot, catalogObservationsV1(this.repoRoot, this.publication, view), view, this.sources));
@@ -413,7 +416,8 @@ export class InputsScript extends BundleScript {
 
 /** 🧾️ Emits exact registry bytes and stale removals without touching the output root. */
 export class PreviewGeneratedScript extends BundleScript {
-  constructor(root:string,repoRoot:string,invocation:ScriptInvocation,readonly publication:CatalogPublicationV1=parseCatalogPublicationV1(neutralPublication)){super(root,repoRoot,invocation);}
+  readonly publication: CatalogPublicationV1;
+  constructor(root:string,repoRoot:string,invocation:ScriptInvocation,publication:CatalogPublicationV1=parseCatalogPublicationV1(neutralPublication)){super(root,repoRoot,invocation); this.publication=publication;}
   run(_segments: string[]): void {
     const repoRoot = this.repoRoot;
     const protocol = process.env.SEMIO_GENERATOR_PREVIEW_PROTOCOL;
@@ -470,7 +474,8 @@ export class PreviewGeneratedScript extends BundleScript {
 
 /** 🔎️ Checks only bytes produced by generate, without taxonomy, asset or built-WASM diagnostics. */
 export class CheckGeneratedScript extends BundleScript {
-  constructor(root:string,repoRoot:string,invocation:ScriptInvocation,readonly publication:CatalogPublicationV1=parseCatalogPublicationV1(neutralPublication)){super(root,repoRoot,invocation);}
+  readonly publication: CatalogPublicationV1;
+  constructor(root:string,repoRoot:string,invocation:ScriptInvocation,publication:CatalogPublicationV1=parseCatalogPublicationV1(neutralPublication)){super(root,repoRoot,invocation); this.publication=publication;}
   run(_segments: string[]): void {
     const repoRoot = this.repoRoot;
     const { files } = renderCatalogFiles(repoRoot, undefined, "exclude", this.publication);
@@ -489,7 +494,8 @@ export class CheckGeneratedScript extends BundleScript {
  * must never let the auto-commit daemon land regenerated files) — then runs the playground, taxonomy-tree, package
  * discovery and descriptor gates, so one `check` covers every artifact `generate` produces. */
 export class CheckScript extends BundleScript {
-  constructor(root:string,repoRoot:string,invocation:ScriptInvocation,readonly publication:CatalogPublicationV1=parseCatalogPublicationV1(neutralPublication)){super(root,repoRoot,invocation);}
+  readonly publication: CatalogPublicationV1;
+  constructor(root:string,repoRoot:string,invocation:ScriptInvocation,publication:CatalogPublicationV1=parseCatalogPublicationV1(neutralPublication)){super(root,repoRoot,invocation); this.publication=publication;}
   run(_segments: string[]): void {
     const repoRoot = this.repoRoot;
     const generatorContracts=Object.fromEntries(Object.entries(TAXONOMY.generatorContracts).filter(([,contract])=>contract.outputRoots.some(root=>root.path===this.publication.outputRoot)));

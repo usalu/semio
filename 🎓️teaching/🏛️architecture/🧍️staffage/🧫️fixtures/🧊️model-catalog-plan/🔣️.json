@@ -1071,7 +1071,7 @@
    "clips": [
     [
      "walk-cycle",
-     43
+     38
     ],
     [
      "cud-chewing",
@@ -1298,7 +1298,7 @@
    "clips": [
     [
      "walk-cycle",
-     25
+     21
     ],
     [
      "stalk-cycle",
@@ -2111,7 +2111,7 @@
    "clips": [
     [
      "forage-walk",
-     25
+     22
     ],
     [
      "roll-up",
@@ -2264,7 +2264,7 @@
    "clips": [
     [
      "walk-cycle",
-     30
+     25
     ],
     [
      "graze-and-swish",
@@ -3480,7 +3480,7 @@
    "clips": [
     [
      "push-walk",
-     568
+     59
     ],
     [
      "park-on-stand",
@@ -3780,7 +3780,7 @@
    "clips": [
     [
      "walk-cycle",
-     31
+     27
     ],
     [
      "root-cycle",
@@ -4585,7 +4585,7 @@
    "clips": [
     [
      "walk-cycle",
-     31
+     26
     ],
     [
      "bound-cycle",
@@ -4979,7 +4979,7 @@
    "clips": [
     [
      "walk-cycle",
-     36
+     31
     ],
     [
      "graze-cycle",

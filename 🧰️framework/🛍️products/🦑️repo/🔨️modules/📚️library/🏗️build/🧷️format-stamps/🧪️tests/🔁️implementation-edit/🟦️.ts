@@ -2,7 +2,7 @@
 import {afterAll,expect,test} from "bun:test";
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dirname,join,relative} from "node:path";
+import {dirname,join,relative,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import Ajv from "ajv";
 import fixture from "./🔣️.json";
@@ -15,7 +15,7 @@ import {SCRIPT_PROCESS_INVOCATION_ENV,createScriptProcessEnvelope,readScriptPoli
 import {concurrentEditV1,staleImplementationV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
 type Wire={name?:string;code?:string;replicaUnsettled?:boolean;reason?:string;path?:string;rank?:number;message:string;outcome?:{status:number};cause?:Wire;errors?:Wire[]};
-type Policy={id:string;origin:"error"|"exit"|"load"|"edit";attempt:number;ranMilliseconds:number;outermost:boolean};
+type Policy={id:string;origin:"error"|"exit"|"load"|"edit";attempt:number;ranMilliseconds:number;progressed?:boolean;outermost:boolean};
 const python=testPythonV1(),here=dirname(fileURLToPath(import.meta.url)),protocol=formatStampProtocolV1(),scratches:string[]=[];
 const framework=fileURLToPath(new URL("../../../../../../../../",import.meta.url));
 const scratch=()=>{const path=mkdtempSync(join(realpathSync(tmpdir()),"ie-"));scratches.push(path);return path;};
@@ -61,7 +61,7 @@ test("the outermost command answers every policy vector like the independent ora
  for(const row of fixture.policy as Policy[]){
   const launches:{SEMIO_STALE_REEXEC?:string}[]=[],sleeps:number[]=[],written:string[]=[];
   const failure=row.origin==="error"?staleImplementationV1("Stale loaded exact Source reader; restart required"):row.origin==="exit"?errorOf({name:"OwnedCommandFailure",message:"repository:command failed (75)",outcome:{status:75}}):row.origin==="load"?errorOf({name:"BuildMessage",message:"Unexpected ;"}):concurrentEditV1("bytes","/w/a.tex");
-  const outcome=await runWithStaleReexecV1(async()=>{throw failure;},{environment:{SEMIO_LANGUAGE:"en",SEMIO_STALE_REEXEC:String(row.attempt)},argv:["bun","/repo/script.ts","repo","run","a:b"],execPath:"bun",execArgv:[],outermost:row.outermost,ranMilliseconds:row.ranMilliseconds,sleep:async milliseconds=>{sleeps.push(milliseconds);},launch:async options=>{launches.push({SEMIO_STALE_REEXEC:options.environment.SEMIO_STALE_REEXEC});return 0;},write:text=>{written.push(text);}});
+  const outcome=await runWithStaleReexecV1(async()=>{throw failure;},{environment:{SEMIO_LANGUAGE:"en",SEMIO_STALE_REEXEC:String(row.attempt)},argv:["bun","/repo/script.ts","repo","run","a:b"],execPath:"bun",execArgv:[],outermost:row.outermost,ranMilliseconds:row.ranMilliseconds,progressed:()=>row.progressed===true,sleep:async milliseconds=>{sleeps.push(milliseconds);},launch:async options=>{launches.push({SEMIO_STALE_REEXEC:options.environment.SEMIO_STALE_REEXEC});return 0;},write:text=>{written.push(text);}});
   const expected=oracle.policy[row.id]!;
   expect(outcome.status,row.id).toBe(expected.status as "completed"|"yielded"|"exhausted"|"reexecuted");
   if(expected.status==="reexecuted"){
@@ -81,7 +81,8 @@ test("the announcements of a restart after a half edit exist in both languages w
  expect(formatStampTextV1("de","loadfailure",{reason:"r",delay:2000,attempt:1,maximum:3})).toContain("Warte 2000 ms");
 });
 
-const mirrored=(()=>{const base=join(framework,"🛍️products","🦑️repo","🔨️modules","📚️library","🏗️build","📥️inputs","🔏️revision");return[join(base,"🟨️.mjs"),join(base,"🧬️schema","🔣️.json"),join(framework,"🔨️modules","📁️filesystem","🧾️observation","🔁️churn","🟦️.ts"),join(framework,"🔨️modules","📁️filesystem","🧾️observation","🔁️churn","🧬️schema","🔣️.json"),join(framework,"🔨️modules","📁️filesystem","🧾️observation","🔁️churn","🌊️races","🟦️.ts"),join(framework,"🔨️modules","📁️filesystem","🧾️observation","🔁️churn","🧬️schema","🌊️races.json"),join(framework,"📦️packages","🟦️typescript","⚙️runtime","🗣️language","🟦️.ts"),join(framework,"🔨️modules","⚙️runtime","🗣️language","🟦️.ts"),join(framework,"🔨️modules","⚙️runtime","🗣️language","🔣️.json")];})();
+const importClosureV1=(roots:readonly string[]):string[]=>{const seen=new Set<string>(),pending=[...roots];while(pending.length){const path=pending.pop()!;if(seen.has(path)||!existsSync(path))continue;seen.add(path);if(/\.(json)$/.test(path))continue;for(const match of readFileSync(path,"utf8").matchAll(/(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g))pending.push(resolve(dirname(path),match[1]!));}return[...seen];};
+const mirrored=(()=>{const base=join(framework,"🛍️products","🦑️repo","🔨️modules","📚️library","🏗️build","📥️inputs","🔏️revision");return[join(base,"🟨️.mjs"),join(base,"🧬️schema","🔣️.json"),join(base,"📦️metadata","🟨️.mjs"),join(base,"📦️metadata","🧬️schema","🔣️.json"),join(framework,"🔨️modules","📁️filesystem","🧾️observation","🔁️churn","🟦️.ts"),join(framework,"🔨️modules","📁️filesystem","🧾️observation","🔁️churn","🧬️schema","🔣️.json"),join(framework,"🔨️modules","📁️filesystem","🧾️observation","🔁️churn","🌊️races","🟦️.ts"),join(framework,"🔨️modules","📁️filesystem","🧾️observation","🔁️churn","🧬️schema","🌊️races.json"),join(framework,"📦️packages","🟦️typescript","⚙️runtime","🗣️language","🟦️.ts"),join(framework,"🔨️modules","⚙️runtime","🗣️language","🟦️.ts"),join(framework,"🔨️modules","⚙️runtime","🗣️language","🔣️.json")];})();
 const child=`import{existsSync,writeFileSync}from"node:fs";
 import{exitIfStaleImplementationV1}from${JSON.stringify(pathToFileURL(join(framework,"🛍️products","🦑️repo","🔨️modules","📚️library","🏗️build","🧷️format-stamps","🟨️.mjs")).href)};
 const[revision,target,directory,mode]=process.argv.slice(2),attempt=process.env.SEMIO_STALE_REEXEC??"0";
@@ -96,7 +97,7 @@ try{
 
 for(const[mode,editMode]of[["unpinned","append"],["unpinned","replace"],["pinned","append"]]as const)test(`across real processes: a peer edits the loaded reader while the command runs (${mode}, ${editMode}): the invocation finishes in place and nothing restarts`,async()=>{
  const root=scratch(),directory=join(root,"signals"),target=join(root,"target.txt"),script=join(root,"child.mjs");mkdirSync(directory);writeFileSync(target,"data");writeFileSync(script,child);
- for(const path of mirrored){const copy=join(root,relative(framework,path));mkdirSync(dirname(copy),{recursive:true});copyFileSync(path,copy);}
+ for(const path of importClosureV1(mirrored)){const copy=join(root,relative(framework,path));mkdirSync(dirname(copy),{recursive:true});copyFileSync(path,copy);}
  const revision=join(root,relative(framework,mirrored[0]!));
  const peer=Bun.spawn([python!,"-I",join(here,"🐍️peer/🐍️.py"),join(directory,"ready-0"),join(directory,"edited"),revision,editMode],{stdout:"pipe",stderr:"pipe"});
  const captured:string[]=[],written:string[]=[];

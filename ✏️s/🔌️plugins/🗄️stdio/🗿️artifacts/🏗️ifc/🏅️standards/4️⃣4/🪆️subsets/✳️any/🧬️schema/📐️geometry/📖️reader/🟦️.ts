@@ -5,7 +5,8 @@ const values:GeometryValues<IfcValue>={reference:v=>v?.kind==="reference"?v.valu
 /** 🏗️ Borrow IFC4 values without narrowing or copying the artifact graph. */
 export class Ifc4GeometryGraph implements GeometryGraph<IfcValue>{
  readonly standard="IFC4" as const;readonly values=values;
- constructor(readonly snapshot:IfcSnapshot){}
+ readonly snapshot:IfcSnapshot;
+ constructor(snapshot:IfcSnapshot){this.snapshot=snapshot;}
  sourceIdentity():object{return this.snapshot;}
  get length():number{return this.snapshot.entities.length;}
  entity(index:number):GeometryEntity<IfcValue>|undefined{const e=this.snapshot.entities[index];return e?{id:e.id,name:e.name,args:e.args,constituentCount:1+(e.complex?.length??0)}:undefined;}

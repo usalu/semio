@@ -277,6 +277,7 @@ def summarize(facts,language):
         if dl in ("low","critical"): say("worker-disk-low","alert" if dl=="critical" else "warn",w["origin"],{"origin":w["origin"],"free":disk_bytes(d["freeBytes"]),"total":disk_bytes(d["totalBytes"]),"threshold":disk_bytes(POLICY["findings"]["workerDiskCriticalBytes"] if dl=="critical" else POLICY["findings"]["workerDiskLowBytes"]),"images":disk_bytes(d["imagesBytes"]),"tickets":disk_bytes(d["ticketOutputBytes"]),"largest":"-" if d["largest"] is None else "%s %s"%(d["largest"]["name"],disk_bytes(d["largest"]["bytes"]))})
         rf=sum(((facts.get("rates") or {}).get("origins",{}).get(w["origin"],{}).get(i) or [0])[0] for i in ("cache.refused.unauthorized","cache.refused.forbidden"))
         if rf>=POLICY["findings"]["workerCacheRefusedMinimum"]: say("worker-cache-refused","warn",w["origin"],{"origin":w["origin"],"refused":rf,"window":duration(language,facts["rates"]["windowsSeconds"][0])})
+        for lp in (w.get("crashLoops") or []): say("worker-sidecar-crash-loop","warn",w["origin"],{"origin":w["origin"],"role":lp["role"],"crashes":lp["crashes"],"code":lp["code"],"wait":duration(language,lp["seconds"]),"refusal":lp["refusal"] if lp["refusal"]!="" else "-"})
         h=w.get("hostName")
         if h and h["state"] in ("duplicate","named-as"): say("worker-host-name-"+h["state"],"warn",w["origin"],{"origin":w["origin"],"label":h["label"] if h["label"] is not None else "-","others":", ".join(h["others"])})
     rows=(facts.get("workers") or {}).get("rows",[]);gone=[w for w in rows if w["liveness"] in ("offline","silent")];here=len([w for w in rows if w["liveness"] in ("ready","working","idle")])
@@ -461,6 +462,9 @@ def generate(seed,count):
                 kind=hr.choice(["none","ok","duplicate","named-as","unknown"])
                 if kind=="none": continue
                 row["hostName"]={"state":kind,"label":None if kind=="unknown" else hr.choice(["uelis-mac-mini","semio-g1-m08","ueli-mac"]),"others":[] if kind in ("ok","unknown") else sorted(hr.sample(["g1-m08","g1-m10","g1-m13"],hr.randint(1,2)))}
+            cr=random.Random(seed*32452843+index)
+            for row in facts["workers"]["rows"]:
+                if cr.random()<0.3: row["crashLoops"]=[{"role":cr.choice(["cache","spool","agent","health"]),"crashes":cr.randint(3,9),"code":cr.choice([1,2,75]),"seconds":cr.choice([0,15,60,300,900]),"refusal":cr.choice(["","invalid native-build.storage.image-not-mounted"])} for _ in range(cr.randint(1,2))]
             dr=random.Random(seed*49979687+index)
             for row in facts["workers"]["rows"]:
                 kind=dr.choice(["none","none","ok","low","critical","stale"]);quarter=2**28

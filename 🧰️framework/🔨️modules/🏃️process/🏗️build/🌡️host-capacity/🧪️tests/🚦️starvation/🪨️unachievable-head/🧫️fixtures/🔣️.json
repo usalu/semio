@@ -5,9 +5,29 @@
  "agingSeconds": 300,
  "totalMegabytes": 16384,
  "floorMegabytes": 4096,
- "head": {"megabytes": 7168},
- "stream": {"megabytes": 1200, "arrivalEverySeconds": 10, "runSeconds": 100},
+ "head": {
+  "megabytes": 7168
+ },
+ "stream": {
+  "megabytes": 1200,
+  "arrivalEverySeconds": 10,
+  "runSeconds": 100
+ },
  "bypassSeconds": 30,
  "headOfLineSeconds": 60,
- "cases": {"unachievable": {"foreignMegabytes": 6000, "priority": "interactive"}, "unachievableBatch": {"foreignMegabytes": 6000, "priority": "batch"}, "achievable": {"foreignMegabytes": 4500, "priority": "interactive"}}
+ "cases": {
+  "unachievable": {
+   "foreignMegabytes": 6000,
+   "priority": "interactive"
+  },
+  "unachievableBatch": {
+   "foreignMegabytes": 6000,
+   "priority": "batch"
+  },
+  "achievable": {
+   "foreignMegabytes": 4500,
+   "priority": "interactive"
+  }
+ },
+ "overrideSeconds": 120
 }

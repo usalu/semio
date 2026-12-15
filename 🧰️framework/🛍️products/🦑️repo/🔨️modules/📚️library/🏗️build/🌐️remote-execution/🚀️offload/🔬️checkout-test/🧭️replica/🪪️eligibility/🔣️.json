@@ -1,6 +1,8 @@
 {
  "maximumPollAgeSeconds": 30,
- "blockingRefusals": ["stale-launcher"],
+ "blockingRefusals": [
+  "stale-launcher"
+ ],
  "messages": {
   "en": {
    "record": "{origin}: its readiness record says ready",
@@ -23,6 +25,28 @@
    "platform-differs": "{origin}: er fragt mit anderer Toolchain oder Plattform ab als diese Maschine",
    "no-evidence": "{origin}: weder ein Bereitschaftsdatensatz noch eine Abfrage ist bekannt",
    "launcher-refused": "{origin}: sein Bereitschaftsdatensatz verweigert Gate-Arbeit ({refusal}), bis der Launcher dieser Maschine neu gebaut ist, was auch immer er abfragt"
+  }
+ },
+ "why": {
+  "maximumRows": 6,
+  "maximumFaultCharacters": 160,
+  "separator": "; ",
+  "prefix": ": ",
+  "en": {
+   "staged": "{origin} {liveness} in stage {stage} {index}/{count}",
+   "plain": "{origin} {liveness}",
+   "no-record": "{origin} has no readiness record",
+   "fault": ": {fault}",
+   "last-fault": ": its previous attempt failed with: {fault}",
+   "more": "and {count} more"
+  },
+  "de": {
+   "staged": "{origin} {liveness} in Stufe {stage} {index}/{count}",
+   "plain": "{origin} {liveness}",
+   "no-record": "{origin} hat keinen Bereitschaftsdatensatz",
+   "fault": ": {fault}",
+   "last-fault": ": sein voriger Versuch scheiterte mit: {fault}",
+   "more": "und {count} weitere"
   }
  }
 }

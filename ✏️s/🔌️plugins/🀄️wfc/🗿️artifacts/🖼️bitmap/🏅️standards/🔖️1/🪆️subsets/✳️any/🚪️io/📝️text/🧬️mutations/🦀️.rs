@@ -14,11 +14,12 @@ use crate::schema::mutations::add_palette_color::AddPaletteColor;
 use crate::schema::mutations::change_model::ChangeModel;
 use crate::schema::mutations::change_palette_color::ChangePaletteColor;
 use crate::schema::mutations::change_seed::ChangeSeed;
+use crate::schema::mutations::change_solver::ChangeSolver;
 use crate::schema::mutations::paint_input_stroke::{BitmapStrokePoint, PaintInputStroke};
 use crate::schema::mutations::pin_pixel::PinPixel;
 use crate::schema::mutations::pin_solution::PinSolution;
 use crate::schema::mutations::restore_pins::RestorePins;
-use crate::schema::snapshot::BitmapPinnedPixel;
+use crate::schema::snapshot::{BitmapHeuristic, BitmapPinnedPixel, BitmapRestart, BitmapRestartKind, BitmapSolver};
 use crate::schema::mutations::remove_palette_color::RemovePaletteColor;
 use crate::schema::mutations::resize_input::ResizeInput;
 use crate::schema::mutations::resize_output::ResizeOutput;
@@ -84,6 +85,14 @@ pub enum BitmapOperationDsl {
     },
     PinSolution { xs: Vec<u32>, ys: Vec<u32>, colors: Vec<u32> },
     RestorePins { xs: Vec<u32>, ys: Vec<u32>, colors: Vec<u32> },
+    ChangeSolver {
+        heuristic: BitmapHeuristic,
+        max_backtracks: Option<u64>,
+        restart: BitmapRestartKind,
+        restart_base: Option<u64>,
+        restart_factor: Option<f64>,
+        max_attempts: u32,
+    },
 }
 
 pub fn operation_to_dsl(operation: &BitmapMutation) -> BitmapOperationDsl {
@@ -101,6 +110,7 @@ pub fn operation_to_dsl(operation: &BitmapMutation) -> BitmapOperationDsl {
         BitmapMutation::PaintInputStroke(PaintInputStroke { points, color }) => BitmapOperationDsl::PaintInputStroke { color: *color, xs: points.iter().map(|point| point.x).collect(), ys: points.iter().map(|point| point.y).collect() },
         BitmapMutation::PinSolution(PinSolution { pins }) => BitmapOperationDsl::PinSolution { xs: pins.iter().map(|pin| pin.x).collect(), ys: pins.iter().map(|pin| pin.y).collect(), colors: pins.iter().map(|pin| pin.color).collect() },
         BitmapMutation::RestorePins(RestorePins { pins }) => BitmapOperationDsl::RestorePins { xs: pins.iter().map(|pin| pin.x).collect(), ys: pins.iter().map(|pin| pin.y).collect(), colors: pins.iter().map(|pin| pin.color).collect() },
+        BitmapMutation::ChangeSolver(ChangeSolver { solver }) => BitmapOperationDsl::ChangeSolver { heuristic: solver.heuristic, max_backtracks: solver.max_backtracks, restart: solver.restart.kind, restart_base: solver.restart.base, restart_factor: solver.restart.factor, max_attempts: solver.max_attempts },
     }
 }
 
@@ -119,6 +129,7 @@ pub fn operation_from_dsl(operation: BitmapOperationDsl) -> Result<BitmapMutatio
         BitmapOperationDsl::PaintInputStroke { color, xs, ys } => BitmapMutation::PaintInputStroke(PaintInputStroke { points: xs.into_iter().zip(ys).map(|(x, y)| BitmapStrokePoint { x, y }).collect(), color }),
         BitmapOperationDsl::PinSolution { xs, ys, colors } => BitmapMutation::PinSolution(PinSolution { pins: pin_rows_from_dsl(xs, ys, colors)? }),
         BitmapOperationDsl::RestorePins { xs, ys, colors } => BitmapMutation::RestorePins(RestorePins { pins: pin_rows_from_dsl(xs, ys, colors)? }),
+        BitmapOperationDsl::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => BitmapMutation::ChangeSolver(ChangeSolver { solver: BitmapSolver { heuristic, max_backtracks, restart: BitmapRestart { kind: restart, base: restart_base, factor: restart_factor }, max_attempts } }),
     })
 }
 /// 📏️ Parallel wire columns describe exactly one complete list, never a truncated zip.

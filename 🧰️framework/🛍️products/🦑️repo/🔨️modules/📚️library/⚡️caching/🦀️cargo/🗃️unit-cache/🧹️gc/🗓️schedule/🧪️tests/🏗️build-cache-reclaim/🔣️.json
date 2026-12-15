@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "name": "Bytes to ask of the build cache gc: free, reserve in, GiB out (0: not due)",
+  "cases": [
+    {"freeGib": 400, "reserveGib": 74, "want": 0},
+    {"freeGib": 114, "reserveGib": 74, "want": 0},
+    {"freeGib": 113, "reserveGib": 74, "want": 5},
+    {"freeGib": 80, "reserveGib": 74, "want": 34},
+    {"freeGib": 61, "reserveGib": 61.42, "want": 40.42},
+    {"freeGib": 60, "reserveGib": 61.42, "want": 41.42},
+    {"freeGib": 0, "reserveGib": 74, "want": 114},
+    {"freeGib": 0, "reserveGib": 150, "want": 150}
+  ]
+}

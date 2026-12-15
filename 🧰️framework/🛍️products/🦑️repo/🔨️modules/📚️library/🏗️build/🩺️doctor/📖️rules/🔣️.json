@@ -1641,6 +1641,33 @@
       }
     }
   },
+  "tools.worktree-volume": {
+    "area": "tools",
+    "owner": "tool-registry",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "path",
+      "volume"
+    ],
+    "title": {
+      "en": "The worktree {path} lies on a {volume} volume without native extended attributes",
+      "de": "Der Arbeitsbaum {path} liegt auf einem {volume}-Volume ohne native erweiterte Attribute"
+    },
+    "detail": {
+      "en": "macOS stores the extended attribute com.apple.provenance of every file it writes as a ._ AppleDouble file next to the file on such a volume; the replica never shares those files, but scans and compilers that read the tree stumble over them.",
+      "de": "macOS legt das erweiterte Attribut com.apple.provenance jeder geschriebenen Datei auf einem solchen Volume als ._-AppleDouble-Datei neben der Datei ab; die Replik teilt diese Dateien nie, doch Scans und Compiler, die den Baum lesen, stolpern über sie."
+    },
+    "fix": {
+      "kind": "ask",
+      "command": "repo doctor",
+      "note": {
+        "en": "Move the worktree to an APFS volume (or ext4, NTFS, xfs, btrfs on other systems) and let the replica bootstrap it there.",
+        "de": "Den Arbeitsbaum auf ein APFS-Volume verschieben (auf anderen Systemen ext4, NTFS, xfs, btrfs) und die Replik ihn dort aufbauen lassen."
+      }
+    }
+  },
   "tools.wasm-lock-drift": {
     "area": "tools",
     "owner": "tool-registry",

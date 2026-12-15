@@ -15,7 +15,8 @@ afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});}
 /** 🧑‍🏭️ A scripted worker: announces the identity of this implementation at once and answers a job as a failure when the shared script says so, otherwise with one staged leaf. */
 class Worker extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;
- constructor(readonly script:{failures:number;jobs:string[];tag:string}){super();setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));}
+ readonly script:{failures:number;jobs:string[];tag:string};
+ constructor(script:{failures:number;jobs:string[];tag:string}){super();this.script=script;setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));}
  send(message:{type:string;id?:number}){
   if(message.type==="run"){
    this.script.jobs.push(this.script.tag);

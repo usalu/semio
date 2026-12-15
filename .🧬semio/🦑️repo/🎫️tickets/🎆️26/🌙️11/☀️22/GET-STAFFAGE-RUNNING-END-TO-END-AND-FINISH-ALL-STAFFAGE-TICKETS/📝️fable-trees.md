@@ -66,8 +66,66 @@ Created in `T/🧰️fable-trees/`: `apply.py` (the edit, with every shift in `S
 
 ## Left open
 
-- Plants list section 3 of open-modelling-nature was not started: hawthorn 1:500 gaps, common-ash twigs outside the crown in plan, stone-pine 1:500 limbs over pads, rowan 1:500 coarser than 1:200. These are polyhedron and loft models and need their own pass.
-- Honey-locust 1:500 front and storm elevation still show two or three small see-through islands inside the crown outline, and the top mass sits on about 0.5 m of visible leader. Both follow the 1:200 body, which the cross-scale rule holds the 1:500 body to.
+- Section 3 plants and the honey-locust islands: done in the second pass, see below.
 - The catalog suite `🧪️tests/🧊️catalog-silhouette` and the three-views guard were not run as suites; only the two assets were measured.
 - The renders were made through a scratch copy of the staffage modules, because the live export CLI did not load at that time: `🔨️modules/🧊️volume/🟦️.ts` imported `colourChannel` and `nodeChannels`, which `🎞️clips/🟦️.ts` no longer exports, and the importer flipped between a new and an old version (46840 and 41304 bytes) at 21:00. Nobody holds a claim on either file. The copy used the committed clips file; this touches animation tracks only, not the drawings.
 - Incidents during the lane: the replica daemon set the catalog files and three lane scripts back to older versions until 18:13 (see `📝️sonnet-replica-revert.md`); the capacity gate could not admit 1500 MB, so every proof ran in 700 MB steps.
+
+## Second pass: polish (same day)
+
+Asked for: close the honey-locust 1:500 front islands, and fix what is still visible of the four section 3 plants. I rendered the live files first; all four plant items were still visible.
+
+| Asset | What was visible | What changed | Live proofs |
+| --- | --- | --- | --- |
+| honey-locust | see-through islands inside the 1:500 foliage in front and elevation | four 1:500 masses thickened by 0.1 to 0.3 m (`m-main-1-a`, `m-main-3-a`, `m-riser-2-a`, `m-riser-4-a`; found with `search.py`, written in `apply.py` as `grow`); box unchanged | check `✓`, measure 16 of 16 PASS in every pose, VALID |
+| hawthorn | 1:500 side elevation: one opening in the middle, one beside it, inner rings in two limb outlines | four masses (`s2-14`, `s4-6`, `s2-16`, `s2-3`) stretched sideways by 0.12 to 0.55 m, the four limb outlines redrawn from the body (`hawthorn.py`, then `flatten.ts`), one decision added (en, de) | check `✓`, guard `✓`, VALID |
+| common-ash | 1:200 and 1:500 plan: limbs and twigs painted on top of the crown of other limbs | paint order only: all wood outlines before all crown outlines (`order.py`, 114 `z` values) | check `✓`, guard `✓`, VALID |
+| stone-pine | 1:500 elevation and front: limbs painted over the needle plates | paint order only: the plates take their 1:200 order, far plates behind the near limbs, near plates in front (`order.py`, 23 `z` values) | check `✓`, guard `✓`, VALID |
+| rowan | 1:500 was ten bounding ellipsoids, stacked ovals beside the lobed 1:200 crown | crown typified from 1:200 with `typify.ts` of the plant ticket (61 masses to 39), bound to the leader and decisions written by hand (`rowan.py`), outlines written as paths (`flatten.ts`) | check `✓`, guard `✓`, VALID |
+
+"Guard" is `guard.ts` of the plant ticket: silhouette guard in the default pose with 0 failing rows at IoU 0.92, three-views guard with 0 findings. "VALID" is `r3-validate.ts --volumes`: schema 0, validateAsset 0, checkVolumes 0. Every live file equals its `landing/` copy.
+
+### Measure in every pose: not PASS for the four plants, and not worse
+
+The four plants are drawn with paths, like every hand-drawn plant; the catalog guard gates them in the default pose only (see `📝️fable-plants-components.md`). Rows of `guard.ts --every-pose`, before and after:
+
+| Plant | Rows | Failing before | Failing after | Default-pose rows failing |
+| --- | --- | --- | --- | --- |
+| hawthorn | 24 | 14 | 14 | 0 |
+| common-ash | 24 | 14 | 14 | 0 |
+| stone-pine | 16 | 12 | 12 | 0 |
+| rowan | 20 | 8 | 8 | 0 |
+
+Making them pass in every pose means drawing their crowns as `body` shapes carried by their limbs, as done for fig-tree and honey-locust. That is a re-authoring of all path-drawn vegetation and was not part of this pass.
+
+### Findings on the way
+
+- Hawthorn plan: the note says the finer scales do not have the four plan openings. They do: the plan of 1:200 and 1:100 has openings around the top mass (0.51 m2 the largest at 1:200). A first candidate that closed them at 1:500 failed `volumes-cross-scale` (boundary distance p95 712.5 mm against 543.8 mm), so the 1:500 plan stays as the finer scales have it. Closing the plan means widening the top mass at all four scales.
+- `close.ts` of the plant ticket, begun for the hawthorn, does not run: it stops with "s4-20 is no valid polyhedron after widening". I did not repair it; the hawthorn is closed by `hawthorn.py`.
+- Rowan: the first typified candidate failed `volumes-connected` (masses on foliage bones, no limb wood at 1:500). Binding the masses to the leader, as the old 1:500 crown was bound, cured it.
+- Common ash: `hidden.py` measures 340 of 357 m of wood under a crown mass at 1:500, 59 m of it painted on top before; 15 m of twig tips that lie above every mass are now hidden in the plan too. 1:100 has the same order defect (32 m) and was left: it draws leaf strokes between the outlines.
+- In dark-line drawings an inner ring of one limb outline looks the same as a real opening; `hawthorn.py` prints both.
+
+### Drawings looked at (second pass)
+
+Before (live) and after, 1:500 unless noted: honey-locust front, elevation, storm elevation; hawthorn elevation, front, plan; common-ash plan at 1:500 and 1:200; stone-pine elevation and front; rowan elevation, front, plan, gale elevation.
+- Honey-locust: front islands gone; in the elevation two or three specks of about 0.01 m2 remain, and one notch beside the leader that 1:200 has as well.
+- Hawthorn: the middle of the elevation is closed; a small mark at the stem fork remains.
+- Common ash: no limb lines on top of the crown; limbs show only through real openings between masses.
+- Stone pine: limbs end at the near plates and pass behind them.
+- Rowan: lobed crown with the corymbs, the same tree as 1:200.
+
+### Files (second pass)
+
+Changed in the catalog (`C/🌳️vegetation/<id>/🔣️.json`): `honey-locust`, `hawthorn`, `common-ash`, `stone-pine`, `rowan`.
+
+New or changed in `T/🧰️fable-trees/`: `apply.py` (grow), `plan.py` (elevation and front), `search.py`, `gaps.py`, `hidden.py`, `order.py`, `hawthorn.py`, `rowan.py`, `plant.sh`, `land.sh`, `stage.sh`, `render.sh`, and `before/` and `landing/` copies of the four plants.
+
+### Left open after the second pass
+
+- Hawthorn plan openings around the top mass at every scale.
+- Common ash 1:100 plan paint order.
+- Every-pose rows of the path-drawn plants (table above).
+- Suites `🧪️tests/🧊️catalog-silhouette` and three-views were not run as suites; `guard.ts` measures the same two guards per asset.
+- The renders still went through a scratch copy of the staffage modules with the committed clips file; the live volume and clips modules still disagreed at 21:15.
+- All proofs ran under 700 MB grants; requests of 1200 MB and more were not admitted.

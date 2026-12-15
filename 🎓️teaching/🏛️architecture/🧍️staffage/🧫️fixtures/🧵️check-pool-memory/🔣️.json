@@ -1,0 +1,237 @@
+{
+ "case": "🧵️check-pool-memory",
+ "oracle": {
+  "tool": "numpy",
+  "values": {
+   "fits": [
+    {
+     "budgetMb": null,
+     "baseMb": 300.0,
+     "perWorkerMb": 0.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": null,
+     "baseMb": 300.0,
+     "perWorkerMb": 50.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": null,
+     "baseMb": 300.0,
+     "perWorkerMb": 100.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": null,
+     "baseMb": 300.0,
+     "perWorkerMb": 300.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": null,
+     "baseMb": 300.0,
+     "perWorkerMb": 1200.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": 1,
+     "baseMb": 300.0,
+     "perWorkerMb": 0.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 1,
+     "baseMb": 300.0,
+     "perWorkerMb": 50.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 1,
+     "baseMb": 300.0,
+     "perWorkerMb": 100.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 1,
+     "baseMb": 300.0,
+     "perWorkerMb": 300.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 1,
+     "baseMb": 300.0,
+     "perWorkerMb": 1200.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 100,
+     "baseMb": 300.0,
+     "perWorkerMb": 0.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 100,
+     "baseMb": 300.0,
+     "perWorkerMb": 50.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 100,
+     "baseMb": 300.0,
+     "perWorkerMb": 100.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 100,
+     "baseMb": 300.0,
+     "perWorkerMb": 300.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 100,
+     "baseMb": 300.0,
+     "perWorkerMb": 1200.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 900,
+     "baseMb": 300.0,
+     "perWorkerMb": 0.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 900,
+     "baseMb": 300.0,
+     "perWorkerMb": 50.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": 900,
+     "baseMb": 300.0,
+     "perWorkerMb": 100.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": 900,
+     "baseMb": 300.0,
+     "perWorkerMb": 300.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 900,
+     "baseMb": 300.0,
+     "perWorkerMb": 1200.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 1500,
+     "baseMb": 300.0,
+     "perWorkerMb": 0.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 1500,
+     "baseMb": 300.0,
+     "perWorkerMb": 50.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": 1500,
+     "baseMb": 300.0,
+     "perWorkerMb": 100.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": 1500,
+     "baseMb": 300.0,
+     "perWorkerMb": 300.0,
+     "size": 4,
+     "workers": 3
+    },
+    {
+     "budgetMb": 1500,
+     "baseMb": 300.0,
+     "perWorkerMb": 1200.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 4096,
+     "baseMb": 300.0,
+     "perWorkerMb": 0.0,
+     "size": 4,
+     "workers": 1
+    },
+    {
+     "budgetMb": 4096,
+     "baseMb": 300.0,
+     "perWorkerMb": 50.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": 4096,
+     "baseMb": 300.0,
+     "perWorkerMb": 100.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": 4096,
+     "baseMb": 300.0,
+     "perWorkerMb": 300.0,
+     "size": 4,
+     "workers": 4
+    },
+    {
+     "budgetMb": 4096,
+     "baseMb": 300.0,
+     "perWorkerMb": 1200.0,
+     "size": 4,
+     "workers": 2
+    }
+   ],
+   "ordered": [
+    0,
+    1,
+    4,
+    9,
+    16,
+    25,
+    36,
+    49,
+    64,
+    81,
+    100,
+    121
+   ],
+   "orderedAtTwoAndFour": true,
+   "cancelledQueued": true,
+   "serialisedCoils": 1
+  }
+ }
+}

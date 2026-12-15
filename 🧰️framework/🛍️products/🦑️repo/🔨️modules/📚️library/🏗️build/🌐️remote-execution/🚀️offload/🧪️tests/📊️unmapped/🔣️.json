@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "prefixComponents": 4,
+ "maximumPrefixes": 32,
+ "cases": [
+  {
+   "name": "module directory under the checkout root",
+   "detail": "no --remap-path-prefix covers the module directory /Users/ueli/Documents/semio: the compiler would record this machine's paths",
+   "class": "module-dir",
+   "prefix": "/Users/ueli/Documents/semio"
+  },
+  {
+   "name": "module directory in the link store",
+   "detail": "no --remap-path-prefix covers the module directory /Users/ueli/.l-H403/o/3f08/H388f2/✏️s/🔌️plugins: the compiler would record this machine's paths",
+   "class": "module-dir",
+   "prefix": "/Users/ueli/.l-H403/o"
+  },
+  {
+   "name": "short module directory keeps what it has",
+   "detail": "no --remap-path-prefix covers the module directory /opt/x: the compiler would record this machine's paths",
+   "class": "module-dir",
+   "prefix": "/opt/x"
+  },
+  {
+   "name": "working directory",
+   "detail": "no --remap-path-prefix covers the working directory: the compiler would record this machine's paths",
+   "class": "working-dir",
+   "prefix": null
+  },
+  {
+   "name": "source outside the manifest",
+   "detail": "source outside CARGO_MANIFEST_DIR: working directory /Users/ueli/Documents/semio/a/b, manifest /Users/ueli/Documents/semio/a, sources up to /Users/ueli",
+   "class": "outside-manifest",
+   "prefix": "/Users/ueli/Documents/semio"
+  },
+  {
+   "name": "environment variable",
+   "detail": "environment SEMIO_X",
+   "class": "environment",
+   "prefix": null
+  },
+  {
+   "name": "manifest dir",
+   "detail": "CARGO_MANIFEST_DIR",
+   "class": "manifest",
+   "prefix": null
+  },
+  {
+   "name": "manifest path",
+   "detail": "CARGO_MANIFEST_PATH",
+   "class": "manifest",
+   "prefix": null
+  },
+  {
+   "name": "target json",
+   "detail": "--target /Users/ueli/t/x.json",
+   "class": "argument",
+   "prefix": "/Users/ueli/t/x.json"
+  },
+  {
+   "name": "sysroot",
+   "detail": "--sysroot",
+   "class": "argument",
+   "prefix": null
+  },
+  {
+   "name": "emit with value",
+   "detail": "--emit dep-info=/a/b/c/d/e",
+   "class": "argument",
+   "prefix": "/a/b/c/d"
+  },
+  {
+   "name": "no detail",
+   "detail": "",
+   "class": "argument",
+   "prefix": null
+  }
+ ]
+}

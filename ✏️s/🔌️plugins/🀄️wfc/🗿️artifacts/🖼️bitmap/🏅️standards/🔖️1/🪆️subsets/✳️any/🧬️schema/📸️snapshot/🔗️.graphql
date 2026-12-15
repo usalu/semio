@@ -27,6 +27,32 @@ type BitmapOverlappingModel {
   ground: Int
 }
 
+enum BitmapHeuristic {
+  WEIGHTED_ENTROPY
+  MRV
+  SCANLINE
+}
+
+enum BitmapRestartKind {
+  NEVER
+  FIXED
+  GEOMETRIC
+  LUBY
+}
+
+type BitmapRestart {
+  kind: BitmapRestartKind!
+  base: Float
+  factor: Float
+}
+
+type BitmapSolver {
+  heuristic: BitmapHeuristic!
+  maxBacktracks: Float
+  restart: BitmapRestart!
+  maxAttempts: Int!
+}
+
 type BitmapPinnedPixel {
   x: Int!
   y: Int!
@@ -36,6 +62,7 @@ type BitmapPinnedPixel {
 type BitmapSnapshot {
   schema: String! @state(class: ARTIFACT)
   seed: Float! @state(class: ARTIFACT)
+  solver: BitmapSolver! @state(class: ARTIFACT)
   input: BitmapInput! @state(class: ARTIFACT)
   output: BitmapOutputSpec! @state(class: ARTIFACT)
   model: BitmapOverlappingModel! @state(class: ARTIFACT)

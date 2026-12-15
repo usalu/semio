@@ -41,9 +41,9 @@ test("current reads defer capacity according to the same neutral inputs as Pytho
 
 test("current graph and catalogue discovery pass the capacity door untouched: no grant, no disk admission, the body runs with the original arguments",async()=>{
  for(const args of [["graph","--graph-policy=current"],["graph"],["show","projects"],["show","project","p","--graph-policy=current"],["show","projects","--graph-policy","current"],["show","project","p","--tool=nx","--graph-policy=current"]]){
-  const written:string[]=[],granted=await withBuildCapacityV1(args,{},async value=>value,{write:line=>written.push(line),disk:{partition:()=>{throw new Error("disk admission must not run");}}});
-  expect(granted.handle).toBeUndefined();
-  expect(granted.args).toEqual(args);
+  const written:string[]=[],granted=await withBuildCapacityV1(args,{},async (value:{args:readonly string[];handle?:unknown})=>value,{write:line=>written.push(line),disk:{partition:()=>{throw new Error("disk admission must not run");}}});
+  expect((granted as {handle?:unknown}).handle).toBeUndefined();
+  expect((granted as {args:unknown}).args).toEqual(args);
   expect(written).toEqual([]);
  }
 });

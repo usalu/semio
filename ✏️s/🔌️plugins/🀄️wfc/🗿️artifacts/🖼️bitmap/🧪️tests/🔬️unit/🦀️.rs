@@ -65,7 +65,20 @@ fn the_layer_budget_is_respected_by_coarsening() {
     let palette: Vec<BitmapColor> = (0..8u32).map(|index| BitmapColor::opaque(index * 31, 0, 0)).collect();
     let indices: Vec<u8> = (0..(96 * 96u32)).map(|cell| ((cell * 7 + cell / 96) % 8) as u8).collect();
     let layers = crate::bitmap_layers_json("in", 96, 96, &palette, &indices, &[]);
-    assert!(layers.len() <= crate::BITMAP_LAYERS_JSON_BUDGET_BYTES, "a dense sample is coarsened rather than overflowing the surface spine");
+    assert!(layers.len() <= crate::BITMAP_LAYERS_JSON_BUDGET_BYTES, "the base sample stays within its paint budget");
+}
+
+#[test]
+fn authored_pins_preserve_the_base_sample_resolution() {
+    let edge = 64;
+    let palette = [BitmapColor::opaque(40, 0, 0), BitmapColor::opaque(0, 40, 0)];
+    let pins: Vec<_> = (0..edge).flat_map(|y| (0..edge).map(move |x| BitmapPinnedPixel { x, y, color: (x + y) % 2 })).collect();
+    let indices: Vec<_> = pins.iter().map(|pin| pin.color as u8).collect();
+    let base = crate::bitmap_layers_json("out", edge, edge, &palette, &indices, &[]);
+    let pinned = crate::bitmap_layers_json("out", edge, edge, &palette, &indices, &pins);
+    let extent = base.strip_suffix(']').unwrap();
+    assert!(pinned.strip_prefix(extent).is_some_and(|markers| markers.starts_with(',')));
+    assert_eq!(pinned.matches("\"out-pin-").count(), pins.len());
 }
 
 #[test]
@@ -114,12 +127,15 @@ pub mod fixtures {
             ("↩️restore-pins", "↩️restores", BitmapSnapshot { pinned: (0..24).map(|index| BitmapPinnedPixel { x: index % 6, y: index / 6, color: (index % 6 + index / 6) % 2 }).collect(), ..base() }, restore_pins(base_with_pins().pinned)),
             ("🎲️change-seed", "🎲️reseeds", base(), change_seed(99)),
             ("📐️resize-input", "📐️grows", base(), resize_input(6, 4)),
+            ("📐️resize-input", "📐️shrinks", base(), resize_input(3, 2)),
             ("🖌️set-input-pixels", "🖌️paints", base(), set_input_pixels(1, 0, 2, 2, ([1, 1, 1, 1]).to_vec())),
             ("🎨️add-palette-color", "🎨️appends", base(), add_palette_color(2, BitmapColor::opaque(200, 60, 60))),
             ("🖍️change-palette-color", "🖍️recolours", base(), change_palette_color(1, BitmapColor::opaque(240, 230, 200))),
             ("🧽️remove-palette-color", "🧽️drops", base_with_spare_colour(), remove_palette_color(2)),
             ("🖼️resize-output", "🖼️shrinks", base_with_pins(), resize_output(2, 2, true)),
+            ("🖼️resize-output", "🖼️grows", base_with_pins(), resize_output(8, 6, true)),
             ("⚙️change-model", "⚙️widens", base(), change_model(3, 4, false, Some(0))),
+            ("⚙️change-model", "⚙️narrows", BitmapSnapshot { model: crate::schema::snapshot::BitmapOverlappingModel { pattern_size: 3, symmetry: 4, periodic_input: false, ground: Some(0) }, ..base() }, change_model(2, 1, true, None)),
             ("📌️pin-pixel", "📌️pins", base(), pin_pixel(0, 0, 1)),
             ("📍️unpin-pixel", "📍️releases", base_with_pins(), unpin_pixel(0, 0)),
             ("✍️paint-input-stroke", "✍️paints", base(), paint_input_stroke(vec![BitmapStrokePoint { x: 0, y: 0 }, BitmapStrokePoint { x: 3, y: 2 }], 1)),

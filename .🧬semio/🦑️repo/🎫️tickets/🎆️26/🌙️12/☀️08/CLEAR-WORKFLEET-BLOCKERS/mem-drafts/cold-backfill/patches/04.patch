@@ -1,0 +1,92 @@
+--- 🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪁️backfill-horizon/🐍️.py
++++ 🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪁️backfill-horizon/🐍️.py
+@@ -7,9 +7,15 @@
+ POLICY = json.load(open(os.environ.get("POLICY") or os.path.join(HERE, "..", "..", "..", "..", "..", "..", "🛍️products", "🦑️repo", "🔨️modules", "📚️library", "🏗️build", "🔣️policy.json"), encoding="utf-8"))["hostCapacity"]
+ 
+ 
++COLD = {"assumedDurationMilliseconds", "unlearnedElapsedBasisPoints", "coldDelayMilliseconds"}
++
++
+ def remaining(rule, grant):
+     if grant.get("durationMilliseconds") is None:
+-        return None
++        if rule.get("assumedDurationMilliseconds") is None:
++            return None
++        elapsed = grant["ageMilliseconds"] * rule.get("unlearnedElapsedBasisPoints", 10000) // 10000
++        return max(rule["assumedDurationMilliseconds"], elapsed) - grant["ageMilliseconds"]
+     if grant["ageMilliseconds"] < grant["durationMilliseconds"]:
+         return grant["durationMilliseconds"] - grant["ageMilliseconds"]
+     return grant["durationMilliseconds"] * rule["overdueBasisPoints"] // 10000
+@@ -29,18 +35,32 @@
+ 
+ def verdict(rule, facts):
+     start = head_start(rule, facts["needMegabytes"], facts["spareMegabytes"], facts["running"])
++
++    def refuse(reason):
++        return {"admit": False, "reason": reason, "headStartMilliseconds": start, "coldChargeMilliseconds": 0}
++
++    def admit(reason, charge):
++        return {"admit": True, "reason": reason, "headStartMilliseconds": start, "coldChargeMilliseconds": charge}
++
+     if facts["needMegabytes"] - facts["spareMegabytes"] <= 0:
+-        return {"admit": False, "reason": "head-fits", "headStartMilliseconds": start}
++        return refuse("head-fits")
+     if facts["backfilledMegabytes"] + facts["candidateMegabytes"] > facts["drainedMegabytes"] * rule["maximumBasisPoints"] // 10000:
+-        return {"admit": False, "reason": "bound", "headStartMilliseconds": start}
+-    duration = facts.get("candidateDurationMilliseconds")
++        return refuse("bound")
++    learned = facts.get("candidateDurationMilliseconds")
++    duration = learned if learned is not None else facts.get("candidatePriorMilliseconds", rule.get("assumedDurationMilliseconds"))
+     if duration is None:
+-        return {"admit": False, "reason": "unknown-duration", "headStartMilliseconds": start}
++        return refuse("unknown-duration")
+     if start is None:
+-        return {"admit": False, "reason": "unknown-head", "headStartMilliseconds": start}
+-    if duration * (10000 + rule["horizonMarginBasisPoints"]) > start * 10000:
+-        return {"admit": False, "reason": "overlap", "headStartMilliseconds": start}
+-    return {"admit": True, "reason": "horizon", "headStartMilliseconds": start}
++        return refuse("unknown-head")
++    if learned is not None:
++        return refuse("overlap") if duration * (10000 + rule["horizonMarginBasisPoints"]) > start * 10000 else admit("horizon", 0)
++    stretched = -(-duration * (10000 + rule["horizonMarginBasisPoints"]) // 10000)
++    charge = max(0, stretched - start)
++    if charge == 0:
++        return admit("horizon", 0)
++    if "coldDelayMilliseconds" not in rule or (facts.get("coldAhead", 0) + 1) * charge > rule["coldDelayMilliseconds"]:
++        return refuse("cold-limit")
++    return admit("cold", charge)
+ 
+ 
+ def scenario(case):
+@@ -67,7 +87,7 @@
+     drains = head <= drained
+     spare0 = free
+     running = [{"megabytes": row["observed"], "ageMilliseconds": row["ageSeconds"] * 1000, "durationMilliseconds": row["durationSeconds"] * 1000} for row in grants]
+-    ahead, admitted = [], 0
++    ahead, admitted, cold = [], 0, 0
+     for index, request in enumerate(case["stream"]):
+         need = request["megabytes"]
+         if need > free:
+@@ -76,7 +96,7 @@
+             if waited < wait["starvedMilliseconds"]:
+                 if "withoutHorizon" in case:
+                     continue
+-                facts = {"needMegabytes": head, "spareMegabytes": spare0, "drainedMegabytes": drained, "backfilledMegabytes": admitted, "candidateMegabytes": need, "running": running}
++                facts = {"needMegabytes": head, "spareMegabytes": spare0, "drainedMegabytes": drained, "backfilledMegabytes": admitted, "candidateMegabytes": need, "coldAhead": cold, "running": running}
+                 if "durationSeconds" in request:
+                     facts["candidateDurationMilliseconds"] = request["durationSeconds"] * 1000
+                 if not verdict(rule, facts)["admit"]:
+@@ -84,6 +104,7 @@
+             elif need > drained - head - admitted:
+                 continue
+         ahead.append(index)
++        cold += 0 if "durationSeconds" in request else 1
+         free -= need
+         admitted += need
+     return {"ahead": ahead, "head": False}
+@@ -91,4 +112,4 @@
+ 
+ if __name__ == "__main__":
+     rule = POLICY["wait"]["backfill"]
+-    print(json.dumps({"unit": [verdict(rule, case["facts"]) for case in FIX["unit"]], "scenarios": [scenario(case) for case in FIX["scenarios"]]}))
++    print(json.dumps({"unit": [verdict({k: v for k, v in rule.items() if not (case.get("withoutCold") and k in COLD)}, case["facts"]) for case in FIX["unit"]], "scenarios": [scenario(case) for case in FIX["scenarios"]]}))

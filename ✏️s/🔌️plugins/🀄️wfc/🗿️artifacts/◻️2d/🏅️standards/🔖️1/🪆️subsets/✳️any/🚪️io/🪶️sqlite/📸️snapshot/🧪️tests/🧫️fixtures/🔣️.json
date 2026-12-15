@@ -1,6 +1,7 @@
 {
   "schema": "s.wfc.wfc2d",
   "seed": "18446744073709551615",
+  "solver": "scanline;18446744073709551615;geometric;3;1.5;4294967295",
   "tiles": [
     {
       "id": "",

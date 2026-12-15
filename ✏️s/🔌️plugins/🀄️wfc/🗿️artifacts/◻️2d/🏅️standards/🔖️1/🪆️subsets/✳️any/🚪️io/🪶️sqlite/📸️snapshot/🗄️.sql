@@ -1,4 +1,4 @@
-CREATE TABLE wfc2d_document (id INTEGER PRIMARY KEY CHECK(id=1), schema_id TEXT NOT NULL, seed TEXT NOT NULL);
+CREATE TABLE wfc2d_document (id INTEGER PRIMARY KEY CHECK(id=1), schema_id TEXT NOT NULL, seed TEXT NOT NULL, solver TEXT NOT NULL);
 CREATE TABLE wfc2d_tile (
  id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES wfc2d_document(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), authored_id TEXT NOT NULL, label TEXT, weight REAL,
  media_kind TEXT NOT NULL CHECK(media_kind IN ('empty','bitmap','vector','image')),

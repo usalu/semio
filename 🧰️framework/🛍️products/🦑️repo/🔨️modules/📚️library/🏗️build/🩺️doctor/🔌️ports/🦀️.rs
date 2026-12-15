@@ -2,6 +2,7 @@
 //! @see ../🔌️ports/🟦️.ts
 
 use crate::repo_cli::owned_child;
+use semio_framework_image_detach as image_detach;
 use semio_framework_native_image_attach::{attach as attach_image, attempt_of, Attempt};
 use semio_framework_repo_doctor::{Json, Q};
 use std::{process::Command, time::Duration};
@@ -107,7 +108,7 @@ pub fn processes(cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Vec<Json>, Str
 pub trait DiskImages: Send + Sync {
     fn available(&self) -> bool;
     fn inventory(&self, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Json, String>;
-    fn detach(&self, device: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String>;
+    fn detach(&self, image: &str, device: &str, force: bool, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String>;
     fn attach(&self, image: &str, mount: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String>;
 }
 
@@ -126,7 +127,12 @@ impl DiskImages for Hdiutil {
         let _ = std::fs::remove_file(&path);
         Json::parse(&converted?).ok_or_else(|| "The image inventory is not readable".to_owned())
     }
-    fn detach(&self, device: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String> { run(HDIUTIL, &["detach", device], Duration::from_secs(60), cancelled).map(|_| ()) }
+    fn detach(&self, image: &str, device: &str, force: bool, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
+        let ports = image_detach::ThrowingPorts(|program: &str, args: &[String]| { let args: Vec<&str> = args.iter().map(String::as_str).collect(); run(program, &args, Duration::from_secs(60), cancelled) });
+        let request = image_detach::Request { image, mount: None, device: Some(device), device_attached_by_caller: true, root: None, force: if force { image_detach::Force::Always } else { image_detach::Force::Never } };
+        let outcome = image_detach::detach(&ports, &request, None, &image_detach::real_path, cancelled);
+        if outcome.detached { Ok(()) } else { Err(image_detach::failure_text(&outcome, &[("image", image), ("device", device)])) }
+    }
     fn attach(&self, image: &str, mount: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
         let bounded = |program: &str, args: &[String], timeout: Duration| { let args: Vec<&str> = args.iter().map(String::as_str).collect(); if cancelled() { return Attempt::Failed("cancelled".to_owned()); } attempt_of(run(program, &args, timeout, cancelled)) };
         attach_image(&bounded, mount, image, Duration::from_secs(120))
@@ -140,4 +146,30 @@ pub fn attached(inventory: &Json, image: &str) -> Option<(Vec<String>, String)> 
     let mounts = entities.iter().filter_map(|entity| entity.g("mount-point").as_str()).map(str::to_owned).collect();
     let device = entities.iter().find_map(|entity| entity.g("dev-entry").as_str()).map(|device| { let digits = device.trim_end_matches(|c: char| c.is_ascii_digit()); if digits.ends_with('s') && digits.len() < device.len() && digits.trim_end_matches('s').chars().last().is_some_and(|c| c.is_ascii_digit()) { digits[..digits.len() - 1].to_owned() } else { device.to_owned() } })?;
     Some((mounts, device))
+}
+
+/// 💽️ The lower-case file system type of the volume that holds a path, read from the text of `mount` (darwin), `/proc/self/mountinfo` (linux) or the file system name PowerShell prints for the drive (win32): the longest mount point that contains the path wins; `None` when the text names none. Twin of `volumeOfMountsV1`.
+/// @see ../🧪️tests/🧫️fixtures/volumes.json
+pub fn volume_of_mounts(platform: &str, text: &str, path: &str) -> Option<String> {
+    if platform == "win32" { return text.lines().map(str::trim).find(|line| !line.is_empty()).map(str::to_lowercase); }
+    let darwin = |line: &str| -> Option<(String, String)> {
+        let start = line.find(" on ")?;
+        let open = line.rfind(" (")?;
+        if open < start + 4 { return None; }
+        let kind = line[open + 2..].split([',', ')']).next()?.trim().to_lowercase();
+        Some((line[start + 4..open].to_owned(), kind))
+    };
+    let linux = |line: &str| -> Option<(String, String)> {
+        let (head, tail) = line.split_once(" - ")?;
+        let mount = head.split(' ').nth(4)?.replace("\\040", " ");
+        let kind = tail.split(' ').next().filter(|kind| !kind.is_empty())?.to_lowercase();
+        Some((mount, kind))
+    };
+    let mut best: Option<(String, String)> = None;
+    for line in text.lines() {
+        let Some((mount, kind)) = (if platform == "darwin" { darwin(line) } else { linux(line) }) else { continue };
+        if !(path == mount || mount == "/" || path.strip_prefix(mount.as_str()).is_some_and(|rest| rest.starts_with('/'))) { continue; }
+        if best.as_ref().is_none_or(|(held, _)| mount.len() > held.len()) { best = Some((mount, kind)); }
+    }
+    best.map(|(_, kind)| kind)
 }

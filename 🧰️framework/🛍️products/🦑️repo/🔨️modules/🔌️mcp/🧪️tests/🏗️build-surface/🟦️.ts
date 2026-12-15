@@ -80,7 +80,7 @@ function fleetSchemas(): Map<string, Record<string, unknown>> {
   const result = new Map<string, Record<string, unknown>>(), fleet = policy.fleet;
   for (const [id, route] of Object.entries<any>(fleet.routes)) {
     const [verb, sub] = id.split(" "), operation = catalogue.operations.find((row: any) => row.name === verb);
-    const remote = (sub ? operation.subcommands.find((row: any) => row.name === sub) : operation).remote;
+    const remote = sub ? (operation.subcommands?.find((row: any) => row.name === sub)?.remote ?? (operation.remote?.verb === sub ? operation.remote : undefined)) : operation.remote;
     const props: Record<string, unknown> = {}, required: string[] = [];
     for (const {name, type, enum: choices, minimum, maximum, pattern, required: needed} of fleet.controls) {
       props[name] = {type, enum: choices, minimum: name === "memory_megabytes" ? remote.memoryMegabytes : minimum,

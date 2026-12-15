@@ -15,7 +15,9 @@ export class IndexedEditPlan{
  private closing=false;
  fault:IndexedEditFault|null=null;
  readonly sources:readonly [readonly number[],readonly number[],readonly number[]];
- constructor(readonly baseLength:number,removed:readonly number[],modified:readonly number[],added:readonly number[]){
+ readonly baseLength:number;
+ constructor(baseLength:number,removed:readonly number[],modified:readonly number[],added:readonly number[]){
+  this.baseLength=baseLength;
   if(!Number.isSafeInteger(baseLength)||baseLength<0)throw new RangeError("indexed base length must be exact and nonnegative");
   this.sources=[removed,modified,added];
  }

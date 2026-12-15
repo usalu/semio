@@ -1,0 +1,19 @@
+--- /Volumes/semio-store/v1/blobs/31/3167376b99024ce27ece9a65d1ff667182098da48e9981b4912c0bd1e26a10a9	2026-12-14 12:34:04
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs	2026-12-14 12:39:33
+@@ -439,6 +439,16 @@
+     static POLICY: std::sync::LazyLock<(u64, u64)> = std::sync::LazyLock::new(|| { let schema: Value = serde_json::from_str(include_str!("🧬️schema/🔣️.json")).unwrap(); let policy = &schema["definitions"]["PublishGroundPolicy"]["const"]; (policy["minimumTracked"].as_u64().unwrap(), policy["survivorBasisPoints"].as_u64().unwrap()) });
+     let expected = (manifest_rows + missing).saturating_sub(extra);
+     if !sealed { "unsealed" } else if basis != "journal" { "basis" } else if expected < POLICY.0 { "ok" } else if files * 10_000 < expected * POLICY.1 { "register" } else { "ok" }
++}
++
++/// 🧷️ Whether a local file whose content differs from the head of its path is a stale copy and no edit (schema `UnprovenRevertCase`, twin of `unprovenRevertIsStaleV1`): the content is already in the store (`known`) and the register `row` (mtime, seen) does not prove that the file was written after its last sync.
++pub fn unproven_revert_is_stale(head: Option<&str>, sha256: &str, known: bool, row: Option<(u64, Option<u64>)>, file_mtime_ms: u64) -> bool {
++    head.is_some_and(|head| head != sha256) && known && !row.is_some_and(|(mtime, seen)| mtime > 0 && seen.is_some() && file_mtime_ms > mtime)
++}
++
++/// 🛬️ What an incoming put does to the file of its path (schema `IncomingFateCase`, twin of `incomingFateV1`): `keep` for the same content, `apply` over bytes that equal the register row or a known base, `lost-apply` over an older copy (its bytes kept under `lost/`), else `merge-or-hold`: a local edit, retired origin or not, is merged or held and its bytes are kept.
++pub fn incoming_fate(differs: bool, same: bool, base: bool, older: bool) -> &'static str {
++    if same { "keep" } else if !differs || base { "apply" } else if older { "lost-apply" } else { "merge-or-hold" }
+ }
+ 
+ /// 🧳️ The sender rule after a snapshot jump (schema `JumpCase`): true for a leftover that is never published.

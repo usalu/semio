@@ -25,7 +25,7 @@ pub(super) const HISTORY_REPLAY_RESULT_PAGES: usize = (HISTORY_REPLAY_RESULT_BYT
 pub(super) const HISTORY_REPLAY_CONSTRUCTION_SLOTS: usize = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct HistoryTextRange {
+pub struct HistoryTextRange {
     pub start: u32,
     pub len: u16,
 }

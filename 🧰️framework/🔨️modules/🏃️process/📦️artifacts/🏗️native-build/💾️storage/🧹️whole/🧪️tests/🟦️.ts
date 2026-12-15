@@ -7,7 +7,7 @@ import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🔣️.json"with{type:"json"};
 import{nativeRecomputableRetirementPayloadRootV1,nativeRecomputableRetirementPayloadBoundV1,nativeRecomputableRetirementManifestV1,disposeNativeRecomputablePayloadV1,type NativeRecomputableRetirementProgressV1,nativeRecomputableRetirementDetachedV1,nativeRecomputableRetirementVerdictV1,nativeRecomputableRetirementAllocationV1,nativeRecomputableRetirementWholeV1,nativeRecomputableRetirementSubsetV1,nativeRecomputableRetirementBindingV1,nativeRecomputableRetirementEvidenceV1,nativeRecomputableRetirementProjectedPathV1,readNativeRecomputableRetirementV1,requireNativeRecomputableRetirementStateV1,rescanNativeRecomputableRetirementRecordV1}from"../🟦️.ts";
 import{appendNativeImageShardEventV1}from"../../🍎️image/🧩️shard/🟦️.ts";
-import{nativeRecomputableRetirementCrossingV1}from"../🟦️.ts";
+import{nativeRecomputableRetirementCrossingV1,nativeRecomputableRetirementSupersededV1}from"../🟦️.ts";
 import{readNativeImageRetirementFileV1}from"../../📄️retirement-file/🟦️.ts";
 import{mkdtempSync,mkdirSync,writeFileSync,utimesSync,chmodSync,rmSync,existsSync,readdirSync,linkSync,realpathSync}from"node:fs";import{spawnSync}from"node:child_process";import{nativeDirectoryProtocolV1}from"../../📁️directory/🟦️.ts";
 import{tmpdir}from"node:os";
@@ -19,7 +19,7 @@ test("Native whole retirement refuses invented opaque tokens before physical acc
 
 test("Native whole retirement verdicts name why a journal refuses, agreeing with an independent SQLite classification",()=>{const db=new Database(":memory:");try{db.exec("create table alloc(id text,owner text,kind text,phase text,namespace integer,child integer)");for(const row of fixture.verdicts){db.exec("delete from alloc");for(const value of row.allocations as {id:string;owner:string;kind:string;phase:string;namespace?:unknown;child?:unknown}[])db.query("insert into alloc values(?,?,?,?,?,?)").run(value.id,value.owner,value.kind,value.phase,value.namespace?1:0,value.child?1:0);const oracle=db.query("select case when count(*)=0 then 'empty' when sum(kind='persistent-state')>0 then 'persistent-state' when count(*)>1 then case when sum(phase='committed' and namespace=0 and child=0 and kind='compiler-workspace')=count(*) and count(distinct id)=count(*) and count(distinct owner)=count(*) then 'lane-charges' else 'foreign-charge' end when sum(phase='committed' and namespace=0 and child=0 and kind in('compiler-workspace','compiler-state','artifact-publication','artifact-restore'))=1 then 'admitted' else 'incomplete-charge' end verdict from alloc").get() as{verdict:string};expect(oracle.verdict,row.name).toBe(row.verdict);expect(nativeRecomputableRetirementVerdictV1(row.allocations),row.name).toBe(row.verdict as ReturnType<typeof nativeRecomputableRetirementVerdictV1>);expect(nativeRecomputableRetirementAllocationV1(row.allocations),row.name).toBe(row.verdict==="admitted");expect(nativeRecomputableRetirementWholeV1(row.allocations),row.name).toBe(row.verdict==="admitted"||row.verdict==="lane-charges");}}finally{db.close();}});
 test("Native terminal record rescans adopt metadata-only churn, refuse changed bytes and report progress",()=>{
- const directory=mkdtempSync(join(tmpdir(),"semio-record-")),path=join(directory,"x.retire.json");
+ const directory=mkdtempSync(join(realpathSync(tmpdir()),"semio-record-")),path=join(directory,"x.retire.json");
  try{
   writeFileSync(path,"{\"a\":1}\n",{mode:0o600});
   const held=readNativeImageRetirementFileV1(path,1024),seen:number[]=[];
@@ -102,4 +102,13 @@ test("Native whole retirement bounds a payload by the declared entry bound of it
  expect(nativeRecomputableRetirementPayloadBoundV1(1)).toBe(nativeDirectoryProtocolV1().maximumEntries);
  expect(nativeRecomputableRetirementPayloadBoundV1(2**40)).toBeGreaterThan(nativeRecomputableRetirementPayloadBoundV1(2**30));
  expect(nativeRecomputableRetirementPayloadBoundV1(2**40)).toBeGreaterThan(schema.definitions.Protocol.const.maximumEntries);
+});
+
+test("Native terminal record of a vanished capsule is superseded only when another capsule stands at the path and nothing is quarantined",()=>{
+ const recorded={dev:"16777230",ino:"2475274"};
+ expect(nativeRecomputableRetirementSupersededV1(recorded,{dev:"16777230",ino:"441403841"},false)).toBe(true);
+ expect(nativeRecomputableRetirementSupersededV1(recorded,{dev:"16777231",ino:"2475274"},false)).toBe(true);
+ expect(nativeRecomputableRetirementSupersededV1(recorded,{dev:"16777230",ino:"2475274"},false)).toBe(false);
+ expect(nativeRecomputableRetirementSupersededV1(recorded,{dev:"16777230",ino:"441403841"},true)).toBe(false);
+ expect(nativeRecomputableRetirementSupersededV1(recorded,undefined,false)).toBe(false);
 });

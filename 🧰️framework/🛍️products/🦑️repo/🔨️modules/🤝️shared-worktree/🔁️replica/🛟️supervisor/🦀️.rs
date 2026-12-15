@@ -83,7 +83,7 @@ pub fn directive_verdict(content: Option<&Value>, origin: &str, handled: u64) ->
         && whole("sequence", 1, 9_007_199_254_740_991) && whole("wallMs", 0, 9_007_199_254_740_991)
         && map.get("reason").and_then(Value::as_str).is_some_and(|text| text.encode_utf16().count() <= 500)
         && (!map.contains_key("drainMs") || whole("drainMs", 1000, 300_000))
-        && map.get("mode").is_none_or(|mode| matches!(mode.as_str(), Some("restart" | "rebaseline")));
+        && map.get("mode").is_none_or(|mode| matches!(mode.as_str(), Some("restart" | "rebaseline" | "adopt-store")));
     if !closed { Directive::RefusedShape }
     else if map["originId"].as_str() != Some(origin) { Directive::RefusedOrigin }
     else if map["sequence"].as_u64().is_some_and(|sequence| sequence <= handled) { Directive::Idle }

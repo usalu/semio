@@ -8,7 +8,7 @@ import { requireNativePlatformImageWriterV1, requireNativePlatformImageBindingV1
 import {join,resolve,dirname,relative,sep,isAbsolute} from "node:path";
 import {randomBytes} from "node:crypto";
 import {AsyncLocalStorage} from "node:async_hooks";
-import {statSync,lstatSync,mkdirSync,rmSync,openSync,fstatSync,readSync,writeSync,closeSync,readFileSync} from "node:fs";
+import {statSync,lstatSync,mkdirSync,rmSync,openSync,fstatSync,readSync,writeSync,closeSync,readFileSync,appendFileSync,renameSync} from "node:fs";
 import {recordMemberLeafV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🟨️.mjs";
 import{nativeStatfsSyncV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {readdir,lstat} from "node:fs/promises";
@@ -58,6 +58,15 @@ export function buildGraphInferenceDirectoryV1(namespace,scope,shared=false){
  return namespace;
 }
 
+/** 🧭️ Appends one closed row of an optional publication decision (`declined` with its reason, or `published`) to `optional-trace.jsonl` beside the graph store, rotating the file to one backup past one MiB; a trace that cannot be written never fails the publication.
+ * @see ./🧭️trace/🟦️.ts */
+export function traceOptionalPublicationV1(scope,row){
+ try{
+  const file=join(scope.store.root,"optional-trace.jsonl");
+  try{if(statSync(file).size>1048576)renameSync(file,file+".1");}catch{}
+  appendFileSync(file,JSON.stringify({...row,version:1,at:Date.now(),pid:process.pid})+"\n");
+ }catch{}
+}
 /** 🏷️ Identifies only recomputable optional leaves, never producer or graph publications. */
 export function isBuildGraphOptionalCachePathV1(path){
  return typeof path==="string"&&optionalCachePathV1.test(path);

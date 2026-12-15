@@ -1,0 +1,15 @@
+BEFORE snake-plant 1:200 still-air | elevation iou 1.000 h 0.0035 | front iou 1.000 h 0.0035 | plan iou 0.998 h 0.0014 PASS
+BEFORE snake-plant 1:200 ventilation-draught | elevation iou 1.000 h 0.0035 | front iou 1.000 h 0.0035 | plan iou 0.998 h 0.0014 PASS
+BEFORE snake-plant 1:200 freshly-watered | elevation iou 1.000 h 0.0035 | front iou 1.000 h 0.0035 | plan iou 0.998 h 0.0014 PASS
+BEFORE snake-plant 1:200 drought-stressed | elevation iou 1.000 h 0.0035 | front iou 1.000 h 0.0035 | plan iou 0.998 h 0.0014 PASS
+BEFORE snake-plant 1:200 night-stomata-open | elevation iou 1.000 h 0.0035 | front iou 1.000 h 0.0035 | plan iou 0.998 h 0.0014 PASS
+BEFORE snake-plant 1:100 still-air | elevation iou 0.999 h 0.0034 | front iou 0.999 h 0.0034 | plan iou 0.998 h 0.0014 PASS
+BEFORE snake-plant 1:100 ventilation-draught | elevation iou 0.999 h 0.0034 | front iou 0.999 h 0.0034 | plan iou 0.998 h 0.0014 PASS
+BEFORE snake-plant 1:100 freshly-watered | elevation iou 0.999 h 0.0034 | front iou 0.999 h 0.0034 | plan iou 0.997 h 0.0013 PASS
+BEFORE snake-plant 1:100 drought-stressed | elevation iou 0.999 h 0.0034 | front iou 0.999 h 0.0034 | plan iou 0.999 h 0.0018 PASS
+BEFORE snake-plant 1:100 night-stomata-open | elevation iou 0.999 h 0.0034 | front iou 0.999 h 0.0034 | plan iou 0.998 h 0.0014 PASS
+BEFORE snake-plant 1:50 still-air | elevation iou 0.999 h 0.0042 | front iou 0.999 h 0.0053 | plan iou 0.996 h 0.0014 PASS
+BEFORE snake-plant 1:50 ventilation-draught | elevation iou 0.999 h 0.0053 | front iou 0.999 h 0.0053 | plan iou 0.996 h 0.0014 PASS
+BEFORE snake-plant 1:50 freshly-watered | elevation iou 0.998 h 0.0042 | front iou 0.999 h 0.0042 | plan iou 0.996 h 0.0013 PASS
+BEFORE snake-plant 1:50 drought-stressed | elevation iou 0.998 h 0.0053 | front iou 0.998 h 0.0053 | plan iou 0.998 h 0.0018 PASS
+BEFORE snake-plant 1:50 night-stomata-open | elevation iou 0.999 h 0.0042 | front iou 0.999 h 0.0053 | plan iou 0.996 h 0.0014 PASS

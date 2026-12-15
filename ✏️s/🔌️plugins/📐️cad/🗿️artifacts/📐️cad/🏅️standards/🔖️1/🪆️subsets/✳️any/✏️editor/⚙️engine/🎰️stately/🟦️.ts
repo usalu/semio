@@ -178,7 +178,9 @@ export class StatelyStateEngine implements StateEngine {
   private machine: Machine<StatelyMachineSpec>;
   private snapshot!: Snapshot<StatelyMachineSpec>;
 
-  constructor(private readonly spec: InteractionSpec) {
+  private readonly spec: InteractionSpec;
+  constructor(spec: InteractionSpec) {
+    this.spec = spec;
     this.interactionState = spec.machine.initial;
     this.interactionContext = initialContextForSpec(spec);
     this.machine = buildStatelyMachine(spec, this.interactionState);

@@ -1,0 +1,24 @@
+BEFORE horse-chestnut 1:500 candle-bloom | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE horse-chestnut 1:500 summer-calm | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE horse-chestnut 1:500 summer-breeze | elevation iou 1.000 h 0.0187 | front iou 0.998 h 0.0419 | plan iou 0.998 h 0.0375 PASS
+BEFORE horse-chestnut 1:500 gale | elevation iou 1.000 h 0.0187 | front iou 0.984 h 0.3641 MISS | plan iou 0.983 h 0.3375 MISS FAIL
+BEFORE horse-chestnut 1:500 conker-fruit | elevation iou 1.000 h 0.0187 | front iou 0.998 h 0.0773 | plan iou 0.995 h 0.0938 PASS
+BEFORE horse-chestnut 1:500 wet-snow | elevation iou 1.000 h 0.0187 | front iou 0.992 h 0.1729 MISS | plan iou 0.984 h 0.3023 MISS FAIL
+BEFORE horse-chestnut 1:200 candle-bloom | elevation iou 1.000 h 0.0075 | front iou 1.000 h 0.0075 | plan iou 1.000 h 0.0075 PASS
+BEFORE horse-chestnut 1:200 summer-calm | elevation iou 1.000 h 0.0075 | front iou 1.000 h 0.0075 | plan iou 1.000 h 0.0075 PASS
+BEFORE horse-chestnut 1:200 summer-breeze | elevation iou 1.000 h 0.0075 | front iou 0.998 h 0.0375 | plan iou 0.998 h 0.0375 PASS
+BEFORE horse-chestnut 1:200 gale | elevation iou 1.000 h 0.0075 | front iou 0.984 h 0.3619 MISS | plan iou 0.983 h 0.3314 MISS FAIL
+BEFORE horse-chestnut 1:200 conker-fruit | elevation iou 1.000 h 0.0075 | front iou 0.998 h 0.0772 MISS | plan iou 0.995 h 0.0900 MISS FAIL
+BEFORE horse-chestnut 1:200 wet-snow | elevation iou 1.000 h 0.0075 | front iou 0.992 h 0.1700 MISS | plan iou 0.984 h 0.3002 MISS FAIL
+BEFORE horse-chestnut 1:100 candle-bloom | elevation iou 1.000 h 0.0037 | front iou 1.000 h 0.0037 | plan iou 1.000 h 0.0037 PASS
+BEFORE horse-chestnut 1:100 summer-calm | elevation iou 1.000 h 0.0037 | front iou 1.000 h 0.0037 | plan iou 1.000 h 0.0037 PASS
+BEFORE horse-chestnut 1:100 summer-breeze | elevation iou 1.000 h 0.0037 | front iou 0.998 h 0.0375 MISS | plan iou 0.998 h 0.0375 MISS FAIL
+BEFORE horse-chestnut 1:100 gale | elevation iou 1.000 h 0.0037 | front iou 0.984 h 1.8354 MISS | plan iou 0.983 h 0.3304 MISS FAIL
+BEFORE horse-chestnut 1:100 conker-fruit | elevation iou 1.000 h 0.0037 | front iou 0.998 h 0.0773 MISS | plan iou 0.995 h 0.0900 MISS FAIL
+BEFORE horse-chestnut 1:100 wet-snow | elevation iou 1.000 h 0.0037 | front iou 0.992 h 0.1704 MISS | plan iou 0.984 h 0.2991 MISS FAIL
+BEFORE horse-chestnut 1:50 candle-bloom | elevation iou 0.999 h 0.0131 | front iou 0.999 h 0.0131 | plan iou 0.999 h 0.0131 PASS
+BEFORE horse-chestnut 1:50 summer-calm | elevation iou 0.999 h 0.0131 | front iou 0.999 h 0.0131 | plan iou 0.999 h 0.0131 PASS
+BEFORE horse-chestnut 1:50 summer-breeze | elevation iou 0.999 h 0.0133 | front iou 0.998 h 0.0387 MISS | plan iou 0.997 h 0.0469 MISS FAIL
+BEFORE horse-chestnut 1:50 gale | elevation iou 0.999 h 0.0239 MISS | front iou 0.984 h 0.9975 MISS | plan iou 0.982 h 0.3412 MISS FAIL
+BEFORE horse-chestnut 1:50 conker-fruit | elevation iou 0.999 h 0.0387 MISS | front iou 0.997 h 0.0600 MISS | plan iou 0.995 h 0.0881 MISS FAIL
+BEFORE horse-chestnut 1:50 wet-snow | elevation iou 0.999 h 0.0683 MISS | front iou 0.992 h 0.9975 MISS | plan iou 0.984 h 0.9774 MISS FAIL

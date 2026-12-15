@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 
 import fixture from "../🧫️fixtures/🚚️world3d-scene-lanes/🔣️.json";
 import { DEFAULT_WORLD3D_PRESENTATION, parseWorld3dPresentation } from "../../🌐️world3d/🟦️.ts";
-import { WORLD3D_SCENE_LANES, sceneOverlayLaneText, sceneOverlayLaneWire, world3dSceneFromLanes } from "../../🛤️lanes/🟦️.ts";
+import { WORLD3D_SCENE_LANES, world3dSceneFromLanes } from "../../🛤️lanes/🟦️.ts";
+import { sceneOverlayLaneText, sceneOverlayLaneWire } from "../../🚚️lane-contract/🟦️.ts";
 
 test("world scene carriers and presentation match their language-neutral schema", () => {
   expect(WORLD3D_SCENE_LANES.filter((lane) => lane.overlay).map((lane) => lane.lane)).toEqual(["selection"]);

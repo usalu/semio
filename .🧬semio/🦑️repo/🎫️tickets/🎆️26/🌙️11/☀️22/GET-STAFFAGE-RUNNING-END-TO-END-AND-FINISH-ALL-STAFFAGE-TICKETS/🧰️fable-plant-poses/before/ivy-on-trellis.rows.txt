@@ -1,0 +1,20 @@
+BEFORE ivy-on-trellis 1:500 summer-calm | elevation iou 0.988 h 0.0083 | front iou 0.938 h 0.0503 | plan iou 0.952 h 0.0525 PASS
+BEFORE ivy-on-trellis 1:500 summer-night | elevation iou 0.988 h 0.0083 | front iou 0.938 h 0.0503 | plan iou 0.952 h 0.0525 PASS
+BEFORE ivy-on-trellis 1:500 breezy | elevation iou 0.988 h 0.0083 | front iou 0.938 h 0.0503 | plan iou 0.952 h 0.0525 PASS
+BEFORE ivy-on-trellis 1:500 storm | elevation iou 0.988 h 0.0083 | front iou 0.938 h 0.0503 | plan iou 0.952 h 0.0525 PASS
+BEFORE ivy-on-trellis 1:500 winter-snow | elevation iou 0.988 h 0.0083 | front iou 0.938 h 0.0503 | plan iou 0.952 h 0.0525 PASS
+BEFORE ivy-on-trellis 1:200 summer-calm | elevation iou 0.998 h 0.0300 | front iou 0.986 h 0.0150 | plan iou 0.970 h 0.0268 PASS
+BEFORE ivy-on-trellis 1:200 summer-night | elevation iou 0.998 h 0.0300 | front iou 0.986 h 0.0150 | plan iou 0.970 h 0.0268 PASS
+BEFORE ivy-on-trellis 1:200 breezy | elevation iou 0.997 h 0.0437 | front iou 0.985 h 0.0168 | plan iou 0.963 h 0.0375 PASS
+BEFORE ivy-on-trellis 1:200 storm | elevation iou 0.994 h 0.0530 | front iou 0.984 h 0.0382 | plan iou 0.956 h 0.0404 PASS
+BEFORE ivy-on-trellis 1:200 winter-snow | elevation iou 0.997 h 0.0404 | front iou 0.985 h 0.0150 | plan iou 0.966 h 0.0270 PASS
+BEFORE ivy-on-trellis 1:100 summer-calm | elevation iou 0.991 h 0.0187 | front iou 1.000 h 0.0037 | plan iou 0.996 h 0.0106 PASS
+BEFORE ivy-on-trellis 1:100 summer-night | elevation iou 0.991 h 0.0187 | front iou 1.000 h 0.0037 | plan iou 0.996 h 0.0106 PASS
+BEFORE ivy-on-trellis 1:100 breezy | elevation iou 0.989 h 0.0338 MISS | front iou 0.995 h 0.0075 | plan iou 0.993 h 0.0106 FAIL
+BEFORE ivy-on-trellis 1:100 storm | elevation iou 0.987 h 0.0638 MISS | front iou 0.988 h 0.0106 | plan iou 0.987 h 0.0262 FAIL
+BEFORE ivy-on-trellis 1:100 winter-snow | elevation iou 0.990 h 0.0262 | front iou 0.996 h 0.0037 | plan iou 0.993 h 0.0106 PASS
+BEFORE ivy-on-trellis 1:50 summer-calm | elevation iou 0.998 h 0.0112 | front iou 0.998 h 0.0019 | plan iou 0.997 h 0.0027 PASS
+BEFORE ivy-on-trellis 1:50 summer-night | elevation iou 0.998 h 0.0112 | front iou 0.998 h 0.0019 | plan iou 0.997 h 0.0027 PASS
+BEFORE ivy-on-trellis 1:50 breezy | elevation iou 0.998 h 0.0096 | front iou 0.989 h 0.0120 | plan iou 0.985 h 0.0126 PASS
+BEFORE ivy-on-trellis 1:50 storm | elevation iou 0.995 h 0.4237 MISS | front iou 0.983 h 0.0131 | plan iou 0.974 h 0.0168 MISS FAIL
+BEFORE ivy-on-trellis 1:50 winter-snow | elevation iou 0.997 h 0.0178 MISS | front iou 0.989 h 0.0126 | plan iou 0.985 h 0.0133 FAIL

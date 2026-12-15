@@ -16,7 +16,7 @@ export function nxEngineReferencesDirectoryV1(environment=process.env,platform=p
 }
 
 const sha256=text=>createHash("sha256").update(text).digest("hex");
-const emptyV1=()=>({version:1,files:{},references:{}});
+const emptyV1=()=>({version:2,files:{},references:{}});
 function loadV1(file){
  try{const row=lstatSync(file,{throwIfNoEntry:false});if(!row?.isFile()||row.size>limits.maximumBytes)return emptyV1();const value=JSON.parse(readFileSync(file,"utf8"));return validateJsonSchemaSubset(schema,value).length?emptyV1():value;}catch{return emptyV1();}
 }
@@ -38,7 +38,7 @@ export function openNxEngineReferencesMemoV1(root,directory=nxEngineReferencesDi
    if(!dirty&&!stale)return false;
    try{
     const files={},references={};for(const name of [...used].sort()){const row=state.files[name];if(row===undefined)continue;files[name]=row;references[row.sha256]=state.references[row.sha256];}
-    const temporary=file+"."+process.pid+".tmp";mkdirSync(directory,{recursive:true});writeFileSync(temporary,JSON.stringify({version:1,files,references}));const descriptor=openSync(temporary,"r");try{fsyncSync(descriptor);}finally{closeSync(descriptor);}
+    const temporary=file+"."+process.pid+".tmp";mkdirSync(directory,{recursive:true});writeFileSync(temporary,JSON.stringify({version:2,files,references}));const descriptor=openSync(temporary,"r");try{fsyncSync(descriptor);}finally{closeSync(descriptor);}
     try{renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}return true;
    }catch{return false;}
   }

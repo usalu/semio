@@ -1,8 +1,7 @@
-import {readFileSync} from "node:fs";
+import schema from "../🧬️schema/🗺️owner-test-manifests/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 /** 🗺️ Declares exact manifests whose distinct assertion policies accompany one owning command. */
 export type NativeOwnerTestManifestRequestV1=Readonly<{version:1;manifest:string;cwd:string;testManifests:readonly string[];command:string;args:readonly string[]}>;
-const schema=JSON.parse(readFileSync(new URL("../🧬️schema/🗺️owner-test-manifests/🔣️.json",import.meta.url),"utf8"));
 /** 🚪️ Admits closed owner arguments before repository preparation or policy discovery. */
 export function nativeOwnerTestManifestRequestV1(args:readonly string[]):NativeOwnerTestManifestRequestV1{
  if(args[0]!=="--manifest"||args[2]!=="--cwd")throw Error("Expected exact native owner manifest and working directory");

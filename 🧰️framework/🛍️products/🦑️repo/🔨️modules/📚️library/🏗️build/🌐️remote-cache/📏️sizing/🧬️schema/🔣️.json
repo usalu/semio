@@ -1,0 +1,16 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Remote cache sizing texts",
+ "description": "EN: The progress lines of the self-sizing cache, English and German. DE: Die Fortschrittszeilen des sich selbst bemessenden Caches, Englisch und Deutsch.",
+ "definitions": {
+  "Texts": {
+   "description": "EN: The progress lines, key to English and German. DE: Die Fortschrittszeilen, Schluessel zu Englisch und Deutsch.",
+   "const": {
+    "sized": {
+     "en": "cache size derived from the disk: {bytes} bytes",
+     "de": "Cache-Groesse aus der Platte abgeleitet: {bytes} Bytes"
+    }
+   }
+  }
+ }
+}

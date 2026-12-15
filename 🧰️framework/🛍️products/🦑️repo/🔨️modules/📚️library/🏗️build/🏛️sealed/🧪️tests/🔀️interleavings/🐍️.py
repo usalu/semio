@@ -1,15 +1,18 @@
 """🏛 Independent Python model of the promotion of a sealed implementation snapshot (standard library only).
 
-The model is the protocol, not the code: a live tree (a label per content state; a label is valid or broken), a store (current pointer, published snapshots, blocked record, one exclusive lock that is released when its holder dies) and processes that run the promotion one gate at a time. The gates are the step names of the TypeScript implementation (`start`, `read-current`, `drift-check`, `lock-attempt`, `reread`, `capture`, `validate`, `load`, `publish-snapshot`, `publish-pointer`, `gc`, `unlock`); the code between two gates is one atomic transition.
+A process leaves the lock wait on any snapshot that is fresh against the live tree or was captured after the process began (`adopt-any` is the negative control that drops the second condition's order), so continuous edits never keep a follower waiting for a fresh snapshot. The model is the protocol, not the code: a live tree (a label per content state; a label is valid or broken), a store (current pointer, published snapshots, blocked record, one exclusive lock that is released when its holder dies) and processes that run the promotion one gate at a time. The gates are the step names of the TypeScript implementation (`start`, `read-current`, `drift-check`, `lock-attempt`, `reread`, `capture`, `validate`, `load`, `publish-snapshot`, `publish-pointer`, `gc`, `unlock`); the code between two gates is one atomic transition.
 
 usage:
   🐍️.py generate <seed> <count> <corpus.json>   writes the language-agnostic corpus (cases + expected observables)
+  🐍️.py refresh <corpus.json>                    rewrites the expected observables of every case in place (the model changed, the schedules did not)
   🐍️.py expected <corpus.json>                   prints the expected observables of every case as JSON
   🐍️.py explore [quick]                          exhaustive search over all interleavings of small configurations, checks the laws
 """
 import copy, json, os, random, sys
 
 MUTATION = os.environ.get("SEALED_MODEL_MUTATION", "")
+
+ROUNDS = 4
 
 STEPS = ["start", "read-current", "drift-check", "lock-attempt", "reread", "capture", "validate", "load", "publish-snapshot", "publish-pointer", "gc", "unlock"]
 
@@ -23,6 +26,8 @@ class World:
         self.blocked = None
         self.lock = None
         self.captures = {}
+        self.sequence = 0
+        self.current_sequence = 0
         self.procs = [{"gate": "start", "state": {}, "result": None, "crashed": False} for _ in range(processes)]
         self.violations = []
 
@@ -49,6 +54,16 @@ class World:
             self.lock = None
 
 
+def adopted(world, state):
+    if world.current is None:
+        return False
+    return MUTATION == "adopt-any" or world.current_sequence > state["began"]
+
+
+def serves(world, state):
+    return world.current is not None and (world.current == world.tree or adopted(world, state))
+
+
 def to_unlock(world, index, outcome):
     proc = world.procs[index]
     proc["state"]["outcome"] = outcome
@@ -61,6 +76,20 @@ def blocked_result(world, index, current):
         world.finish(index, "none", None)
     else:
         world.finish(index, "blocked", current)
+
+
+def take(world, index):
+    proc = world.procs[index]
+    state = proc["state"]
+    label = world.tree
+    state["candidate"] = label
+    world.captures[label] = world.captures.get(label, 0) + 1
+    world.sequence += 1
+    state["sequence"] = world.sequence
+    if state["current"] == label or label in world.published:
+        proc["gate"] = "publish-snapshot"
+    else:
+        proc["gate"] = "validate"
 
 
 def advance(world, index):
@@ -77,39 +106,42 @@ def advance(world, index):
         elif world.blocked is not None and world.blocked == world.tree:
             blocked_result(world, index, state["current"])
         else:
+            state["began"] = world.sequence
             proc["gate"] = "lock-attempt"
     elif gate == "lock-attempt":
         if world.lock is None or MUTATION == "no-lock":
             world.lock = index
             proc["gate"] = "capture" if MUTATION == "skip-reread" else "reread"
-        elif world.current is not None and world.current != state["current"]:
+        elif serves(world, state):
+            state["adopted"] = world.current_sequence if world.current != world.tree else None
             proc["gate"] = "unlock"
             state["outcome"] = None
         else:
             proc["gate"] = "lock-attempt"
     elif gate == "reread":
         state["current"] = world.current
-        if state["current"] is not None and state["current"] == world.tree:
+        if serves(world, state):
+            state["adopted"] = world.current_sequence if world.current != world.tree else None
             to_unlock(world, index, ("served", state["current"]))
         elif world.blocked is not None and world.blocked == world.tree:
             to_unlock(world, index, ("blocked", state["current"]))
         else:
             proc["gate"] = "capture"
     elif gate == "capture":
-        label = world.tree
-        state["candidate"] = label
-        world.captures[label] = world.captures.get(label, 0) + 1
-        if state["current"] == label or label in world.published:
-            proc["gate"] = "publish-snapshot"
-        else:
-            proc["gate"] = "validate"
+        state["round"] = state.get("round", 0) + 1
+        take(world, index)
     elif gate == "validate":
         proc["gate"] = "load"
     elif gate == "load":
         label = state["candidate"]
         if not world.valid(label) and MUTATION != "skip-validate":
-            world.blocked = label
-            to_unlock(world, index, ("blocked", state["current"]))
+            if world.tree != label and state["round"] < ROUNDS and MUTATION != "skip-recapture":
+                proc["gate"] = "reread"
+            else:
+                if world.tree != label and state["round"] < ROUNDS:
+                    world.violations.append("a proof failed on a tree that moved on, and no fresh capture followed")
+                world.blocked = label
+                to_unlock(world, index, ("blocked", state["current"]))
         else:
             proc["gate"] = "publish-snapshot"
     elif gate == "publish-snapshot":
@@ -118,6 +150,7 @@ def advance(world, index):
     elif gate == "publish-pointer":
         label = state["candidate"]
         world.current = label
+        world.current_sequence = state["sequence"]
         world.blocked = None
         state["result"] = ("refreshed" if state["current"] == label else "promoted", label)
         proc["gate"] = "gc"
@@ -128,7 +161,8 @@ def advance(world, index):
         if outcome is None:
             if world.current is None:
                 world.finish(index, "none", None)
-            elif world.current == world.tree or world.current != state["current"]:
+            elif serves(world, state):
+                state["adopted"] = world.current_sequence if world.current != world.tree else None
                 world.finish(index, "served", world.current)
             else:
                 world.finish(index, "busy", world.current)
@@ -147,13 +181,16 @@ def crash(world, index):
 
 
 def laws(world):
-    errors = []
+    errors = list(world.violations)
     if world.current is not None and (world.current not in world.published or not world.valid(world.current)):
         errors.append("the pointer names a snapshot that is not published or not valid")
     holders = [i for i, p in enumerate(world.procs) if p["gate"] in ("reread", "capture", "validate", "load", "publish-snapshot", "publish-pointer", "gc") and not p["crashed"]]
     if len(holders) > 1 or (holders and world.lock != holders[0]):
         errors.append("two lock holders or a holder without the lock")
     for p in world.procs:
+        adopted_sequence = p["state"].get("adopted")
+        if p["result"] and p["result"]["status"] == "served" and adopted_sequence is not None and adopted_sequence <= p["state"]["began"]:
+            errors.append("a process adopted a snapshot captured before it began: " + str(p["result"]))
         if p["result"] and p["result"]["status"] in ("fresh", "served", "promoted", "refreshed", "blocked") and p["result"]["label"] is not None and not world.valid(p["result"]["label"]):
             errors.append("a process runs a broken snapshot: " + str(p["result"]))
     return errors
@@ -287,6 +324,11 @@ if __name__ == "__main__":
         generate(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
     elif command == "expected":
         print(json.dumps([run_case(case) for case in json.load(open(sys.argv[2], encoding="utf-8"))["cases"]], ensure_ascii=False))
+    elif command == "refresh":
+        corpus = json.load(open(sys.argv[2], encoding="utf-8"))
+        for case in corpus["cases"]:
+            case["expected"] = run_case(case)
+        json.dump(corpus, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     elif command == "explore":
         explore()
     else:

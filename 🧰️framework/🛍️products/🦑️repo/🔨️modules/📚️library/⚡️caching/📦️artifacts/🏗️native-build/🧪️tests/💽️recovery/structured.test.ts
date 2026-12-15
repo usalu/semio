@@ -4,7 +4,8 @@ import Ajv from "ajv";
 import evidenceSchema from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json" with {type:"json"};
 import {BoundedDiagnosticsV1,cargoArtifactTempfailEvidenceV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts";
 import {RepoErrorV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {isArtifactCompilerTempfailV1,retryArtifactCompilerTempfailV1,runContainedArtifactAttemptV1} from "../../💽️recovery/🟦️.ts";
+import {isArtifactCompilerTempfailV1,retryArtifactCompilerTempfailV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
+import {runContainedArtifactAttemptV1} from "../../💽️recovery/🟦️.ts";
 import cases from "./structured.json" with {type:"json"};
 
 test("only actual typed compiler admission timeout retries",async()=>{

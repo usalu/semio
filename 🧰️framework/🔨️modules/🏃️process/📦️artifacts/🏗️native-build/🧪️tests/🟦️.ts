@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {registeredToolExecutableV1} from "../../../🧰️tools/🏃️run/🟦️.ts";
 import {type CompilerAdmissionControl} from '../../../🏗️build/🎟️capacity/🟦️.ts';
 import {registerIsolatedBuildTestV1} from "../../../🧪️testing/📥️invocation/🟦️.ts";
@@ -33,8 +34,8 @@ function required<T>(value:T|undefined):T{assert.ok(value!==undefined);return va
 function target(message:Readonly<Record<string,unknown>>):Readonly<Record<string,unknown>>{const value=message.target;assert.ok(value!==null&&typeof value==="object"&&!Array.isArray(value));return value as Readonly<Record<string,unknown>>;}
 
 const relayInvocation = <T>(run: (invocation: any) => Promise<T>): Promise<T> => withScriptProcessEnvelope(createScriptProcessEnvelope({ version: 1, owner: "native-artifacts-test", maximumElapsedMilliseconds: 0 }, {}, Date.now()), run);
-const fixtureOutput = resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!);
-const fixtureLeaseDirectory=join(repository.root,".cache/b/l/m/data");
+const fixtureOutput = resolve(hermeticScratchRootV1("native-build")!);
+const fixtureLeaseDirectory=(mkdirSync(join(fixtureOutput,"l"),{recursive:true}),join(fixtureOutput,"l"));
 function directFixtureOutput():string{
  if(fixtureOutput.length>129)throw Error("Native artifact fixture output exceeds the admitted compiler suffix path budget");
  return fixtureOutput;
@@ -181,7 +182,7 @@ for(const vector of fixture.vectors){const name=`captured native artifacts: ${ve
   if (vector.expectedFailure !== undefined) expect(String(failure)).toContain(vector.expectedFailure);
   if (replacement !== undefined) expect(readFileSync(editPath, "utf8")).toBe(replacement);
   expect(existsSync(policy.captureDirectory) ? readdirSync(policy.captureDirectory) : []).toEqual([]);checkpoint();
-});};if(vector.accepted)test(name,()=>body(()=>undefined),120000);else registerIsolatedBuildTestV1(import.meta.path,name,{bodyMilliseconds:120000,scope:{kind:"body"}},body,/Cargo (artifact build failed|emitted no final artifacts)|Cancel|cancel|abort/u);}
+});};if(vector.accepted)test(name,()=>body(()=>undefined),120000);else registerIsolatedBuildTestV1(import.meta.path,name,{bodyMilliseconds:120000,scope:{kind:"body"}},body,/native-build\.cargo-(artifact-build|emitted-no-final-artifacts-for)|Cargo (artifact build failed|emitted no final artifacts)|Cancel|cancel|abort/u);}
 
 test("actual Cargo artifact capture executes the compiler's retained executable and records its sources",async()=>{const stop=new AbortController();await withBuildStorageV1(stop.signal,async(held,admission,invocation)=>{
  const root=mkdtempSync(join(held.root,"c-")),source=join(root,"owner");mkdirSync(source);const artifacts=join(held.root,"artifacts");mkdirSync(artifacts);
@@ -226,7 +227,7 @@ test("actual Cargo artifact capture executes the compiler's retained executable 
  expect(existsSync(policy.captureDirectory) ? readdirSync(policy.captureDirectory) : []).toEqual([]);
 });}, 120_000);
 
-test("original Cargo publication oracle preserves private final outputs and shared intermediates",async()=>{ const {testCargoArtifactPublication}=await import("./📦️publication/🟦️.ts");await testCargoArtifactPublication(process.env.SEMIO_TEST_ARTIFACT_DIR!); },120000);
+test("original Cargo publication oracle preserves private final outputs and shared intermediates",async()=>{ const {testCargoArtifactPublication}=await import("./📦️publication/🟦️.ts");await testCargoArtifactPublication(hermeticScratchRootV1("native-build")!); },120000);
 
 test("actual Cargo retains the owned resolver lock while the live workspace lock changes during execution",async()=>{
  await withBuildStorageV1(new AbortController().signal,async(held,admission)=>{
@@ -299,14 +300,14 @@ function provenancePhysical(root:string):CurrentPhysicalOwnerV1{const started=pe
 
 test("internal dep-info authority requires the actual selected source before artifact admission",async()=>{
  const sourceOwnerSchema=(await import("../🧬️schema/📌️source-owner/🔣️.json")).default,validate=new Ajv({strict:true}).compile(sourceOwnerSchema);expect(validate(fixture.internalDepInfoOwnership)).toBe(true);expect(validate({...fixture.internalDepInfoOwnership,foreign:"../foreign.rs"})).toBe(false);
- const vector=fixture.internalDepInfoOwnership,root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"i-")),buildDirectory=join(root,"build"),manifest=join(root,"Cargo.toml"),selected=join(root,"selected","libunit.rmeta"),receipt=join(root,"receipt.json");writeFileSync(manifest,'[workspace]\n[package]\nname="unit"\nversion="0.0.0"\nedition="2021"\n[lib]\npath='+JSON.stringify(vector.current)+'\n');mkdirSync(dirname(selected));writeFileSync(selected,vector.artifact);for(const file of[vector.current,vector.foreign])writeFileSync(join(root,file),vector.source);
+ const vector=fixture.internalDepInfoOwnership,root=mkdtempSync(join(hermeticScratchRootV1("native-build")!,"i-")),buildDirectory=join(root,"build"),manifest=join(root,"Cargo.toml"),selected=join(root,"selected","libunit.rmeta"),receipt=join(root,"receipt.json");writeFileSync(manifest,'[workspace]\n[package]\nname="unit"\nversion="0.0.0"\nedition="2021"\n[lib]\npath='+JSON.stringify(vector.current)+'\n');mkdirSync(dirname(selected));writeFileSync(selected,vector.artifact);for(const file of[vector.current,vector.foreign])writeFileSync(join(root,file),vector.source);
  const expected:string[]=[];for(const name of vector.units){const out=join(buildDirectory,"debug","build",vector.package,name,"out");mkdirSync(out,{recursive:true});const artifact=join(out,"libunit.rmeta"),dep=join(out,"libunit.d"),source=join(root,name==="current"?vector.current:vector.foreign);writeFileSync(artifact,vector.artifact);writeFileSync(dep,`${artifact}: ${source}\n# checksum: structural current source identity witness\n`);if(name==="current")expected.push(dep);}
  const reference=Bun.spawn([registeredToolExecutableV1("cargo"),"metadata","--offline","--no-deps","--format-version=1","--manifest-path",manifest],{cwd:root,stdout:"pipe",stderr:"pipe"}),source=await new Response(reference.stdout).text();expect(await reference.exited).toBe(0);const metadata=JSON.parse(source),target=metadata.packages[0].targets[0].src_path;expect(target).toBe(join(root,vector.current));const independent=vector.units.filter((name:string)=>readFileSync(join(buildDirectory,"debug","build",vector.package,name,"out","libunit.d"),"utf8").split("\n")[0]!.endsWith(": "+target));expect(independent).toEqual(["current"]);
  const original={manifest,cwd:root,command:"check",args:[],buildDirectory,builtAtMs:Date.now(),status:0,cancelled:false,units:[{evidence:{version:1,kind:"discovery",paths:[],producer:null},message:{package_id:"path+file://actual#unit@0.0.0",manifest_path:manifest,target:{name:"unit",kind:["lib"],src_path:target},filenames:[selected]}}],buildScripts:[]};await writeCompletedCargoInvocationProvenanceV1(receipt,original,new Map(),root,()=>provenancePhysical(root));const observation=decodeCargoProvenanceV1(readFileSync(receipt,"utf8"));expect(required(observation.units[0]).depInfo.map(row=>row.path)).toEqual(expected);expect(required(observation.units[0]).inputs.map(row=>row.path)).toEqual([target]);
 });
 
 for(const vector of fixture.depInfoBases)test(`compiler dep-info physical owner evidence: ${vector.id}`,async()=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"d-"));
+ const root=mkdtempSync(join(hermeticScratchRootV1("native-build")!,"d-"));
  for(const name of new Set(["Cargo.toml",vector.manifest,vector.unitManifest])){const path=join(root,name);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,"[workspace]\n");}
  for(const name of vector.files)writeFileSync(join(root,name),"observed source");
  for(const directory of vector.directories??[]){mkdirSync(join(root,directory.path));for(const [name,kind]of directory.entries)if(kind==="directory")mkdirSync(join(root,directory.path,name));else writeFileSync(join(root,directory.path,name),"directory input");}
@@ -318,14 +319,14 @@ for(const vector of fixture.depInfoBases)test(`compiler dep-info physical owner 
 });
 
 test("compiler dep-info keeps its base when a restored unit names an absent absolute compiler capture",async()=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"a-")),manifest=join(root,"Cargo.toml"),artifact=join(root,"libunit.rmeta"),depInfo=join(root,"unit.d"),receipt=join(root,"receipt.json"),capture=join(root,"semio-compiler-resources","gone","observation.json");
+ const root=mkdtempSync(join(hermeticScratchRootV1("native-build")!,"a-")),manifest=join(root,"Cargo.toml"),artifact=join(root,"libunit.rmeta"),depInfo=join(root,"unit.d"),receipt=join(root,"receipt.json"),capture=join(root,"semio-compiler-resources","gone","observation.json");
  writeFileSync(manifest,"[workspace]\n");writeFileSync(join(root,"lib.rs"),"observed source");writeFileSync(artifact,"observed artifact");writeFileSync(depInfo,`${artifact}: lib.rs ${capture}\n`);
  await writeCompletedCargoInvocationProvenanceV1(receipt,{manifest,cwd:root,command:"check",args:[],buildDirectory:null,builtAtMs:Date.now(),status:0,cancelled:false,units:[{evidence:{version:1,kind:"discovery",paths:[],producer:null},message:{manifest_path:manifest,target:{src_path:join(root,"lib.rs")},filenames:[artifact]}}],buildScripts:[]},new Map(),root,()=>provenancePhysical(root));
  const unit=required(decodeCargoProvenanceV1(readFileSync(receipt,"utf8")).units[0]),dep=required(unit.depInfo[0]);expect(dep.baseDirectory).toBe(root);expect(cargoDepInfoResolvedSourcesV1(dep)).toEqual([join(root,"lib.rs"),capture].sort());expect(required(unit.inputs.find(row=>row.path===capture)).kind).toBeNull();
 });
 
 const overlongDepInfoV1=async(source:string)=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"w-")),segments:string[]=[];for(let left=218-root.length;left>0;left-=Math.min(left,100))segments.push("c".repeat(Math.min(left,99)));
+ const root=mkdtempSync(join(hermeticScratchRootV1("native-build")!,"w-")),segments:string[]=[];for(let left=218-root.length;left>0;left-=Math.min(left,100))segments.push("c".repeat(Math.min(left,99)));
  const crate=join(root,...segments),manifest=join(crate,"Cargo.toml"),artifact=join(root,"libunit.rmeta"),depInfo=join(root,"unit.d"),receipt=join(root,"receipt.json"),target=join(crate,"lib.rs");
  mkdirSync(crate,{recursive:true});writeFileSync(join(root,"Cargo.toml"),"[workspace]\n");writeFileSync(manifest,"[workspace]\n");writeFileSync(join(root,"lib.rs"),"observed source");writeFileSync(target,"observed source");writeFileSync(artifact,"observed artifact");
  const relative=segments.join("/")+"/lib.rs";writeFileSync(depInfo,`${artifact}: ${source.replace("$REL",relative)}\n`);
@@ -340,7 +341,7 @@ test("compiler dep-info rejects a crate base whose workspace-root-relative sourc
 });
 
 test("compiler dep-info never takes a crate base that re-enters itself through workspace-root-relative sources, whatever the checksum transfer",async()=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"r-")),crate=join(root,"fw","crate"),link=join(crate,"link"),artifact=join(root,"libunit.rmeta"),depInfo=join(root,"unit.d"),receipt=join(root,"receipt.json"),target=join(crate,"lib.rs"),blake="0".repeat(64);
+ const root=mkdtempSync(join(hermeticScratchRootV1("native-build")!,"r-")),crate=join(root,"fw","crate"),link=join(crate,"link"),artifact=join(root,"libunit.rmeta"),depInfo=join(root,"unit.d"),receipt=join(root,"receipt.json"),target=join(crate,"lib.rs"),blake="0".repeat(64);
  mkdirSync(link,{recursive:true});for(const dir of [root,crate])writeFileSync(join(dir,"Cargo.toml"),"[workspace]\n");writeFileSync(target,"observed source");writeFileSync(join(link,"lib.rs"),"observed source");writeFileSync(artifact,"observed artifact");
  writeFileSync(depInfo,`${artifact}: fw/crate/lib.rs fw/crate/link/lib.rs lib.rs\n`+["fw/crate/lib.rs","fw/crate/link/lib.rs","lib.rs"].map(path=>`# checksum:blake3=${blake} file_len:15 ${path}\n`).join(""));
  const physical=provenancePhysical(root),witness={covers:()=>false,canTransfer:()=>true,noteUncheckedInput:()=>{},recheck:async()=>{}} as never,session=new CargoProvenanceSessionV1(sharedProvenanceCustodyV1(root,()=>physical.control),undefined,witness);
@@ -353,7 +354,7 @@ test("compiler dep-info never takes a crate base that re-enters itself through w
 });
 
 test("compiler dep-info drops the cargo uplift whose absolute sources double the crate directory, whatever the witness",async()=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"u-")),segments:string[]=[];for(let left=218-root.length;left>0;left-=Math.min(left,100))segments.push("c".repeat(Math.min(left,99)));
+ const root=mkdtempSync(join(hermeticScratchRootV1("native-build")!,"u-")),segments:string[]=[];for(let left=218-root.length;left>0;left-=Math.min(left,100))segments.push("c".repeat(Math.min(left,99)));
  const crate=join(root,...segments),manifest=join(crate,"Cargo.toml"),artifact=join(root,"libunit.rmeta"),receipt=join(root,"receipt.json"),target=join(crate,"lib.rs"),relative=segments.join("/")+"/lib.rs",blake="0".repeat(64);
  mkdirSync(crate,{recursive:true});for(const dir of [root,crate])writeFileSync(join(dir,"Cargo.toml"),"[workspace]\n");writeFileSync(target,"observed source");writeFileSync(artifact,"observed artifact");
  writeFileSync(join(root,"unit.d"),`${artifact}: ${relative}\n# checksum:blake3=${blake} file_len:15 ${relative}\n`);writeFileSync(join(root,"libunit.d"),`${artifact}: ${join(crate,relative)}\n`);
@@ -367,7 +368,7 @@ test("compiler dep-info still refuses an absolute source over the path limit",as
 });
 
 for(const vector of fixture.compilerResourceCaptures)test(`compiler resource tracked capture: ${vector.id}`,async()=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"o-")),buildDirectory=join(root,"compiler"),resourceRoot=join(buildDirectory,"semio-compiler-resources"),capture=join(resourceRoot,"actual","observation.json");mkdirSync(dirname(capture),{recursive:true});
+ const root=mkdtempSync(join(hermeticScratchRootV1("native-build")!,"o-")),buildDirectory=join(root,"compiler"),resourceRoot=join(buildDirectory,"semio-compiler-resources"),capture=join(resourceRoot,"actual","observation.json");mkdirSync(dirname(capture),{recursive:true});
  const producer=join(root,"producer"),caller=join(root,"caller");mkdirSync(producer);mkdirSync(caller);for(const owner of [producer,caller])writeFileSync(join(owner,"Cargo.toml"),"[workspace]\n");
  const producerSource=join(producer,"lib.rs"),callerSource=join(caller,"lib.rs"),input=join(caller,"resource.txt");for(const path of [producerSource,callerSource,input])writeFileSync(path,"observed bytes");
  const observedAtMs=Date.now()-1000,observation={version:1,kind:"compiler-resource",producer:{manifest:join(producer,"Cargo.toml"),source:producerSource},caller:{manifest:join(caller,"Cargo.toml"),crate:"caller",source:callerSource},builtAtMs:observedAtMs,observedAtMs,completed:true,resources:[{kind:"read",path:input,bytes:Buffer.byteLength("observed bytes"),sha256:createHash("sha256").update("observed bytes").digest("hex"),operation:{source:producerSource,line:1,name:"read"},callsite:{source:callerSource,line:1}}]};if(vector.present)writeFileSync(capture,JSON.stringify(observation));
@@ -378,7 +379,7 @@ for(const vector of fixture.compilerResourceCaptures)test(`compiler resource tra
 });
 
 for(const vector of fixture.resourceReads)test(`in-place resource read authority: ${vector.id}`,async()=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"r-")),input=join(root,"i"),out=join(root,"o"),receipt=join(root,"r.json");mkdirSync(out);
+ const root=mkdtempSync(join(hermeticScratchRootV1("native-build")!,"r-")),input=join(root,"i"),out=join(root,"o"),receipt=join(root,"r.json");mkdirSync(out);
  const consumed=Buffer.from(vector.hex,"hex"),current=Buffer.from(vector.currentHex,"hex"),digest=Buffer.from(await crypto.subtle.digest("SHA-256",consumed)).toString("hex");
  writeFileSync(input,current);const observation={kind:"read",path:input,bytes:consumed.length,sha256:digest,operation:{source:input,line:1,name:"read"}};
  const validate=new Ajv({strict:true}).compile(resourceReadSchema);expect(validate(observation)).toBe(true);expect(validate({...observation,output:join(out,"copy.bin")})).toBe(false);
@@ -388,7 +389,7 @@ for(const vector of fixture.resourceReads)test(`in-place resource read authority
 });
 
 test("actual compiler resource read consumes in-place bytes and tracks only original authority",async()=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"h-")),input=join(root,"i"),capture=join(root,"c"),source=join(root,"m.rs"),binary=join(root,process.platform==="win32"?"m.exe":"m");
+ const root=mkdtempSync(join(hermeticScratchRootV1("native-build")!,"h-")),input=join(root,"i"),capture=join(root,"c"),source=join(root,"m.rs"),binary=join(root,process.platform==="win32"?"m.exe":"m");
  const compilerOwner=fileURLToPath(new URL("../📥️resources/🧮️compiler/🦀️.rs",import.meta.url)),hashOwner=fileURLToPath(new URL("../../../../🔏️hash/🦀️.rs",import.meta.url));writeFileSync(input,Buffer.from("00ff0180","hex"));
  const program=`extern crate self as semio_framework_hash;#[path=${JSON.stringify(hashOwner)}]mod hash_owner;pub use hash_owner::sha256_hex;#[path=${JSON.stringify(compilerOwner)}]mod compiler_owner;fn track(path:&std::path::Path){println!("TRACK:{}",path.display());}fn main(){let args:Vec<String>=std::env::args().collect();let path=std::path::PathBuf::from(&args[1]);let bytes=compiler_owner::with_compiler_resources_v1(&args[5],".",Some(path.clone()),Some(args[2].clone()),track,||compiler_owner::read(&path).unwrap());assert_eq!(bytes,vec![0,255,1,128]);println!("DIGEST:{}",sha256_hex(&bytes));}`;
  writeFileSync(source,program);const built=spawnSync("rustc",["--edition=2024",source,"-o",binary],{cwd:root,encoding:"utf8",timeout:60000});expect(built.status,built.stderr+String(built.error??"")).toBe(0);

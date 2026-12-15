@@ -3,9 +3,10 @@
  * A joint rotation is `q = rest * q_joint` (motion in the node's own frame, axis node-local). `revolute` keeps the twist about `axis` clamped to `[min, max]` rad and drops swing; `prismatic` keeps the translation along `axis` clamped to `[min, max]` m and drops the rest and the rotation;
  * `spherical` clamps the twist to `[twistMin, twistMax]` and the swing cone half angle to `max`; `fixed` ignores the pose; `free` is unlimited.
  * @see ../🧬️schema/🟦️.ts */
-import type { Animation, Channel, Issue, Joint, ModelDocument, Node, Slug, Text, TransformPatch } from "../🧬️schema/🟦️.ts";
-import { compose, dot, normalize, qAxisAngle, qConj, qMul, qNormalize, qSlerp, clamp, lerp3, sub, mul, length, worldMatrices, type M4, type Q4, type V3 } from "../🧮️math/🟦️.ts";
+import type { Animation, Issue, Joint, ModelDocument, Node, Slug, Text, TransformPatch } from "../🧬️schema/🟦️.ts";
+import { compose, dot, normalize, qAxisAngle, qConj, qMul, qNormalize, clamp, sub, mul, length, worldMatrices, type M4, type Q4, type V3 } from "../🧮️math/🟦️.ts";
 import * as portable from "../🧮️math/🎯️portable/🟦️.ts";
+import { evaluateTrack } from "../🎞️keys/🟦️.ts";
 import { materialsOfScene, selectScene, type SceneOption } from "../🎞️scenes/🟦️.ts";
 
 export type PoseSelector = Slug | { readonly animation: Slug; readonly timeS: number; readonly nodes?: Readonly<Record<Slug, TransformPatch>> } | null | undefined;
@@ -141,20 +142,6 @@ function applyJoint(node: Node, joint: Joint, t: LocalTransform, issues: Issue[]
   return out;
 }
 
-const keyed = (c: Channel, width: number, timeS: number): number[] => {
-  const n = c.times.length;
-  const at = (i: number) => c.values.slice(i * width, i * width + width);
-  if (timeS <= c.times[0]!) return at(0);
-  if (timeS >= c.times[n - 1]!) return at(n - 1);
-  let hi = 1;
-  while (c.times[hi]! < timeS) hi++;
-  const lo = hi - 1;
-  if (c.interpolation === "step") return at(lo);
-  const f = (timeS - c.times[lo]!) / (c.times[hi]! - c.times[lo]!);
-  const a = at(lo), b = at(hi);
-  return width === 4 && c.target && "path" in c.target && c.target.path === "rotation" ? qSlerp(a, b, f) : width === 3 ? lerp3(a, b, f) : a.map((v, i) => v + (b[i]! - v) * f);
-};
-
 /** 🔁️ The cycle containing an absolute time, comparing rounded cycle boundaries directly. */
 export const cycleIndex = (timeS: number, durationS: number): number => {
   const cycle = Math.floor(timeS / durationS);
@@ -174,9 +161,9 @@ export function sampleMaterials(document: ModelDocument, animationId: Slug, time
   if (!animation) throw new Error(`unknown animation ${animationId}`);
   const t = clipTime(animation, timeS);
   const out: Record<Slug, { baseColor?: number[]; emissive?: number[] }> = {};
-  for (const c of animation.channels) {
+  for (const c of animation.tracks) {
     if (!("material" in c.target) || (drawn !== undefined && !drawn.has(c.target.material))) continue;
-    (out[c.target.material] ??= {})[c.target.path] = keyed(c, c.target.path === "baseColor" ? 4 : 3, t);
+    (out[c.target.material] ??= {})[c.target.path] = evaluateTrack(animation, c, t);
   }
   return out;
 }
@@ -195,12 +182,12 @@ export function poseModel(whole: ModelDocument, selector?: PoseSelector, option:
     const animation = document.animations.find((a) => a.id === selector.animation);
     if (!animation) throw new Error(`unknown animation ${selector.animation}`);
     const time = clipTime(animation, selector.timeS);
-    for (const c of animation.channels) {
+    for (const c of animation.tracks) {
       if (!("node" in c.target)) continue;
       const t = local.get(c.target.node);
       if (!t) continue;
       const path = c.target.path;
-      const v = keyed(c, path === "rotation" ? 4 : 3, time);
+      const v = evaluateTrack(animation, c, time);
       if (path === "translation") {
         const cycle = animation.loop ? cycleIndex(selector.timeS, animation.durationS) : 0;
         t.translation = c.cycleTranslation === undefined ? v as V3 : [v[0]! + cycle * c.cycleTranslation[0], v[1]! + cycle * c.cycleTranslation[1], v[2]! + cycle * c.cycleTranslation[2]];

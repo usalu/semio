@@ -15,7 +15,7 @@ pub(super) fn segment(value: &str) -> bool {
 
 pub(super) fn owned_ticket_path(layout: &TicketLayout, id: &TicketId) -> TicketResult<String> {
     if !(0..=99).contains(&id.year) || !(1..=12).contains(&id.month) || !(1..=31).contains(&id.day) || id.slug.split('/').any(|value| !segment(value)) { return Err(TicketError::invalid("safe ticket identity required")); }
-    let path = layout.ticket_dir(id); bounded(&path)?; bounded(&layout.important_path(id))?; Ok(path)
+    let path = layout.ticket_dir(id); bounded(&path)?; bounded(&layout.document_path(id))?; Ok(path)
 }
 
 pub(super) fn existing_ancestry<S: TicketStore>(store: &S, path: &str) -> TicketResult<()> {
@@ -74,7 +74,7 @@ pub(super) fn prepare<S: TicketStore>(store: &S, layout: &TicketLayout, id: &Tic
     ancestry(store, &source)?;
     let entries = store.entries(&source)?;
     if entries.len() > 1024 { return Err(TicketError::invalid("bounded immediate draft entries required")); }
-    let mut selected = BTreeSet::from([layout.document_path(id), layout.important_dir(id)]);
+    let mut selected = BTreeSet::from([layout.document_path(id)]);
     let mut moves = Vec::new();
     let mut count = 1;
     for entry in entries {

@@ -2,15 +2,14 @@
 import {expect,test} from "bun:test";
 import {mkdtemp,rm,writeFile} from "node:fs/promises";
 import {join} from "node:path";
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {readUnitHistoryV1,unitLearnedPeakMegabytesV1} from "../../🟦️.ts";
 import {unitGrantMegabytesV1,UNIT_CEILING_POLICY_V1} from "../🟦️.ts";
 import vectors from "./history.json";
 
 const unit={crate:"crate_x",target:"host",final:true};
 for(const row of vectors)test(row.name,async()=>{
- const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;
- if(!artifacts)throw Error("Owning test artifact directory required");
- const root=await mkdtemp(join(artifacts,"unit-history-"));
+ const root=await mkdtemp(join(hermeticScratchRootV1("unit-history"),"unit-history-"));
  try{
   const path=join(root,"units.jsonl"),lines=row.fields.map(field=>typeof field==="string"?field:JSON.stringify(field));
   await writeFile(path,lines.join("\n")+"\n"+(row.tail?JSON.stringify(row.tail):""));

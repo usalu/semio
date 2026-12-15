@@ -1,0 +1,81 @@
+{
+  "schema": null,
+  "seed": null,
+  "width": null,
+  "height": null,
+  "depth": null,
+  "cellSizesX": null,
+  "cellSizesY": null,
+  "cellSizesZ": null,
+  "periodicX": null,
+  "periodicY": null,
+  "periodicZ": null,
+  "tiles": {
+    "removed": [
+      {
+        "id": "floor",
+        "index": 1
+      }
+    ],
+    "inserted": [
+      {
+        "index": 1,
+        "row": {
+          "id": "ground",
+          "weight": 1.0,
+          "media": {
+            "kind": "mesh",
+            "mesh": {
+              "positions": [],
+              "indices": [],
+              "color": {
+                "r": 120,
+                "g": 120,
+                "b": 126,
+                "a": 255
+              }
+            }
+          }
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "rules": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "r-top-floor-wall",
+        "patch": {
+          "tileAId": "ground",
+          "tileBId": null,
+          "direction": null,
+          "allowed": null
+        }
+      }
+    ]
+  },
+  "pinned": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "0:0:0",
+        "patch": {
+          "tileId": "ground"
+        }
+      }
+    ]
+  },
+  "masked": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "solver": null
+}

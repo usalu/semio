@@ -15,6 +15,7 @@
         "waitMilliseconds": 600000,
         "setupSelection": [],
         "boundedAreas": ["unit-cache", "cargo-store", "source-snapshots", "graph-inference", "graph-closures", "graph-derived-nodes", "graph-stat-index", "graph-lock-closures", "graph-generations"],
+        "verifiedAreas": ["rust", "cargo-home"],
         "rustScopedTools": ["rustup", "rust", "wasm-pack", "wasm-bindgen", "trunk"],
         "setupExcluded": [
           "bazel"

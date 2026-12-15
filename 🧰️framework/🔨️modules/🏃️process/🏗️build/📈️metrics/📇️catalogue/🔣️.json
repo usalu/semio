@@ -967,6 +967,94 @@
       }
     },
     {
+      "id": "exec.decline.unmapped-path.module-dir",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: path not mapped: module directory",
+        "de": "Auslagerung abgelehnt: Pfad nicht abgebildet: Modulverzeichnis"
+      }
+    },
+    {
+      "id": "exec.decline.unmapped-path.working-dir",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: path not mapped: working directory",
+        "de": "Auslagerung abgelehnt: Pfad nicht abgebildet: Arbeitsverzeichnis"
+      }
+    },
+    {
+      "id": "exec.decline.unmapped-path.outside-manifest",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: path not mapped: source outside the package",
+        "de": "Auslagerung abgelehnt: Pfad nicht abgebildet: Quelle ausserhalb des Pakets"
+      }
+    },
+    {
+      "id": "exec.decline.unmapped-path.environment",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: path not mapped: environment variable",
+        "de": "Auslagerung abgelehnt: Pfad nicht abgebildet: Umgebungsvariable"
+      }
+    },
+    {
+      "id": "exec.decline.unmapped-path.manifest",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: path not mapped: manifest path",
+        "de": "Auslagerung abgelehnt: Pfad nicht abgebildet: Manifestpfad"
+      }
+    },
+    {
+      "id": "exec.decline.unmapped-path.argument",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: path not mapped: compiler argument",
+        "de": "Auslagerung abgelehnt: Pfad nicht abgebildet: Compiler-Argument"
+      }
+    },
+    {
+      "id": "exec.decline.local-slot.fleet-idle",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: local slot free, fleet idle",
+        "de": "Auslagerung abgelehnt: lokaler Platz frei, Flotte frei"
+      }
+    },
+    {
+      "id": "exec.decline.local-slot.fleet-busy",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: local slot free, fleet busy",
+        "de": "Auslagerung abgelehnt: lokaler Platz frei, Flotte ausgelastet"
+      }
+    },
+    {
       "id": "exec.decline.infrastructure",
       "kind": "counter",
       "unit": "count",
@@ -1363,6 +1451,17 @@
       }
     },
     {
+      "id": "cache.refused.healing",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-refusals",
+      "label": {
+        "en": "Remote cache refused: write held while the store volume is re-attached (503, volume-healing)",
+        "de": "Remote-Cache abgelehnt: Schreiben gehalten, solange das Speicher-Volume wieder angehängt wird (503, volume-healing)"
+      }
+    },
+    {
       "id": "cache.refused.other",
       "kind": "counter",
       "unit": "count",
@@ -1371,6 +1470,50 @@
       "label": {
         "en": "Remote cache refused: any other reason",
         "de": "Remote-Cache abgelehnt: jeder andere Grund"
+      }
+    },
+    {
+      "id": "cache.remote.ac.miss.new",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-misses",
+      "label": {
+        "en": "Remote cache action misses: key never stored (or no longer remembered)",
+        "de": "Fehlgriffe bei Remote-Cache-Aktionen: Schlüssel nie gespeichert (oder nicht mehr erinnert)"
+      }
+    },
+    {
+      "id": "cache.remote.ac.miss.evicted",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-misses",
+      "label": {
+        "en": "Remote cache action misses: key was stored and dropped by the retention",
+        "de": "Fehlgriffe bei Remote-Cache-Aktionen: Schlüssel war gespeichert und wurde von der Aufbewahrung verworfen"
+      }
+    },
+    {
+      "id": "cache.remote.ac.miss.stale",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-misses",
+      "label": {
+        "en": "Remote cache action misses: entry lost a blob and was removed",
+        "de": "Fehlgriffe bei Remote-Cache-Aktionen: Eintrag verlor einen Blob und wurde entfernt"
+      }
+    },
+    {
+      "id": "cache.remote.ac.miss.other",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-misses",
+      "label": {
+        "en": "Remote cache action misses: reason not named by the server (older server, peer)",
+        "de": "Fehlgriffe bei Remote-Cache-Aktionen: Grund vom Server nicht benannt (älterer Server, Nachbar)"
       }
     }
   ]

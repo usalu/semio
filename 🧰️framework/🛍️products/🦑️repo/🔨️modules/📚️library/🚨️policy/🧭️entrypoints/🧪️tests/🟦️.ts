@@ -11,7 +11,8 @@ import schema from "./🧬️schema/🔣️.json";
 
 setDefaultTimeout(120000);
 const here=dirname(fileURLToPath(import.meta.url)),python=testPythonV1();
-class Exit extends Error{constructor(readonly code:number){super("exit "+code);}}
+class Exit extends Error{readonly code: number;
+constructor(code:number){super("exit "+code); this.code=code;}}
 const guarded=<T,>(action:()=>T):{value?:T;errors:string[];exit:number|null}=>{const errors:string[]=[],error=console.error,exit=process.exit;let code:number|null=null,value:T|undefined;console.error=(...parts:unknown[])=>{errors.push(parts.join(" "));};(process as unknown as {exit:(c?:number)=>never}).exit=(c?:number)=>{throw new Exit(c??0);};try{value=action();}catch(thrown){if(thrown instanceof Exit)code=thrown.code;else throw thrown;}finally{console.error=error;process.exit=exit;}return{value,errors,exit:code};};
 for(const[index,row]of corpus.dispatch.entries())test("subcommand dispatch "+index+": "+JSON.stringify(row.segments),()=>{
  const calls:Record<string,string[]|undefined>={};const handlers:Record<string,(rest:string[])=>void>={a:rest=>{calls.a=rest;},run:rest=>{calls.run=rest;}};

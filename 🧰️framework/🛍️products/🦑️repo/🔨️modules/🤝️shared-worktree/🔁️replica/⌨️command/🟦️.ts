@@ -15,9 +15,10 @@ import {refreshBootstrapV1,runBootstrapCommandV1} from "../🥾️bootstrap/🟦
 import {refreshKitV1} from "../../🗺️topology/🥾️provision/🟦️.ts";
 import {consolidateGitV1,refreshConsolidationV1} from "../🧱️consolidate/🟦️.ts";
 import {requestRebaseV1} from "../../🌿️git/🟦️.ts";
-import {normaliseHintPathV1,parseHintTextV1,parseHookInputV1,writeHintV1} from "../../🎣️tiers/🟦️.ts";
+import {normaliseHintPathV1,parseHintTextV1,parseHookInputV1,RETIREMENT_POLICY_V1,writeHintV1} from "../../🎣️tiers/🟦️.ts";
+import {parkV1,unparkV1} from "../🅿️park/🟦️.ts";
+import {REPLICA_PROTOCOL_V1} from "../📶️protocol/🟦️.ts";
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
-import adoptTexts from "../🧲️adopt/📖️texts/🔣️.json" with {type:"json"};
 import conflictTexts from "../📣️conflicts/📖️texts/🔣️.json" with {type:"json"};
 import breakerTexts from "../🧯️delete-breaker/📖️texts/🔣️.json" with {type:"json"};
 import undoTexts from "../↩️undo/📖️texts/🔣️.json" with {type:"json"};
@@ -27,8 +28,8 @@ import {restoreDeletedV1,undoDeletesV1} from "../↩️undo/🟦️.ts";
 import quarantineTexts from "../🚧️quarantine/📖️texts/🔣️.json" with {type:"json"};
 import {gitHeadHashV1,quarantineStalePutsV1,releaseHeldPutsV1} from "../🚧️quarantine/🟦️.ts";
 import {randomBytes} from "node:crypto";
+import {openConflictsV1,queueResolutionV1} from "../📣️conflicts/🔒️holds/🟦️.ts";
 import {acknowledgeConflictsV1,listConflictsV1,pendingNoticeV1,publicConflictV1,readLocalConflictsV1,retrieveConflictV1,type ConflictHomeV1} from "../📣️conflicts/🟦️.ts";
-import {adoptV1,AdoptRefusedV1,type AdoptCategoryV1,type AdoptPlanV1} from "../🧲️adopt/🟦️.ts";
 import {relocateV1,RelocateRefusedV1,type RelocatePhaseV1} from "../📍️relocate/🟦️.ts";
 import {listAccessV1} from "../../🔐️access/🟦️.ts";
 import {editHealthCommandV1} from "../🚒️edit-health/🟦️.ts";
@@ -43,15 +44,15 @@ export type ReplicaCommandResultV1=Readonly<{exitCode:number}>;
 /** 🗣️ The languages of all messages; there is no default among them. */
 export type ReplicaLanguageV1="en"|"de";
 
-type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"undo"|"intend"|"restore"|"quarantine";
+type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"park"|"unpark"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"undo"|"intend"|"restore"|"quarantine";
 type Variables=Readonly<Record<string,string|number>>;
 
 const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
  IDENTITY=["--worktree","--store","--group","--origin","--language"],
  OPTIONS:Readonly<Record<Operation,Readonly<{valued:readonly string[];plain:readonly string[]}>>>={
   seed:{valued:IDENTITY,plain:[]},
-  join:{valued:[...IDENTITY,"--sample"],plain:["--adopt","--dry-run","--force"]},
-  relocate:{valued:["--worktree","--to","--phase","--wait","--sample","--language"],plain:["--dry-run","--force"]},
+  join:{valued:IDENTITY,plain:[]},
+  relocate:{valued:["--worktree","--to","--phase","--wait","--language"],plain:[]},
   run:{valued:["--worktree","--store","--poll","--scan","--debounce","--language"],plain:[]},
   status:{valued:["--worktree","--store","--language"],plain:["--json","--deep"]},
   snapshot:{valued:["--worktree","--store","--language"],plain:[]},
@@ -68,8 +69,10 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
   repair:{valued:["--worktree","--language"],plain:[]},
   fleet:{valued:["--worktree","--store","--language","--wait"],plain:["--json","--diff"]},
   retire:{valued:["--worktree","--store","--language","--reason"],plain:["--undo","--force","--stay"]},
+  park:{valued:["--worktree","--store","--language","--reason"],plain:[]},
+  unpark:{valued:["--worktree","--store","--language"],plain:[]},
   touch:{valued:["--worktree","--language"],plain:["--stdin","--hook"]},
-  conflicts:{valued:["--worktree","--store","--language","--loser","--show","--out"],plain:["--json","--ack"]},
+  conflicts:{valued:["--worktree","--store","--language","--loser","--show","--out","--resolve"],plain:["--json","--ack","--keep-local","--take-theirs","--merge"]},
   confirm:{valued:["--worktree","--origin","--language"],plain:["--discard"]},
   undo:{valued:["--worktree","--store","--origin","--since","--until","--language"],plain:["--dry-run","--json"]},
   intend:{valued:["--worktree","--store","--origin","--prefix","--path","--max","--minutes","--reason","--agent","--language"],plain:["--revert"]},
@@ -80,7 +83,7 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
 
 /** 💬️ Renders one catalogue message in one language. */
 export function replicaTextV1(language:ReplicaLanguageV1,key:string,variables:Variables={}):string{
- const message=({...texts.messages,...adoptTexts.messages,...conflictTexts.messages,...breakerTexts.messages,...undoTexts.messages,...quarantineTexts.messages} as Readonly<Record<string,Readonly<Record<ReplicaLanguageV1,string>>>>)[key];
+ const message=({...texts.messages,...conflictTexts.messages,...breakerTexts.messages,...undoTexts.messages,...quarantineTexts.messages} as Readonly<Record<string,Readonly<Record<ReplicaLanguageV1,string>>>>)[key];
  if(!message)throw Error(`Declared replica message required: ${key}`);
  return message[language].replace(/\{([a-z0-9]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw Error(`Replica message variable missing: ${name}`);return String(value);});
 }
@@ -107,12 +110,12 @@ export function formatReplicaBytesV1(bytes:number):string{
 /** 📝️ The closed arguments of one replica operation: valued options by name, the plain flags that were given, for `retire` the origin named as the first argument and for `touch` every argument that is not an option as a path. */
 export type ReplicaArgumentsV1=Readonly<{operation:Operation;target:string|undefined;paths:readonly string[];values:Readonly<Record<string,string>>;flags:ReadonlySet<string>}>;
 
-/** 🧭️ Reads `seed|join|run|status|snapshot|relay|compact|verify|bootstrap-archive|bootstrap-settle|sync|fleet|edit-health|rebase|repair|retire <origin>|touch <path>…` with its options (`--name value` or `--name=value`); every unknown, misplaced or repeated option is refused in both languages. */
+/** 🧭️ Reads `seed|join|run|status|snapshot|relay|compact|verify|bootstrap-archive|bootstrap-settle|sync|fleet|edit-health|rebase|repair|retire <origin>|park <origin>|unpark <origin>|touch <path>…` with its options (`--name value` or `--name=value`); every unknown, misplaced or repeated option is refused in both languages. */
 export function parseReplicaArgumentsV1(args:readonly string[]):ReplicaArgumentsV1{
  const operation=args[0];
  if(operation===undefined||!Object.hasOwn(OPTIONS,operation))throw Error(both("error.syntax"));
  const allowed=OPTIONS[operation as Operation],seen=new Set<string>(),values:Record<string,string>={},flags=new Set<string>(),paths:string[]=[];
- const target=operation==="retire"&&args[1]!==undefined&&!args[1].startsWith("--")?args[1]:undefined;
+ const target=(operation==="retire"||operation==="park"||operation==="unpark")&&args[1]!==undefined&&!args[1].startsWith("--")?args[1]:undefined;
  for(let index=target===undefined?1:2;index<args.length;index++){
   const argument=args[index]!,cut=argument.indexOf("="),name=cut<0?argument:argument.slice(0,cut);
   if(operation==="touch"&&!argument.startsWith("--")){paths.push(argument);continue;}
@@ -358,9 +361,22 @@ async function retire(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,storeRo
   if(!force&&age!==undefined&&age<=freshSecondsV1){say("error.retire.alive",{origin,age});return {exitCode:1};}
  }
  const hlc=nextHlc(now,current?.hlc,options.originId);
- await writeRetirementV1(storeRoot,{version:1,originId:origin,by:options.originId,hlc,wallMs:parseHlcV1(hlc).ms,reason:undo?"":reason??"",retired:!undo,...undo||parsed.flags.has("--stay")?{}:{autoLift:true}});
+ await writeRetirementV1(storeRoot,{version:1,originId:origin,by:options.originId,hlc,wallMs:parseHlcV1(hlc).ms,reason:undo?"":reason??"",retired:!undo,...undo?{probation:{untilMs:now+RETIREMENT_POLICY_V1.probationMilliseconds}}:parsed.flags.has("--stay")?{}:{autoLift:true}});
  say(undo?"retire.undone":"retire.done",{origin,by:options.originId});
  return {exitCode:0};
+}
+
+/** 🅿️ `park <origin> [--reason text]` writes `origins/<origin>/parked.json` (the daemon of the origin pauses follow and publish); `unpark <origin>` removes it through the lift gate and refuses an origin below the protocol of this code. */
+async function park(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,storeRoot:string,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
+ const origin=parsed.target,lift=parsed.operation==="unpark";
+ if(origin===undefined)throw Error(both(lift?"error.unpark.origin":"error.park.origin"));
+ if(!await storeReachableV1(storeRoot)){say("error.retire.store",{store:storeRoot});return {exitCode:1};}
+ if(!(await listOriginsV1(storeRoot)).includes(origin)){say("error.retire.unknown",{origin,store:storeRoot});return {exitCode:1};}
+ if(!lift){say(await parkV1(storeRoot,origin,options.originId,parsed.values["--reason"]??"",Date.now())==="parked"?"park.done":"park.already",{origin,by:options.originId});return {exitCode:0};}
+ const result=await unparkV1(storeRoot,origin);
+ if(result.resumed){say("unpark.done",{origin});return {exitCode:0};}
+ if(result.reason==="not-parked"){say("unpark.notparked",{origin});return {exitCode:0};}
+ say("unpark.refused",{origin,protocol:result.protocol===null?"none":String(result.protocol),need:String(REPLICA_PROTOCOL_V1)});return {exitCode:1};
 }
 
 const timeOf=(text:string|undefined,fallback:number):number=>{
@@ -459,62 +475,20 @@ async function restore(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  return {exitCode:report.candidates===0?1:0};
 }
 
-const conflictLimit=50,workLimit=1000;
-
-const showPlan=(plan:AdoptPlanV1,say:(key:string,variables?:Variables)=>void):void=>{
- if(plan.renamed.length>0){
-  say("adopt.plan.renamed",{count:plan.renamed.length});
-  for(const path of plan.renamed.slice(0,20))say("adopt.plan.renamed.path",{path});
-  if(plan.renamed.length>20)say("adopt.plan.renamed.more",{count:plan.renamed.length-20});
- }
- for(const category of Object.keys(plan.counts) as AdoptCategoryV1[]){
-  if(plan.counts[category]===0)continue;
-  say("adopt.plan.count",{count:plan.counts[category],label:`@adopt.category.${category}`});
-  for(const path of plan.samples[category])say("adopt.plan.sample",{path});
- }
- for(const category of ["conflict","stale","edit"] as const){
-  const items=plan.decisions.filter(item=>item.category===category),shown=items.slice(0,category==="conflict"?1000:20);
-  for(const item of shown)say(item.modeOnly?"adopt.plan.decision.mode":"adopt.plan.decision",{path:item.path,label:`@adopt.category.${item.category}`,reason:`@adopt.reason.${item.reason}`});
-  if(items.length>shown.length)say("adopt.plan.decisions.more",{count:items.length-shown.length,label:`@adopt.category.${category}`});
- }
- for(const path of plan.nested)say("adopt.plan.nested",{path});
- say("adopt.plan.git",{fleet:plan.git.fleetTip?.slice(0,12)??"-",local:plan.git.localTip?.slice(0,12)??"-",relation:plan.git.relation,staged:plan.git.stagedPaths??"-"});
- say("adopt.plan.evidence",{events:plan.evidence.events,commits:plan.evidence.commits});
- say("adopt.plan.conflicts",{count:plan.counts.conflict,limit:conflictLimit});
- say("adopt.plan.work",{count:plan.counts.publish+plan.counts.edit,limit:workLimit});
-};
-
-async function adopt(parsed:ReplicaArgumentsV1,resolved:Readonly<{options:ReplicaOptionsV1;worktree:string;storeRoot:string}>,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
- const {options,worktree,storeRoot}=resolved,dryRun=parsed.flags.has("--dry-run"),sample=parsed.values["--sample"]===undefined?20:whole("--sample",parsed.values["--sample"],0,1000);
- say(dryRun?"join.adopt.start.dry":"join.adopt.start",{worktree,store:storeRoot,origin:options.originId,group:options.groupId});
- try{
-  const result=await adoptV1(options,{dryRun,force:parsed.flags.has("--force"),sample},context.signal,stream(context));
-  showPlan(result.plan,say);
-  if(dryRun){say("adopt.plan.done");return {exitCode:0};}
-  const {counts,stamp}=result.report!;
-  say("adopt.done",{same:counts.same,materialise:counts.materialise,publish:counts.publish,edit:counts.edit,stale:counts.stale,conflict:counts.conflict,queued:result.queued,report:`.cache/f/lost/adopt-${stamp}.md`});
-  return {exitCode:result.queued>0?1:0};
- }catch(error){
-  if(error instanceof AdoptRefusedV1){say(error.reason==="already-joined"?"error.adopt.joined":"error.adopt.history");return {exitCode:1};}
-  throw error;
- }
-}
-
 async function relocate(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
  const values=parsed.values,target=values["--to"],phase=values["--phase"]??"all";
  if(target===undefined)throw Error(both("error.relocate.to"));
  if(!["prepare","move","finish","all"].includes(phase))throw Error(both("error.relocate.phase"));
- const from=where(context.root,values["--worktree"]??context.root),to=where(context.root,target),dryRun=parsed.flags.has("--dry-run");
+ const from=where(context.root,values["--worktree"]??context.root),to=where(context.root,target);
  say("relocate.start",{from,to,phase});
  try{
-  const result=await relocateV1({from,to,phase:phase as RelocatePhaseV1,dryRun,force:parsed.flags.has("--force"),sample:values["--sample"]===undefined?20:whole("--sample",values["--sample"],0,1000),waitSeconds:values["--wait"]===undefined?0:whole("--wait",values["--wait"],0,86400)},context.signal,stream(context));
-  if(result.plan!==undefined){showPlan(result.plan,say);say("adopt.plan.done");return {exitCode:0};}
+  const result=await relocateV1({from,to,phase:phase as RelocatePhaseV1,waitSeconds:values["--wait"]===undefined?0:whole("--wait",values["--wait"],0,86400)},context.signal,stream(context));
+  if(result.join!==undefined&&result.join.differing>0)say("join.rebaseline",{count:result.join.differing});
   if(result.verify!==undefined)say("relocate.verified",{checked:result.verify.checked});
   say("relocate.done",{step:result.step,origin:(await machineOf(to)??await machineOf(from))?.originId??"-",from,to});
   return {exitCode:0};
  }catch(error){
   if(error instanceof RelocateRefusedV1){say(`error.relocate.${error.reason}`);return {exitCode:1};}
-  if(error instanceof AdoptRefusedV1){say(error.reason==="already-joined"?"error.adopt.joined":"error.adopt.history");return {exitCode:1};}
   throw error;
  }
 }
@@ -537,6 +511,16 @@ async function conflicts(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,cont
   if(result==="ok"){say("conflicts.shown",{sha:show,file,bytes:(await stat(file)).size});return {exitCode:0};}
   say(result==="missing"?"conflicts.missing":"conflicts.corrupt",{sha:show});
   return {exitCode:1};
+ }
+ const resolve=values["--resolve"];
+ if(resolve!==undefined){
+  const picked=(["--keep-local","--take-theirs","--merge"] as const).filter(flag=>parsed.flags.has(flag));
+  if(picked.length!==1)throw Error(both("conflicts.resolve.choice"));
+  const choice=picked[0]!.slice(2) as "keep-local"|"take-theirs"|"merge";
+  if(!openConflictsV1(options.worktree).has(resolve)){say("conflicts.resolve.none",{path:resolve});return {exitCode:1};}
+  queueResolutionV1(options.worktree,resolve,choice);
+  say("conflicts.resolve.queued",{path:resolve,choice:`@conflicts.choice.${choice}`});
+  return {exitCode:0};
  }
  const own=(await readLocalConflictsV1(home)).map(publicConflictV1),loser=values["--loser"];
  const seen=new Set(own.map(item=>`${item.path}\0${item.winnerHlc}\0${item.loserSha256}`)),stored=(await listConflictsV1(options.storeRoot).catch(()=>[])).filter(item=>!seen.has(`${item.path}\0${item.winnerHlc}\0${item.loserSha256}`));
@@ -635,6 +619,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   return {exitCode:0};
  }
  if(parsed.operation==="retire")return retire(parsed,options,storeRoot,say);
+ if(parsed.operation==="park"||parsed.operation==="unpark")return park(parsed,options,storeRoot,say);
  if(parsed.operation==="edit-health")return {exitCode:await editHealthCommandV1({worktree:resolved.worktree,storeRoot,originId:options.originId,languages:replicaLanguagesV1(values["--language"],context.environment),json:parsed.flags.has("--json"),own:parsed.flags.has("--own"),...values["--wait"]===undefined?{}:{waitSeconds:whole("--wait",values["--wait"],0,3600)},write:context.write,signal})};
  if(parsed.operation==="fleet"){
   if(parsed.flags.has("--diff")){
@@ -663,8 +648,6 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   say("seed.done",{files:result.published,bytes:formatReplicaBytesV1(result.bytes)});
   return {exitCode:0};
  }
- if(parsed.operation==="join"&&parsed.flags.has("--adopt"))return adopt(parsed,resolved,context,say);
- if(parsed.operation==="join"&&(parsed.flags.has("--dry-run")||parsed.flags.has("--force")||values["--sample"]!==undefined))throw Error(both("error.adopt.options"));
  if(parsed.operation==="join"){
   say("join.start",{worktree:resolved.worktree,store:storeRoot,origin:options.originId,group:options.groupId});
   const result=await joinV1(options,signal,sink);
@@ -684,6 +667,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
    if(event.event==="code-reverted")say("event.code-reverted",{digest:(event.reason??"").slice(0,12),reason:event.message??"-"});
    if(event.event==="retired")say("event.retired",{origin:options.originId,by:event.origin??"-",reason:event.message===""?"-":event.message??"-"});
    if(event.event==="superseded")say("event.superseded",{path:event.path??"",winner:event.winner??"",reason:event.reason??"-"});
+   if(event.event==="held-ancestor")say("event.held-ancestor",{origin:event.origin??"",path:event.path??"",sha:(event.loser??"").slice(0,12),commit:(event.reason??"").slice(0,12)});
    if(event.event==="stale-put-held")say("event.stale-put-held",{origin:event.origin??"",path:event.path??"",sha:(event.loser??"").slice(0,12),base:(event.message??"").split("base=")[1]?.split(" ")[0]??"-"});
    if(event.event==="stale-base-write")say("event.stale-base-write",{path:event.path??"",sha:(event.loser??"").slice(0,12),base:event.hlc??"-"});
    if(event.event==="stale-republish")say("event.stale-republish",{path:event.path??""});

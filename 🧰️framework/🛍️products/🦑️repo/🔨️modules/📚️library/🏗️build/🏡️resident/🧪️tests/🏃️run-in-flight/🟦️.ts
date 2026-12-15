@@ -27,3 +27,8 @@ test("a grant of its own checkout whose heartbeat is older than two minutes no l
  expect(await runInFlightV1(lane,{directory:grants("stale",[{checkout:lane}],180_000)})).toBe(false);
  expect(await runInFlightV1(lane,{directory:join(base,"absent")})).toBe(false);
 });
+
+test("the grant of a resident service of its own checkout (operation interactive-service) is no run and never keeps a service alive, so a superseded generation still ends",async()=>{
+ expect(await runInFlightV1(lane,{directory:grants("service",[{checkout:lane,operation:"interactive-service"},{checkout:lane,operation:"interactive-service",retainReservation:true}])})).toBe(false);
+ expect(await runInFlightV1(lane,{directory:grants("mixed",[{checkout:lane,operation:"interactive-service"},{checkout:lane,operation:"command"}])})).toBe(true);
+});

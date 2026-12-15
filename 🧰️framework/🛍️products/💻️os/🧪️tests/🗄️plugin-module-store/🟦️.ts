@@ -38,7 +38,8 @@ const utf8 = (value: string) => new TextEncoder().encode(value);
 /** 🧪️ An in-memory Cache Storage cache: exact-URL keys, byte bodies, an optional byte quota. */
 class MemoryCache implements PluginModuleCacheV1 {
   readonly entries = new Map<string, Uint8Array>();
-  constructor(private readonly quotaBytes = Number.POSITIVE_INFINITY) {}
+  private readonly quotaBytes: number;
+  constructor(quotaBytes = Number.POSITIVE_INFINITY) {this.quotaBytes=quotaBytes;}
   async match(request: string) {
     const bytes = this.entries.get(request);
     return bytes === undefined ? undefined : new Response(bytes.slice() as Uint8Array<ArrayBuffer>);

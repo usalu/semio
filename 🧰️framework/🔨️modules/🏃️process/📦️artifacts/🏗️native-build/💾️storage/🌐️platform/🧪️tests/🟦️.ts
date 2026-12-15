@@ -1,4 +1,5 @@
 //! 🛑️ Current platform orchestration must join its authentic physical body before absent or successful settlement.
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import{test,expect}from"bun:test";
 import{Database}from"bun:sqlite";
 import Ajv from"ajv";
@@ -9,7 +10,7 @@ import{loadProductFunctionsV1}from"../../../../../🧪️testing/🧩️extracte
 import * as routing from "../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import fixture from"./🔣️.json";
 import schema from"./🧬️schema/🔣️.json";
-const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;
+const artifacts=hermeticScratchRootV1("native-build");
 if(!artifacts)throw Error("Original test artifact directory required");
 const path=new URL("../🟦️.ts",import.meta.url),source=readFileSync(path,"utf8"),tree=ts.createSourceFile(path.pathname,source,ts.ScriptTarget.ES2022,true),owner=tree.statements.find((node):node is ts.FunctionDeclaration=>ts.isFunctionDeclaration(node)&&node.name?.text==="retireNativePlatformFundedChildStorageV1");
 if(!owner)throw Error("Actual platform child retirement function required");

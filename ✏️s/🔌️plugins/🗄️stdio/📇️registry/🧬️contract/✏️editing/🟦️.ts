@@ -10,8 +10,11 @@ export type SnapshotEditEvent =
   | { operation: "replaceSource"; source: string };
 
 export class SnapshotEditError extends Error {
-  constructor(readonly code: string, readonly path: string, message: string) {
+  readonly code: string;readonly path: string;
+  constructor(code: string, path: string, message: string) {
     super(path ? `${message} at ${path}` : message);
+    this.code = code;
+    this.path = path;
   }
 }
 

@@ -37,7 +37,8 @@ export class ToolTransaction<M> {
   #state: ToolTransactionState = "open";
   readonly #entries: Array<[string, M]> = [];
 
-  constructor(readonly reference: TransactionRef) {}
+  readonly reference: TransactionRef;
+  constructor(reference: TransactionRef) {this.reference=reference;}
 
   /** ↩️ An open transaction restored from persisted tool state: `entries` are upserted in order, so their first-insertion order is kept and a repeated key keeps its first slot with its last mutation. */
   static resume<M>(reference: TransactionRef, entries: ReadonlyArray<readonly [string, M]>): ToolTransaction<M> {
@@ -122,14 +123,24 @@ export class ToolMachineRunner<S extends ToolMachineSpec> {
   #transaction: ToolTransaction<ToolMutation<S>> | undefined;
   #snapshot: Snapshot<S>;
 
+  readonly machine: Machine<S>;
+  readonly tool: string;
+  readonly actor: ToolActor;
+  readonly input: S["Input"];
+  readonly host: Host<S>;
   private constructor(
-    readonly machine: Machine<S>,
-    readonly tool: string,
-    readonly actor: ToolActor,
-    readonly input: S["Input"],
-    readonly host: Host<S>,
+    machine: Machine<S>,
+    tool: string,
+    actor: ToolActor,
+    input: S["Input"],
+    host: Host<S>,
     snapshot: Snapshot<S>,
   ) {
+    this.machine = machine;
+    this.tool = tool;
+    this.actor = actor;
+    this.input = input;
+    this.host = host;
     this.#snapshot = snapshot;
   }
 
@@ -554,10 +565,12 @@ export type ScrubState<M> = { readonly states: readonly string[]; readonly tool:
 
 /** 📄️ One press of a continuous control on one document revision (twin of Rust `Scrub<M>`); a tick or release of another press first host-aborts the open one (`captureLost`). */
 export class Scrub<M> {
+  readonly runner: ToolMachineRunner<ScrubSpec<M>>;
+  readonly baseRevision: string;
   private constructor(
-    readonly runner: ToolMachineRunner<ScrubSpec<M>>,
-    readonly baseRevision: string,
-  ) {}
+    runner: ToolMachineRunner<ScrubSpec<M>>,
+    baseRevision: string,
+  ) {this.runner = runner;this.baseRevision = baseRevision;}
 
   static start<M>(tool: string, actor: ToolActor, baseRevision: string): Scrub<M> {
     const started = ToolMachineRunner.start(scrubMachine<M>(), tool, actor, { gesture: undefined, keys: 0 }, new ScrubHost<M>());
@@ -798,10 +811,12 @@ export function typingMachine<M>(): Machine<TypingSpec<M>> {
 
 /** 🖥️ The typing run's host: its clock is the clock of the input being run, the one `after` timer a deadline the owner checks. */
 export class TypingHost<M> implements Host<TypingSpec<M>> {
+  public nowMs_: number;
+  public deadlineMs: number | undefined;
   constructor(
-    public nowMs_: number = 0,
-    public deadlineMs: number | undefined = undefined,
-  ) {}
+    nowMs_: number = 0,
+    deadlineMs: number | undefined = undefined,
+  ) {this.nowMs_ = nowMs_;this.deadlineMs = deadlineMs;}
   executeEffect(): void {}
   schedule(_actor: ActorId, _timer: TimerId, delayMs: number): void {
     this.deadlineMs = this.nowMs_ + delayMs;
@@ -821,10 +836,12 @@ export type TypingState<M> = { readonly states: readonly string[]; readonly tool
 
 /** ✒️ One typing run (twin of Rust `Typing<M>`); every input runs on its own clock, unique per author and tool. */
 export class Typing<M> {
+  readonly runner: ToolMachineRunner<TypingSpec<M>>;
+  readonly host: TypingHost<M>;
   private constructor(
-    readonly runner: ToolMachineRunner<TypingSpec<M>>,
-    readonly host: TypingHost<M>,
-  ) {}
+    runner: ToolMachineRunner<TypingSpec<M>>,
+    host: TypingHost<M>,
+  ) {this.runner = runner;this.host = host;}
 
   static start<M>(tool: string, actor: ToolActor): Typing<M> {
     const host = new TypingHost<M>();

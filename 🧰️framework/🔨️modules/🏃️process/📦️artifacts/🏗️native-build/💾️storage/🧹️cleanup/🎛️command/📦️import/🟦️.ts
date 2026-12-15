@@ -41,7 +41,13 @@ export async function preparePersistentNativeImportedBackingV1(request:Request,c
  check();
  const outer=lstatSync(root);
  if(!outer.isDirectory()||outer.isSymbolicLink()||stage===backing||claim.byteLength>maximumPhysicalBytes)throw Error("Exact bounded State import root required");
- const parent=lstatSync(dirname(directory));
+ const namespace=dirname(directory);
+ if(!lstatSync(namespace,{throwIfNoEntry:false})){
+  if(dirname(namespace)!==root)throw Error("Exact State import namespace directly under the image root required");
+  check();mkdirSync(namespace,{mode:0o700});
+  await syncNativeCleanupDirectoryV1(root,root,check);
+ }
+ const parent=lstatSync(namespace);
  if(!parent.isDirectory()||parent.isSymbolicLink()||parent.dev!==outer.dev)throw Error("Exact same-volume State import parent required");
  if(!lstatSync(directory,{throwIfNoEntry:false})){
   check();mkdirSync(directory,{mode:0o700});

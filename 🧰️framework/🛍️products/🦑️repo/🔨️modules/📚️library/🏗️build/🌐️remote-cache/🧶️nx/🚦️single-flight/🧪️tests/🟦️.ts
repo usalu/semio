@@ -112,6 +112,25 @@ test("a cache that refuses claims (read-only token, old server) is a plain cache
  expect(events).toEqual(["unavailable"]);expect(flight.counters()).toMatchObject({unclaimed:2,claimed:0});
 });
 
+test("a held or refused write is skipped as not stored with a bilingual notice and reads stay a miss, never a failed task",async()=>{
+ const upstreamCalls:string[]=[],events:Array<{kind:string;cause?:string}>=[];
+ const held=Object.assign(async(input:URL|RequestInfo,init?:RequestInit)=>{
+  const url=String(input),method=init?.method??"GET";upstreamCalls.push(method+" "+url);
+  if(url.includes("/claim/"))return Response.json({state:"granted",owner:"x",untilMilliseconds:1,ttlMilliseconds:1000});
+  if(url.endsWith("/healthz"))return new Response("{}",{status:200});
+  return new Response("Held back after a refused credential\n",{status:401,headers:{"x-semio-refusal":"held","x-semio-refusal-cause":"retired"}});
+ },{preconnect:globalThis.fetch.preconnect});
+ const flight=await startNxFlightV1({upstream:"http://127.0.0.1:1",instance:"main",token:"t",fetch:held,report:event=>events.push(event),timing:{claimTimeoutMilliseconds:300}});stops.push(()=>flight.stop());
+ const id=key("retired"),digest="b".repeat(64);
+ expect((await put(flight,id,"archive")).status).toBe(200);
+ expect((await put(flight,key("retired2"),"archive")).status).toBe(200);
+ const blob=await fetch(`${flight.url}/cas/${digest}`,{method:"PUT",headers:authorized(flight),body:"bytes"});expect(blob.status).toBe(200);await blob.text();
+ const read=await fetch(`${flight.url}/cas/${digest}`,{headers:authorized(flight)});expect(read.status).toBe(404);await read.text();
+ expect(events.filter(event=>event.kind==="refused")).toEqual([{kind:"refused",endpoint:"http://127.0.0.1:1",cause:"retired"}]);
+ expect(upstreamCalls.filter(call=>call.startsWith("PUT"))).toHaveLength(1);
+ for(const language of["en","de"] as const)expect(nxFlightTextV1(language,{kind:"refused",endpoint:"e",cause:"retired"})).toContain("retired");
+});
+
 test("the upload carries the slot the executor announced and nothing else about the task leaks upstream",async()=>{
  const seen:Array<Record<string,string>>=[];
  const upstream=await startNxFlightV1({upstream:"http://127.0.0.1:1",instance:"main",token:"t",fetch:Object.assign(async(input:URL|RequestInfo,init?:RequestInit)=>{

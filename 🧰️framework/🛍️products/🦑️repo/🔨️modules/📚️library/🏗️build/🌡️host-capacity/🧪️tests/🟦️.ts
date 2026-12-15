@@ -301,7 +301,7 @@ test("The floor scales with the memory of the machine, and a 16 GB machine carri
  const before=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:{...buildPolicy.hostCapacity.memory,floorBasisPoints:2000,floorMinimumMegabytes:4096,floorMaximumMegabytes:8192}});
  const sample:HostSampleV1=host({totalMegabytes:16384,availableMegabytes:9000,cores:8,load:null}),ask=buildCapacityAskV1(["run","@x/y:build","--parallel=1"],{},BUILD_HOST_CAPACITY_POLICY_V1)!;
  const base=sizeHostRequestV1(BUILD_HOST_CAPACITY_POLICY_V1,{id:"aaaaaaaa1",operation:ask.operation,preferredJobs:1,kinds:ask.kinds})!;
- const queue=(ratio:number):HostWaiterV1[]=>Array.from({length:6},(_,index)=>({request:{...rampHostRequestV1(base,scaleHostRequestV1(BUILD_HOST_CAPACITY_POLICY_V1,{...base,id:`req${index}aaaaaa`},ratio,16384-2048),{ratioBasisPoints:ratio,rampMilliseconds:300000,samples:5,quick:false})},arrivedAtMs:index,pid:1}));
+ const queue=(ratio:number):HostWaiterV1[]=>Array.from({length:6},(_,index)=>({request:{...rampHostRequestV1(base,scaleHostRequestV1(BUILD_HOST_CAPACITY_POLICY_V1,{...base,id:`req${index}aaaaaa`},ratio,16384-2048),{ratioBasisPoints:ratio,rampMilliseconds:300000,samples:5,quick:false})},arrivedAtMs:index,pid:1,startMs:1}));
  const admitted=(policy:typeof before,ratio:number)=>evaluateHostCapacityV1(policy,sample,[],queue(ratio),1_000_000).decisions.filter(row=>row.verdict==="admit").length;
  expect(admitted(before,10000)).toBe(1);
  expect(admitted(BUILD_HOST_CAPACITY_POLICY_V1,10000)).toBe(1);

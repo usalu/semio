@@ -147,44 +147,34 @@ test("the release sweep queues the genuine puts of the held backlog, leaves the 
  }finally{await closeReplicaV1(b);}
 },120_000);
 
-test("a blind re-put of a replaced content on a head its origin never held is held, the author's own revert on the head applies",async()=>{
+test("a put of an older content on the head applies, whoever wrote it: its base is the head, so its writer applied the head",async()=>{
  const {tree,put,open}=await world();
  const b=await open();
  try{
   await put("g1-m08","one\n",-9000,null);await followOnceV1(b);
   await put("g1-m03","two\n",-8000,sha("one\n"));await followOnceV1(b);
   await put("g1-m14","one\n",-7000,sha("two\n"));await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("one\n");
+  await put("g1-m03","two\n",-6000,sha("one\n"));await followOnceV1(b);
   expect(readFileSync(join(tree,path),"utf8")).toBe("two\n");
-  await put("g1-m03","one\n",-6000,sha("two\n"));await followOnceV1(b);
+  await put("g1-m03","one\n",-5000,sha("two\n"));await followOnceV1(b);
   expect(readFileSync(join(tree,path),"utf8")).toBe("one\n");
  }finally{await closeReplicaV1(b);}
 },120_000);
 
-test("the evidence that an origin saw the head survives a restart: its revert on that head still applies",async()=>{
- const {tree,put,open}=await world();
- let b=await open();
- try{
-  await put("g1-m08","one\n",-9000,null);await followOnceV1(b);
-  await put("g1-m03","two\n",-8000,sha("one\n"));await followOnceV1(b);
-  await put("g1-m05","two\n",-7000,sha("two\n"));await followOnceV1(b);
-  await closeReplicaV1(b);
-  b=await open();
-  await put("g1-m05","one\n",-6000,sha("two\n"));await followOnceV1(b);
-  expect(readFileSync(join(tree,path),"utf8")).toBe("one\n");
- }finally{await closeReplicaV1(b);}
-},120_000);
-
-test("the explicit republish marker lifts the hold of a put on the head itself and nothing else",async()=>{
+test("a put without a base or on an older base stays held, the explicit republish marker lifts neither",async()=>{
  const {tree,put,open}=await world();
  const b=await open();
  try{
   await put("g1-m08","one\n",-9000,null);await followOnceV1(b);
   await put("g1-m03","two\n",-8000,sha("one\n"));await followOnceV1(b);
-  await put("g1-m14","one\n",-7000,sha("two\n"));await followOnceV1(b);
-  expect(readFileSync(join(tree,path),"utf8")).toBe("two\n");
-  await put("g1-m14","one\n",-6000,null,true);await followOnceV1(b);
-  expect(readFileSync(join(tree,path),"utf8")).toBe("two\n");
-  await put("g1-m14","one\n",-5000,sha("two\n"),true);await followOnceV1(b);
+  await put("g1-m05","three\n",-7500,sha("two\n"));await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("three\n");
+  await put("g1-m14","one\n",-7000,null,true);await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("three\n");
+  await put("g1-m14","one\n",-6000,sha("one\n"),true);await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("three\n");
+  await put("g1-m14","one\n",-5000,sha("three\n"));await followOnceV1(b);
   expect(readFileSync(join(tree,path),"utf8")).toBe("one\n");
  }finally{await closeReplicaV1(b);}
 },120_000);

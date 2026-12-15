@@ -1,6 +1,6 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import fixture from "./🔣️.json" with {type:"json"};
@@ -16,6 +16,17 @@ test("an independent Python model gives the same frames and dependency files",()
  expect(run.status,run.stderr).toBe(0);
  const model=JSON.parse(run.stdout) as {frames:(typeof fixture.frames[number]["expected"])[];depInfos:string[]};
  expect(model.frames).toEqual(fixture.frames.map(row=>row.expected));expect(model.depInfos).toEqual(fixture.depInfos.map(row=>row.expected));
+});
+test("a workspace reached through a link is remapped by the directory the compiler sees, so two cuts at linked places give one set of recorded names",()=>{
+ const root=realpathSync(mkdtempSync(join(tmpdir(),"frame-link-")));
+ try{
+  const real=join(root,"real"),link=join(root,"link");mkdirSync(join(real,"pkg"),{recursive:true});symlinkSync(real,link);
+  const oracle=spawnSync("python3",["-I","-c","import os,sys;print(os.path.realpath(sys.argv[1]))",link],{encoding:"utf8"}).stdout.trim();
+  expect(oracle).toBe(real);
+  const frame=workspaceFrameV1({args:["src/lib.rs","--remap-path-prefix="+join(real,"pkg")+"=."],cwd:join(real,"pkg"),manifest:join(real,"pkg"),workspace:link,source:"src/lib.rs"});
+  expect(frame?.args).toEqual(["pkg/src/lib.rs","--remap-path-prefix="+oracle+"=."]);
+  expect(frame?.cwd).toBe(link);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });
 test("files are linked under Cargo's names, once, with the dependency file rewritten, and a unit without a second name has nothing to link",()=>{
  const root=realpathSync(mkdtempSync(join(tmpdir(),"h338-link-")));

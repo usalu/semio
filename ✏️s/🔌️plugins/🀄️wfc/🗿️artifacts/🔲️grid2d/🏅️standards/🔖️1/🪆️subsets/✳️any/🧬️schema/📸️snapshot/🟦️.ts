@@ -78,9 +78,26 @@ export interface WfcCell2d {
   y: number;
 }
 
+export type WfcHeuristic2d = "weighted-entropy" | "mrv" | "scanline";
+export type WfcRestartKind2d = "never" | "fixed" | "geometric" | "luby";
+
+export interface WfcRestart2d {
+  kind: WfcRestartKind2d;
+  base?: bigint;
+  factor?: Binary64;
+}
+
+export interface WfcSolver2d {
+  heuristic: WfcHeuristic2d;
+  maxBacktracks?: bigint;
+  restart: WfcRestart2d;
+  maxAttempts: number;
+}
+
 export interface Grid2dSnapshot {
   /** 🧬️ @state artifact */ schema: string;
   /** 🌱️ @state artifact */ seed: bigint;
+  /** ⚙️ @state artifact */ solver: WfcSolver2d;
   /** ↔️ @state artifact */ width: number;
   /** ↕️ @state artifact */ height: number;
   /** 🧩️ @state artifact */ cellWidth: Binary64;

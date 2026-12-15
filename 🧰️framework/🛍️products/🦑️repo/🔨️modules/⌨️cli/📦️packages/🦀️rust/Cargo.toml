@@ -28,6 +28,7 @@ name = "raw-verb-help"
 path = "../../🧪️tests/🧰️raw-verb-help/🦀️.rs"
 
 [dependencies]
+semio-framework-image-detach = { path = "../../../../../../🔨️modules/🏃️process/💿️image-detach/📦️packages/🦀️rust" }
 semio-framework-repo-graph-pinned-snapshot = { path = "../../../📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📌️pinned-snapshot/📦️packages/🦀️rust" }
 semio-framework-print-tectonic-custody = { path = "../../../../../📓️print/🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/📦️packages/🦀️rust" }
 semio-framework-repo-scheduler-identity = { path = "../../../📚️library/🏗️build/🧭️invocation/🗓️schedule/🔑️identity/📦️packages/🦀️rust" }
@@ -122,6 +123,7 @@ semio-framework-repo-source-materialization = { path = "../../../📚️library/
 semio-framework-repo-mcp = { path = "../../../🔌️mcp/📦️packages/🦀️rust" }
 semio-framework-repo-mcp-front = { path = "../../../🔌️mcp/🛡️front/📦️packages/🦀️rust" }
 machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+js_runtime = { package = "semio-framework-process-js-runtime", path = "../../../../../../🔨️modules/🏃️process/🏗️build/🧰️js-runtime/📦️packages/🦀️rust" }
 semio-framework-process-metrics = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust" }
 semio-framework-repo-metrics = { path = "../../../📊️metrics/📦️packages/🦀️rust" }
 semio-framework-repo-model = { path = "../../../📐️model/📦️packages/🦀️rust" }
@@ -136,6 +138,7 @@ semio-framework-repo-tool-process = { path = "../../🧭️repo-cli/🧰️tools
 semio-framework-repo-typecheck-command = { path = "../../../📚️library/🏗️build/🔬️typecheck/⌨️command/📦️packages/🦀️rust" }
 semio-framework-repo-scheduler-command = { path = "../../../📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust" }
 semio-framework-repo-claim-command = { path = "../../../📚️library/🏗️build/🏷️claims/⌨️command/📦️packages/🦀️rust" }
+semio-framework-repo-prelaunch = { path = "../../../📚️library/🏗️build/🛫️prelaunch/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-unit-hashes-policy = { path = "../../../📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-repo-cli-launcher-context = { path = "../../🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
 semio-framework-repo-limits-command = { path = "../../../📚️library/🏗️build/🚧️limits/⌨️command/📦️packages/🦀️rust" }

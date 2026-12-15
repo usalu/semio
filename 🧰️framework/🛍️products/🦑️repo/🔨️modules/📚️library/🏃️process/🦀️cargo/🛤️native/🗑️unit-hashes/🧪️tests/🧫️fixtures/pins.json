@@ -1,0 +1,129 @@
+{
+ "policy": {
+  "pinKeyCharacters": 64,
+  "pinMaximumFileBytes": 1048576,
+  "pinTtlMilliseconds": 21600000
+ },
+ "cases": [
+  {
+   "name": "a fresh file pins every key it lists",
+   "now": 1000000000,
+   "files": [
+    {
+     "name": "s1.jsonl",
+     "ageMs": 1000,
+     "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n"
+    }
+   ],
+   "expected": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   ]
+  },
+  {
+   "name": "a file one millisecond past its time to live pins nothing",
+   "now": 1000000000,
+   "files": [
+    {
+     "name": "s1.jsonl",
+     "ageMs": 21600001,
+     "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "a file exactly at its time to live still pins",
+   "now": 1000000000,
+   "files": [
+    {
+     "name": "s1.jsonl",
+     "ageMs": 21600000,
+     "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+    }
+   ],
+   "expected": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ]
+  },
+  {
+   "name": "a file that is no jsonl file pins nothing",
+   "now": 1000000000,
+   "files": [
+    {
+     "name": "s1.txt",
+     "ageMs": 0,
+     "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "a file over the byte bound pins nothing, one at the bound pins",
+   "now": 1000000000,
+   "files": [
+    {
+     "name": "big.jsonl",
+     "ageMs": 0,
+     "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+     "padBytes": 1048576
+    },
+    {
+     "name": "fit.jsonl",
+     "ageMs": 0,
+     "body": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n",
+     "padBytes": 1048511
+    }
+   ],
+   "expected": [
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   ]
+  },
+  {
+   "name": "lines that are no keys pin nothing",
+   "now": 1000000000,
+   "files": [
+    {
+     "name": "s1.jsonl",
+     "ageMs": 0,
+     "body": "abc\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0\n\ncccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\n"
+    }
+   ],
+   "expected": [
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   ]
+  },
+  {
+   "name": "sessions overlap in one sorted set",
+   "now": 1000000000,
+   "files": [
+    {
+     "name": "s2.jsonl",
+     "ageMs": 5,
+     "body": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+    },
+    {
+     "name": "s1.jsonl",
+     "ageMs": 9,
+     "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n0000000000000000000000000000000000000000000000000000000000000000\n"
+    },
+    {
+     "name": "dead.jsonl",
+     "ageMs": 99999999,
+     "body": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\n"
+    }
+   ],
+   "expected": [
+    "0000000000000000000000000000000000000000000000000000000000000000",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+   ]
+  },
+  {
+   "name": "no files pin nothing",
+   "now": 1000000000,
+   "files": [],
+   "expected": []
+  }
+ ]
+}

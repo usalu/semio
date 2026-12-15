@@ -4,7 +4,7 @@
 //! patterns are only taken from fully in-bounds windows, and a narrower symmetry group, because a
 //! flower that is upside down is not a flower.
 
-use crate::schema::snapshot::{BitmapColor, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapSnapshot, WFC_BITMAP_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{BitmapColor, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapSnapshot, BitmapSolver, WFC_BITMAP_DOCUMENT_SCHEMA};
 use semio_plugin::ExampleSource;
 use semio_ui_locale::LocalizedLabel;
 
@@ -65,6 +65,7 @@ pub fn snapshot() -> BitmapSnapshot {
     BitmapSnapshot {
         schema: WFC_BITMAP_DOCUMENT_SCHEMA.into(),
         seed: SEED,
+        solver: BitmapSolver::default(),
         input: BitmapInput {
             width: EDGE,
             height: EDGE,

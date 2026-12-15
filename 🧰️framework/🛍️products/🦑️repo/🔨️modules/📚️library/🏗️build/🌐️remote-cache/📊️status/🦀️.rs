@@ -168,7 +168,7 @@ pub fn scan(root: &Path, args: &Arguments, mut checkpoint: impl FnMut() -> io::R
     checkpoint()?;
     Ok(usage::scan(&directory.join("v1"), |_| checkpoint())?.map_or(Value::Null, |row| object([
         ("directory", directory.to_string_lossy().as_ref().into()),
-        ("entries", row.entries.into()), ("bytes", row.bytes.into()), ("maximumBytes", policy["maximumBytes"].clone()),
+        ("entries", row.entries.into()), ("bytes", row.bytes.into()), ("maximumBytes", policy["sizing"]["maximumBytes"].clone()),
     ])))
 }
 

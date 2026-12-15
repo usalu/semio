@@ -13,7 +13,7 @@ import{parseCounterLedgerV1,readEventCountsV1}from"../../../📈️counter-ledge
 import{casCensusPathV1,casCounterDirectoryV1,casRootV1}from"../../../🗄️cas/🗃️store/🟦️.ts";
 import{NX_CACHE_POLICY_V1}from"../../../../⚡️caching/🚀️bootstrap/📊️nx-cache/🟦️.ts";
 import{readOffloadCountersV1,readOffloadReasonCountersV1}from"../../🚀️offload/📊️counters/🟦️.ts";
-import{readRemoteCacheClientGroupsV1,readRemoteCacheRefusalReasonsV1}from"../../../🌐️remote-cache/🛰️fleet/🧮️client-counters/🟦️.ts";
+import{readRemoteCacheClientGroupsV1,readRemoteCacheMissReasonsV1,readRemoteCacheRefusalReasonsV1}from"../../../🌐️remote-cache/🛰️fleet/🧮️client-counters/🟦️.ts";
 import type{RemoteExecutionSidecarContextV1}from"../🧰️shared/🟦️.ts";
 
 export{metricsScratchPathV1};
@@ -51,6 +51,7 @@ export function fleetMetricsSourcesV1(input:Readonly<{root:string;environment:Re
   },
   remoteCache:()=>({groups:readRemoteCacheClientGroupsV1(input.root)}),
   remoteCacheRefusals:()=>readRemoteCacheRefusalReasonsV1(input.root),
+  remoteCacheMisses:()=>readRemoteCacheMissReasonsV1(input.root),
   skipReasons:()=>readBuildCountersV1(input.root).skipReasons,
   offloadReasons:()=>readOffloadReasonCountersV1(input.root),
   pool:()=>{

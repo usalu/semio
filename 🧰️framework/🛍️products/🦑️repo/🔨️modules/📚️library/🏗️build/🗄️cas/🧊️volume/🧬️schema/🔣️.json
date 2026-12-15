@@ -1,21 +1,50 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Owned volume of the host store / Eigenes Volume des Rechnerspeichers",
-  "$comment": "EN: On macOS the host store lives on a volume that the repository itself creates from a seeded disk image (the `.fseventsd/no_log` and `.metadata_never_index` markers are part of the seed, because macOS creates the service directory root-owned on the first mount and a marker written afterwards does not stop the event log until the next attach). With the marker the operating system keeps no change log for the volume, so the thousands of object writes per minute cost no event-service memory. The image sits next to the store root with the suffix imageSuffix and is created at capacityBytes (sparse: the host holds only what the store writes). A legacy store that already fills the root as a plain directory is never touched unless the operator asks for reset. Other platforms keep the plain directory. DE: Unter macOS liegt der Rechnerspeicher auf einem Volume, das das Repository selbst aus einem vorbefuellten Abbild anlegt (die Marken `.fseventsd/no_log` und `.metadata_never_index` gehoeren zum Abbild, weil macOS das Dienstverzeichnis beim ersten Einhaengen root-eigen anlegt und eine spaeter geschriebene Marke das Ereignisprotokoll erst beim naechsten Einhaengen stoppt). Mit der Marke fuehrt das Betriebssystem kein Aenderungsprotokoll fuer das Volume, sodass die tausenden Objektschreibvorgaenge je Minute keinen Speicher des Ereignisdienstes kosten. Das Abbild liegt neben der Wurzel des Speichers mit der Endung imageSuffix und wird mit capacityBytes angelegt (duenn besetzt: der Rechner haelt nur, was der Speicher schreibt). Ein alter Speicher, der die Wurzel als gewoehnliches Verzeichnis fuellt, wird nur auf ausdruecklichen Wunsch (reset) angefasst. Andere Plattformen behalten das gewoehnliche Verzeichnis.",
+  "$comment": "EN: On macOS the host store lives on a volume that the repository itself creates from a seeded disk image (the `.fseventsd/no_log` and `.metadata_never_index` markers are part of the seed, because macOS creates the service directory root-owned on the first mount and a marker written afterwards does not stop the event log until the next attach). With the marker the operating system keeps no change log for the volume, so the thousands of object writes per minute cost no event-service memory. The image sits next to the store root with the suffix imageSuffix and is created at capacityBytes (sparse: the host holds only what the store writes). A legacy store that already fills the root as a plain directory is moved aside (renamed, never deleted) so that no operator step is needed; reset removes it instead. Other platforms keep the plain directory. DE: Unter macOS liegt der Rechnerspeicher auf einem Volume, das das Repository selbst aus einem vorbefuellten Abbild anlegt (die Marken `.fseventsd/no_log` und `.metadata_never_index` gehoeren zum Abbild, weil macOS das Dienstverzeichnis beim ersten Einhaengen root-eigen anlegt und eine spaeter geschriebene Marke das Ereignisprotokoll erst beim naechsten Einhaengen stoppt). Mit der Marke fuehrt das Betriebssystem kein Aenderungsprotokoll fuer das Volume, sodass die tausenden Objektschreibvorgaenge je Minute keinen Speicher des Ereignisdienstes kosten. Das Abbild liegt neben der Wurzel des Speichers mit der Endung imageSuffix und wird mit capacityBytes angelegt (duenn besetzt: der Rechner haelt nur, was der Speicher schreibt). Ein alter Speicher, der die Wurzel als gewoehnliches Verzeichnis fuellt, wird beiseitegelegt (umbenannt, nie geloescht), sodass kein Handgriff noetig ist; reset entfernt ihn stattdessen. Andere Plattformen behalten das gewoehnliche Verzeichnis.",
   "definitions": {
     "Protocol": {
       "const": {
         "version": 1,
         "platform": "darwin",
-        "capacityBytes": 137438953472,
+        "capacityBytes": 549755813888,
         "exceedsImageCap": true,
         "exceedsImageCapReason": {
-          "en": "The host store holds a working set of about 60 GiB on one volume; an image of at most 2^35 bytes would be full at once. Its space is returned through the compaction of the store, not through the shrinking of a mounted image.",
-          "de": "Der Rechnerspeicher hält eine Arbeitsmenge von etwa 60 GiB auf einem Volume; ein Abbild von höchstens 2^35 Bytes wäre sofort voll. Sein Platz wird durch die Verdichtung des Speichers zurückgegeben, nicht durch das Schrumpfen eines eingehängten Abbilds."
+          "en": "The volume is elastic: a sparse bundle declared at the policy maximum (`remoteCache.server.sizing.maximumBytes`) that occupies only the bands it has written and never needs a detach to grow. The real quota is the derived size of the cache, bounded by the host's room above `disk.floorBytes`; a fixed image of at most 2^35 bytes would be full at once.",
+          "de": "Das Volume ist elastisch: ein duenn besetztes Sparse-Bundle, deklariert auf dem Maximum der Richtlinie (`remoteCache.server.sizing.maximumBytes`), das nur die geschriebenen Baender belegt und zum Wachsen nie ein Aushaengen braucht. Die eigentliche Quote ist die abgeleitete Groesse des Caches, begrenzt durch den Platz des Rechners ueber `disk.floorBytes`; ein festes Abbild von hoechstens 2^35 Bytes waere sofort voll."
         },
-        "imageSuffix": ".dmg",
+        "imageSuffix": ".sparsebundle",
+        "quarantineInfix": ".legacy-",
         "marker": "v1",
-        "commandMilliseconds": 600000
+        "commandMilliseconds": 600000,
+        "imageFormat": "UDSB",
+        "legacyImageSuffix": ".dmg",
+        "stagingSuffix": ".next",
+        "migratingSuffix": ".migrating",
+        "copyProgram": "/usr/bin/rsync",
+        "copyArguments": [
+          "-a",
+          "--delete",
+          "--exclude=/.fseventsd",
+          "--exclude=/.Trashes",
+          "--exclude=/.Spotlight-V100",
+          "--exclude=/.metadata_never_index"
+        ],
+        "inventoryExcluded": [
+          ".fseventsd",
+          ".Trashes",
+          ".Spotlight-V100",
+          ".metadata_never_index"
+        ],
+        "copyPasses": 6,
+        "detachAttempts": 60,
+        "detachBackoffMilliseconds": 5000,
+        "copyVanishedCodes": [
+          23,
+          24
+        ],
+        "detachReportEvery": 6,
+        "unexpectedInfix": ".unexpected-"
       }
     },
     "Facts": {
@@ -59,39 +88,42 @@
       "enum": [
         "foreign-mount",
         "unsafe-image",
-        "unsafe-root",
-        "legacy-store"
+        "unsafe-root"
       ]
     },
     "Texts": {
       "const": {
         "creating": {
-          "en": "Creating the volume of the host store at {image} ({gib} GiB, sparse).",
-          "de": "Das Volume des Rechnerspeichers wird in {image} angelegt ({gib} GiB, duenn besetzt)."
+          "en": "Creating the elastic volume of the host store at {image} ({gib} GiB declared, it occupies only what is written).",
+          "de": "Das elastische Volume des Rechnerspeichers wird in {image} angelegt ({gib} GiB deklariert, es belegt nur, was geschrieben wird)."
+        },
+        "unmounted": {
+          "en": "The volume of the host store at {root} is not mounted (something detached it): writes stop, the volume is attached again.",
+          "de": "Das Volume des Rechnerspeichers unter {root} ist nicht eingehaengt (etwas hat es ausgehaengt): Schreibvorgaenge stoppen, das Volume wird wieder eingehaengt."
+        },
+        "healed": {
+          "en": "The volume at {root} is attached again; a plain spill was moved aside and writes resume.",
+          "de": "Das Volume unter {root} ist wieder eingehaengt; ein gewoehnlicher Ueberlauf wurde beiseitegelegt und Schreibvorgaenge laufen weiter."
+        },
+        "heal-failed": {
+          "en": "The volume at {root} could not be attached again; it is tried at the next check.",
+          "de": "Das Volume unter {root} konnte nicht wieder eingehaengt werden; beim naechsten Pruefen wird es erneut versucht."
         },
         "attaching": {
           "en": "Attaching the volume of the host store at {root}.",
           "de": "Das Volume des Rechnerspeichers wird unter {root} eingehaengt."
         },
-        "resetting": {
-          "en": "Removing the legacy host store at {root} before it moves onto its volume (a cache: its entries are recomputed).",
-          "de": "Der alte Rechnerspeicher unter {root} wird entfernt, bevor er auf sein Volume zieht (ein Cache: seine Eintraege werden neu berechnet)."
-        },
         "ready": {
           "en": "The host store at {root} lives on its own volume without an event log.",
           "de": "Der Rechnerspeicher unter {root} liegt auf einem eigenen Volume ohne Ereignisprotokoll."
-        },
-        "legacy-store": {
-          "en": "The host store at {root} is a plain directory with entries; run `repo cache cas volume --reset` once, while no build runs, to move it onto its volume.",
-          "de": "Der Rechnerspeicher unter {root} ist ein gewoehnliches Verzeichnis mit Eintraegen; einmal `repo cache cas volume --reset` ausfuehren, waehrend kein Bau laeuft, damit er auf sein Volume zieht."
         },
         "foreign-mount": {
           "en": "{root} is mounted but not from {image}; it is left alone.",
           "de": "{root} ist eingehaengt, aber nicht aus {image}; es bleibt unberuehrt."
         },
         "unsafe-image": {
-          "en": "{image} must be a regular file; it is left alone.",
-          "de": "{image} muss eine gewoehnliche Datei sein; es bleibt unberuehrt."
+          "en": "{image} must be a sparse bundle (a directory); it is left alone.",
+          "de": "{image} muss ein Sparse-Bundle (ein Verzeichnis) sein; es bleibt unberuehrt."
         },
         "no-room": {
           "en": "The host has too little free space for the volume image {image}.",
@@ -104,6 +136,53 @@
         "silence-failed": {
           "en": "The event log of the volume at {root} could not be switched off ({message}); the store keeps working.",
           "de": "Das Ereignisprotokoll des Volumes unter {root} ließ sich nicht abschalten ({message}); der Speicher arbeitet weiter."
+        },
+        "attaching-legacy": {
+          "en": "Attaching the fixed volume image {image} at {root} so its entries can move.",
+          "de": "Das feste Volume-Abbild {image} wird unter {root} eingehaengt, damit seine Eintraege umziehen koennen."
+        },
+        "staging": {
+          "en": "Preparing the elastic volume {image} next to the fixed one.",
+          "de": "Das elastische Volume {image} wird neben dem festen vorbereitet."
+        },
+        "copying": {
+          "en": "Copying the entries of {root} onto the elastic volume (pass {pass} of {passes}).",
+          "de": "Die Eintraege von {root} werden auf das elastische Volume kopiert (Durchgang {pass} von {passes})."
+        },
+        "verifying": {
+          "en": "Verifying the copy: {files} files, {gib} GiB.",
+          "de": "Die Kopie wird geprueft: {files} Dateien, {gib} GiB."
+        },
+        "mismatch": {
+          "en": "The copy differs from {root} ({files} against {copied} files); nothing was swapped.",
+          "de": "Die Kopie weicht von {root} ab ({files} gegen {copied} Dateien); nichts wurde getauscht."
+        },
+        "migrate-held": {
+          "en": "The fixed volume at {root} is still in use ({message}); the copy is kept and the swap is tried again at the next start.",
+          "de": "Das feste Volume unter {root} wird noch benutzt ({message}); die Kopie bleibt und der Tausch wird beim naechsten Start erneut versucht."
+        },
+        "migrated": {
+          "en": "The store at {root} now lives on the elastic volume {image}; the fixed image was kept aside as {aside} (a cache: it may be deleted).",
+          "de": "Der Speicher unter {root} liegt jetzt auf dem elastischen Volume {image}; das feste Abbild liegt beiseite als {aside} (ein Cache: es darf geloescht werden)."
+        },
+        "detach-waiting": {
+          "en": "Waiting for a collection or a reader to let go of {root} (attempt {attempt} of {attempts}, {seconds} s).",
+          "de": "Es wird gewartet, bis eine Sammlung oder ein Leser {root} loslaesst (Versuch {attempt} von {attempts}, {seconds} s)."
+        },
+        "unexpected": {
+          "en": "A directory with content sits at {root} where the volume belongs and the volume is not mounted there: it is never deleted, it is moved aside to {aside} once, and the volume is attached.",
+          "de": "Unter {root}, wo das Volume hingehoert, liegt ein Verzeichnis mit Inhalt und das Volume ist dort nicht eingehaengt: es wird nie geloescht, sondern einmalig nach {aside} verschoben, und das Volume wird eingehaengt."
+        }
+      }
+    },
+    "Gate": {
+      "const": {
+        "version": 1,
+        "probeMilliseconds": 1000,
+        "retryAfterSeconds": 2,
+        "text": {
+          "en": "The volume of the host store at {root} is not mounted: this write is refused and nothing is written to the plain directory; ask again after the Retry-After seconds, the volume is being attached again.",
+          "de": "Das Volume des Rechnerspeichers unter {root} ist nicht eingehaengt: dieser Schreibvorgang wird abgelehnt und nichts in das einfache Verzeichnis geschrieben; nach den Sekunden aus Retry-After erneut fragen, das Volume wird wieder eingehaengt."
         }
       }
     }

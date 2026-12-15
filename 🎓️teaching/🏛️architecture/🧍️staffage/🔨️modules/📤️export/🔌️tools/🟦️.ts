@@ -21,8 +21,10 @@ const HINTS: Readonly<Record<string, Text>> = {
 export class ToolMissingError extends Error {
   readonly tool: string;
 
-  constructor(tool: string, readonly detail: string = "") {
+  readonly detail: string;
+  constructor(tool: string, detail: string = "") {
     super(`required tool ${tool} not found${detail === "" ? "" : `: ${detail}`}`);
+    this.detail = detail;
     this.name = "ToolMissingError";
     this.tool = tool;
   }

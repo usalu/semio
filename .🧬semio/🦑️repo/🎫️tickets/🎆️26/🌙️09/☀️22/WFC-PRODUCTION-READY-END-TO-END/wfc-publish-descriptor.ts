@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import Ajv from "ajv";
+import contract from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🛂️descriptor-verification/🧬️schema/🔣️.json" with { type: "json" };
+import { verifySemanticDescriptorPairBytesV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/✅️catalog-verification/🧬️descriptor-pair/🟦️.ts";
+
+const [stageName, mode] = process.argv.slice(2);
+assert.match(stageName ?? "", /^wfc-browser-[a-z0-9-]+$/u);
+assert.ok(mode === undefined || mode === "--verify");
+const generated = join(import.meta.dir, "🗑️generated");
+const stage = join(generated, stageName!);
+const source = join(stage, "descriptor");
+const destination = resolve(import.meta.dir, "../../../../../../..", "🌎️hub", "🧩️compositions", "🀄️wfc", "🧩️component");
+const names = ["🛂️.descriptor.semio", "🔣️.json"];
+const [pack, json] = names.map(name => readFileSync(join(source, name)));
+const [oldPack, oldJson] = names.map(name => readFileSync(join(destination, name)));
+const pair = verifySemanticDescriptorPairBytesV1(json!, pack!);
+const oldPackSha256 = createHash("sha256").update(oldPack!).digest("hex");
+const materialized = JSON.parse(readFileSync(join(stage, "component-materialization.json"), "utf8"));
+assert.equal(pair.semanticSha256, materialized.descriptorSha256);
+assert.equal(pair.pluginId, "wfc");
+assert.equal(pair.packageId, "semio:wfc");
+const descriptor = JSON.parse(json!.toString("utf8"));
+const validate = new Ajv({ strict: false }).compile(contract);
+assert.ok(validate(descriptor), JSON.stringify(validate.errors));
+const grid = descriptor.manifest.apps.find((app: { id: string }) => app.id === "s.wfc.grid2d@1/*#editor");
+assert.ok(grid);
+const commits = (grid.actions ?? []).filter((action: { id: string }) => action.id === "commit-fill");
+assert.equal(commits.length, 1, "Grid 2D owns one app-level Fill commit");
+assert.equal(commits[0].inPalette, false, "Fill commits stay hidden from the command palette");
+assert.ok(grid.windowKinds.every((window: { actions?: { id: string }[] }) => !window.actions?.some(action => action.id === "commit-fill")));
+const bitmap = descriptor.manifest.apps.find((app: { id: string }) => app.id === "s.wfc.bitmap@1/*#editor");
+assert.ok(bitmap);
+const output = bitmap.windowKinds.find((window: { id: string }) => window.id === "wfc-bitmap-output");
+assert.ok(output);
+const pins = output.actions.filter((action: { id: string }) => action.id === "pin-preview");
+assert.equal(pins.length, 1, "Bitmap output owns one Pin Solution action");
+assert.equal(pins[0].inPalette, true, "Pin Solution is accessible from the output action rail");
+if (mode !== "--verify" && !(pack!.equals(oldPack!) && json!.equals(oldJson!))) {
+  const files = [pack!, json!].map((contents, index) => {
+    const path = join(generated, `wfc-descriptor-${stageName}-${index}`);
+    writeFileSync(path, contents);
+    return path;
+  });
+  for (const [index, contents] of [oldPack!, oldJson!].entries()) assert.deepEqual(readFileSync(join(destination, names[index]!)), contents, "Descriptor source changed during validation");
+  for (const [index, path] of files.entries()) renameSync(path, join(destination, names[index]!));
+  const [publishedPack, publishedJson] = names.map(name => readFileSync(join(destination, name)));
+  assert.equal(verifySemanticDescriptorPairBytesV1(publishedJson!, publishedPack!).semanticSha256, pair.semanticSha256);
+}
+console.log(JSON.stringify({ oldPackSha256, packSha256: pair.semanticSha256, destination, mode: mode ?? "published" }));

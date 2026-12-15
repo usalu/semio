@@ -1,0 +1,3 @@
+ 6 pass
+ 0 fail
+test-file: 1 passed, 0 failed, 0 SKIPPED (not passed), 0 not run, 18.8 s

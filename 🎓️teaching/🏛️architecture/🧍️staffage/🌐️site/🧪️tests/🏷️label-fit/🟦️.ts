@@ -8,9 +8,10 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
-import { chromium, type Browser } from "playwright";
-import { afterAll, beforeAll, expect, it } from "vitest";
-import { atTestLevel, testLevelBudgetMs } from "../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
+import type { Browser } from "playwright";
+import { loadPlaywrightV1 } from "../../../../../../🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🟦️.ts";
+import { expect } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 
 const LANGUAGES = [{ id: "en", choose: "English" }, { id: "de", choose: "Deutsch" }] as const;
 const WINDOWS = [{ width: 320, height: 640, touch: true }, { width: 768, height: 1024, touch: true }, { width: 1024, height: 768, touch: true }, { width: 1440, height: 900, touch: false }] as const;
@@ -23,21 +24,17 @@ const release = resolve(import.meta.dirname, "../../📦️packages/🟦️types
 /** 📏️ One measured defect. */
 type Finding = { readonly kind: string; readonly label: string; readonly by: number };
 
-let server: Server | undefined;
-let browser: Browser | undefined;
-let base = process.env.TEACHING_ARCHITECTURE_STAFFAGE_URL ?? "";
-
 /** 🗄️ Serves the files of the build over loopback. */
-async function serve(root: string): Promise<string> {
-  server = createServer(async (request, response) => {
+async function serve(root: string): Promise<{ readonly base: string; readonly server: Server }> {
+  const server = createServer(async (request, response) => {
     const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
     const file = resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
     const content = file.startsWith(root + sep) ? await readFile(file).catch(() => undefined) : undefined;
     response.writeHead(content === undefined ? 404 : 200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" }).end(content);
   });
-  await new Promise<void>((ready) => server!.listen(0, "127.0.0.1", ready));
+  await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
   const address = server.address();
-  return `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}/`;
+  return { base: `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}/`, server };
 }
 
 /** 🔬️ Runs in the page: every defect of the labels, segments, controls and drawing texts of the opened asset page. */
@@ -92,45 +89,94 @@ function measure(input: { readonly asset: string; readonly touch: boolean }): Fi
   return found;
 }
 
-beforeAll(async () => {
-  if (base === "" && existsSync(join(release, "index.html"))) base = await serve(release);
-  if (base !== "") browser = await chromium.launch({ channel: process.env.TEACHING_ARCHITECTURE_STAFFAGE_BROWSER_CHANNEL ?? "chromium", args: ["--disable-crash-reporter", "--disable-crashpad"] });
-});
-
-afterAll(async () => {
-  await browser?.close();
-  server?.close();
-});
-
-for (const language of LANGUAGES) {
-  for (const window of WINDOWS) {
-    atTestLevel(it, "long")(`keeps every label inside its control at ${window.width} px in ${language.choose}`, async () => {
-      expect(base, `no site to measure: build it into ${release} or set TEACHING_ARCHITECTURE_STAFFAGE_URL`).not.toBe("");
-      const context = await browser!.newContext({ viewport: { width: window.width, height: window.height }, hasTouch: window.touch, isMobile: window.touch, locale: "fr-FR" });
-      try {
-        const page = await context.newPage();
-        await page.goto(base, { waitUntil: "domcontentloaded", timeout: 120_000 });
-        const choice = page.getByRole("button", { name: language.choose, exact: true });
-        await choice.waitFor({ state: "visible", timeout: 120_000 });
-        await (window.touch ? choice.tap() : choice.click());
-        await page.waitForFunction((lang) => document.documentElement.lang === lang, language.id, { timeout: 60_000 });
-        await page.goto(new URL(`#/humans/${ASSET}?t=0.5`, base).href, { waitUntil: "domcontentloaded", timeout: 120_000 });
-        await page.locator(`[data-page="asset:${ASSET}"]:visible [data-viewer] [data-stage] [data-staffage-figure][data-viewpoint="elevation"] svg`).first().waitFor({ state: "visible", timeout: 180_000 });
-        await page.evaluate(async () => { await document.fonts.ready; });
-        await page.waitForTimeout(1500);
-        const caption = await page.locator(`[data-page="asset:${ASSET}"]:visible [data-viewer] [data-stage] [data-staffage-figure] svg text`).allTextContents();
-        const findings = await page.evaluate(measure, { asset: ASSET, touch: window.touch });
-        if (out !== undefined) {
-          mkdirSync(out, { recursive: true });
-          await page.screenshot({ path: join(out, `${language.id}-${window.width}.png`), fullPage: true });
-          await page.locator(`[data-page="asset:${ASSET}"]:visible [data-viewer]`).first().screenshot({ path: join(out, `${language.id}-${window.width}-viewer.png`) });
-          writeFileSync(join(out, `${language.id}-${window.width}.json`), JSON.stringify({ language: language.id, window, caption, findings }, null, 2) + "\n");
-        }
-        expect(caption.some((text) => HELD.test(text)), `the caption states the held time: ${caption.join(" / ")}`).toBe(true);
-        expect(findings).toEqual([]);
-      } finally {
-        await context.close();
-      }
-    }, testLevelBudgetMs("long"));
+/** 🌐️ Runs one measurement in a browser on the site: the given URL, otherwise the build served from loopback. */
+async function withSite<T>(use: (browser: Browser, base: string) => Promise<T>): Promise<T> {
+  let base = process.env.TEACHING_ARCHITECTURE_STAFFAGE_URL ?? "";
+  let server: Server | undefined;
+  let browser: Browser | undefined;
+  try {
+    if (base === "" && existsSync(join(release, "index.html"))) ({ base, server } = await serve(release));
+    expect(base, `no site to measure: build it into ${release} or set TEACHING_ARCHITECTURE_STAFFAGE_URL`).not.toBe("");
+    browser = await (await loadPlaywrightV1(resolve(import.meta.dirname, "../../../../../.."))).chromium.launch({ channel: process.env.TEACHING_ARCHITECTURE_STAFFAGE_BROWSER_CHANNEL ?? "chromium", args: ["--disable-crash-reporter", "--disable-crashpad"] });
+    return await use(browser, base);
+  } finally {
+    await browser?.close();
+    server?.close();
   }
 }
+
+/** 🌐️ Opens the page of the asset in the given window and language and waits until the held drawing is there. */
+async function openAsset(browser: Browser, base: string, window: (typeof WINDOWS)[number], language: (typeof LANGUAGES)[number]) {
+  const context = await browser.newContext({ viewport: { width: window.width, height: window.height }, hasTouch: window.touch, isMobile: window.touch, locale: "fr-FR" });
+  const page = await context.newPage();
+  await page.goto(base, { waitUntil: "domcontentloaded", timeout: 120_000 });
+  const choice = page.getByRole("button", { name: language.choose, exact: true });
+  await choice.waitFor({ state: "visible", timeout: 120_000 });
+  await (window.touch ? choice.tap() : choice.click());
+  await page.waitForFunction((lang) => document.documentElement.lang === lang, language.id, { timeout: 60_000 });
+  await page.goto(new URL(`#/humans/${ASSET}?t=0.5`, base).href, { waitUntil: "domcontentloaded", timeout: 120_000 });
+  await page.locator(`[data-page="asset:${ASSET}"]:visible [data-viewer] [data-stage] [data-staffage-figure][data-viewpoint="elevation"] svg`).first().waitFor({ state: "visible", timeout: 180_000 });
+  await page.evaluate(async () => { await document.fonts.ready; });
+  await page.waitForTimeout(1500);
+  return { context, page };
+}
+
+/** 🔬️ Runs in the page: the controls with a plain text label, on one line, that is wider than the room of the control, by the canvas text metrics of the browser (the advance width of the text in the computed font) instead of the boxes of the laid-out text. */
+function measureWithCanvas(input: { readonly asset: string }): string[] {
+  const page = [...document.querySelectorAll<HTMLElement>(`[data-page="asset:${input.asset}"]`)].find((candidate) => candidate.getClientRects().length > 0);
+  if (page === undefined) return ["page-missing"];
+  const canvas = document.createElement("canvas").getContext("2d")!;
+  const scopes = [page, ...document.querySelectorAll<HTMLElement>('[data-slot="navbar"]')];
+  const wider: string[] = [];
+  for (const control of scopes.flatMap((scope) => [...scope.querySelectorAll<HTMLElement>('button, [role="radio"], a[href], summary, select')]).filter((element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden")) {
+    const style = getComputedStyle(control);
+    const text = control.children.length === 0 && control.tagName !== "SELECT" ? (control.textContent ?? "").trim() : "";
+    if (text === "" || control.closest(".sr-only") !== null) continue;
+    canvas.font = style.font;
+    canvas.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
+    const lineHeight = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.2;
+    if (control.getBoundingClientRect().height > lineHeight * 1.5 + Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom)) continue;
+    const room = control.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+    const width = canvas.measureText(style.textTransform === "uppercase" ? text.toUpperCase() : text).width;
+    if (width > room + 1) wider.push(text.replace(/\s+/gu, " ").slice(0, 60));
+  }
+  return wider.sort();
+}
+
+const scenarios = Object.fromEntries(
+  LANGUAGES.flatMap((language) =>
+    WINDOWS.map((window) => [
+      `controls-w${window.width}-${language.id}`,
+      {
+        subject: () => withSite(async (browser, base) => {
+          const { context, page } = await openAsset(browser, base, window, language);
+          try {
+            const caption = await page.locator(`[data-page="asset:${ASSET}"]:visible [data-viewer] [data-stage] [data-staffage-figure] svg text`).allTextContents();
+            const findings = await page.evaluate(measure, { asset: ASSET, touch: window.touch });
+            if (out !== undefined) {
+              mkdirSync(out, { recursive: true });
+              await page.screenshot({ path: join(out, `${language.id}-${window.width}.png`), fullPage: true });
+              await page.locator(`[data-page="asset:${ASSET}"]:visible [data-viewer]`).first().screenshot({ path: join(out, `${language.id}-${window.width}-viewer.png`) });
+              writeFileSync(join(out, `${language.id}-${window.width}.json`), JSON.stringify({ language: language.id, window, caption, findings }, null, 2) + "\n");
+            }
+            expect(caption.some((text) => HELD.test(text)), `the caption states the held time: ${caption.join(" / ")}`).toBe(true);
+            expect(findings).toEqual([]);
+            return { projection: { language: language.id, width: window.width, labelsWiderThanControl: findings.filter(({ kind }) => kind === "label-outside-control" || kind === "label-clipped").map(({ label }) => label).sort() } };
+          } finally {
+            await context.close();
+          }
+        }),
+        oracle: () => withSite(async (browser, base) => {
+          const { context, page } = await openAsset(browser, base, window, language);
+          try {
+            return { projection: { language: language.id, width: window.width, labelsWiderThanControl: await page.evaluate(measureWithCanvas, { asset: ASSET }) } };
+          } finally {
+            await context.close();
+          }
+        }),
+      },
+    ]),
+  ),
+);
+
+export default defineTestAdapter({ implementation: "typescript", scenarios });

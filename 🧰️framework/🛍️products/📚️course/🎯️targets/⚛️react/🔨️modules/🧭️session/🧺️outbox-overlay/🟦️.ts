@@ -10,11 +10,14 @@ import { decision, type DeputySeat } from "../📋️session-model/🟦️.ts";
 //#region 🧺️OutboxOverlay
 /** 🪡️ The outbox of one session seen from the run views: the deputy on `seat` is the one whose course stands in for a course never loaded. */
 export class OutboxOverlay {
+  private readonly outbox: Outbox;
+  private readonly store: LocalStore;
+  private readonly seat: DeputySeat;
   constructor(
-    private readonly outbox: Outbox,
-    private readonly store: LocalStore,
-    private readonly seat: DeputySeat,
-  ) {}
+    outbox: Outbox,
+    store: LocalStore,
+    seat: DeputySeat,
+  ) {this.outbox = outbox;this.store = store;this.seat = seat;}
 
   /** 📝️ `view` with the answers still waiting in the outbox on top — they are newer than anything the proctor has — and
    * without the hints of the tasks whose answer that changes. */

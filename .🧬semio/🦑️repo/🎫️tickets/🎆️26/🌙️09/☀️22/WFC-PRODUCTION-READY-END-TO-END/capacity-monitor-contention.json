@@ -1,0 +1,10 @@
+[
+  ["contended", 10, "live"],
+  ["contended", 39, "live"],
+  ["contended", 40, "timed-out"],
+  ["contended", 41, "timed-out"],
+  ["empty", 30, "live"],
+  ["empty", 40, "timed-out"],
+  ["invalid", 10, "invalid"],
+  ["invalid", 40, "invalid"]
+]

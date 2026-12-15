@@ -37,7 +37,7 @@ impl JsonWriteSource for WitnessFragmentWire<'_> {
             [3] => Ok(JsonWriteNode::String(self.generation.text())),
             [4] => Ok(JsonWriteNode::Number(Number::UInt(self.index.into()))),
             [5] => Ok(JsonWriteNode::Array(self.length)),
-            [5, index] if *index < self.length => self.bytes.contiguous_at(self.offset + *index).and_then(|page| page.first()).map(|value| JsonWriteNode::Number(Number::UInt((*value).into()))).ok_or_else(invalid),
+            [5, index] if *index < self.length => self.bytes.retained_bytes().contiguous_at(self.offset + *index).and_then(|page| page.first()).map(|value| JsonWriteNode::Number(Number::UInt((*value).into()))).ok_or_else(invalid),
             _ => Err(invalid()),
         }
     }

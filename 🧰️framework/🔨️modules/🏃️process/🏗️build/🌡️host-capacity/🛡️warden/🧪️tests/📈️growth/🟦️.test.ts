@@ -19,13 +19,15 @@ test("linked supplemental grants shelter the child and fund the measured parent 
  try{
   const expected=(db.query("select ?1 + ?2 as total").get(fixture.parent,fixture.growth) as {total:number}).total;
   const result=grantedWardenSubjectsV1(rows,subjects,grants,1000);
-  expect(lookup(result,11)).toBe(expected);expect(lookup(result,10)).toBe(expected);expect(lookup(result,12)).toBe(fixture.independent);
+  expect(lookup(result,11)).toBe(expected);expect(lookup(result,10)).toBe(expected);const unused=(db.query("select ?1 + ?2 - (?3 + ?4) as unused").get(fixture.parent,fixture.growth,100,fixture.worker) as {unused:number}).unused;
+  expect(lookup(result,12),"an independent grant below the parent is covered by its own reservation and the part of the parent that the parent does not use").toBe(fixture.independent+unused);
   expect(actions([result.find(item=>item.pid===11)!])).toEqual([]);
-  expect(actions([{...result.find(item=>item.pid===12)!,megabytes:fixture.worker}]).some(action=>action.action==="suspend")).toBe(true);
+  expect(actions([{...result.find(item=>item.pid===12)!,grantMegabytes:fixture.independent,megabytes:fixture.worker}]).some(action=>action.action==="suspend")).toBe(true);
+  expect(actions([{...result.find(item=>item.pid===12)!,megabytes:fixture.worker}]),"covered by the unused part of its parent it is no victim").toEqual([]);
   const multiple=grantedWardenSubjectsV1(rows,subjects,[...grants,{id:"extra",pid:11,reservedMegabytes:10,parentId:"parent"}],1000);
   expect(lookup(multiple,11)).toBe(expected+10);expect(lookup(multiple,10)).toBe(expected+10);
   const unrelated=grantedWardenSubjectsV1(rows,subjects,[...grants.slice(0,2),{...grants[2]!,parentId:"growth"}],1000);
-  expect(lookup(unrelated,12)).toBe(fixture.independent);
+  expect(lookup(unrelated,12)).toBe(fixture.independent+unused);
  }finally{db.close();}
 });
 

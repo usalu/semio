@@ -106,7 +106,8 @@ class Builder {
   readonly attempts: PlanAttempt[] = [];
   readonly blocks: PlanAttempt[] = [];
   readonly crossings: PlanCrossing[] = [];
-  constructor(readonly discipline: Discipline, readonly netHeightM: number, readonly rng: () => number) {}
+  readonly discipline: Discipline;readonly netHeightM: number;readonly rng: () => number;
+  constructor(discipline: Discipline, netHeightM: number, rng: () => number) {this.discipline=discipline;this.netHeightM=netHeightM;this.rng=rng;}
 
   step(kind: StepKind, team: Team, role: Role, techniqueId: string, t: number, at: V, facingRad: number, mirror = false): PlanStep {
     const s: PlanStep = { index: this.steps.length, kind, team, role, technique: techniqueId, t, at, facingRad, ...(mirror ? { mirror } : {}) };

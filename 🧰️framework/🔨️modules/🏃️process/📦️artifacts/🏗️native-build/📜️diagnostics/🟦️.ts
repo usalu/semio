@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 class CargoFailureCustodyV1 {
-  constructor(private readonly owner: string = "") {}
+  private readonly owner: string;
+  constructor(owner: string = "") {this.owner=owner;}
   private records: CargoDiagnosticRecordV1[] = [];
   private bytes = 0;
   private dropped = 0;
@@ -127,13 +128,21 @@ type CargoDrainResultV1 = Readonly<{ kind: "success" }> | Readonly<{ kind: "save
 /** 🔀️ Routes Cargo output and finalizes bounded failure evidence after the child closes. */
 export class CargoDiagnosticDrainV1 {
   private readonly custody: CargoFailureCustodyV1;
+  private readonly onCompilerMessage: (value: unknown) => void;
+  private readonly onStderr: (line: string) => void;
+  private readonly runDirectory: (id: string) => string;
+  private readonly persist?: (write: () => CargoFailureReceiptV1 | undefined) => CargoFailureReceiptV1 | undefined;
   constructor(
     owner: string,
-    private readonly onCompilerMessage: (value: unknown) => void,
-    private readonly onStderr: (line: string) => void,
-    private readonly runDirectory: (id: string) => string,
-    private readonly persist?: (write: () => CargoFailureReceiptV1 | undefined) => CargoFailureReceiptV1 | undefined,
+    onCompilerMessage: (value: unknown) => void,
+    onStderr: (line: string) => void,
+    runDirectory: (id: string) => string,
+    persist?: (write: () => CargoFailureReceiptV1 | undefined) => CargoFailureReceiptV1 | undefined,
   ) {
+    this.onCompilerMessage = onCompilerMessage;
+    this.onStderr = onStderr;
+    this.runDirectory = runDirectory;
+    this.persist = persist;
     this.custody = new CargoFailureCustodyV1(owner);
   }
   stdout(line: string): { parsed: true; value: any } | { parsed: false } {

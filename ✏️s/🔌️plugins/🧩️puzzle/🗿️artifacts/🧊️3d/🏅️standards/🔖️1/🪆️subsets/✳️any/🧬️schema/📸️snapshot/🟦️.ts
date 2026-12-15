@@ -32,7 +32,7 @@ export interface Puzzle3dSnapshot{
  /** 📎️ @state artifact */ references:Puzzle3dReference[];
 }
 /** 🚪️ Reject an invalid canonical native field. */
-export class puzzlePuzzle3dArtifactGuardRefusal extends Error{constructor(readonly at:string,readonly why:string){super(at+": "+why)}}
+export class puzzlePuzzle3dArtifactGuardRefusal extends Error{readonly at:string;readonly why:string;constructor(at:string,why:string){super(at+": "+why);this.at=at;this.why=why;}}
 const fail=(at:string,why:string):never=>{throw new puzzlePuzzle3dArtifactGuardRefusal(at,why)};
 const object=(v:unknown,at:string):Record<string,unknown>=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:fail(at,"expected an object");
 const text=(v:unknown,at:string):string=>typeof v==="string"?v:fail(at,"expected text");

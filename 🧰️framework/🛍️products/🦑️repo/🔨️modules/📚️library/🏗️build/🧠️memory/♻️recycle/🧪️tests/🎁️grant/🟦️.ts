@@ -14,9 +14,9 @@ test("the recycle threshold equals the independent model for every grant and hos
  expect(done.exitCode,new TextDecoder().decode(done.stderr)).toBe(0);
  const expected=JSON.parse(new TextDecoder().decode(done.stdout)) as number[];
  cases.forEach((row,index)=>{
-  const {granted,host}=row as {granted?:number;host?:number};
-  expect(sliceRecycleHeapMegabytesV1(host,SLICE_RECYCLE_POLICY_V1,granted),JSON.stringify(row)).toBe(expected[index]!);
-  expect(sliceRecycleEnvironmentV1(undefined,SLICE_RECYCLE_POLICY_V1,host,granted)[SLICE_RECYCLE_POLICY_V1.heapEnvironment]).toBe(String(expected[index]));
+  const {granted,host}=row as {granted?:number;host?:number},need=granted===undefined?undefined:{grantMegabytes:granted};
+  expect(sliceRecycleHeapMegabytesV1(host,SLICE_RECYCLE_POLICY_V1,need),JSON.stringify(row)).toBe(expected[index]!);
+  expect(sliceRecycleEnvironmentV1(undefined,SLICE_RECYCLE_POLICY_V1,host,need)[SLICE_RECYCLE_POLICY_V1.heapEnvironment]).toBe(String(expected[index]));
  });
- expect(sliceRecycleHeapMegabytesV1(16384,SLICE_RECYCLE_POLICY_V1,4096),"a larger grant raises the threshold above the tenth of the host").toBeGreaterThan(sliceRecycleHeapMegabytesV1(16384));
+ expect(sliceRecycleHeapMegabytesV1(16384,SLICE_RECYCLE_POLICY_V1,{grantMegabytes:4096}),"a larger grant raises the threshold above the tenth of the host").toBeGreaterThan(sliceRecycleHeapMegabytesV1(16384));
 });

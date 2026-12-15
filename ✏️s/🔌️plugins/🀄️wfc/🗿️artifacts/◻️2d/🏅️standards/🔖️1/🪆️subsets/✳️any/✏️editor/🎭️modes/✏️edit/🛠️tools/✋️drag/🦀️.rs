@@ -17,11 +17,12 @@ pub const WFC_2D_EDITOR_APP_ID: &str = "s.wfc.wfc2d@1/*#editor";
 /// record's nodes the document holds and its canvas offset divided by `scale` (canvas units per document unit). A
 /// record naming no slot of this document, or one whose offset moves nothing, yields no leaf.
 pub fn wfc2d_drag_leaves(base: &Wfc2dSnapshot, records: &[NodeDragRecord], scale: f64) -> Vec<Wfc2dMutation> {
+    let slot_ids: std::collections::HashSet<&str> = base.slots.iter().map(|slot| slot.id.as_str()).collect();
     records
         .iter()
         .filter(|record| record.moves() && scale.is_finite() && scale > 0.0)
         .filter_map(|record| {
-            let targets: Vec<String> = record.node_ids.iter().filter(|id| base.slots.iter().any(|slot| &slot.id == *id)).cloned().collect();
+            let targets: Vec<String> = record.node_ids.iter().filter(|id| slot_ids.contains(id.as_str())).cloned().collect();
             (!targets.is_empty()).then(|| drag_slots(targets, record.dx / scale, record.dy / scale))
         })
         .collect()

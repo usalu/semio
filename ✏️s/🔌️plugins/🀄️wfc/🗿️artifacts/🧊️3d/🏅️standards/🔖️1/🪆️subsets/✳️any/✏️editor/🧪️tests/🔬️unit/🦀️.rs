@@ -53,6 +53,7 @@ fn every_document_command_dispatches_to_exactly_one_mutation() {
     let config = Wfc3dConfig::default();
     let commands = vec![
         Wfc3dEditorCommand::ChangeSeed { seed: 11 },
+        Wfc3dEditorCommand::ChangeSolver { heuristic: "mrv".into(), max_backtracks: Some(500), restart: "geometric".into(), restart_base: Some(4), restart_factor: Some(1.5), max_attempts: 3 },
         Wfc3dEditorCommand::CreateSlot { id: "room-c".into(), x: 3.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0 },
         Wfc3dEditorCommand::DeleteSlot { id: "room-b".into() },
         Wfc3dEditorCommand::MoveSlot { id: "room-b".into(), x: 2.0, y: 1.0, z: Some(0.0) },
@@ -64,7 +65,10 @@ fn every_document_command_dispatches_to_exactly_one_mutation() {
         Wfc3dEditorCommand::CreateTile { id: "stair".into(), label: None, weight: 0.0 },
         Wfc3dEditorCommand::DeleteTile { id: "corridor".into() },
         Wfc3dEditorCommand::ChangeTileWeight { tile_id: "room".into(), weight: 4.0 },
-        Wfc3dEditorCommand::ChangeTileMedia { tile_id: "room".into() },
+        Wfc3dEditorCommand::ChangeTileLabel { tile_id: "room".into(), label: Some("Chamber".into()) },
+        Wfc3dEditorCommand::ChangeTileMedia { tile_id: "room".into(), shape: "pyramid".into(), width: 0.5, height: 0.5, depth: 1.0, color: "#336699".into() },
+        Wfc3dEditorCommand::ChangeRule { id: "rule-room-room".into(), relation: None, allowed: false },
+        Wfc3dEditorCommand::ChangeEdge { id: "edge-corridor-b".into(), from_slot_id: "room-a".into(), to_slot_id: "room-b".into(), relation: "adjacent".into() },
         Wfc3dEditorCommand::CreateRule { id: "rule-x".into(), tile_a_id: "room".into(), tile_b_id: "corridor".into(), relation: None, allowed: false },
         Wfc3dEditorCommand::DeleteRule { id: "rule-room-room".into() },
     ];
@@ -87,7 +91,7 @@ fn every_document_command_dispatches_to_exactly_one_mutation() {
 fn the_view_verbs_touch_the_config_and_never_the_document() {
     let document = document();
     let config = Wfc3dConfig::default();
-    for command in [Wfc3dEditorCommand::ChangeCamera { x: 1.0, y: 2.0, zoom: 3.0 }, Wfc3dEditorCommand::ChangeActiveTile { tile_id: "room".into() }] {
+    for command in [Wfc3dEditorCommand::ChangeCamera { x: 1.0, y: 2.0, zoom: 3.0 }, Wfc3dEditorCommand::ChangeOrbit { target_x: 1.0, target_y: 2.0, target_z: 3.0, yaw: 0.5, pitch: 0.4, distance: 9.0 }, Wfc3dEditorCommand::ChangeActiveTile { tile_id: "room".into() }] {
         let emit = match dispatch(&command, &document, &config) {
             Ok(emit) => emit,
             Err(fault) => panic!("{command:?} must dispatch: {fault:?}"),
@@ -229,6 +233,34 @@ fn set_active_example_resolves_every_registered_example_and_refuses_the_rest() {
     assert!(example_snapshot("nope").is_err(), "an unregistered example id must fault, not load a blank document");
 }
 
+/// 🧾️ The complete argument object one declared action is dispatched with, as its form would stage it.
+fn bridge_args(action: &str) -> Option<semio_framework_value::DslValue> {
+    let json = match action {
+        "setActiveExample" => r#"{"exampleId":"tower-stack"}"#,
+        "nodeGraphEdit" => r#"{"operations":[]}"#,
+        "nodeGraphViewport" => r#"{"viewport":{"x":1,"y":2,"zoom":1}}"#,
+        "change-seed" => r#"{"seed":3}"#,
+        "change-solver" => r#"{"heuristic":"mrv","maxBacktracks":100,"restart":"luby","restartBase":4,"maxAttempts":2}"#,
+        "create-slot" => r#"{"id":"s","x":0,"y":0,"z":2,"width":1,"height":1,"depth":3}"#,
+        "delete-slot" | "unpin-slot" | "delete-tile" | "delete-rule" | "disconnect-slots" => r#"{"id":"x"}"#,
+        "move-slot" => r#"{"id":"s","x":1,"y":2}"#,
+        "resize-slot" => r#"{"id":"s","width":1,"height":2}"#,
+        "connect-slots" => r#"{"id":"e","fromSlotId":"a","toSlotId":"b"}"#,
+        "pin-slot" => r#"{"id":"s"}"#,
+        "create-tile" => r#"{"id":"t","weight":1}"#,
+        "change-tile-weight" => r#"{"tileId":"t","weight":2}"#,
+        "change-tile-label" => r#"{"tileId":"t"}"#,
+        "change-tile-media" => r#"{"tileId":"t","shape":"box","width":1,"height":1,"depth":1}"#,
+        "create-rule" | "change-rule" => r#"{"id":"r","tileAId":"a","tileBId":"b","allowed":true}"#,
+        "change-edge" => r#"{"id":"e","fromSlotId":"a","toSlotId":"b","relation":"adjacent"}"#,
+        "change-camera" => r#"{"x":0,"y":0,"zoom":1}"#,
+        "change-orbit" => r#"{"targetX":0,"targetY":0,"targetZ":0,"yaw":0,"pitch":0.4,"distance":5}"#,
+        "change-active-tile" => r#"{"tileId":"t"}"#,
+        _ => return None,
+    };
+    Some(semio_framework_pack_json::from_json_str(json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the staged args are JSON"))
+}
+
 /// 🎯️ Every action the editor manifest declares must bridge through `command_from_action`, or the
 /// shell's Actions pane, its example picker and the canvas gestures all answer `dispatch-failed`.
 #[test]
@@ -279,7 +311,8 @@ fn every_declared_action_bridges_through_command_from_action() {
         if skip.contains(&id.as_str()) {
             continue;
         }
-        <Wfc3dEditor as semio_plugin::ArtifactEditor>::command_from_action(&id, &mut None, &mut None).unwrap_or_else(|error| panic!("verb {id} failed to bridge: {}", error.message));
+        let mut args = bridge_args(&id);
+        <Wfc3dEditor as semio_plugin::ArtifactEditor>::command_from_action(&id, &mut args, &mut None).unwrap_or_else(|error| panic!("verb {id} failed to bridge: {}", error.message));
         bridged += 1;
     }
     assert!(bridged >= 10, "expected every declared wfc3d verb to bridge, saw {bridged}");
@@ -440,9 +473,9 @@ async fn mounted_graph3d_preview_is_bound_to_its_render_revision() {
     assert_eq!(render(&unbound, &cache), empty);
 }
 
-/// ⏯️ The actual mounted adapter fences live fill payloads with both run and render identities.
+/// ⏯️ The streaming selection and render projection fence live fill payloads with both run and render identities.
 #[semio_framework_async_macros::async_test]
-async fn mounted_live_fill_obeys_the_portable_revision_contract() {
+async fn streamed_live_fill_obeys_the_portable_revision_contract() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️preview-revisions/🔣️.json")).unwrap();
     let document = crate::examples::two_room_corridor::snapshot();
     let history = semio_plugin::HistoryView::empty();
@@ -458,12 +491,13 @@ async fn mounted_live_fill_obeys_the_portable_revision_contract() {
             None => semio_plugin::ArtifactView::new(&document, &history),
         };
         let baseline = crate::editor::wfc3d::render_with_transient(preview::WFC_3D_PREVIEW_BODY, &doc, &cfg, &lane, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
-        let payload = crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillTickPayload { source_revision: source.clone(), assignments: document.slots.iter().map(|slot| (slot.id.clone(), Some(document.tiles[0].id.clone()))).collect(), contradiction: false, done: false, trace: Vec::new() };
+        let payload = crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillTickPayload { source_revision: source.clone(), assignments: document.slots.iter().map(|slot| (slot.id.clone(), Some(document.tiles[0].id.clone()))).collect(), contradiction: false, done: false, trace: Vec::new(), ..Default::default() };
         let identity = semio_framework_tool_run::ToolRunIdentity::new(semio_framework_tool_run::ToolRunId { app_instance_id: 1, run: 9 }, source.try_into().unwrap_or([9;32]));
         let mut run = semio_plugin::ToolRunView::new("fill", identity, semio_framework_tool_run::ToolRunState::Running);
         run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(crate::editor::wfc3d::modes::edit::tools::fill::encode_fill_payload(&payload)));
         let mut doc = doc.with_tool_run(Some(run));
-        let actual = crate::editor::wfc3d::render_with_transient(preview::WFC_3D_PREVIEW_BODY, &doc, &cfg, &lane, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
+        let decoded = doc.tool_run().filter(|run| revision.is_some_and(|current| current == run.identity.base_revision)).and_then(|run| preview::select_fill_payload(&run.tool_id,run.state,&run.identity.base_revision,std::io::Cursor::new(run.payload.as_deref()?)));
+        let actual = crate::editor::wfc3d::render_body_with_payload(preview::WFC_3D_PREVIEW_BODY, &document, &config, &empty, decoded, revision, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
         let different = tree_json(actual) != tree_json(baseline);
         retire_run(doc.take_tool_run().expect("the run is bound"));
         assert_eq!(different, case["visible"].as_bool().unwrap(), "{}", case["id"]);
@@ -490,11 +524,38 @@ fn completed_live_preview_uses_authoritative_assignments_and_partial_preview_kee
         let mut run = semio_plugin::ToolRunView::new("fill", identity, state);
         run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(fill::encode_fill_payload(&payload)));
         let expected = Wfc3dTransient { source_revision: revision.to_vec(), assignments: vec![Wfc3dAssignment { slot_id: slot, tile_id: tile("expected") }], ..Default::default() };
-        let actual = crate::editor::wfc3d::render_body(preview::WFC_3D_PREVIEW_BODY, &document, &config, &Wfc3dTransient::default(), Some(&run), Some(revision), &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
+        let decoded = preview::select_fill_payload(&run.tool_id, run.state, &run.identity.base_revision, std::io::Cursor::new(run.payload.as_deref().unwrap()));
+        let actual = crate::editor::wfc3d::render_body_with_payload(preview::WFC_3D_PREVIEW_BODY, &document, &config, &Wfc3dTransient::default(), decoded, Some(revision), &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
         let baseline = crate::editor::wfc3d::render_body(preview::WFC_3D_PREVIEW_BODY, &document, &config, &expected, None, Some(revision), &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
         retire_run(run);
         assert_eq!(tree_json(actual), tree_json(baseline), "{}", case["id"]);
     }
+}
+
+#[test]
+fn finalized_fill_keeps_its_complete_payload_until_transient_handoff() {
+    use crate::editor::wfc3d::modes::edit::tools::fill::{self, Wfc3dFillTickPayload};
+    use semio_framework_tool_run::{ToolRunId, ToolRunIdentity, ToolRunState};
+    let revision = [7; 32];
+    for (state, done, visible) in [(ToolRunState::Finalized, true, true), (ToolRunState::Finalized, false, false), (ToolRunState::Aborted, true, false), (ToolRunState::Faulted, true, false), (ToolRunState::Aborting, false, false)] {
+        let payload = Wfc3dFillTickPayload { source_revision: revision.to_vec(), done, ..Default::default() };
+        let mut run = semio_plugin::ToolRunView::new("fill", ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, revision), state);
+        run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(fill::encode_fill_payload(&payload)));
+        assert_eq!(preview::select_fill_payload(&run.tool_id,run.state,&run.identity.base_revision,std::io::Cursor::new(run.payload.as_deref().unwrap())).is_some(), visible, "{state:?}");
+        retire_run(run);
+    }
+}
+
+#[test]
+fn streamed_fill_wire_matches_native_codec_and_rejects_duplicate_members() {
+    use crate::editor::wfc3d::modes::edit::tools::fill::{self, Wfc3dFillTickPayload, Wfc3dFillTraceEvent};
+    let payload = Wfc3dFillTickPayload { source_revision: vec![7; 32], assignments: [("a".into(), Some("tile".into())), ("b".into(), None)].into_iter().collect(), contradiction: false, done: true, trace: vec![Wfc3dFillTraceEvent { slot_id: "a".into(), tile_id: "tile".into(), discarded: false }], ..Default::default() };
+    let bytes = fill::encode_fill_payload(&payload);
+    assert_eq!(preview::decode_original_fill(std::io::Cursor::new(&bytes)), fill::decode_fill_payload(&bytes));
+    let duplicate = br#"{"sourceRevision":[],"assignments":{"a":null,"a":null},"contradiction":false,"done":true}"#;
+    assert!(preview::decode_original_fill(std::io::Cursor::new(duplicate)).is_none());
+    let unknown = br#"{"sourceRevision":[],"assignments":{},"contradiction":false,"done":true,"extra":1}"#;
+    assert!(preview::decode_original_fill(std::io::Cursor::new(unknown)).is_none());
 }
 
 /// 🌳️ Projects a rendered tree through the fixture transport; its retained page children cannot be serialized directly.
@@ -527,4 +588,111 @@ async fn the_artifact_panel_is_only_the_artifact_tree() {
     let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app, "wfc.wfc3d.artifact", &view, scope.cx()).await.expect("the artifact body renders");
     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("the app closes");
     assert!(json.contains("\"type\":\"tree\""), "{json}");
+}
+
+
+/// 🚫️ A required argument that is absent is REFUSED with the localized `wfc3d.args.missing` notice — the bridge never
+/// substitutes a zero, an empty id or `allowed: true` for what the form did not send.
+#[test]
+fn a_missing_required_argument_is_refused_with_a_localized_notice() {
+    for action in ["create-slot", "delete-slot", "move-slot", "resize-slot", "connect-slots", "pin-slot", "create-tile", "change-tile-weight", "change-tile-media", "create-rule", "change-rule", "change-edge", "change-seed", "change-solver", "change-orbit", "setActiveExample"] {
+        let fault = <Wfc3dEditor as ArtifactEditor>::command_from_action(action, &mut None, &mut None).expect_err(action);
+        assert_eq!(fault.code.0, "wfc3d.args.missing", "{action}");
+    }
+    let notices = <Wfc3dEditor as ArtifactEditor>::fault_notices();
+    let notice = notices.iter().find(|(code, _)| *code == "wfc3d.args.missing").expect("the refusal is a registered notice");
+    for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+        assert!(!notice.1.resolve(semio_ui_locale::Terminology::Native, locale).is_empty());
+    }
+    let mut args = Some(semio_framework_pack_json::from_json_str(r#"{"id":"r","tileAId":"a","tileBId":"b"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    assert_eq!(<Wfc3dEditor as ArtifactEditor>::command_from_action("create-rule", &mut args, &mut None).expect_err("allowed is required").code.0, "wfc3d.args.missing");
+}
+
+/// 🧊️ Elevation and depth are authored end to end: the form args reach the commands and the commands reach the mutations.
+#[test]
+fn z_and_depth_are_carried_from_the_form_to_the_mutations() {
+    let document = document();
+    let config = Wfc3dConfig::default();
+    let mut args = bridge_args("create-slot");
+    let created = <Wfc3dEditor as ArtifactEditor>::command_from_action("create-slot", &mut args, &mut None).expect("create-slot bridges");
+    assert!(matches!(created, Wfc3dEditorCommand::CreateSlot { z, depth, .. } if z == 2.0 && depth == 3.0));
+    let emit = dispatch(&created, &document, &config).expect("dispatches");
+    let (applied, _) = vcs::apply_mutation(&document, &emit.artifact_mutations[0]).expect("applies");
+    let slot = applied.slots.iter().find(|slot| slot.id == "s").expect("created");
+    assert_eq!((slot.z, slot.depth), (2.0, 3.0));
+    let mut args = Some(semio_framework_pack_json::from_json_str(r#"{"id":"room-a","x":0,"y":0,"z":4.5}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    let moved = <Wfc3dEditor as ArtifactEditor>::command_from_action("move-slot", &mut args, &mut None).expect("move bridges");
+    assert_eq!(dispatch(&moved, &document, &config).expect("dispatches").artifact_mutations, vec![move_slot("room-a".into(), 0.0, 0.0, 4.5)]);
+    let mut args = Some(semio_framework_pack_json::from_json_str(r#"{"id":"room-a","width":1,"height":1,"depth":2.5}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    let resized = <Wfc3dEditor as ArtifactEditor>::command_from_action("resize-slot", &mut args, &mut None).expect("resize bridges");
+    assert_eq!(dispatch(&resized, &document, &config).expect("dispatches").artifact_mutations, vec![resize_slot("room-a".into(), 1.0, 1.0, 2.5)]);
+}
+
+/// 🎨️ A tile's media is authored from a primitive, a share of the slot box and a colour — never only reset.
+#[test]
+fn tile_media_is_authored_from_a_primitive_a_size_and_a_colour() {
+    use crate::schema::snapshot::{Color, TileMedia3d};
+    let TileMedia3d::Mesh { positions, indices, color } = primitive_media("box", [0.5, 1.0, 0.25], parse_media_color("#336699cc").expect("colour parses")).expect("a box builds") else { panic!("inline media") };
+    assert_eq!(color, Some(Color { r: 0x33, g: 0x66, b: 0x99, a: 0xcc }));
+    assert_eq!(indices.len(), 36);
+    let maxima = positions.chunks(3).fold([0.0f64; 3], |mut maxima, corner| { (0..3).for_each(|axis| maxima[axis] = maxima[axis].max(corner[axis])); maxima });
+    assert_eq!(maxima, [0.5, 1.0, 0.25]);
+    for shape in WFC_3D_MEDIA_SHAPES {
+        assert!(primitive_media(shape, [1.0; 3], None).is_ok(), "{shape}");
+    }
+    assert!(primitive_media("sphere", [1.0; 3], None).is_err());
+    assert!(primitive_media("box", [0.0, 1.0, 1.0], None).is_err());
+    assert!(parse_media_color("336699").is_err());
+    assert_eq!(parse_media_color("").expect("no tint"), None);
+    let document = document();
+    let emit = dispatch(&Wfc3dEditorCommand::ChangeTileMedia { tile_id: "room".into(), shape: "wedge".into(), width: 1.0, height: 1.0, depth: 1.0, color: String::new() }, &document, &Wfc3dConfig::default()).expect("dispatches");
+    let (applied, _) = vcs::apply_mutation(&document, &emit.artifact_mutations[0]).expect("applies");
+    assert_eq!(applied.tiles.iter().find(|tile| tile.id == "room").map(|tile| tile.media.clone()), Some(crate::unit_wedge_media(None)));
+}
+
+/// ↩️ The example picker is ONE undoable edit: its leaves rebuild the example from the authored document, and re-picking
+/// the document already held emits nothing.
+#[test]
+fn the_example_picker_is_one_undoable_edit_and_never_a_silent_reload() {
+    use protocol::ColdMutation;
+    let mut authored = crate::examples::two_room_corridor::snapshot();
+    authored.seed = 99;
+    authored.slots.truncate(1);
+    let config = Wfc3dConfig::default();
+    let emit = dispatch(&Wfc3dEditorCommand::SetActiveExample { example_id: crate::examples::tower_stack::ID.into() }, &authored, &config).expect("dispatches");
+    assert!(emit.effects.is_empty(), "no out-of-ledger document load");
+    assert!(!emit.artifact_mutations.is_empty());
+    let mut current = authored.clone();
+    let mut inverses = Vec::new();
+    for leaf in &emit.artifact_mutations {
+        inverses.push(leaf.inverse(&current).expect("every leaf inverts"));
+        current = vcs::apply_mutation(&current, leaf).expect("every leaf applies").0;
+    }
+    assert_eq!(current, crate::examples::tower_stack::snapshot());
+    for inverse in inverses.into_iter().rev() {
+        for leaf in inverse {
+            current = vcs::apply_mutation(&current, &leaf).expect("every inverse applies").0;
+        }
+    }
+    assert_eq!(current, authored, "undo restores the authored work");
+    let held = crate::examples::tower_stack::snapshot();
+    assert!(dispatch(&Wfc3dEditorCommand::SetActiveExample { example_id: crate::examples::tower_stack::ID.into() }, &held, &config).expect("dispatches").artifact_mutations.is_empty());
+    assert!(dispatch(&Wfc3dEditorCommand::SetActiveExample { example_id: String::new() }, &authored, &config).expect("dispatches").artifact_mutations.is_empty(), "No example never wipes authored work");
+}
+
+/// 🎥️ The orbit pose is persisted in the pane config and reaches the preview camera; a pick selects the slot.
+#[test]
+fn the_orbit_pose_drives_the_preview_camera_and_a_pick_selects_a_slot() {
+    use serde_json::Value;
+    let document = document();
+    let framed: Value = serde_json::from_str(&preview::orbit_camera_json(&document, &preview::OrbitPose::default())).expect("camera json");
+    let orbit = preview::OrbitPose { target: [1.0, 2.0, 3.0], yaw: 0.0, pitch: 0.0, distance: 10.0 };
+    let orbited: Value = serde_json::from_str(&preview::orbit_camera_json(&document, &orbit)).expect("camera json");
+    assert_ne!(framed["position"], orbited["position"]);
+    assert_eq!(orbited["target"], serde_json::json!([1.0, 2.0, 3.0]));
+    assert_eq!(orbited["position"], serde_json::json!([1.0, -8.0, 3.0]));
+    let picked = preview::selectable_ids(&document, &["room-a".to_string(), "ghost".to_string()]);
+    assert_eq!(picked, vec!["room-a".to_string()], "only slots the document declares can be picked");
+    let emit = dispatch(&Wfc3dEditorCommand::ChangeOrbit { target_x: 1.0, target_y: 2.0, target_z: 3.0, yaw: 0.5, pitch: 0.4, distance: 9.0 }, &document, &Wfc3dConfig::default()).expect("dispatches");
+    assert!(matches!(emit.config_mutations.as_slice(), [Wfc3dConfigMutation::ChangeOrbit(_)]));
 }

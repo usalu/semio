@@ -2,8 +2,8 @@
   "mode": "sealed",
   "argv": [
     "repo",
-    "run",
-    "os-hub-ts:two-client-e2e"
+    "cache",
+    "verify"
   ],
   "kernelCalls": 1
 }

@@ -7,6 +7,7 @@ use std::{path::Path, sync::LazyLock};
 static PROTOCOL: LazyLock<Json> = LazyLock::new(|| document(include_str!("🧬️schema/🔣️.json"), &["definitions", "Protocol", "const"]));
 static IMAGE: LazyLock<Json> = LazyLock::new(|| document(include_str!("../../🧬️schema/🔣️.json"), &["definitions", "ImageProtocol", "const"]));
 static SPARSE: LazyLock<Json> = LazyLock::new(|| document(include_str!("../🪶️sparse/🧬️schema/🔣️.json"), &["definitions", "Protocol", "const"]));
+static DETACH: LazyLock<Json> = LazyLock::new(|| document(include_str!("../🔁️detach/🧬️schema/🔣️.json"), &["definitions", "Policy", "const"]));
 
 fn document(source: &str, path: &[&str]) -> Json { at(&Json::parse(source).expect("authored image schema"), path).clone() }
 
@@ -192,4 +193,18 @@ pub fn retry_busy(mut run: impl FnMut() -> Result<(), String>, pause: impl Fn(u6
         }
     }
     Err("unreachable".to_owned())
+}
+
+/// 🕰️ Waits until the backing of an image has no attachment and no open handle (polled every `backingPollMilliseconds`, bounded by `backingDeadlineMilliseconds` on the injected clock), so a resize never meets a held backing (status 35). See https://ss64.com/mac/hdiutil.html
+pub fn wait_backing_free(held: &dyn Fn() -> bool, now: &dyn Fn() -> u64, sleep: &dyn Fn(u64), cancelled: &dyn Fn() -> bool) -> Result<(), String> {
+    let (poll, deadline) = (number(at(&DETACH, &["backingPollMilliseconds"])), number(at(&DETACH, &["backingDeadlineMilliseconds"])));
+    let start = now();
+    loop {
+        if cancelled() { return Err("cancelled".to_owned()); }
+        if !held() { return Ok(()); }
+        let spent = now() - start;
+        if spent >= deadline { return Err(format!("Image is still attached or held by another process after {} s; it was not resized / Abbild ist nach {} s noch angehängt oder gehalten; es wurde nicht vergrößert", spent / 1000, spent / 1000)); }
+        if cancelled() { return Err("cancelled".to_owned()); }
+        sleep(poll);
+    }
 }

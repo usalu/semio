@@ -17,7 +17,8 @@ export class IfcPlanarFaceWork{
  readonly #geometricPoints=new Map<string,number>();
  readonly #sourcePointIds:bigint[]=[];
  #values=0;
- constructor(readonly graph:IfcGeometryGraph,readonly maxValues:number){if(!Number.isSafeInteger(maxValues)||maxValues<0)reject('An original finite value grant is required');}
+ readonly graph:IfcGeometryGraph;readonly maxValues:number;
+ constructor(graph:IfcGeometryGraph,maxValues:number){this.graph=graph;this.maxValues=maxValues;if(!Number.isSafeInteger(maxValues)||maxValues<0)reject('An original finite value grant is required');}
  private reserve(count:number):void{if(!Number.isSafeInteger(count)||count<0||count>this.maxValues-this.#values)throw new IfcStepError('geometry.limit','Planar coordinates and triangles exceed the original value grant');this.#values+=count;}
  private field(entity:IfcEntity,owner:string,name:string){return ifcGeometryFieldSteps(this.graph,entity,owner,name);}
  private *point(value:IfcValue):IfcIoSteps<number>{yield;const entity=this.graph.ref(value);exact(entity,['IFCCARTESIANPOINT']);const known=this.#pointIds.get(entity.id);if(known!==undefined)return known;const coordinates=ifcAggregate(yield* this.field(entity,'IFCCARTESIANPOINT','Coordinates'));if(coordinates.length!==3)reject('Planar points require exactly three finite coordinates');const xyz:RingPoint=[ifcNumber(coordinates[0]),ifcNumber(coordinates[1]),ifcNumber(coordinates[2])],key=xyz.join(','),alias=this.#geometricPoints.get(key);if(alias!==undefined){this.#pointIds.set(entity.id,alias);return alias;}this.reserve(3);const id=this.positions.length;this.#pointIds.set(entity.id,id);this.#geometricPoints.set(key,id);this.#sourcePointIds.push(entity.id);this.positions.push(xyz);for(let axis=0;axis<3;axis++){this.low[axis]=Math.min(this.low[axis]!,xyz[axis]!);this.high[axis]=Math.max(this.high[axis]!,xyz[axis]!);}return id;}

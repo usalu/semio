@@ -1,10 +1,11 @@
 /** 🪆️ Compiler admission consumes only the original parent memory grant. */
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import {createConnection} from "node:net";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
-import {tmpdir,uptime} from "node:os";
+import {uptime} from "node:os";
 import {join} from "node:path";
 import {ADMISSION_POLICY_V1,parentCompilerMemoryAllowanceBytesV1,startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type CachedRequestV1,type UnitObservationV1} from "../../🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../../🔖️identity/🟦️.ts";
@@ -30,7 +31,7 @@ const connect=(endpoint:string,request:CachedRequestV1|Omit<AdmitRequestV1,"op">
 };
 
 test("live parent reservation is authoritative in the actual inherited environment",()=>{
- const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"parent-runtime-")),id="native_parent_001",db=new Database(":memory:");
+ const directory=mkdtempSync(join(hermeticScratchRootV1("parent"),"parent-runtime-")),id="native_parent_001",db=new Database(":memory:");
  try {
   for(const [index,row] of fixture.ledgers.entries()){
    const scope=join(directory,String(index));mkdirSync(join(scope,"grants"),{recursive:true});

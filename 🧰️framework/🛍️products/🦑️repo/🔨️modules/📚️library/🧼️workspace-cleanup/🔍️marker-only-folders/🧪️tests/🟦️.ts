@@ -22,15 +22,15 @@ const root=world();
 const absolute=(path:string):string=>join(root,...path.split("/"));
 const taxonomyPath=fileURLToPath(new URL("../../../🔣️taxonomy.json",import.meta.url));
 const names=cleanEmptyMarkerFilenames();
-test("marker names are the taxonomy marker kinds plus the ticket important leaf",()=>{
+test("marker names are exactly the taxonomy marker kinds",()=>{
  const taxonomy=JSON.parse(readFileSync(taxonomyPath,"utf8")) as {fileKinds:Record<string,{emoji:string;extensionChains:string[];role:string}>};
  const derived=Object.values(taxonomy.fileKinds).filter(kind=>kind.role==="marker").map(kind=>kind.emoji+kind.extensionChains[0]!);
- expect([...names].sort()).toEqual([...derived,corpus.marker.expectedNames.find(name=>name.endsWith("\ud83d\udcdd\ufe0f.md"))!].sort());expect([...names].sort()).toEqual([...corpus.marker.expectedNames].sort());
+ expect([...names].sort()).toEqual([...derived].sort());expect([...names].sort()).toEqual([...corpus.marker.expectedNames].sort());
 });
 for(const row of corpus.marker.files)test("empty marker file "+row.path,()=>{expect(cleanIsEmptyMarkerFile(absolute(row.path),names)).toBe(row.expected);});
 for(const row of corpus.marker.trees)test("only empty markers below "+row.path,()=>{expect(cleanDirectoryTreeIsOnlyEmptyMarkers(absolute(row.path),names)).toBe(row.expected);});
 for(const row of corpus.marker.collect)test("topmost marker-only folders with protected "+JSON.stringify(row.prefixes),()=>{expect(cleanCollectMarkerOnlyFolderRemovals(root,row.prefixes.map(absolute)).map(item=>posix(item.path))).toEqual(row.expected);expect(cleanCollectMarkerOnlyFolderRemovals(root,row.prefixes.map(absolute)).every(item=>item.kind==="marker-only-folder")).toBe(true);});
-test("a taxonomy without marker kinds only keeps the ticket important leaf",()=>{expect<unknown>([...cleanEmptyMarkerFilenames({fileKinds:{x:{emoji:"x",extensionChains:[".x"],role:"specification"}}} as never)]).toEqual([corpus.marker.expectedNames.find(name=>name.endsWith(".md")&&!name.includes("empty"))]);});
+test("a taxonomy without marker kinds has no marker names",()=>{expect<unknown>([...cleanEmptyMarkerFilenames({fileKinds:{x:{emoji:"x",extensionChains:[".x"],role:"specification"}}} as never)]).toEqual([]);});
 test("the corpus is closed under its schema",()=>{const ajv=new Ajv({strict:true});expect(ajv.validate(schema,corpus),JSON.stringify(ajv.errors)).toBe(true);});
 test("the independent Python model reaches the same verdicts",()=>{
  if(!python)throw Error("Independent Python oracle required");

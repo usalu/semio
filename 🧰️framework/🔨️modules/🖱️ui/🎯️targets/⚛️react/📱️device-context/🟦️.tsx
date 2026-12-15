@@ -49,15 +49,16 @@ export function useUiDevice(): ElementsSurfaceDevice {
 /**
  * ✂️ Priority enum for section content ownership across apps.
  **/
-export enum SectionSpecificity {
-  SKETCHPAD = 0,
-  KIT = 10,
-  QUALITY = 20,
-  TYPE = 20,
-  DESIGN = 20,
-  DOCS = 20,
-  SELECTION = 30,
-}
+export const SectionSpecificity = {
+  SKETCHPAD: 0,
+  KIT: 10,
+  QUALITY: 20,
+  TYPE: 20,
+  DESIGN: 20,
+  DOCS: 20,
+  SELECTION: 30,
+} as const;
+export type SectionSpecificity = (typeof SectionSpecificity)[keyof typeof SectionSpecificity];
 
 // #endregion 🔊️Section Specificity
 

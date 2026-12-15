@@ -4,7 +4,8 @@ import{mkdtempSync,realpathSync,rmSync}from"node:fs";import{tmpdir}from"node:os"
 import{join}from"node:path";
 import budgetVectors from "./retry-budget.json" with {type:"json"};
 import{offloadUnitModeAllowsV1}from"../../../../../🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
-import{ADMISSION_BOUNDS_V1,PARENT_MEMORY_EXIT_V1,onlyTempfailV1,retryCargoBuildOnTempfailV1,retryWhenTempfailV1,settleRefusedUnitV1,tempfailPauseV1,trackLocalAttemptV1}from"../../🔁️refused-unit/🟦️.ts";
+import{PARENT_MEMORY_EXIT_V1,retryCargoBuildOnTempfailV1,settleRefusedUnitV1,trackLocalAttemptV1}from"../../🔁️refused-unit/🟦️.ts";
+import{ADMISSION_BOUNDS_V1,onlyTempfailV1,retryWhenTempfailV1,tempfailPauseV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
 import{failureLineV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
 import tempfailVectors from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️deadlines/tempfail.json" with {type:"json"};
 import growthSchema from "../../../../../🏃️process/🦀️cargo/🛤️native/🌱️growth/🧬️schema/🔣️.json" with {type:"json"};

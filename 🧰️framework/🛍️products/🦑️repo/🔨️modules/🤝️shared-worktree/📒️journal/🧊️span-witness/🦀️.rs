@@ -120,7 +120,7 @@ mod tests {
 
     #[test]
     fn an_unchanged_span_replays_and_a_new_source_revision_reads_again() {
-        let parent = PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifact root"));
+        let parent = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
         let directory = parent.join(format!("span-{}", std::process::id()));
         fs::create_dir(&directory).unwrap();
         let journal = directory.join("000000000000.jsonl");

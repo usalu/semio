@@ -10,6 +10,7 @@ import {expandProcessTestSuiteV1,processTestSuiteToolsV1,readProcessTestTableV1,
 import {createRequire} from "node:module";
 import {isRepoErrorV1,type RepoErrorV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "./📖️texts/🟦️.ts";
+import {testFileFailuresV1,type TestFileFailureV1} from "./🩻️failures/🟦️.ts";
 import type {TestFileVitestOwnerV1} from "./🧪️vitest/📍️declarations/🟦️.ts";
 import {testFileCodeV1,testFileCargoSelectionV1,testFileCargoTargetManifestsV1,testFileDeclarationProblemsV1,testFileDeclaredByPathV1,testFileDeclaredOrRefuseV1,testFileFactsV1,testFileGoSelectionV1,type TestFileCargoIndexV1,type TestFileCargoSelectionV1,type TestFileEnvironmentV1,type TestFileRunnerIdV1,type TestFileSelectionV1} from "./🧭️runner/🟦️.ts";
 
@@ -33,7 +34,7 @@ export type TestFileProvisionalCargoReceiptV1=Readonly<{version:1;token:string;s
 /** 🧾️ The source identity and process platform for a successful local native Cargo test. */
 export type TestFileNativeEvidenceV1=Readonly<{version:1;platform:string;arch:string;snapshotDigest:string;source:import("../🧭️invocation/🗓️schedule/🦀️source/🟦️.ts").CargoSourceIdentityV1}>;
 
-export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest"|"case"|"cargo"|"go";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;ranOn?:string;ranHere?:string;unverified?:readonly TestFileUnmetV1[];runningMs?:number;budgetMs?:number;waitedMs?:number;schedulerWaitedMs?:number;shared?:boolean;notRun?:"capacity";nativeEvidence?:TestFileNativeEvidenceV1;provisionalCargoReceipt?:TestFileProvisionalCargoReceiptV1}>;
+export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest"|"case"|"cargo"|"go";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;failures?:readonly TestFileFailureV1[];failuresOmitted?:number;ranOn?:string;ranHere?:string;unverified?:readonly TestFileUnmetV1[];runningMs?:number;budgetMs?:number;waitedMs?:number;schedulerWaitedMs?:number;shared?:boolean;notRun?:"capacity";nativeEvidence?:TestFileNativeEvidenceV1;provisionalCargoReceipt?:TestFileProvisionalCargoReceiptV1}>;
 /** 🚫️ One declared need of a test file that no machine could meet: a managed tool, a system tool or a condition of the machine. */
 export type TestFileUnmetV1=Readonly<{kind:"managed"|"system"|"condition";id:string}>;
 /** 🧰️ What one test file declares it needs to run at all: managed tools (provisioned through `repo tools setup` when missing), system tools (only found) and conditions of the machine.
@@ -308,7 +309,14 @@ export function testFileCountsV1(rows:readonly TestFileRowV1[]):TestFileResultV1
 /** 🏁️ Assembles the result of a run: it passed when no file failed and none was left unrun for lack of capacity. */
 export function testFileResultV1(rows:readonly TestFileRowV1[],seconds:number,bail:boolean):TestFileResultV1{
  const counts=testFileCountsV1(rows),waiting=rows.some(row=>row.notRun==="capacity");
- return Object.freeze({version:1,status:counts.failed>0?"failed":waiting?"incomplete":"passed",seconds,bail,counts,files:Object.freeze([...rows])});
+ return Object.freeze({version:1,status:counts.failed>0?"failed":waiting?"incomplete":"passed",seconds,bail,counts,files:Object.freeze(rows.map(testFileRowFailuresV1))});
+}
+
+/** 🩻️ A failed row that kept its output tail also names its failing tests, so the verdict never says only how many failed. */
+function testFileRowFailuresV1(row:TestFileRowV1):TestFileRowV1{
+ if(row.status!=="failed"||row.failures!==undefined||row.tail===undefined)return row;
+ const found=testFileFailuresV1(row.mode,row.tail);
+ return found===undefined?row:{...row,failures:found.failures,...found.omitted>0?{failuresOmitted:found.omitted}:{}};
 }
 
 /** 🚫️ Counts the requested files a run refused as not run and keeps a result with a refusal from reading as a pass: a refused file is never a passed one, whatever else ran. */
@@ -398,7 +406,7 @@ export function renderTestFileResultV1(result:TestFileResultV1,language:TestFile
   const counts=(row.pass===undefined?"":testFileTextV1(language,"row.counts",{pass:row.pass,fail:row.fail??0}))+used+waited+scheduled+shared+(row.ranOn===undefined?"":testFileTextV1(language,"row.ran-on",{origin:row.ranOn}))+(row.ranHere===undefined?"":testFileTextV1(language,"row.ran-here",{reason:row.ranHere})),ran={file:row.file,suite:row.suite,seconds:row.seconds,counts},idle={file:row.file,suite:row.suite};
   if(row.notRun==="capacity")return testFileTextV1(language,"row.not-run-capacity",{file:row.file,suite:row.suite,seconds:Math.round((row.waitedMs??0)/1000)})+scheduled+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):"");
   if(row.unverified!==undefined)return testFileTextV1(language,"row.not-verified",{file:row.file,suite:row.suite,missing:testFileUnmetTextV1(language,row.unverified)});
-  return row.status==="passed"?testFileTextV1(language,"row.passed",ran):row.status==="failed"?testFileTextV1(language,"row.failed",ran)+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):""):testFileTextV1(language,row.status==="skipped"?"row.skipped":"row.not-run",idle);
+  return row.status==="passed"?testFileTextV1(language,"row.passed",ran):row.status==="failed"?testFileTextV1(language,"row.failed",ran)+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):"")+(row.failures??[]).map(failure=>"\n"+testFileTextV1(language,"row.failure",{name:failure.name,detail:failure.detail===""?"":": "+failure.detail})).join("")+(row.failuresOmitted===undefined?"":"\n"+testFileTextV1(language,"row.failures-more",{count:row.failuresOmitted})):testFileTextV1(language,row.status==="skipped"?"row.skipped":"row.not-run",idle);
  });
  if(result.files.length>1){
   const verdicts={passed:"table.verdict-passed",failed:"table.verdict-failed",skipped:"table.verdict-skipped","not-run":"table.verdict-not-run"} as const;

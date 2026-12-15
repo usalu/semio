@@ -697,6 +697,7 @@
           "type": "integer"
         },
         "store": {
+          "description": "The canonical (link-free) path of the machine store: a snapshot lane reaches the store through a link, the record names the directory behind it, and target, build and temporary lie below it.",
           "type": "string",
           "minLength": 1
         },

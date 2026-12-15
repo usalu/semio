@@ -141,7 +141,8 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
     /// is already the real inverse, and `revertToCommand`'s edit_id branch replays that.
     async fn dispatch_emit_inner(&mut self, verb: &str, mut emit: Emit<A::Mutation, A::ConfigMutation, A::DraftMutation>, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<InvocationResult, Fault> {
         MediaTransfers::<A>::mint_extension_invocations(meta.instance_id, &mut emit)?;
-        let Emit { mut artifact_mutations, artifact_mutation_pages, config_mutations, window_config_mutations, draft_mutations, transaction, transaction_phase, effects, extension_invocations, events, ui_scope, child_emits, owned_child_emits, child_preparations, interaction_writes, tasks } = emit;
+        let Emit { mut artifact_mutations, artifact_mutation_pages, config_mutations, window_config_mutations, draft_mutations, transaction, transaction_phase, effects, extension_invocations, events, ui_scope, child_emits, owned_child_emits, child_preparations, interaction_writes, ephemeral_writes, tasks } = emit;
+        if !ephemeral_writes.is_empty() { return Err(plugin_sdk_fault("dispatch carries no ephemeral write lane: only a typed operation with the EphemeralWrite publication lane publishes ephemeral writes")); }
         if let Some(pages) = artifact_mutation_pages { artifact_mutations.extend(pages.into_mutations()); }
         assert!(owned_child_emits.is_empty()&&owned_child_emits.capacity()==0,"applying retained children require their staged publication owner");
         assert!(child_preparations.is_empty()&&child_preparations.capacity()==0,"dispatch owns only completely prepared child operation groups");

@@ -134,7 +134,7 @@ export async function collectIncrementalV1(store:string,options:CargoGcControlV1
   if(row.reason==="pressure"&&options.satisfied?.())break;
   const taken=lock(incrementalLockPathV1(row.path));
   if(taken==="held"||options.compilerActive?.(row.path)===true){if(typeof taken==="object")taken.release();held++;say("held",{path:row.path});continue;}
-  try{await removeCargoGcTreeV1(row.path,options);rmSync(incrementalLockPathV1(row.path),{force:true});removed.push(row);crates.add(dirname(row.path));say("removed",{path:row.path,bytes:gib(row.bytes),reason:reason(row)});}
+  try{await removeCargoGcTreeV1(row.path,options,store);rmSync(incrementalLockPathV1(row.path),{force:true});removed.push(row);crates.add(dirname(row.path));say("removed",{path:row.path,bytes:gib(row.bytes),reason:reason(row)});}
   finally{if(typeof taken==="object")taken.release();}
   await options.progress?.(++done,plan.length,"remove",row.path);if(done%policy.yieldEvery===0)await turn();
  }

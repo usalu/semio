@@ -269,7 +269,9 @@ export class BorderCompositor {
   commits = 0;
   private delegates = new Map<Element, HTMLElement | null>();
   private motion = new Map<Element, Set<string>>();
-  constructor(readonly root: HTMLElement) {
+  readonly root: HTMLElement;
+  constructor(root: HTMLElement) {
+    this.root = root;
     root.setAttribute("data-shared-border-root", "");
     const view = root.ownerDocument.defaultView;
     this.observer = typeof MutationObserver === "undefined" ? null : new MutationObserver(records => {

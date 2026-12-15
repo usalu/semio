@@ -59,9 +59,6 @@ pub(in super::super) fn require_at(partition: &Path, host: &dyn Host, images: bo
     if host.mounted(&mount, partition) { Ok(mount) } else { Err(message("storeAttachFailed", &values(&[("reason", "the volume is not mounted after the attach".to_owned())]))) }
 }
 
-/// 🔒️ The gate of a checkout: `<root>/.cache/b/r/m`, attached or refused (see {@link require_at}).
-pub(in super::super) fn require(root: &Path) -> Result<PathBuf, String> { require_at(&root.join(super::STORE).parent().map(Path::to_path_buf).unwrap_or_default(), &System, cfg!(target_os = "macos")) }
-
 #[cfg(test)]
 mod tests {
     use super::*;

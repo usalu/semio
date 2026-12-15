@@ -5,7 +5,7 @@
       "const": {
         "version": 1,
         "maximumPendingOperations": 32,
-        "maximumInputBytes": 16777216,
+        "maximumInputBytes": 67108864,
         "maximumInputFrames": 256,
         "maximumStreamChunkBytes": 1048576,
         "maximumArguments": 256,

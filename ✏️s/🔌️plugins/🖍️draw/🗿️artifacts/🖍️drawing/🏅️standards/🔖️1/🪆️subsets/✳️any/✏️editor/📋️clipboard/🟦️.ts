@@ -8,7 +8,8 @@ export class DrawingClipboardValidationJob {
  private work=0;private at=0;private reference=0;private cancelled=false;private failure:Error|undefined;
  private nodes=new Map<string,DrawingLayerNode>();private order:DrawingLayerNode[]=[];private selection=new Set<string>();
  private physical:{node:DrawingLayerNode;child:number;depth:number}[]=[];private graph:{id:string;edge:number}[]=[];private colors=new Map<string,number>();private assetKeys:string[];
- constructor(private packet:DrawingClipboard){this.assetKeys=Object.keys(packet.assets);if(packet.schema!=="drawing.clipboard.v1"||!packet.roots.length||packet.roots.length>1024||!packet.selected.length||packet.selected.length>1024||this.assetKeys.length>1024)throw Error("Invalid drawing clipboard packet");}
+ private packet:DrawingClipboard;
+ constructor(packet:DrawingClipboard){this.packet=packet;this.assetKeys=Object.keys(packet.assets);if(packet.schema!=="drawing.clipboard.v1"||!packet.roots.length||packet.roots.length>1024||!packet.selected.length||packet.selected.length>1024||this.assetKeys.length>1024)throw Error("Invalid drawing clipboard packet");}
  cancel():void{this.cancelled=true;}
  advance(grant:number):{done:boolean;phase:string;work:number}{if(!Number.isSafeInteger(grant)||grant<1||grant>4096)throw Error("Invalid clipboard work grant");if(this.failure)throw this.failure;if(this.cancelled)throw Error("Clipboard validation cancelled");try{for(let count=0;count<grant&&this.phase!=="complete";count++){this.step();this.work++;}}catch(error){this.failure=error instanceof Error?error:Error(String(error));throw this.failure;}return {done:this.phase==="complete",phase:this.phase,work:this.work};}
  result():void{if(this.failure)throw this.failure;if(this.cancelled||this.phase!=="complete")throw Error("Clipboard validation is incomplete");}

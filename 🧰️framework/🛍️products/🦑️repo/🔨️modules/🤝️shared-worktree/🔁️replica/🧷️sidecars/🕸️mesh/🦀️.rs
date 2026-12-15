@@ -26,10 +26,18 @@ pub fn gate_verdict(command: &str, policy: &Value) -> Value {
     let fits = match rule["arguments"].as_str().unwrap_or("") {
         "none" => args.is_empty(),
         "pids" => (1..=64).contains(&args.len()) && args.iter().all(pid),
+        "cancel-word" => args.is_empty() || (args.len() == 1 && args[0] == policy["rebaseline"]["cancelWord"].as_str().unwrap_or("cancel")),
         "digest" => args.len() == 1 && args[0].len() == 64 && args[0].bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)),
         _ => true,
     };
     if fits { json!({"ok": true, "verb": verb, "args": args}) } else { json!({"ok": false, "verb": verb, "reason": "argument-invalid"}) }
+}
+
+/// 🧭️ The bytes of the rebaseline marker the replica reads, exactly as `meshRebaselineMarkerV1`.
+/// @see ./🧬️schema/🔣️.json `Policy.rebaseline`
+pub fn rebaseline_marker(at_ms: i64, policy: &Value) -> String {
+    let text = |key: &str| Value::String(policy["rebaseline"][key].as_str().unwrap_or("").to_string()).to_string();
+    format!("{{\"version\":1,\"sequence\":0,\"atMs\":{at_ms},\"by\":{},\"reason\":{}}}", text("by"), text("reason"))
 }
 
 /// 🔎️ The verdict on a hardware address as a wake-on-LAN target, exactly as `meshMacVerdictV1`: `usable`, `malformed`, `zero`, `placeholder`, `multicast` or `locally-administered`.
@@ -54,13 +62,13 @@ pub fn fingerprint(public_key: &str) -> Option<String> {
     Some(format!("SHA256:{}", base64_standard_encode(hash.finalize()).trim_end_matches('=')))
 }
 
-/// 📇️ The usable roster at `now` as `meshUsableRosterV1`: fresh, not revoked origins sorted by origin, with live user keys (active) and live host keys (also next ones).
-pub fn usable_roster(roster: &[Value], revocations: &Value, now: i64, policy: &Value) -> Vec<Value> {
+/// 📇️ The usable roster at `now` as `meshUsableRosterV1`: fresh, not revoked, admitted origins (`verified` is the Ed25519 check of the caller) sorted by origin, with live user keys (active) and live host keys (also next ones).
+pub fn usable_roster(roster: &[Value], revocations: &Value, now: i64, policy: &Value, verified: &dyn Fn(&Value) -> bool) -> Vec<Value> {
     let revoked = |kind: &str| -> Vec<String> { revocations["entries"].as_array().into_iter().flatten().filter(|row| row["kind"] == kind).filter_map(|row| row["value"].as_str().map(str::to_owned)).collect() };
     let (origins, keys) = (revoked("origin"), revoked("key"));
     let live = |key: &Value| !keys.iter().any(|value| key["fingerprint"].as_str() == Some(value)) && key["retiresMs"].as_i64().is_none_or(|retires| retires > now);
     let stale = policy["rosterStaleDays"].as_i64().unwrap_or(14) * DAY;
-    let mut out: Vec<Value> = roster.iter().filter(|entry| !origins.iter().any(|origin| entry["originId"].as_str() == Some(origin)) && now - entry["wallMs"].as_i64().unwrap_or(0) <= stale).map(|entry| {
+    let mut out: Vec<Value> = roster.iter().filter(|entry| !origins.iter().any(|origin| entry["originId"].as_str() == Some(origin)) && now - entry["wallMs"].as_i64().unwrap_or(0) <= stale && super::reach::entry_admitted(!entry["signature"].is_null(), verified(entry), now, policy)).map(|entry| {
         let mut entry = entry.clone();
         let users: Vec<Value> = entry["userKeys"].as_array().into_iter().flatten().filter(|key| live(key) && key["activeFromMs"].as_i64().unwrap_or(i64::MAX) <= now).cloned().collect();
         let hosts: Vec<Value> = entry["hostKeys"].as_array().into_iter().flatten().filter(|key| live(key)).cloned().collect();
@@ -75,9 +83,9 @@ pub fn usable_roster(roster: &[Value], revocations: &Value, now: i64, policy: &V
 fn texts(value: &Value) -> Vec<&str> { value.as_array().into_iter().flatten().filter_map(Value::as_str).collect() }
 
 /// 🔐️ The `authorized_keys` text as `meshAuthorizedKeysV1`: restricted, pinned to the peer's addresses, forced to the gate command with `{peer}` replaced.
-pub fn authorized_keys(roster: &[Value], revocations: &Value, now: i64, gate_command: &str, policy: &Value) -> String {
+pub fn authorized_keys(roster: &[Value], revocations: &Value, now: i64, gate_command: &str, policy: &Value, verified: &dyn Fn(&Value) -> bool) -> String {
     let mut out = String::new();
-    for entry in usable_roster(roster, revocations, now, policy) {
+    for entry in usable_roster(roster, revocations, now, policy, verified) {
         let origin = entry["originId"].as_str().unwrap_or("");
         let addresses = texts(&entry["addresses"]);
         let from = if addresses.is_empty() { String::new() } else { format!(",from=\"{}\"", addresses.join(",")) };
@@ -88,9 +96,9 @@ pub fn authorized_keys(roster: &[Value], revocations: &Value, now: i64, gate_com
 }
 
 /// 🗝️ The `known_hosts` text as `meshKnownHostsV1`: one `semio-mesh-<origin>` line per usable host key.
-pub fn known_hosts(roster: &[Value], revocations: &Value, now: i64, policy: &Value) -> String {
+pub fn known_hosts(roster: &[Value], revocations: &Value, now: i64, policy: &Value, verified: &dyn Fn(&Value) -> bool) -> String {
     let mut out = String::new();
-    for entry in usable_roster(roster, revocations, now, policy) {
+    for entry in usable_roster(roster, revocations, now, policy, verified) {
         for key in entry["hostKeys"].as_array().into_iter().flatten() { out.push_str(&format!("semio-mesh-{} {}\n", entry["originId"].as_str().unwrap_or(""), key["key"].as_str().unwrap_or(""))); }
     }
     out

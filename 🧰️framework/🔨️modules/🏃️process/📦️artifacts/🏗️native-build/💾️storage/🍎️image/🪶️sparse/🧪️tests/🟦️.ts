@@ -1,3 +1,4 @@
+import{detachTestMountV1}from"../../../../../../💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 /** 🪶️ Tests for image sparse. */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
@@ -53,7 +54,7 @@ test.skipIf(process.platform!=="darwin")("a real sparse image costs its content,
    }finally{run(nativeImageHdiutilProgramV1,["detach",root]);}
    expect(lstatSync(image).ino).toBe(file.ino);rmSync(image);
   }
- }finally{seed.dispose();spawnSync(nativeImageHdiutilProgramV1,["detach",root],{env});rmSync(directory,{recursive:true,force:true});}
+ }finally{seed.dispose();detachTestMountV1(root,false);rmSync(directory,{recursive:true,force:true});}
 },120000);
 test.skipIf(process.platform!=="darwin")("the admission bound equals the free-space limit of the system `hdiutil resize` on a real seeded image",()=>{
  const directory=realpathSync(mkdtempSync(join(testScratchRootV1("sparse"),"limit-"))),seed=createNativeImageVolumeSilenceSeedV1(),image=join(directory,"fixed.dmg");
@@ -71,7 +72,7 @@ test("a host with too little free space is refused in English and German with th
  const entry=(catalog.messages as Record<string,{en:string;de:string}>)["nativeBuild.image-host-free-insufficient"]!;
  for(const text of[entry.en,entry.de])for(const name of["directory","availableGiB","requiredGiB","missingGiB"])expect(text).toContain("{"+name+"}");
  expect(entry.en).toContain("GiB free");expect(entry.de).toContain("GiB frei");
- const values={directory:"/x/.cache/b/r",availableGiB:"91.2",requiredGiB:"96.1",missingGiB:"4.9"};
+ const values={directory:"/x/store/b/r",availableGiB:"91.2",requiredGiB:"96.1",missingGiB:"4.9"};
  expect(refuseProcessV1("refused","nativeBuild.image-host-free-insufficient",values)).toMatchObject({code:"refused",key:"process.nativeBuild.image-host-free-insufficient",values});
 });
 test.skipIf(process.platform!=="darwin")("blocks freed inside a raw fixed image stay allocated on the host, and recreating the image returns them",()=>{
@@ -90,7 +91,7 @@ test.skipIf(process.platform!=="darwin")("blocks freed inside a raw fixed image 
   }finally{run(nativeImageHdiutilProgramV1,["detach",mount]);}
   rmSync(first);const second=make("second.dmg");
   expect(allocated(second)).toBeLessThan(initialLimit);
- }finally{seed.dispose();spawnSync(nativeImageHdiutilProgramV1,["detach",mount],{env});rmSync(directory,{recursive:true,force:true});}
+ }finally{seed.dispose();detachTestMountV1(mount,false);rmSync(directory,{recursive:true,force:true});}
 },180000);
 
 test("retry grow: status 35 is retried 0.5, 1, 2 and 4 s apart and then given up, any other failure is thrown at once, success stops",async()=>{

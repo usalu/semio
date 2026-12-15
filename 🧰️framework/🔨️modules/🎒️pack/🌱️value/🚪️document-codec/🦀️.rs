@@ -101,6 +101,27 @@ pub fn decode_document(bytes: &[u8], spec: &RecordSpec, options: &DecodeOptions)
     Ok((record, report))
 }
 
+/// 🧱️ Decodes a pack read in place from borrowed octets, such as retained pages: only the manifest, the document body and one chunk at a time are materialized, never the whole pack. Equal to [`decode_document`] over the same bytes.
+pub fn decode_document_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, spec: &RecordSpec, options: &DecodeOptions) -> Result<(RecordValue, DecodeReport), PackRefusal> {
+    let pack_file = ::semio_framework_async::poll::resolve_ready(semio_framework_pack_format::PackFile::open_manifest(semio_framework_pack_format::ByteSourceReader(source), &options.limits, options.verification))?;
+    let manifest = pack_file.manifest().ok_or_else(|| PackRefusal::from(ValueError::new(ValueRefusalKind::InvariantViolated,"manifest not loaded")))?;
+    let schema_drift = manifest.schema_hash != schema_hash(spec);
+    let body = ::semio_framework_async::poll::resolve_ready(pack_file.body_bytes(options.verification))?;
+
+    let mut reader = ByteReader::new(&body);
+    let retained=pack_file.owned_catalog_bytes()?.checked_add(body.capacity() as u64).ok_or(PackRefusal::LimitExceeded { kind: ValueRefusalKind::OwnershipLimit, limit: "document materialization allocation overflow" })?;
+    if retained>options.limits.max_total_alloc{return Err(PackRefusal::LimitExceeded { kind: ValueRefusalKind::OwnershipLimit, limit: "document materialization exceeds max_total_alloc" });}
+    let budget=ValueMaterialization{used:std::cell::Cell::new(retained),maximum:options.limits.max_total_alloc};
+    let mut dec_ctx = DecCtx { source: DecSource::Paged(&pack_file), limits: options.limits.clone(), verification: options.verification, preserve_unknown: options.preserve_unknown, unknown_field_ids: Vec::new(), materialization: &budget };
+    let record = decode_record_fields(&mut reader, Some(spec), &mut dec_ctx, 0)?;
+    if reader.remaining() != 0 {
+        return Err(PackRefusal::Malformed { kind: ValueRefusalKind::InvalidValue, what: "document", offset: reader.position() as u64, detail: "trailing document body bytes".into() });
+    }
+
+    let report = DecodeReport { unknown_field_ids: dec_ctx.unknown_field_ids, unknown_segments: Vec::new(), schema_drift, verified: options.verification };
+    Ok((record, report))
+}
+
 /// 🛬️ Controls catalog/source/inflation/primitive ownership using the caller's typed-construction budget.
 pub fn decode_document_controlled(bytes:&[u8],spec:&RecordSpec,options:&DecodeOptions,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<(RecordValue,DecodeReport),PackRefusal>{
     let file=::semio_framework_async::poll::resolve_ready(semio_framework_pack_format::PackFile::open_manifest_controlled(bytes,&options.limits,options.verification,control))?;
@@ -267,7 +288,7 @@ mod report_retirement_tests{
   assert_eq!(serde_json::json!({"unknownFieldIds":report.unknown_field_ids,"unknownSegments":report.unknown_segments,"schemaDrift":report.schema_drift,"verification":"standard"}),serde_json::json!({"unknownFieldIds":fixture["unknownFieldIds"],"unknownSegments":fixture["unknownSegments"],"schemaDrift":fixture["schemaDrift"],"verification":fixture["verification"]}));
   let grant:semio_framework_value::RetainedCloneGrant=serde_json::from_value(fixture["grant"].clone()).unwrap();
   let mut owner=ControlledRetirement::new(report).ok().unwrap();let mut released=0;
-  for _ in 0..fixture["maximumTurns"].as_u64().unwrap(){if owner.terminal_is_empty(){break}released+=owner.step(grant).unwrap().progress().released_bytes;}
+  for _ in 0..fixture["maximumTurns"].as_u64().unwrap(){if owner.terminal_is_empty(){break}released+=crate::retirement_helper::step(&mut owner,grant).progress().released_bytes;}
   assert!(owner.terminal_is_empty());assert!(released>0);
  }
 }

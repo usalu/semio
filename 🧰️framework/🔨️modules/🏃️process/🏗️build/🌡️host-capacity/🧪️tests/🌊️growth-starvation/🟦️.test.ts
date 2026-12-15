@@ -10,7 +10,7 @@ import fixture from "./🔣️.json";
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),origin=10_000_000;
 const request=(id:string,operation:string,megabytes:number,extra:object={})=>({id,operation,priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...extra});
 const decide=(row:(typeof fixture.cases)[number])=>{
- const grants=("drained" in row?[]:fixture.grants).map((each,at)=>({id:each.id,operation:each.operation,jobs:1,cpu:1,reservedMegabytes:each.reserved,admittedAtMs:origin-each.ageSeconds*1000,arrivedAtMs:origin-each.ageSeconds*1000,observedMegabytes:each.observed,retainReservation:each.operation==="cargo-orchestration",...("label" in each?{label:each.label}:{}),pid:at+1,bootAtMs:0}) as never);
+ const grants=("drained" in row?[]:fixture.grants).map((each,at)=>({id:each.id,operation:each.operation,jobs:1,cpu:1,reservedMegabytes:each.reserved,admittedAtMs:origin-each.ageSeconds*1000,arrivedAtMs:origin-each.ageSeconds*1000,observedMegabytes:each.observed,retainReservation:each.operation==="cargo-orchestration",...("label" in each?{label:each.label}:{}),priority:(each.operation)==="command"?"batch":"interactive",pid:at+1,bootAtMs:0}) as never);
  const waiters=[{request:request(fixture.head.id,"command",fixture.head.megabytes),arrivedAtMs:origin-row.waitedSeconds*1000,pid:100},
   ...fixture.growths.map((each,at)=>({request:request(each.id,"cargo-growth",each.megabytes,{label:"unit-growth:parent"}),arrivedAtMs:origin-2000-at,pid:200+at}))] as never;
  const host={version:1,atMs:origin,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:3} as never;

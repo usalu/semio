@@ -22,25 +22,27 @@ function writerOperation<T>(scope:WriterScope,control:ResourceLeaseControl,body:
 function workspaceOwner(storage:NativeStorageReservationV1,control:ResourceLeaseControl):WriterScope{requireIssuedResourceControlV1(control);requireNativeStorageReservationV1(storage,control);const owner=owners.get(storage);if(!owner?.live||storage.allocation.kind!=="compiler-workspace")throw Error("Original compiler workspace writer lifetime retired");requireNativeStorageReservationV1(storage,owner.control);requireIssuedResourceControlRefinementV1(owner.control,control);return owner;}
 type HeadroomAdmissionV1<T>=Readonly<{admitted:true;value:T}>|Readonly<{admitted:false;availableBytes:number}>;
 /** ⏳️ Queues a short image with progress and cancellation instead of failing while other compiles or maintenance still free it; only an impossible or long-expired requirement refuses. */
-async function admitCompilerHeadroomV1<T>(image:Pick<NativeImageStorageV1,"maximumPhysicalBytes"|"root">,control:ResourceLeaseControl,requiredBytes:number,request:Readonly<{wait:boolean;maximumWaitMilliseconds?:number}>,attempt:()=>Promise<HeadroomAdmissionV1<T>>):Promise<T>{
- const pace=schema.definitions.Wait.const,language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,start=Date.now(),size=(bytes:number)=>bytes>=2**30?(bytes/2**30).toFixed(1)+" GiB":bytes>=2**20?(bytes/2**20).toFixed(1)+" MiB":bytes+" B",format=(key:"waiting"|"refused",availableBytes:number,seconds:number,hostFreeBytes?:number)=>pace.messages[language][key].replace("{seconds}",String(seconds)).replace("{available}",size(availableBytes)).replace("{required}",size(requiredBytes)).replace("{hostFree}",hostFreeBytes===undefined?"unknown":size(hostFreeBytes)).replace("{imageMaximum}",size(image.maximumPhysicalBytes));
+async function admitCompilerHeadroomV1<T>(image:Pick<NativeImageStorageV1,"maximumPhysicalBytes"|"root">,control:ResourceLeaseControl,requiredBytes:number,request:Readonly<{wait:boolean;maximumWaitMilliseconds?:number}>,attempt:()=>Promise<HeadroomAdmissionV1<T>>,relieve?:(missingBytes:number)=>Promise<void>):Promise<T>{
+ const pace=schema.definitions.Wait.const,language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,start=Date.now(),size=(bytes:number)=>bytes>=2**30?(Math.floor(bytes/2**30*100)/100).toFixed(2)+" GiB":bytes>=2**20?(Math.floor(bytes/2**20*10)/10).toFixed(1)+" MiB":bytes+" B",format=(key:"waiting"|"refused",availableBytes:number,seconds:number,hostFreeBytes?:number)=>pace.messages[language][key].replace("{seconds}",String(seconds)).replace("{available}",size(availableBytes)+(availableBytes<requiredBytes&&size(availableBytes)===size(requiredBytes)?" ("+availableBytes+" B)":"")).replace("{required}",size(requiredBytes)+(availableBytes<requiredBytes&&size(availableBytes)===size(requiredBytes)?" ("+requiredBytes+" B)":"")).replace("{hostFree}",hostFreeBytes===undefined?"unknown":size(hostFreeBytes)).replace("{imageMaximum}",size(image.maximumPhysicalBytes));
  let interval=pace.minimumMilliseconds,reported=-pace.reportMilliseconds;
  for(;;){
   const outcome=await attempt();if(outcome.admitted)return outcome.value;
   const elapsed=Date.now()-start;
   if(!request.wait||requiredBytes>image.maximumPhysicalBytes||elapsed>=Math.min(pace.maximumMilliseconds,request.maximumWaitMilliseconds??pace.maximumMilliseconds))throw Error(format("refused",outcome.availableBytes,Math.round(elapsed/1000),await nativeStatfsV1(dirname(image.root),{bigint:true}).then(host=>Number(host.bavail*host.bsize),()=>undefined)));
+  if(relieve){try{await relieve(requiredBytes-outcome.availableBytes);}catch(error){control.signal.throwIfAborted();}}
   const remaining=checkResourceLeaseControl(control);await control.publish({resource:schema.definitions.Protocol.const.resource+":headroom",mode:"shared",elapsedMs:elapsed});
   if(elapsed-reported>=pace.reportMilliseconds){reported=elapsed;process.stderr.write(format("waiting",outcome.availableBytes,Math.round(elapsed/1000))+"\n");}
   await sleepV1(Math.min(interval,remaining??interval),undefined,{signal:control.signal}).catch(error=>{control.signal.throwIfAborted();throw error;});interval=Math.min(interval*2,pace.maximumIntervalMilliseconds);
  }
 }
-/** 🚪️ Checks physical space under a short image read and releases a failed probe before waiting. */
+/** 🚪️ Checks physical space (the requirement plus the declared admission margin, so a small concurrent write between this probe and the compiler's own check never refuses a started compile) under a short image read, releases a failed probe, lets `relieve` free or grow space for the missing bytes and waits. */
 export function withCompilerImageAdmissionV1<Image extends Pick<NativeImageStorageV1,"root"|"maximumPhysicalBytes"|"recheck">,T>(
  expected:Pick<NativeImageStorageV1,"root"|"maximumPhysicalBytes">,control:ResourceLeaseControl,requiredBytes:number,
  open:<R>(body:(image:Image)=>Promise<R>)=>Promise<R>,body:(image:Image)=>Promise<T>,
- observe=async(image:Image)=>{const fs=await nativeStatfsV1(image.root,{bigint:true});return Number(fs.bavail*fs.bsize);}
+ observe=async(image:Image)=>{const fs=await nativeStatfsV1(image.root,{bigint:true});return Number(fs.bavail*fs.bsize);},
+ relieve?:(missingBytes:number)=>Promise<void>
 ):Promise<T>{
- requireIssuedResourceControlV1(control);
+ requireIssuedResourceControlV1(control);const margin=schema.definitions.Protocol.const.admissionMarginBytes;requiredBytes+=margin;
  return admitCompilerHeadroomV1(expected,control,requiredBytes,{wait:true},()=>open(async(image):Promise<HeadroomAdmissionV1<T>>=>{
   if(image.root!==expected.root)throw Error("Original compiler image root required");
   await image.recheck();checkResourceLeaseControl(control);
@@ -48,7 +50,7 @@ export function withCompilerImageAdmissionV1<Image extends Pick<NativeImageStora
   if(!Number.isSafeInteger(availableBytes)||availableBytes<0)throw Error("Actual compiler image headroom required");
   if(!compilerHeadroomAdmittedV1({version:1,availableBytes,requiredBytes}))return {admitted:false,availableBytes};
   return {admitted:true,value:await body(image)};
- }));
+ }),relieve);
 }
 
 /** 🔒️ Serializes cold compiler growth and maintenance while artifact readers retain their separate custody. */

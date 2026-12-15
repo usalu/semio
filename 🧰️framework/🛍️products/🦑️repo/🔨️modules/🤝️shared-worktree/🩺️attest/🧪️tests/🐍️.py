@@ -297,5 +297,9 @@ for case in FIXTURE["retirementAudits"]:
     record=case["record"]
     kind=("arm" if record.get("autoLift") is True else "retire") if record["retired"] else ("probation" if "probation" in record else "lift")
     check(kind==case["kind"],"retirement audit: "+case["name"])
+for case in FIXTURE["retirementAuthorities"]:
+    record=case["record"]
+    honored=not(record["retired"] and record["by"]!=record["originId"] and record["reason"].startswith("probation:") and case["authorRetired"])
+    check(honored==case["honored"],"retirement authority: "+case["name"])
 print("%d vectors, %d mismatches"%(total,len(failures)))
 sys.exit(1 if failures else 0)

@@ -14,6 +14,8 @@ fn a_default_document_is_empty_but_names_its_own_schema() {
     let snapshot = Wfc3dSnapshot::default();
     assert_eq!(snapshot.schema, WFC3D_DOCUMENT_SCHEMA);
     assert_eq!(snapshot.seed, 0);
+    assert_eq!(snapshot.solver, Wfc3dSolver::default());
+    assert!(snapshot.solver.is_default());
     assert!(snapshot.slots.is_empty() && snapshot.edges.is_empty() && snapshot.tiles.is_empty() && snapshot.rules.is_empty());
 }
 
@@ -117,4 +119,50 @@ fn declared_nested_mesh_child_admission_requires_exact_type_dialect_and_retained
     let mut source=Source{accepted:Vec::new(),maximum:2};
     assert_eq!(tiles.admit_child_field("tiles",&mut source),Err(Refusal{kind:ValueRefusalKind::InvalidValue,ordinal:1}));
     assert_eq!(source.accepted,vec![fixture["expected"][0].clone()]);
+}
+
+fn restart(kind: Wfc3dRestartKind, base: Option<u64>, factor: Option<f64>) -> Wfc3dRestart {
+    Wfc3dRestart { kind, base, factor }
+}
+
+#[test]
+fn the_solver_validation_refuses_what_the_engine_could_not_run() {
+    assert_eq!(Wfc3dSolver::default().validate(), Ok(()));
+    let refused = [
+        Wfc3dSolver { max_attempts: 0, ..Wfc3dSolver::default() },
+        Wfc3dSolver { restart: restart(Wfc3dRestartKind::Fixed, None, None), ..Wfc3dSolver::default() },
+        Wfc3dSolver { restart: restart(Wfc3dRestartKind::Fixed, Some(0), None), ..Wfc3dSolver::default() },
+        Wfc3dSolver { restart: restart(Wfc3dRestartKind::Luby, Some(0), None), ..Wfc3dSolver::default() },
+        Wfc3dSolver { restart: restart(Wfc3dRestartKind::Geometric, Some(2), None), ..Wfc3dSolver::default() },
+        Wfc3dSolver { restart: restart(Wfc3dRestartKind::Geometric, Some(2), Some(1.0)), ..Wfc3dSolver::default() },
+        Wfc3dSolver { restart: restart(Wfc3dRestartKind::Geometric, Some(2), Some(f64::NAN)), ..Wfc3dSolver::default() },
+        Wfc3dSolver { restart: restart(Wfc3dRestartKind::Geometric, Some(2), Some(f64::INFINITY)), ..Wfc3dSolver::default() },
+        Wfc3dSolver { restart: restart(Wfc3dRestartKind::Geometric, Some(0), Some(2.0)), ..Wfc3dSolver::default() },
+        Wfc3dSolver { restart: restart(Wfc3dRestartKind::Never, Some(2), None), ..Wfc3dSolver::default() },
+    ];
+    for solver in refused {
+        assert!(solver.validate().is_err(), "{solver:?}");
+    }
+    assert_eq!(Wfc3dSolver { restart: restart(Wfc3dRestartKind::Geometric, Some(2), Some(1.5)), max_attempts: 4, ..Wfc3dSolver::default() }.validate(), Ok(()));
+}
+
+#[test]
+fn the_solver_canonical_text_round_trips_and_refuses_anything_else() {
+    let solver = Wfc3dSolver { heuristic: Wfc3dHeuristic::Mrv, max_backtracks: Some(1000), restart: restart(Wfc3dRestartKind::Geometric, Some(8), Some(1.5)), max_attempts: 3 };
+    assert_eq!(solver.to_canonical_text(), "mrv;1000;geometric;8;1.5;3");
+    assert_eq!(Wfc3dSolver::from_canonical_text(&solver.to_canonical_text()), Ok(solver));
+    assert_eq!(Wfc3dSolver::from_canonical_text(&Wfc3dSolver::default().to_canonical_text()), Ok(Wfc3dSolver::default()));
+    for text in ["", "mrv;;never;;;0", "mrv;;never;;;01", "bogus;;never;;;1", "mrv;;fixed;;;1", "mrv;;never;;;1;", "mrv;+5;never;;;1"] {
+        assert!(Wfc3dSolver::from_canonical_text(text).is_err(), "{text:?}");
+    }
+}
+
+#[test]
+fn the_default_solver_is_omitted_from_the_json_and_a_tuned_one_is_kept() {
+    let mut snapshot = document();
+    assert!(!semio_framework_pack_json::to_json_string(&snapshot).contains("solver"));
+    snapshot.solver = Wfc3dSolver { heuristic: Wfc3dHeuristic::Scanline, ..Wfc3dSolver::default() };
+    let json = semio_framework_pack_json::to_json_string(&snapshot);
+    assert!(json.contains("\"solver\":{\"heuristic\":\"scanline\""), "{json}");
+    assert_eq!(semio_framework_pack_json::from_json_str::<Wfc3dSnapshot>(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("decodes"), snapshot);
 }

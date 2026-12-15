@@ -4,6 +4,7 @@
 //! @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts
 //! @see ../🧬️schema/shards.json
 
+use semio_framework_image_detach as image_detach;
 use semio_framework_repo_cargo_lanes::{bilingual, joined, utf16_cmp};
 use semio_framework_hash::sha256_hex;
 use semio_framework_io_ordered_json::Json;
@@ -33,7 +34,7 @@ fn utf16_len(text: &str) -> usize { text.encode_utf16().count() }
 const UNBOUNDED: i64 = i64::MAX / 4;
 
 fn platform_key(platform: &str) -> Option<&'static str> {
-    match platform { "win32" | "windows" => Some("windows"), "darwin" => Some("darwin"), "linux" => Some("linux"), _ => None }
+    match platform { "darwin" => Some("darwin"), _ => None }
 }
 
 /// 🧭️ The most bytes one image of a partition may have on a platform; 0 for a platform without images.
@@ -589,12 +590,22 @@ pub fn admission(rows: &[Need], reserve_bytes: i64, slack_credit_basis_points: i
     (out, shortfall)
 }
 
-/// 🔧️ The program and arguments of one lifecycle step (`create`, `attach`, `detach`, `forceDetach`, `resize`) of a platform with placeholders filled; `None` where the platform has no lifecycle.
+/// 📌️ Resolves the program id the schema names (`disk-image-utility`) to its absolute path, the twin of `nativeImageProgramV1`; any other word is a path already.
+fn resolved_program(id: &str) -> String { if id == "disk-image-utility" { "/usr/bin/hdiutil".to_owned() } else { id.to_owned() } }
+
+/// 🔧️ The program and arguments of one lifecycle step (`create`, `attach`, `resize`; the detach is the guarded port `detach_layout`) of a platform with placeholders filled; `None` where the platform has no lifecycle.
 pub fn lifecycle_command(platform: &str, step: &str, values: &[(&str, String)]) -> Option<(String, Vec<String>)> {
     let entry = &protocol()["lifecycle"][platform_key(platform)?];
-    let (program, arguments) = if step == "forceDetach" { ("detachProgram".to_owned(), "forceDetachArguments".to_owned()) } else { (format!("{step}Program"), format!("{step}Arguments")) };
+    let (program, arguments) = (format!("{step}Program"), format!("{step}Arguments"));
     let fill = |text: &str| values.iter().fold(text.to_owned(), |text, (name, value)| text.replace(&format!("<{name}>"), value));
-    Some((fill(entry[&program].as_str()?), entry[&arguments].as_array()?.iter().filter_map(Value::as_str).map(fill).collect()))
+    Some((fill(&resolved_program(entry[&program].as_str()?)), entry[&arguments].as_array()?.iter().filter_map(Value::as_str).map(fill).collect()))
+}
+
+/// 🛡️ Detaches the image of `layout` through the one guarded detach port: the listing is re-read first and the image must still be the one mounted at the layout's mount point; politely only, a busy image is the caller's to wait for.
+pub fn detach_layout(layout: &Layout, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
+    let request = image_detach::Request { image: &layout.image, mount: Some(&layout.mount_point), device: None, device_attached_by_caller: false, root: None, force: image_detach::Force::Never };
+    let outcome = image_detach::detach(&image_detach::SystemPorts, &request, None, &image_detach::real_path, cancelled);
+    if outcome.detached { Ok(()) } else { Err(image_detach::failure_text(&outcome, &[("image", &layout.image), ("mount", &layout.mount_point)])) }
 }
 
 /// 💬️ The bilingual line of a key that cannot get an image.

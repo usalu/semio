@@ -65,13 +65,21 @@ export class BrowserInteractiveJobPort {
   private readonly uiTurns = new TurnLedger();
   private readonly uiTurnClock: TurnClock;
 
+  private readonly lifecycle: number;
+  private readonly send: (message: InteractiveJobUiMessage) => void;
+  private readonly quarantineConsumer: (detail: string) => void;
+  private readonly schedule: (callback: () => void) => void;
   constructor(
-    private readonly lifecycle: number,
-    private readonly send: (message: InteractiveJobUiMessage) => void,
+    lifecycle: number,
+    send: (message: InteractiveJobUiMessage) => void,
     now: () => number,
-    private readonly quarantineConsumer: (detail: string) => void,
-    private readonly schedule: (callback: () => void) => void = (callback) => setTimeout(callback, 0),
+    quarantineConsumer: (detail: string) => void,
+    schedule: (callback: () => void) => void = (callback) => setTimeout(callback, 0),
   ) {
+    this.lifecycle = lifecycle;
+    this.send = send;
+    this.quarantineConsumer = quarantineConsumer;
+    this.schedule = schedule;
     this.uiTurnClock = new TurnClock(now);
   }
 

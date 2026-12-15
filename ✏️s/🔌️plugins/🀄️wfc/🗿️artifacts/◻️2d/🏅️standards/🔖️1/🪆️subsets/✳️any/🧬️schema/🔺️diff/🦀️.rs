@@ -1,7 +1,7 @@
 //! 🔺️ `Wfc2dDiff` — a field-sparse, id-keyed delta over `Wfc2dSnapshot`: scalars are optional absolute values, every list carries removed identities, added rows
 //! (landing at their canonical position) and per-row field patches — never a whole row or list copy. `absorb` coalesces per id and per field, `inverse` restores exact base values.
 
-use crate::schema::snapshot::{Wfc2dRule, Wfc2dSlot, Wfc2dSlotEdge, Wfc2dSnapshot, Wfc2dTile, Wfc2dTileMedia};
+use crate::schema::snapshot::{Wfc2dRule, Wfc2dSlot, Wfc2dSlotEdge, Wfc2dSnapshot, Wfc2dSolver, Wfc2dTile, Wfc2dTileMedia};
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -123,6 +123,8 @@ pub struct Wfc2dDiff {
     #[state(artifact)]
     pub seed: Option<u64>,
     #[state(artifact)]
+    pub solver: Option<Wfc2dSolver>,
+    #[state(artifact)]
     pub slots: Wfc2dSlotsDelta,
     #[state(artifact)]
     pub edges: Wfc2dEdgesDelta,
@@ -144,6 +146,9 @@ impl protocol::ColdMutationDiff<Wfc2dSnapshot> for Wfc2dDiff {
         if later.seed.is_some() {
             self.seed = later.seed;
         }
+        if later.solver.is_some() {
+            self.solver = later.solver;
+        }
         self.slots.absorb(later.slots);
         self.edges.absorb(later.edges);
         self.tiles.absorb(later.tiles);
@@ -159,6 +164,9 @@ impl protocol::ColdMutationDiff<Wfc2dSnapshot> for Wfc2dDiff {
         if let Some(seed) = self.seed {
             next.seed = seed;
         }
+        if let Some(solver) = self.solver {
+            next.solver = solver;
+        }
         next.slots = self.slots.commit_onto(&base.slots, capability).map_err(|error| error.under(["slots"]))?;
         next.edges = self.edges.commit_onto(&base.edges, capability).map_err(|error| error.under(["edges"]))?;
         next.tiles = self.tiles.commit_onto(&base.tiles, capability).map_err(|error| error.under(["tiles"]))?;
@@ -172,6 +180,7 @@ impl protocol::DiffAlgebra<Wfc2dSnapshot> for Wfc2dDiff {
     fn is_empty(&self) -> bool {
         self.schema.is_none()
             && self.seed.is_none()
+            && self.solver.is_none()
             && self.slots.is_empty()
             && self.edges.is_empty()
             && self.tiles.is_empty()
@@ -184,6 +193,7 @@ impl protocol::ColdDiffAlgebra<Wfc2dSnapshot> for Wfc2dDiff {
         Self {
             schema: self.schema.as_ref().map(|_| base.schema.clone()),
             seed: self.seed.map(|_| base.seed),
+            solver: self.solver.map(|_| base.solver),
             slots: self.slots.inverse(&base.slots),
             edges: self.edges.inverse(&base.edges),
             tiles: self.tiles.inverse(&base.tiles),

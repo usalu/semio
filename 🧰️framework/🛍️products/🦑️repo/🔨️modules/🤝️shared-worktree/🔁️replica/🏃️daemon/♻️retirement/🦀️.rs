@@ -4,7 +4,7 @@
 
 use semio_framework_attest::record::{read_attestation, read_retirement, read_retirements, write_retirement};
 use semio_framework_replica_journal::hlc::{format_hlc, parse_hlc, tick, Clock};
-use semio_framework_replica_tiers::{retirement_policy, retirement_watch};
+use semio_framework_replica_tiers::{retirement_policy, retirement_watch, LiftEvidence, LiftHead};
 use serde_json::{json, Value};
 use std::path::Path;
 
@@ -22,9 +22,12 @@ pub fn lift_drained(store: &Path, me: &str, now: u64) -> Vec<String> {
     let mut lifted = Vec::new();
     for (origin, record) in read_retirements(store) {
         if origin == me || record["retired"] != true || record["autoLift"] != true { continue; }
-        let attestation = read_attestation(store, &origin).map(|found| (found["wallMs"].as_u64().unwrap_or(0), found["queue"]["incoming"].as_u64(), found["publishCode"].as_u64(), found["sync"].as_bool()));
+        let stage = semio_framework_attest::record::read_activity(store, &origin).and_then(|activity| activity["stage"].as_str().map(str::to_owned));
+        let attestation = read_attestation(store, &origin).map(|found| LiftEvidence { wall_ms: found["wallMs"].as_u64().unwrap_or(0), incoming: found["queue"]["incoming"].as_u64(), publish_code: found["publishCode"].as_u64(), sync: found["sync"].as_bool(), expected: found["expected"].as_u64(), daemon_digest: found["daemonDigest"].as_str().map(str::to_owned), stage });
+        let own = read_attestation(store, me);
+        let head = LiftHead { expected: own.as_ref().and_then(|found| found["expected"].as_u64()), daemon_digest: own.as_ref().and_then(|found| found["daemonDigest"].as_str().map(str::to_owned)) };
         if semio_framework_attest::record::read_activity(store, &origin).is_some_and(|activity| activity["wallMs"].as_u64().unwrap_or(0).saturating_sub(activity["sinceMs"].as_u64().unwrap_or(0).max(activity["progressMs"].as_u64().unwrap_or(0))) > LIFT_STALL_MILLISECONDS) { continue; }
-        if retirement_watch(true, true, record["wallMs"].as_u64().unwrap_or(0), attestation, now).is_err() { continue; }
+        if retirement_watch(true, true, record["wallMs"].as_u64().unwrap_or(0), attestation.as_ref(), &head, now).is_err() { continue; }
         if !read_retirement(store, &origin).is_some_and(|current| current["retired"] == true && current["hlc"] == record["hlc"]) { continue; }
         let Some(hlc) = record["hlc"].as_str().and_then(|seen| superseding_hlc(me, now, &[seen])) else { continue };
         let wall = parse_hlc(&hlc).map_or(now, |parsed| parsed.ms);

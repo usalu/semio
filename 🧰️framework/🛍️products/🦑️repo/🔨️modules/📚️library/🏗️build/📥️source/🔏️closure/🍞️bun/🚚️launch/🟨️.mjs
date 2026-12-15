@@ -21,6 +21,9 @@ export function capturedLoaderArgumentsV1(loader,args,directory=join(tmpdir(),"s
  return [file,...args];
 }
 
+/** 🔎️ Whether a loader reads the file transport (it reads its own content-addressed file name from `process.argv[1]` and requires the `<sha256>.loader.js` shape, never an evaluated command line): only such a loader may be launched by {@link capturedLoaderArgumentsV1}. */
+export const capturedLoaderTransportHoldsV1=loader=>typeof loader==="string"&&loader.includes("process.argv[1]")&&loader.includes("[a-f0-9]{64}[.]loader[.]js");
+
 /** 🚚️ The program argument that starts an immutable loader file (its operands follow it). */
 export const capturedLoaderPrefixV1=(loader,directory)=>capturedLoaderArgumentsV1(loader,[],directory);
 

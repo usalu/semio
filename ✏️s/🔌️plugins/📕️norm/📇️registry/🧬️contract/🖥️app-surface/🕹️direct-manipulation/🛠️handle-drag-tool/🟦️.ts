@@ -106,7 +106,8 @@ const isEntryChar = (char: string): boolean => /^[0-9\-.,]$/u.test(char);
 
 /** 🛠️ The statechart over the handles of the current selection. */
 export class HandleDragToolV1 {
-  constructor(readonly handles: readonly Handle[]) {}
+  readonly handles: readonly Handle[];
+  constructor(handles: readonly Handle[]) {this.handles=handles;}
 
   private find(id: string): Handle | undefined {
     return this.handles.find((handle) => handle.id === id);

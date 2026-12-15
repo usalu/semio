@@ -1,5 +1,7 @@
+import { surfaceKindSceneFromLanes } from "../../🔌️surface-bridge/🟦️.tsx";
 import { loadWorld3dSceneLanesFixture, loadCanvas2dSceneLanesFixture, loadBoard2dSceneLanesFixture, loadPaint2dSceneLanesFixture, loadSceneTableLanesFixture, loadTextEditorLanesFixture, loadGraphSceneLanesFixture } from "@semio-tech/ui/testing/fixtures";
 import { findSceneLaneResources, SceneLaneResourceReader } from "../../🚚️surface-scene-lanes/📥️resources/🟦️.ts";
+import { windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
 import { useSceneResourceTexts } from "../../🚚️surface-scene-lanes/⚛️receive/🟦️.ts";
 import { GuestDocumentWindowContext, LocalDocumentWindowContext } from "../../🧭️local-document-owner/🟦️.ts";
 import { TreeWindowContext } from "../../🪟️tree-windows/🟦️.ts";
@@ -237,6 +239,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const { spine, laneTexts, assembled } = contract.roundTrip;
       const collected = new Map<string, string>(Object.entries(laneTexts));
       expect(world3dSceneFromLanes(spine, collected)).toEqual({ ...assembled, lanes: spine.lanes });
+      expect(surfaceKindSceneFromLanes("world-3d", spine, collected)).toEqual({ ...assembled, lanes: spine.lanes });
     });
 
     it("walks each lane's retained carrier back to its exact payload", () => {
@@ -455,6 +458,33 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   });
 
   describe("canvas-2d paged scene carrier", () => {
+    it("resolves addressed canvas layers through all pages into the scene", () => {
+      const lane = CANVAS2D_SCENE_LANES.find((entry: any) => entry.lane === "layers")!;
+      const window = "bitmap-main";
+      const surface = "bitmap-surface";
+      const payload = JSON.stringify([{ id: "paint", data: "x".repeat(131072) }]);
+      const bytes = new TextEncoder().encode(payload).length;
+      const digest = windowResourceTextDigest([payload]);
+      const owner = windowResourceTextDigest([window, "\0", surface + "/" + lane.bodyKey + "/0"]);
+      const ref = { lane: lane.lane, bytes, hash: digest };
+      const record = node(0, surface, { type: "surface", kind: "canvas-2d", docSchema: canvas2dContract.schema, doc: { bytes: [] }, bindings: [] }, [1]);
+      const store = new UiDocumentStore("s");
+      store.loadSnapshot({ surface: "s", revision: 0, root: 0, nodes: [record, container(1, lane.bodyKey, [2]), container(2, `framework.resource.v1.${owner}.${digest}.${bytes}.1`, [])], layoutEpoch: 0n });
+      const scan = (windowId: string) => findSceneLaneResources(record as any, store.getState(), [ref], [lane], windowId);
+      expect(scan("other-window")).toEqual([]);
+      const [plan] = scan(window);
+      expect(plan).toBeDefined();
+      const reader = new SceneLaneResourceReader(plan!);
+      expect(reader.accept(reader.request!, payload.slice(0, 131072))).toBe(true);
+      expect(reader.text).toBeUndefined();
+      expect(reader.accept(reader.request!, payload.slice(131072))).toBe(true);
+      expect(reader.text).toBe(payload);
+      const spine = { ...canvas2dContract.roundTrip.spine, lanes: [ref] };
+      const scene = surfaceKindSceneFromLanes("canvas-2d", spine, new Map([[lane.bodyKey, reader.text!]]));
+      expect(scene.layersJson === payload).toBe(true);
+      expect(JSON.parse(scene.layersJson as string)).toEqual([{ id: "paint", data: "x".repeat(131072) }]);
+    });
+
     it("mirrors the language-neutral canvas-2d lane declaration and walks the tool run trace lane back", () => {
       expect(CANVAS2D_SCENE_LANES).toEqual(canvas2dContract.lanes);
       const { spine, laneTexts, assembled } = canvas2dContract.roundTrip;
@@ -464,6 +494,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(Object.fromEntries(collected)).toEqual(laneTexts);
       expect(world3dSurfaceLaneTexts(record, store.getState(), spine.lanes).size).toBe(0);
       expect(canvas2dSceneFromLanes(spine, collected)).toEqual({ ...assembled, lanes: spine.lanes });
+      expect(surfaceKindSceneFromLanes("canvas-2d", spine, collected)).toEqual({ ...assembled, lanes: spine.lanes });
     });
 
     it("admits only matching layer and source text for a raster scene", () => {

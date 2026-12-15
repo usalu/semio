@@ -120,17 +120,10 @@ func setupTicketDir(t *testing.T) (string, string) {
 	if err := os.WriteFile(ticketJSON, []byte(initialTicket), 0644); err != nil {
 		t.Fatal(err)
 	}
-	importantPath := filepath.Join(ticketDir, "📌️important", "📝️.md")
-	if err := os.MkdirAll(filepath.Dir(importantPath), 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(importantPath, nil, 0644); err != nil {
-		t.Fatal(err)
-	}
 	return tmpDir, ticketJSON
 }
 
-func setupImportantTicket(t *testing.T, status model.TicketStatus, content []byte) (*model.Ticket, string) {
+func setupLifecycleTicket(t *testing.T, status model.TicketStatus) (*model.Ticket, string) {
 	t.Helper()
 	tmpDir := t.TempDir()
 	sandbox.BindRoot(t, tmpDir)
@@ -138,25 +131,19 @@ func setupImportantTicket(t *testing.T, status model.TicketStatus, content []byt
 		Year:       26,
 		Month:      8,
 		Day:        26,
-		Slug:       "IMPORTANT-LIFECYCLE",
-		Title:      "Important Lifecycle",
+		Slug:       "LIFECYCLE",
+		Title:      "Lifecycle",
 		Status:     status,
 		Goal:       "TEST/GOAL",
-		FolderPath: GetTicketPath(26, 8, 26, "IMPORTANT-LIFECYCLE"),
-		JsonPath:   GetTicketJsonPath(26, 8, 26, "IMPORTANT-LIFECYCLE"),
+		FolderPath: GetTicketPath(26, 8, 26, "LIFECYCLE"),
+		JsonPath:   GetTicketJsonPath(26, 8, 26, "LIFECYCLE"),
 		Interactions: []model.Interaction{{
 			Kind: "ticket.open",
 			Date: "2026-08-26 00:00:00",
 		}},
 	}
-	ticket.ImportantPath = GetImportantFilePath(ticket.Year, ticket.Month, ticket.Day, ticket.Slug)
-	if err := os.MkdirAll(filepath.Dir(ticket.ImportantPath), 0755); err != nil {
+	if err := os.MkdirAll(ticket.FolderPath, 0755); err != nil {
 		t.Fatal(err)
-	}
-	if content != nil {
-		if err := os.WriteFile(ticket.ImportantPath, content, 0644); err != nil {
-			t.Fatal(err)
-		}
 	}
 	data, err := json.Marshal(ticket)
 	if err != nil {
@@ -168,81 +155,68 @@ func setupImportantTicket(t *testing.T, status model.TicketStatus, content []byt
 	return ticket, tmpDir
 }
 
-func TestTicketImportantPathCanonical(t *testing.T) {
-	root := t.TempDir()
-	sandbox.BindRoot(t, root)
-	want := filepath.Join(GetTicketPath(26, 8, 26, "PATH-TEST"), "📌️important", "📝️.md")
-	if got := GetImportantFilePath(26, 8, 26, "PATH-TEST"); got != want {
-		t.Fatalf("GetImportantFilePath() = %q, want %q", got, want)
+func ticketFolderNames(t *testing.T, folder string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		t.Fatal(err)
 	}
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	return names
 }
 
-func TestCreateReadAndRenameTicketUseCanonicalImportantPath(t *testing.T) {
+func TestCreateAndRenameTicketWriteOnlyTheDocument(t *testing.T) {
 	root := t.TempDir()
 	sandbox.BindRoot(t, root)
-	contributors.TestSessionIDOverride = "important-create-session"
+	contributors.TestSessionIDOverride = "lifecycle-create-session"
 	t.Cleanup(func() { contributors.TestSessionIDOverride = "" })
-	ticket, err := CreateTicket("🎫️", "Canonical Important", "Prompt", "", "", "copilot-chat", "", true, "TEST/GOAL", "", true, "", providers.McpClientGeneric, "", "")
+	ticket, err := CreateTicket("🎫️", "Canonical Document", "Prompt", "", "", "copilot-chat", "", true, "TEST/GOAL", "", true, "", providers.McpClientGeneric, "", "")
 	if err != nil {
 		t.Fatalf("CreateTicket() failed: %v", err)
 	}
-	want := filepath.Join(ticket.FolderPath, "📌️important", "📝️.md")
-	if ticket.ImportantPath != want {
-		t.Fatalf("created ImportantPath = %q, want %q", ticket.ImportantPath, want)
-	}
-	if data, err := os.ReadFile(want); err != nil || len(data) != 0 {
-		t.Fatalf("created important document = %q, %v; want zero bytes", data, err)
-	}
-	if _, err := os.Lstat(filepath.Join(ticket.FolderPath, "📌️important.md")); !os.IsNotExist(err) {
-		t.Fatalf("legacy important path exists: %v", err)
+	if names := ticketFolderNames(t, ticket.FolderPath); !reflect.DeepEqual(names, []string{"🎫️ticket.json"}) {
+		t.Fatalf("created ticket folder = %v, want only the document", names)
 	}
 	read, err := ReadTicket(ticket.Year, ticket.Month, ticket.Day, ticket.Slug)
 	if err != nil {
 		t.Fatalf("ReadTicket() failed: %v", err)
 	}
-	if read.ImportantPath != want {
-		t.Fatalf("read ImportantPath = %q, want %q", read.ImportantPath, want)
-	}
-	if err := os.WriteFile(want, []byte("preserve"), 0644); err != nil {
-		t.Fatal(err)
-	}
-	oldPath := want
-	if err := UpdateTicketTitle(read, "Renamed Important"); err != nil {
+	oldFolder := read.FolderPath
+	if err := UpdateTicketTitle(read, "Renamed Document"); err != nil {
 		t.Fatalf("UpdateTicketTitle() failed: %v", err)
 	}
-	want = filepath.Join(read.FolderPath, "📌️important", "📝️.md")
-	if read.ImportantPath != want {
-		t.Fatalf("renamed ImportantPath = %q, want %q", read.ImportantPath, want)
+	if names := ticketFolderNames(t, read.FolderPath); !reflect.DeepEqual(names, []string{"🎫️ticket.json"}) {
+		t.Fatalf("renamed ticket folder = %v, want only the document", names)
 	}
-	if data, err := os.ReadFile(want); err != nil || string(data) != "preserve" {
-		t.Fatalf("renamed important document = %q, %v", data, err)
-	}
-	if _, err := os.Lstat(oldPath); !os.IsNotExist(err) {
-		t.Fatalf("old important path exists after owner rename: %v", err)
+	if _, err := os.Lstat(oldFolder); !os.IsNotExist(err) {
+		t.Fatalf("old ticket folder exists after rename: %v", err)
 	}
 }
 
-func TestCreateTicketNeverOverwritesExistingImportantDocument(t *testing.T) {
+func TestCreateTicketNeverOverwritesAnExistingTicketRoot(t *testing.T) {
 	root := t.TempDir()
 	sandbox.BindRoot(t, root)
 	year, month, day := workspace.FormatDate(time.Now())
-	path := GetImportantFilePath(year, month, day, "CANONICAL-IMPORTANT-COLLISION")
+	path := filepath.Join(GetTicketPath(year, month, day, "CANONICAL-COLLISION"), "notes.md")
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(path, []byte("preserve"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := CreateTicket("🎫️", "Canonical Important Collision", "Prompt", "", "", "copilot-chat", "", true, "TEST/GOAL", "", true, "", providers.McpClientGeneric, "", ""); err == nil {
+	if _, err := CreateTicket("🎫️", "Canonical Collision", "Prompt", "", "", "copilot-chat", "", true, "TEST/GOAL", "", true, "", providers.McpClientGeneric, "", ""); err == nil {
 		t.Fatal("CreateTicket() overwrote an existing ticket root")
 	}
 	if data, err := os.ReadFile(path); err != nil || string(data) != "preserve" {
-		t.Fatalf("existing important document changed: %q, %v", data, err)
+		t.Fatalf("existing ticket file changed: %q, %v", data, err)
 	}
 }
 
 func TestTicketLifecycleRejectsInvalidStatusWithoutMutation(t *testing.T) {
-	ticket, _ := setupImportantTicket(t, model.TicketStatusOpen, []byte{})
+	ticket, _ := setupLifecycleTicket(t, model.TicketStatusOpen)
 	manifest := []byte("preserve manifest")
 	if err := os.WriteFile(ticket.JsonPath, manifest, 0644); err != nil {
 		t.Fatal(err)
@@ -269,12 +243,11 @@ func TestTicketLifecycleRejectsInvalidStatusWithoutMutation(t *testing.T) {
 	}
 }
 
-func TestFinishTicketImportantLifecycle(t *testing.T) {
+func TestFinishTicketTouchesOnlyTheDocument(t *testing.T) {
 	for _, bulk := range []bool{false, true} {
-		t.Run(fmt.Sprintf("empty-bulk-%v", bulk), func(t *testing.T) {
-			ticket, root := setupImportantTicket(t, model.TicketStatusOpen, []byte{})
-			changed := filepath.Join(root, "changed.txt")
-			if err := os.WriteFile(changed, []byte("changed"), 0644); err != nil {
+		t.Run(fmt.Sprintf("bulk-%v", bulk), func(t *testing.T) {
+			ticket, root := setupLifecycleTicket(t, model.TicketStatusOpen)
+			if err := os.WriteFile(filepath.Join(root, "changed.txt"), []byte("changed"), 0644); err != nil {
 				t.Fatal(err)
 			}
 			if err := FinishTicket(ticket, "done", []string{"changed.txt"}, true, bulk); err != nil {
@@ -283,82 +256,29 @@ func TestFinishTicketImportantLifecycle(t *testing.T) {
 			if ticket.Status != model.TicketStatusClosed {
 				t.Fatalf("status = %q, want closed", ticket.Status)
 			}
-			if _, err := os.Lstat(ticket.ImportantPath); !os.IsNotExist(err) {
-				t.Fatalf("important leaf still exists: %v", err)
-			}
-			if _, err := os.Lstat(filepath.Dir(ticket.ImportantPath)); !os.IsNotExist(err) {
-				t.Fatalf("important directory still exists: %v", err)
+			if names := ticketFolderNames(t, ticket.FolderPath); !reflect.DeepEqual(names, []string{"🎫️ticket.json"}) {
+				t.Fatalf("closed ticket folder = %v, want only the document", names)
 			}
 		})
 	}
 
-	for _, test := range []struct {
-		name    string
-		content []byte
-		bulk    bool
-	}{
-		{name: "nonempty", content: []byte("action")},
-		{name: "whitespace", content: []byte(" \n\t")},
-		{name: "nonempty-bulk", content: []byte("action"), bulk: true},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			ticket, _ := setupImportantTicket(t, model.TicketStatusOpen, test.content)
-			beforeInteractions := len(ticket.Interactions)
-			if err := FinishTicket(ticket, "done", []string{"changed.txt"}, true, test.bulk); err == nil {
-				t.Fatal("FinishTicket() succeeded for a nonempty important document")
-			}
-			if ticket.Status != model.TicketStatusOpen || len(ticket.Interactions) != beforeInteractions {
-				t.Fatalf("failed close mutated ticket: status=%q interactions=%d", ticket.Status, len(ticket.Interactions))
-			}
-			if data, err := os.ReadFile(ticket.ImportantPath); err != nil || !bytes.Equal(data, test.content) {
-				t.Fatalf("important document changed: %q, %v", data, err)
-			}
-		})
-	}
-
-	t.Run("missing", func(t *testing.T) {
-		ticket, _ := setupImportantTicket(t, model.TicketStatusOpen, nil)
-		if err := FinishTicket(ticket, "done", []string{"changed.txt"}, true, false); err == nil {
-			t.Fatal("FinishTicket() succeeded without an important document")
-		}
-		if ticket.Status != model.TicketStatusOpen {
-			t.Fatalf("status = %q, want open", ticket.Status)
-		}
-	})
-
-	t.Run("non-regular", func(t *testing.T) {
-		ticket, _ := setupImportantTicket(t, model.TicketStatusOpen, nil)
-		if err := os.MkdirAll(ticket.ImportantPath, 0755); err != nil {
-			t.Fatal(err)
-		}
-		if err := FinishTicket(ticket, "done", []string{"changed.txt"}, true, false); err == nil {
-			t.Fatal("FinishTicket() succeeded for a non-regular important document")
-		}
-		if ticket.Status != model.TicketStatusOpen {
-			t.Fatalf("status = %q, want open", ticket.Status)
-		}
-	})
-
-	t.Run("save-failure-rolls-back", func(t *testing.T) {
-		ticket, _ := setupImportantTicket(t, model.TicketStatusOpen, []byte{})
-		beforeInteractions := append([]model.Interaction(nil), ticket.Interactions...)
+	t.Run("save-failure-keeps-the-ticket-open", func(t *testing.T) {
+		ticket, _ := setupLifecycleTicket(t, model.TicketStatusOpen)
+		beforeInteractions := len(ticket.Interactions)
 		ticket.JsonPath = ticket.FolderPath
 		if err := FinishTicket(ticket, "done", []string{"changed.txt"}, true, false); err == nil {
 			t.Fatal("FinishTicket() succeeded with an unwritable manifest path")
 		}
-		if ticket.Status != model.TicketStatusOpen || len(ticket.Interactions) != len(beforeInteractions) {
+		if ticket.Status != model.TicketStatusOpen || len(ticket.Interactions) != beforeInteractions {
 			t.Fatalf("failed close mutated ticket: status=%q interactions=%d", ticket.Status, len(ticket.Interactions))
-		}
-		if data, err := os.ReadFile(ticket.ImportantPath); err != nil || len(data) != 0 {
-			t.Fatalf("important document was not restored: %q, %v", data, err)
 		}
 	})
 }
 
-func TestReopenTicketImportantLifecycle(t *testing.T) {
-	t.Run("recreates-missing", func(t *testing.T) {
-		ticket, _ := setupImportantTicket(t, model.TicketStatusClosed, nil)
-		contributors.TestSessionIDOverride = "important-reopen-create"
+func TestReopenTicketCreatesNoFile(t *testing.T) {
+	t.Run("reopens", func(t *testing.T) {
+		ticket, _ := setupLifecycleTicket(t, model.TicketStatusClosed)
+		contributors.TestSessionIDOverride = "lifecycle-reopen"
 		t.Cleanup(func() { contributors.TestSessionIDOverride = "" })
 		if err := ReopenTicket(ticket, "continue", "", "", "copilot-chat", "", "", "", true, providers.McpClientGeneric, "", ""); err != nil {
 			t.Fatalf("ReopenTicket() failed: %v", err)
@@ -366,38 +286,23 @@ func TestReopenTicketImportantLifecycle(t *testing.T) {
 		if ticket.Status != model.TicketStatusOpen {
 			t.Fatalf("status = %q, want open", ticket.Status)
 		}
-		if data, err := os.ReadFile(ticket.ImportantPath); err != nil || len(data) != 0 {
-			t.Fatalf("reopened important document = %q, %v", data, err)
+		if names := ticketFolderNames(t, ticket.FolderPath); !reflect.DeepEqual(names, []string{"🎫️ticket.json"}) {
+			t.Fatalf("reopened ticket folder = %v, want only the document", names)
 		}
 	})
 
-	t.Run("preserves-nonempty", func(t *testing.T) {
-		ticket, _ := setupImportantTicket(t, model.TicketStatusClosed, []byte("preserve"))
-		contributors.TestSessionIDOverride = "important-reopen-preserve"
-		t.Cleanup(func() { contributors.TestSessionIDOverride = "" })
-		if err := ReopenTicket(ticket, "continue", "", "", "copilot-chat", "", "", "", true, providers.McpClientGeneric, "", ""); err != nil {
-			t.Fatalf("ReopenTicket() failed: %v", err)
-		}
-		if data, err := os.ReadFile(ticket.ImportantPath); err != nil || string(data) != "preserve" {
-			t.Fatalf("existing important document changed: %q, %v", data, err)
-		}
-	})
-
-	t.Run("save-failure-rolls-back-created-document", func(t *testing.T) {
-		ticket, _ := setupImportantTicket(t, model.TicketStatusClosed, nil)
+	t.Run("save-failure-keeps-the-ticket-closed", func(t *testing.T) {
+		ticket, _ := setupLifecycleTicket(t, model.TicketStatusClosed)
 		beforeInteractions := len(ticket.Interactions)
 		beforeSessions := len(ticket.Sessions)
 		ticket.JsonPath = ticket.FolderPath
-		contributors.TestSessionIDOverride = "important-reopen-rollback"
+		contributors.TestSessionIDOverride = "lifecycle-reopen-failure"
 		t.Cleanup(func() { contributors.TestSessionIDOverride = "" })
 		if err := ReopenTicket(ticket, "continue", "", "", "copilot-chat", "", "", "", true, providers.McpClientGeneric, "", ""); err == nil {
 			t.Fatal("ReopenTicket() succeeded with an unwritable manifest path")
 		}
 		if ticket.Status != model.TicketStatusClosed || len(ticket.Interactions) != beforeInteractions || len(ticket.Sessions) != beforeSessions {
 			t.Fatalf("failed reopen mutated ticket: status=%q interactions=%d sessions=%d", ticket.Status, len(ticket.Interactions), len(ticket.Sessions))
-		}
-		if _, err := os.Lstat(ticket.ImportantPath); !os.IsNotExist(err) {
-			t.Fatalf("failed reopen left a created important document: %v", err)
 		}
 	})
 }

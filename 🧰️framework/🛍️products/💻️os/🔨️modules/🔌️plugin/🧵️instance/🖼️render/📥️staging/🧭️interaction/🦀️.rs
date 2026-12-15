@@ -22,6 +22,7 @@ use protocol::OpText;
 use semio_plugin_reactor_app::PluginApp;
 use crate::render_bundle::RenderCtx;
 use semio_plugin_instance_jobs::jobs_components::ToolOperations;
+use semio_plugin_job::reserved_jobs::FrameworkReservedCommitPermit;
 use semio_plugin_interaction::{UiAssemblyResult, ui_assembly_error};
 use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
 use semio_ui_contract::*;
@@ -366,8 +367,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// 🔀️ Ticket 26/09/16/INPUT-CAUSALITY-LEDGER §2 C: the state transition itself lives in
     /// [`Self::apply_interaction_verb`], shared with the in-reactor fold of a GUEST-emitted verb
     /// ([`Self::fold_inline_interaction_verbs`]); this wrapper is the HOST-dispatched half, which
-    /// alone shapes the result as its own `InvocationResult`, answered by the dispatch turn itself: no job, no permit, no commit queue.
-    pub async fn dispatch_interaction_action(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<InvocationResult, Fault> {
+    /// alone shapes the result as its own `InvocationResult`, answered by the dispatch turn after its reserved commit permit is revalidated.
+    pub async fn dispatch_interaction_action(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, permit: &FrameworkReservedCommitPermit, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<InvocationResult, Fault> {
+        self.stores.validate_framework_reserved_commit(None, action, permit).await?;
         let applied = self.apply_interaction_verb(action, args, meta, true, identity).await?;
         let mut result = ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), applied.scope).await;
         result.output = applied.leftover;
@@ -378,7 +380,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// `dispatch_interaction_action` (`host: true`, answered by the dispatch turn itself) and the guest-emitted fold
     /// (`fold_inline_interaction_verbs`, `host: false`) share, so the six match arms exist once.
     ///
-    /// 🔏️ Neither path holds a job, lease or revision witness: the verb touches only the session interaction snapshot (`interaction_store` / `interaction_hover` / the leftover overlay, never the document) and nothing suspends between admission and apply, so no revision can move and no cancel can land. The host path alone checks that the dispatching window declares a selection and resets the pruned selection.
+    /// 🔏️ The host revalidates its reserved commit permit before entering this shared transition. The guest fold uses its enclosing operation authority. Both touch only session interaction state; the host path also checks the dispatching window and resets the pruned selection.
     async fn apply_interaction_verb(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, host: bool, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<AppliedInteractionVerb, Fault> {
         self.refresh_cache().await?;
         if host {

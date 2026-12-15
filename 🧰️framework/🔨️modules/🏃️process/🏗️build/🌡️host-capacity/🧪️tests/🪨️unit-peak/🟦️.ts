@@ -71,7 +71,7 @@ test("the gate log: the charge is capped so the host keeps its memory, the oldes
  const capped=log.capped,shipped=decide(policy,busy);
  expect(admissionHostV1(policy,sample).availableMegabytes).toBe(capped.admittedAvailable);
  expect(sample.availableMegabytes-admissionHostV1(policy,sample).availableMegabytes).toBe(capped.chargedMegabytes);
- expect(verdicts(decide(policy,[])) as unknown).toEqual(capped.verdicts);
+ expect(verdicts(decide(policy,[])) as unknown,"an idle host never starts below the floor: the oldest request that fits the raw room runs, the older one that does not keeps waiting for memory").toEqual({[log.older.id]:{verdict:"wait",reason:"memory"},[log.newer.id]:{verdict:"admit",reason:"fits"}});
  expect(verdicts(shipped) as unknown).toEqual(capped.verdicts);
  expect(shipped.headroomMegabytes).toBe(capped.spareMegabytes);
  expect(line(policy,"en",shipped,0).startsWith(capped.line.en),line(policy,"en",shipped,0)).toBe(true);

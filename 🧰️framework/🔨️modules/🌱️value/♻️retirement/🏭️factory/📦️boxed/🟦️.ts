@@ -15,7 +15,8 @@ export class FactoryBoxedValue<T>{
 }
 /** 📭️ Published values keep their original carrier and issuer until explicit close. */
 export class FactoryBoxedPublication<T>{
- constructor(private payload:FactoryBox<T>|null,private carrier:FactoryBoxedValue<T>|null,private issuer:FactoryBoxedIssuer<T>|null){}
+ private payload:FactoryBox<T>|null;private carrier:FactoryBoxedValue<T>|null;private issuer:FactoryBoxedIssuer<T>|null;
+ constructor(payload:FactoryBox<T>|null,carrier:FactoryBoxedValue<T>|null,issuer:FactoryBoxedIssuer<T>|null){this.payload=payload;this.carrier=carrier;this.issuer=issuer;}
  restore(value:T):FactoryBoxedValue<T>{if(!this.payload||!this.carrier||!this.issuer)throw new Error("Rejected publication requires untouched original metadata");const payload=this.payload,carrier=this.carrier,issuer=this.issuer;payload.value=value;carrier.restorePublication(payload,issuer);this.payload=null;this.carrier=null;this.issuer=null;return carrier;}
  terminalIsEmpty():boolean{return!this.payload&&!this.carrier&&!this.issuer;}
  closeStep(maximumItems:number):boolean{if(!Number.isSafeInteger(maximumItems)||maximumItems<0)throw new RangeError("Invalid boxed publication item grant");for(let at=0;at<maximumItems&&!this.terminalIsEmpty();at++){if(this.payload)this.payload=null;else if(this.carrier)this.carrier=null;else{const issuer=this.issuer!,done=issuer.closeStep();if(done&&!issuer.terminalIsEmpty())throw new Error("Publication issuer falsely reported completion");if(done)this.issuer=null;}}return this.terminalIsEmpty();}

@@ -1,0 +1,16 @@
+BEFORE common-reed 1:500 calm | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE common-reed 1:500 windy | elevation iou 1.000 h 0.0000 | front iou 0.872 h 0.0932 MISS | plan iou 0.984 h 0.0763 FAIL
+BEFORE common-reed 1:500 storm | elevation iou 1.000 h 0.0000 | front iou 0.782 h 0.0631 MISS | plan iou 0.936 h 0.1136 FAIL
+BEFORE common-reed 1:500 snow | elevation iou 1.000 h 0.0000 | front iou 0.864 h 0.1162 MISS | plan iou 0.958 h 0.0906 FAIL
+BEFORE common-reed 1:200 calm | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE common-reed 1:200 windy | elevation iou 1.000 h 0.0000 | front iou 0.877 h 0.0675 MISS | plan iou 0.988 h 0.0330 FAIL
+BEFORE common-reed 1:200 storm | elevation iou 1.000 h 0.0000 | front iou 0.768 h 0.0675 MISS | plan iou 0.935 h 0.0636 MISS FAIL
+BEFORE common-reed 1:200 snow | elevation iou 1.000 h 0.0000 | front iou 0.859 h 0.1657 MISS | plan iou 0.963 h 0.0671 MISS FAIL
+BEFORE common-reed 1:100 calm | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE common-reed 1:100 windy | elevation iou 1.000 h 0.0000 | front iou 0.856 h 0.0489 MISS | plan iou 0.986 h 0.0219 FAIL
+BEFORE common-reed 1:100 storm | elevation iou 1.000 h 0.0000 | front iou 0.740 h 0.0639 MISS | plan iou 0.937 h 0.0701 MISS FAIL
+BEFORE common-reed 1:100 snow | elevation iou 1.000 h 0.0000 | front iou 0.834 h 0.0500 MISS | plan iou 0.970 h 0.0392 MISS FAIL
+BEFORE common-reed 1:50 calm | elevation iou 1.000 h 0.0000 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0000 PASS
+BEFORE common-reed 1:50 windy | elevation iou 1.000 h 0.0000 | front iou 0.793 h 0.0319 MISS | plan iou 0.971 h 0.0394 MISS FAIL
+BEFORE common-reed 1:50 storm | elevation iou 1.000 h 0.0000 | front iou 0.660 h 0.0512 MISS | plan iou 0.923 h 0.0433 MISS FAIL
+BEFORE common-reed 1:50 snow | elevation iou 1.000 h 0.0000 | front iou 0.764 h 0.0344 MISS | plan iou 0.944 h 0.0546 MISS FAIL

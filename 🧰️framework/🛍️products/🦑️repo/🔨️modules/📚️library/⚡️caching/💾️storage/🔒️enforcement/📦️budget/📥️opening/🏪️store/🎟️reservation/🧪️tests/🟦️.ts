@@ -41,3 +41,10 @@ test("Native owner admission serializes concurrent births and recovers only the 
  checkScriptInvocation(original);
  });}finally{db.close();}
 });
+
+test("the products charge quotes its ceiling minus every held persistent State charge, other partitions their whole ceiling",async()=>{
+ const{repositoryCacheArtifactBytesV1}=await import("../🟦️.ts"),rows=[{kind:"artifact-publication",bytes:900},{kind:"persistent-state",bytes:1075838976},{kind:"persistent-state",bytes:24}];
+ expect(repositoryCacheArtifactBytesV1("products",33284947968,rows)).toBe(32209108968);
+ expect(repositoryCacheArtifactBytesV1("products",33284947968,[])).toBe(33284947968);
+ expect(repositoryCacheArtifactBytesV1("graph",5367660544,rows)).toBe(5367660544);
+});

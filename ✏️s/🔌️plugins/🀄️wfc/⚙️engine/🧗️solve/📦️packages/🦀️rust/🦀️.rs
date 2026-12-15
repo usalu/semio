@@ -19,7 +19,7 @@ pub mod serial;
 #[path = "../../../🕸️solver-graph/🦀️.rs"]
 pub mod solver_graph;
 
-use semio_s_plugin_wfc_engine_foundation::{bitset, domain, error, heuristics, ids, model, propagate, sample, soft, topology};
+use semio_s_plugin_wfc_engine_foundation::{bitset, domain, error, heuristics, ids, model, propagate, restart, sample, soft, topology};
 use semio_s_plugin_wfc_engine_kernel::{beam, constraint, diag, nogood, outcome, prop_ac3, trail};
 use semio_s_plugin_wfc_engine_job::job;
 #[cfg(test)]

@@ -1,0 +1,242 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/change-solver/schema.json",
+  "title": "ChangeSolver",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "solver"
+  ],
+  "properties": {
+    "solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heuristic",
+        "restart",
+        "maxAttempts"
+      ],
+      "properties": {
+        "heuristic": {
+          "type": "string",
+          "enum": [
+            "weighted-entropy",
+            "mrv",
+            "scanline"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Heuristic",
+              "de": "Heuristik"
+            },
+            "description": {
+              "en": "Which unresolved slot the solver collapses next.",
+              "de": "Welchen offenen Platz der Löser als Nächstes festlegt."
+            },
+            "group": "solver",
+            "order": 10,
+            "options": {
+              "weighted-entropy": {
+                "en": "Weighted entropy",
+                "de": "Gewichtete Entropie"
+              },
+              "mrv": {
+                "en": "Fewest options first",
+                "de": "Wenigste Optionen zuerst"
+              },
+              "scanline": {
+                "en": "Scanline",
+                "de": "Zeilenweise"
+              }
+            }
+          }
+        },
+        "maxBacktracks": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Backtrack budget",
+              "de": "Rücksprung-Budget"
+            },
+            "description": {
+              "en": "Backtracks one attempt may spend before it fails; empty is unlimited.",
+              "de": "Rücksprünge, die ein Versuch aufbrauchen darf, bevor er scheitert; leer bedeutet unbegrenzt."
+            },
+            "group": "solver",
+            "order": 20,
+            "step": 1,
+            "precision": 0
+          }
+        },
+        "restart": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "never",
+                "fixed",
+                "geometric",
+                "luby"
+              ],
+              "x-semio-ui": {
+                "widget": "select",
+                "role": "value",
+                "label": {
+                  "en": "Restart schedule",
+                  "de": "Neustart-Plan"
+                },
+                "description": {
+                  "en": "When a failed attempt is retried: never, with a fixed, geometric or Luby budget.",
+                  "de": "Wann ein gescheiterter Versuch wiederholt wird: nie, mit festem, geometrischem oder Luby-Budget."
+                },
+                "group": "solver",
+                "order": 30,
+                "options": {
+                  "never": {
+                    "en": "Never",
+                    "de": "Nie"
+                  },
+                  "fixed": {
+                    "en": "Fixed",
+                    "de": "Fest"
+                  },
+                  "geometric": {
+                    "en": "Geometric",
+                    "de": "Geometrisch"
+                  },
+                  "luby": {
+                    "en": "Luby",
+                    "de": "Luby"
+                  }
+                }
+              }
+            },
+            "base": {
+              "type": "integer",
+              "minimum": 1,
+              "x-semio-ui": {
+                "widget": "stepper",
+                "role": "value",
+                "label": {
+                  "en": "Restart base",
+                  "de": "Neustart-Basis"
+                },
+                "description": {
+                  "en": "Backtrack budget unit of the fixed, geometric and Luby schedules.",
+                  "de": "Rücksprung-Budget der festen, geometrischen und Luby-Pläne."
+                },
+                "group": "solver",
+                "order": 31,
+                "step": 1,
+                "precision": 0
+              }
+            },
+            "factor": {
+              "type": "number",
+              "exclusiveMinimum": 1,
+              "x-semio-ui": {
+                "widget": "stepper",
+                "role": "value",
+                "label": {
+                  "en": "Restart factor",
+                  "de": "Neustart-Faktor"
+                },
+                "description": {
+                  "en": "Growth of the geometric schedule; above 1.",
+                  "de": "Wachstum des geometrischen Plans; größer als 1."
+                },
+                "group": "solver",
+                "order": 32,
+                "step": 0.1,
+                "precision": 2
+              }
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "kind": {
+                  "const": "never"
+                }
+              },
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "base"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "factor"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "fixed",
+                    "luby"
+                  ]
+                }
+              },
+              "required": [
+                "base"
+              ],
+              "not": {
+                "required": [
+                  "factor"
+                ]
+              }
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "geometric"
+                }
+              },
+              "required": [
+                "base",
+                "factor"
+              ]
+            }
+          ]
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Attempts",
+              "de": "Versuche"
+            },
+            "description": {
+              "en": "How many attempts the solver makes before it gives up; at least 1.",
+              "de": "Wie viele Versuche der Löser macht, bevor er aufgibt; mindestens 1."
+            },
+            "group": "solver",
+            "order": 40,
+            "step": 1,
+            "precision": 0
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import{nativeImageHdiutilProgramV1}from"../../../../🍎️image/🛠️hdiutil/🟦️.ts";
+import{detachDiskImageAsyncV1,imageRunOfThrowingV1}from"../../../../../../../💿️image-detach/🟦️.ts";
 import{nativeStorageHostMountsVolumesV1}from"../../../../🔌️backends/📋️contract/🟦️.ts";
 import{createHash}from"node:crypto";
 import{existsSync,lstatSync,mkdirSync,realpathSync,writeFileSync}from"node:fs";
@@ -99,7 +100,10 @@ function detacher(control:ResourceLeaseControl,host:NativeBootHostV1,roster:()=>
   const held=leaseOf(row.imagePath);let lease;
   if(held&&existsSync(row.imagePath)){try{lease=await acquireResourceLease({...held,mode:"exclusive",signal:control.signal,control,timeoutMs:0});}catch(error){checkResourceLeaseControl(control);if(timedOut(error))return"skipped";throw error;}}
   try{
-   try{await host.capture(nativeImageHdiutilProgramV1,[...leaks.detach.arguments,row.device],cwd,{maximumBytes:leaks.detach.maximumBytes,maximumLines:64});}
+   try{
+    const request={image:row.imagePath,deviceAttachedByCaller:true,...row.mounts?.[0]!==undefined?{mount:row.mounts[0]}:{device:row.device},force:"never"} as const;
+    await detachDiskImageAsyncV1(request,{run:imageRunOfThrowingV1((program,args)=>host.capture(program,args,cwd,args[0]==="info"?{maximumBytes:cleanup.maximumOutputBytes,maximumLines:cleanup.maximumOutputLines}:{maximumBytes:leaks.detach.maximumBytes,maximumLines:64}))});
+   }
    catch(error){checkResourceLeaseControl(control);}
    return await find()?"skipped":"done";
   }finally{lease?.release();}

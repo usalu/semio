@@ -1,0 +1,12 @@
+BEFORE weeping-willow 1:500 calm | elevation iou 0.996 h 0.1141 | front iou 0.998 h 0.1125 | plan iou 0.997 h 0.0839 PASS
+BEFORE weeping-willow 1:500 windy | elevation iou 0.996 h 0.0938 | front iou 0.968 h 0.2250 MISS | plan iou 0.960 h 0.7632 MISS FAIL
+BEFORE weeping-willow 1:500 storm | elevation iou 0.996 h 0.0676 | front iou 0.935 h 0.6038 MISS | plan iou 0.908 h 1.6125 MISS FAIL
+BEFORE weeping-willow 1:200 calm | elevation iou 0.998 h 0.0503 | front iou 0.997 h 0.0474 | plan iou 0.998 h 0.0309 PASS
+BEFORE weeping-willow 1:200 windy | elevation iou 0.980 h 0.9825 MISS | front iou 0.959 h 0.4353 MISS | plan iou 0.965 h 1.1925 MISS FAIL
+BEFORE weeping-willow 1:200 storm | elevation iou 0.956 h 1.4025 MISS | front iou 0.931 h 0.7861 MISS | plan iou 0.912 h 1.7325 MISS FAIL
+BEFORE weeping-willow 1:100 calm | elevation iou 0.999 h 0.0228 | front iou 0.999 h 0.0225 | plan iou 0.999 h 0.0228 PASS
+BEFORE weeping-willow 1:100 windy | elevation iou 0.987 h 0.6675 MISS | front iou 0.965 h 0.4693 MISS | plan iou 0.964 h 0.5887 MISS FAIL
+BEFORE weeping-willow 1:100 storm | elevation iou 0.970 h 1.9480 MISS | front iou 0.935 h 0.5250 MISS | plan iou 0.914 h 0.9975 MISS FAIL
+BEFORE weeping-willow 1:50 calm | elevation iou 1.000 h 0.0114 | front iou 0.999 h 0.0126 | plan iou 1.000 h 0.0114 PASS
+BEFORE weeping-willow 1:50 windy | elevation iou 0.986 h 0.7279 MISS | front iou 0.973 h 0.3656 MISS | plan iou 0.968 h 0.5836 MISS FAIL
+BEFORE weeping-willow 1:50 storm | elevation iou 0.971 h 0.5905 MISS | front iou 0.949 h 0.4781 MISS | plan iou 0.926 h 0.9999 MISS FAIL

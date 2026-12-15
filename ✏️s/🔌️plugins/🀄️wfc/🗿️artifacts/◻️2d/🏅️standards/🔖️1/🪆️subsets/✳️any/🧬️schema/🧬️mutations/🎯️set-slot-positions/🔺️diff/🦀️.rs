@@ -7,17 +7,19 @@ pub fn diff(payload: &super::SetSlotPositions, base: &Wfc2dSnapshot) -> protocol
     if !payload.holds_invariants() {
         return protocol::MutationOutcome::fatal("mutation.invariant", "positions name at least one slot, never one twice, at finite coordinates", payload.ids());
     }
-    let missing: Vec<String> = payload.positions.iter().filter(|position| !base.slots.iter().any(|slot| slot.id == position.id)).map(|position| position.id.clone()).collect();
+    let held: std::collections::HashSet<&str> = base.slots.iter().map(|slot| slot.id.as_str()).collect();
+    let missing: Vec<String> = payload.positions.iter().filter(|position| !held.contains(position.id.as_str())).map(|position| position.id.clone()).collect();
     if missing.len() == payload.positions.len() {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("none of the {} positioned slot(s) is a slot of this document", payload.positions.len()), payload.ids());
     }
     let partial: Vec<protocol::MutationMessage> =
         (!missing.is_empty()).then(|| protocol::MutationMessage::warning("mutation.partial", format!("{} of {} position(s) skipped (not in this document): {}", missing.len(), payload.positions.len(), missing.join(", "))).at(missing)).into_iter().collect();
+    let positioned: std::collections::HashMap<&str, &crate::mutations::Wfc2dSlotPosition> = payload.positions.iter().map(|position| (position.id.as_str(), position)).collect();
     let patched: Vec<Wfc2dSlotsModification> = base
         .slots
         .iter()
         .filter_map(|slot| {
-            let position = payload.positions.iter().find(|position| position.id == slot.id)?;
+            let position = positioned.get(slot.id.as_str())?;
             ((position.x, position.y) != (slot.x, slot.y)).then(|| Wfc2dSlotsModification { id: slot.id.clone(), patch: Wfc2dSlotPatch { x: Some(position.x), y: Some(position.y), ..Default::default() } })
         })
         .collect();

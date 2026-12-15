@@ -775,6 +775,16 @@
               "de": "Statische Merkmale"
             }
           }
+        },
+        "type5": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Type5Evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "x-semio-formats": [
@@ -1717,6 +1727,16 @@
             },
             "role": "value"
           }
+        },
+        "type5": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Type5Evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "x-semio-formats": [
@@ -2760,6 +2780,72 @@
       "x-semio-formats": [
         "🔣️jsonschema"
       ]
+    },
+    "RecognitionResult": {
+      "title": "RecognitionResult",
+      "type": "string",
+      "enum": [
+        "recognized",
+        "notRecognized"
+      ],
+      "x-semio-formats": [
+        "🔣️jsonschema"
+      ]
+    },
+    "RecognitionAssessment": {
+      "title": "RecognitionAssessment",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result",
+        "assessedClassId",
+        "assessedGeometryFingerprint",
+        "assessor",
+        "assessedAt"
+      ],
+      "properties": {
+        "result": {
+          "$ref": "#/$defs/RecognitionResult"
+        },
+        "assessedClassId": {
+          "type": "string"
+        },
+        "assessedGeometryFingerprint": {
+          "type": "string"
+        },
+        "assessor": {
+          "type": "string"
+        },
+        "assessedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+        }
+      }
+    },
+    "Type5Evidence": {
+      "title": "Type5Evidence",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "geometryId",
+        "recognition"
+      ],
+      "properties": {
+        "geometryId": {
+          "type": "string"
+        },
+        "recognition": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RecognitionAssessment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
     }
   }
 }

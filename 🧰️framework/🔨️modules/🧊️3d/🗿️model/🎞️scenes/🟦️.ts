@@ -1,14 +1,16 @@
 /** 🎞️ Scenes of a model: named sets of mesh-carrying nodes over one shared skeleton.
  *
  * Rule: a document without `scenes` (or with `[]`) is one implicit scene holding every node that carries a solid or a mesh. A node belongs to a scene by being listed in it; a solid or a mesh belongs to the scenes of its node. A bone that needs different solids per scene has one identity child node per scene.
- * {@link selectScene} cuts one scene out as a self-contained single-scene document: its mesh-carrying nodes, the skeleton they need (ancestors, weight joints, skin joints) without the solids and meshes of foreign scenes, the matching animation channels, poses and skins.
+ * {@link selectScene} cuts one scene out as a self-contained single-scene document: its mesh-carrying nodes, the skeleton they need (ancestors, weight joints, skin joints) without the solids and meshes of foreign scenes, the matching animation tracks, poses and skins.
  * @see ../🧬️schema/🟦️.ts#Scene */
 import type { Animation, ModelDocument, Node, Pose, Scene, Slug } from "../🧬️schema/🟦️.ts";
 
 /** 🛑️ Thrown when a scene id does not exist in the document. */
 export class UnknownSceneError extends Error {
-  constructor(readonly sceneId: Slug) {
+  readonly sceneId: Slug;
+  constructor(sceneId: Slug) {
     super(`unknown scene ${sceneId}`);
+    this.sceneId = sceneId;
     this.name = "UnknownSceneError";
   }
 }
@@ -101,7 +103,7 @@ export function selectScene(document: ModelDocument, sceneId: Slug): ModelDocume
   });
   const meshIds = new Set(nodes.flatMap((n) => (n.mesh === undefined ? [] : [n.mesh])));
   const skinIds = new Set(nodes.flatMap((n) => (n.skin === undefined ? [] : [n.skin])));
-  const animations = document.animations.map((a): Animation => ({ ...a, channels: a.channels.filter((c) => !("node" in c.target) || needed.has(c.target.node)) }));
+  const animations = document.animations.map((a): Animation => ({ ...a, tracks: a.tracks.filter((c) => !("node" in c.target) || needed.has(c.target.node)) }));
   const poses = document.poses.map((p): Pose => ({ ...p, nodes: Object.fromEntries(Object.entries(p.nodes).filter(([id]) => needed.has(id))) }));
   return {
     ...document,

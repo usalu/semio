@@ -119,6 +119,173 @@ pub struct GraphRule {
 }
 //#endregion 🔖️Rule
 
+//#region 🔖️Solver
+/// 🎯️ Which unresolved slot the solver collapses next.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "kebab-case")]
+pub enum Wfc3dHeuristic {
+    Mrv,
+    #[default]
+    WeightedEntropy,
+    Scanline,
+}
+
+/// 🎰️ How a failed attempt's backtrack budget is scheduled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "kebab-case")]
+pub enum Wfc3dRestartKind {
+    #[default]
+    Never,
+    Fixed,
+    Geometric,
+    Luby,
+}
+
+/// 🔁️ The restart schedule: `base` is the budget unit of `fixed`/`geometric`/`luby`, `factor` the growth of `geometric`.
+#[derive(Clone, Copy, Debug, PartialEq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct Wfc3dRestart {
+    pub kind: Wfc3dRestartKind,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<u64>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub factor: Option<f64>,
+}
+
+/// ⚙️ The persisted solver settings of the document, authored only via `change-solver`. The default is the
+/// unbounded single-attempt weighted-entropy search and is omitted from every carrier;
+/// [`Wfc3dSolver::validate`] states the canonical shape and [`Wfc3dSolver::job_config`] is the one mapping onto the engine.
+#[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct Wfc3dSolver {
+    pub heuristic: Wfc3dHeuristic,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_backtracks: Option<u64>,
+    pub restart: Wfc3dRestart,
+    pub max_attempts: u32,
+}
+
+impl Default for Wfc3dSolver {
+    fn default() -> Self {
+        Self { heuristic: Wfc3dHeuristic::WeightedEntropy, max_backtracks: None, restart: Wfc3dRestart::default(), max_attempts: 1 }
+    }
+}
+
+impl Wfc3dSolver {
+    /// 🪶 Whether these are the default settings, which no carrier stores.
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// ✅ `maxAttempts >= 1`; `never` carries no `base`/`factor`; `fixed`/`luby` carry `base >= 1` only; `geometric` carries `base >= 1` and a finite `factor > 1`.
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if self.max_attempts == 0 {
+            return Err("wfc3d solver maxAttempts must be at least 1");
+        }
+        let Wfc3dRestart { kind, base, factor } = self.restart;
+        match (kind, base, factor) {
+            (Wfc3dRestartKind::Never, None, None) => Ok(()),
+            (Wfc3dRestartKind::Never, _, _) => Err("wfc3d solver restart never carries no base or factor"),
+            (Wfc3dRestartKind::Fixed | Wfc3dRestartKind::Luby, Some(base), None) if base >= 1 => Ok(()),
+            (Wfc3dRestartKind::Fixed | Wfc3dRestartKind::Luby, _, _) => Err("wfc3d solver restart fixed and luby carry a base of at least 1 and no factor"),
+            (Wfc3dRestartKind::Geometric, Some(base), Some(factor)) if base >= 1 && factor.is_finite() && factor > 1.0 => Ok(()),
+            (Wfc3dRestartKind::Geometric, _, _) => Err("wfc3d solver restart geometric carries a base of at least 1 and a finite factor above 1"),
+        }
+    }
+
+    /// ⚙️ The engine settings these map to — the single mapping the headless inference and the interactive fill both read, so a cached solve equals the interactive preview.
+    pub fn job_config(&self) -> semio_s_plugin_wfc_engine::job::WfcJobConfig {
+        use semio_s_plugin_wfc_engine::job::{ObserveHeuristic, RestartSchedule};
+        let base = self.restart.base.unwrap_or(1);
+        semio_s_plugin_wfc_engine::job::WfcJobConfig {
+            heuristic: match self.heuristic {
+                Wfc3dHeuristic::Mrv => ObserveHeuristic::Mrv,
+                Wfc3dHeuristic::WeightedEntropy => ObserveHeuristic::WeightedEntropy,
+                Wfc3dHeuristic::Scanline => ObserveHeuristic::Scanline,
+            },
+            max_backtracks: self.max_backtracks,
+            restart: match self.restart.kind {
+                Wfc3dRestartKind::Never => RestartSchedule::Never,
+                Wfc3dRestartKind::Fixed => RestartSchedule::Fixed(base),
+                Wfc3dRestartKind::Geometric => RestartSchedule::Geometric { base, factor: self.restart.factor.unwrap_or(2.0) },
+                Wfc3dRestartKind::Luby => RestartSchedule::Luby(base),
+            },
+            max_attempts: self.max_attempts,
+            ..Default::default()
+        }
+    }
+
+    /// 🧱 The settings the six flat fields of a text or binary operation name; refuses anything [`Self::validate`] refuses.
+    pub fn from_parts(heuristic: &str, max_backtracks: Option<u64>, kind: &str, base: Option<u64>, factor: Option<f64>, max_attempts: u64) -> Result<Self, &'static str> {
+        let solver = Self {
+            heuristic: Wfc3dHeuristic::parse(heuristic).ok_or("wfc3d solver heuristic differs")?,
+            max_backtracks,
+            restart: Wfc3dRestart { kind: Wfc3dRestartKind::parse(kind).ok_or("wfc3d solver restart kind differs")?, base, factor },
+            max_attempts: u32::try_from(max_attempts).map_err(|_| "wfc3d solver maxAttempts exceeds unsigned32")?,
+        };
+        solver.validate()?;
+        Ok(solver)
+    }
+
+    /// 🧾 The single-line canonical text `heuristic;maxBacktracks;kind;base;factor;maxAttempts` (absent parts empty) the sqlite and text carriers store.
+    pub fn to_canonical_text(&self) -> String {
+        let part = |value: Option<String>| value.unwrap_or_default();
+        format!("{};{};{};{};{};{}", self.heuristic.as_str(), part(self.max_backtracks.map(|v| v.to_string())), self.restart.kind.as_str(), part(self.restart.base.map(|v| v.to_string())), part(self.restart.factor.map(|v| v.to_string())), self.max_attempts)
+    }
+
+    /// 📜️ Parses [`Self::to_canonical_text`]; refuses anything that is not exactly its canonical, valid form.
+    pub fn from_canonical_text(text: &str) -> Result<Self, &'static str> {
+        let parts: Vec<&str> = text.split(';').collect();
+        let [heuristic, max_backtracks, kind, base, factor, max_attempts] = parts.as_slice() else { return Err("wfc3d solver text needs six fields") };
+        fn optional<T: std::str::FromStr>(text: &str) -> Result<Option<T>, &'static str> {
+            if text.is_empty() { Ok(None) } else { text.parse().map(Some).map_err(|_| "wfc3d solver number differs") }
+        }
+        let solver = Self::from_parts(heuristic, optional(max_backtracks)?, kind, optional(base)?, optional(factor)?, max_attempts.parse().map_err(|_| "wfc3d solver maxAttempts differs")?)?;
+        if solver.to_canonical_text() != text {
+            return Err("wfc3d solver text is not canonical");
+        }
+        Ok(solver)
+    }
+}
+
+impl Wfc3dHeuristic {
+    /// 🔤 The kebab-case wire spelling.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Mrv => "mrv",
+            Self::WeightedEntropy => "weighted-entropy",
+            Self::Scanline => "scanline",
+        }
+    }
+
+    /// 🔤 The heuristic a wire spelling names.
+    pub fn parse(text: &str) -> Option<Self> {
+        [Self::Mrv, Self::WeightedEntropy, Self::Scanline].into_iter().find(|heuristic| heuristic.as_str() == text)
+    }
+}
+
+impl Wfc3dRestartKind {
+    /// 🔤 The kebab-case wire spelling.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Never => "never",
+            Self::Fixed => "fixed",
+            Self::Geometric => "geometric",
+            Self::Luby => "luby",
+        }
+    }
+
+    /// 🔤 The restart kind a wire spelling names.
+    pub fn parse(text: &str) -> Option<Self> {
+        [Self::Never, Self::Fixed, Self::Geometric, Self::Luby].into_iter().find(|kind| kind.as_str() == text)
+    }
+}
+//#endregion 🔖️Solver
+
 //#region 🔖️Snapshot
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, ArtifactSchema, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase")]
@@ -131,6 +298,11 @@ pub struct Wfc3dSnapshot {
     /// snapshot content, seed included.
     #[state(artifact)]
     pub seed: u64,
+    /// ⚙️ Persisted solver settings — authored only via `change-solver`; the headless inference and the interactive fill
+    /// read this one field, so a cached solve equals the interactive preview. The default is omitted from every carrier.
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Wfc3dSolver::is_default")]
+    pub solver: Wfc3dSolver,
     #[state(artifact)]
     #[value(default)]
     pub slots: Vec<Slot3d>,
@@ -148,7 +320,7 @@ pub struct Wfc3dSnapshot {
 
 impl Default for Wfc3dSnapshot {
     fn default() -> Self {
-        Self { schema: WFC3D_DOCUMENT_SCHEMA.into(), seed: 0, slots: Vec::new(), edges: Vec::new(), tiles: Vec::new(), rules: Vec::new() }
+        Self { schema: WFC3D_DOCUMENT_SCHEMA.into(), seed: 0, solver: Wfc3dSolver::default(), slots: Vec::new(), edges: Vec::new(), tiles: Vec::new(), rules: Vec::new() }
     }
 }
 //#endregion 🔖️Snapshot

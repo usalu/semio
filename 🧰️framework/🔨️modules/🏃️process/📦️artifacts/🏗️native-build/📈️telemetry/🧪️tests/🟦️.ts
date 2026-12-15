@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {registerBuildTestLawV1} from "../../../../🧪️testing/📥️invocation/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../../🏗️build/🎟️capacity/🟦️.ts";
 import { expect, test } from "bun:test";
@@ -11,7 +12,7 @@ import type { UnitRecordV1 } from "../../🎟️admission/🟦️.ts";
 import { buildThroughBrokerV1, tinyCargoWorkspaceV1 } from "../../🧪️tests/🦀️cargo/🟦️.ts";
 import { cpuPercentV1, criticalPathV1, idleWindowsV1, memoryCountersV1, readTimelineV1, relinkFanOutV1, renderBuildReportV1, startTimelineV1, type TimelineRowV1 } from "../🟦️.ts";
 
-const artifacts = resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!);
+const artifacts = resolve(hermeticScratchRootV1("native-build")!);
 const ajv = new Ajv({ strict: true, allowUnionTypes: true }).addSchema(schema);
 
 /** 🔮️ The critical chain Cargo's own `--timings` report implies: every unit's unblocker is the unit whose `unblocked_units` (full) or `unblocked_rmeta_units` lists it. */

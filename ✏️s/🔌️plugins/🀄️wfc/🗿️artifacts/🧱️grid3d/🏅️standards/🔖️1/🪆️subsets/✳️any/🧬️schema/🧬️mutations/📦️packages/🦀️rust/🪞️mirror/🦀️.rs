@@ -163,6 +163,42 @@ pub mod standards {
                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unmask_cell::diff;
                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unmask_cell::inverse;
                         }
+                        #[path = "."]
+                        pub mod change_rule {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_rule::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_rule::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_rule::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🔀️change-rule/🧪️tests/🔀️forbids-and-turns/🦀️.rs"]
+                            pub mod tests_forbids_and_turns_the_first_rule;
+                        }
+                        #[path = "."]
+                        pub mod change_tile_label {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_tile_label::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_tile_label::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_tile_label::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../📛️change-tile-label/🧪️tests/📛️relabels/🦀️.rs"]
+                            pub mod tests_relabels_the_wall_tile;
+                        }
+                        #[path = "."]
+                        pub mod rename_tile {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::rename_tile::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::rename_tile::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::rename_tile::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🏷️rename-tile/🧪️tests/🏷️renames-and-cascades/🦀️.rs"]
+                            pub mod tests_renames_the_floor_tile_and_cascades;
+                        }
+                        #[path = "."]
+                        pub mod change_solver {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_solver::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_solver::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_solver::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🎛️change-solver/🧪️tests/🎛️retunes-the-solve/🦀️.rs"]
+                            pub mod tests_retunes_the_solve;
+                        }
                     }
                 }
             }

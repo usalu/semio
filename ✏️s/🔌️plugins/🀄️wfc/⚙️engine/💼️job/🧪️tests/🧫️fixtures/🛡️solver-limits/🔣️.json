@@ -1,0 +1,15 @@
+{
+  "model": { "weights": [1, 2], "mirroredAllowed": [[0, 1]] },
+  "graph": { "freeNodes": 6, "cycleNodes": 3 },
+  "seed": 11,
+  "cases": [
+    { "id": "default-proves-unsatisfiable-exhaustively", "config": {}, "failure": { "kind": "unsatisfiable", "attempts": 1, "backtracks": 128 } },
+    { "id": "generous-restart-still-proves-unsatisfiable", "config": { "restart": { "fixed": 1000 }, "maxAttempts": 2 }, "failure": { "kind": "unsatisfiable", "attempts": 1, "backtracks": 128 } },
+    { "id": "global-backtrack-budget", "config": { "maxBacktracks": 10 }, "failure": { "kind": "backtrack-budget-exhausted", "attempts": 1, "backtracks": 10 } },
+    { "id": "fixed-restarts-exhaust-attempts", "config": { "restart": { "fixed": 5 }, "maxAttempts": 3 }, "failure": { "kind": "attempts-exhausted", "attempts": 3, "backtracks": 15 } },
+    { "id": "luby-restarts-exhaust-attempts", "config": { "restart": { "luby": 2 }, "maxAttempts": 4 }, "failure": { "kind": "attempts-exhausted", "attempts": 4, "backtracks": 10 } },
+    { "id": "geometric-restarts-exhaust-attempts", "config": { "restart": { "geometric": { "base": 3, "factor": 2.0 } }, "maxAttempts": 3 }, "failure": { "kind": "attempts-exhausted", "attempts": 3, "backtracks": 21 } },
+    { "id": "restart-without-extra-attempts-fails-at-first-budget", "config": { "restart": { "fixed": 4 }, "maxAttempts": 1 }, "failure": { "kind": "attempts-exhausted", "attempts": 1, "backtracks": 4 } },
+    { "id": "backtrack-budget-wins-over-restart-schedule", "config": { "maxBacktracks": 7, "restart": { "fixed": 5 }, "maxAttempts": 5 }, "failure": { "kind": "backtrack-budget-exhausted", "attempts": 2, "backtracks": 7 } }
+  ]
+}

@@ -1,11 +1,8 @@
-/** 🗜️ A first-party ZIP writer (stored entries, deterministic timestamps, in memory or streamed to a file) and PNG text-chunk embedding; both need the CRC-32 below.
+/** 🗜️ A first-party ZIP writer (stored entries, deterministic timestamps) and PNG text-chunk embedding; both need the CRC-32 below. No Node import: the browser downloads load this file; `./💾️file/🟦️.ts` streams the same bytes to a file.
  *
  * @see https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT — ZIP file format
  * @see https://www.w3.org/TR/png/#11tEXt — PNG textual information
  */
-
-import { createHash } from "node:crypto";
-import { open } from "node:fs/promises";
 
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -26,7 +23,8 @@ const DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
 /** 📦️ One file of an archive. */
 export type ZipEntry = { readonly name: string; readonly bytes: Uint8Array };
 
-const record = (entry: ZipEntry, offset: number): { readonly local: Uint8Array; readonly directory: Uint8Array } => {
+/** 🧱️ The local header and the central directory entry of one member at `offset`. */
+export const zipRecord = (entry: ZipEntry, offset: number): { readonly local: Uint8Array; readonly directory: Uint8Array } => {
   const name = encoder.encode(entry.name);
   const crc = crc32(entry.bytes);
   const local = new Uint8Array(30 + name.length);
@@ -56,7 +54,8 @@ const record = (entry: ZipEntry, offset: number): { readonly local: Uint8Array; 
   return { local, directory };
 };
 
-const ending = (count: number, size: number, offset: number, comment: string): Uint8Array => {
+/** 🏁️ The end-of-directory record. */
+export const zipEnding = (count: number, size: number, offset: number, comment: string): Uint8Array => {
   const text = encoder.encode(comment);
   const end = new Uint8Array(22 + text.length);
   const view = new DataView(end.buffer);
@@ -76,13 +75,13 @@ export function writeZip(entries: readonly ZipEntry[], comment = ""): Uint8Array
   const central: Uint8Array[] = [];
   let offset = 0;
   for (const entry of entries) {
-    const { local, directory } = record(entry, offset);
+    const { local, directory } = zipRecord(entry, offset);
     parts.push(local, entry.bytes);
     central.push(directory);
     offset += local.length + entry.bytes.length;
   }
   const size = central.reduce((sum, part) => sum + part.length, 0);
-  const all = [...parts, ...central, ending(entries.length, size, offset, comment)];
+  const all = [...parts, ...central, zipEnding(entries.length, size, offset, comment)];
   const out = new Uint8Array(all.reduce((sum, part) => sum + part.length, 0));
   let at = 0;
   for (const part of all) {
@@ -90,35 +89,6 @@ export function writeZip(entries: readonly ZipEntry[], comment = ""): Uint8Array
     at += part.length;
   }
   return out;
-}
-
-/** 🌊️ Streams the same archive as {@link writeZip} to `path`, one member in memory at a time, and returns its length and sha-256; `entries` may produce each member (and drop its source) when it is asked for. */
-export async function writeZipFile(path: string, entries: AsyncIterable<ZipEntry>, comment = ""): Promise<{ readonly bytes: number; readonly sha256: string }> {
-  const handle = await open(path, "w");
-  const hash = createHash("sha256");
-  const central: Uint8Array[] = [];
-  let offset = 0;
-  let count = 0;
-  const put = async (part: Uint8Array): Promise<void> => {
-    await handle.write(part);
-    hash.update(part);
-    offset += part.length;
-  };
-  try {
-    for await (const entry of entries) {
-      const { local, directory } = record(entry, offset);
-      await put(local);
-      await put(entry.bytes);
-      central.push(directory);
-      count += 1;
-    }
-    const start = offset;
-    for (const part of central) await put(part);
-    await put(ending(count, offset - start, start, comment));
-  } finally {
-    await handle.close();
-  }
-  return { bytes: offset, sha256: hash.digest("hex") };
 }
 
 const latin1 = (text: string): Uint8Array => Uint8Array.from(text, (c) => c.charCodeAt(0) & 0xff);

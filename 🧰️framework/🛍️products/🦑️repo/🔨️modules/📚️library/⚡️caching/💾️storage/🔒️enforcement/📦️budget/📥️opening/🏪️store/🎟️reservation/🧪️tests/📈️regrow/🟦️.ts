@@ -59,15 +59,15 @@ test("the read path: open, detect, close, re-quote, reopen and the charge agrees
   log.length=0;await fixture.api.openRepositoryElasticChargeV1("/w","graph",{},open);expect(log).toEqual(["open"]);
  }finally{rmSync(fixture.root,{recursive:true,force:true});}
 });
-test("the charge of the Products image that was regrown in place is re-quoted like the one of Graph: 12/13 products.json quoted 24692916224 bytes against a policy of 25768755200",async()=>{
+test("the charge of the Products image follows only a released State: the unowned re-quote refuses, the opening returns the image untouched and re-quotes nothing",async()=>{
  const stale=24692916224,policy=25768755200,fixture=build({partition:"products",policyBytes:policy,journalBytes:stale});
  writeFileSync(fixture.receipt,JSON.stringify({version:1,allocation:ALLOCATION,owner:"repository:products-store",bytes:stale})+"\n");
  try{
-  expect(fixture.api.repositoryCacheChargeStaleV1("/w","products",fixture.image)).toBe(true);
-  expect(await fixture.api.requoteRepositoryCacheChargeV1("/w","products",fixture.image,{})).toBe("requoted");
-  expect(fixture.calls).toEqual(["regrow:"+policy]);
-  expect(JSON.parse(readFileSync(fixture.receipt,"utf8"))).toEqual({version:1,allocation:ALLOCATION,owner:"repository:products-store",bytes:policy});
-  expect(fixture.api.repositoryCacheChargeStaleV1("/w","products",fixture.image)).toBe(false);
+  await expect(fixture.api.requoteRepositoryCacheChargeV1("/w","products",fixture.image,{})).rejects.toThrow("Products re-quote requires actual State release proof");
+  const opened={root:fixture.root,close:async()=>{}};
+  expect(await fixture.api.openRepositoryElasticChargeV1("/w","products",{},async()=>opened)).toBe(opened);
+  expect(fixture.calls).toEqual([]);
+  expect(JSON.parse(readFileSync(fixture.receipt,"utf8")).bytes).toBe(stale);
  }finally{rmSync(fixture.root,{recursive:true,force:true});}
 });
 test("a stale receipt without its journal row never breaks the opening: the image is returned and the stale receipt is reported bilingually with both numbers and the remedy",async()=>{

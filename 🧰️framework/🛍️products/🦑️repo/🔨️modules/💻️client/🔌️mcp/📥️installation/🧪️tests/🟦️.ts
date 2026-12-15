@@ -82,7 +82,7 @@ test("the installer retains Original authority through probes and publishes the 
     if(args[0]===generationPolicy.publishFlag&&!destination.accepted)throw failure;
     if(program==="repo")expect(options.env.PATH).toBe(directory+":/bin");
    },
-   join:posix.join,installationPolicy:policy,Buffer,console:{log:()=>{}},startGraphServiceAfterInstallV1:async()=>{},stageNativeDaemonAfterInstallV1:async()=>true,nativeRepoActiveFrontendV1:()=>({generation:"g".repeat(64),frontend:"a".repeat(64),path:"/active/repo"}),
+   join:posix.join,installationPolicy:policy,Buffer,console:{log:()=>{}},startGraphServiceAfterInstallV1:async()=>{},stageNativeDaemonAfterInstallV1:async()=>true,publishNativeAfterInstallV1:async()=>true,nativeRepoActiveFrontendV1:()=>({generation:"g".repeat(64),frontend:"a".repeat(64),path:"/active/repo"}),
   };
   const text=declaration.replace(/^export /u,"").replace(/await Promise\.all\(\[import\(.*?\)\]\)/u,"[{requireGreenPublicationV1:async()=>{}},{fleetFetchContextV1:()=>({})}]"),code=compiler==="typescript"?ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText:transformSync(text,{loader:"ts",target:"es2022"}).code;
   const verifyTool=actual("probeNativeRepoToolDispatchV1",ports,compiler);

@@ -1,5 +1,5 @@
 {
   "version": 1,
   "internalAction": "commit-fill-solve",
-  "publicActions": ["solve", "resize-output", "pin-pixel", "unpin-pixel"]
+  "publicActions": ["pin-preview", "solve", "clear-pins", "resize-output", "pin-pixel", "unpin-pixel"]
 }

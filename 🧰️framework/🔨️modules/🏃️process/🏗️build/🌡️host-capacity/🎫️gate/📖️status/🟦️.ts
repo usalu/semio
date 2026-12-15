@@ -1,3 +1,5 @@
+import {realHostScheduleV1} from "../⏱️schedule/🟦️.ts";
+import type {HostScheduleV1} from "../📋️contract/🟦️.ts";
 import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {ownProcessIdentityV1,processIdentityForPidV1,processRecordAliveV1} from "../../../../🔖️identity/🟦️.ts";
 import {spawnSync} from "node:child_process";
@@ -6,6 +8,7 @@ import {readDarwinBootTimeV1,readProcessStartV1} from "../../../../🔖️identi
 import {closeSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,statSync,unlinkSync,writeFileSync} from "node:fs";
 import {homedir,uptime} from "node:os";
 import {isAbsolute,join} from "node:path";
+import {mergeHostGrantLadderV1,type HostGrantLadderV1} from "../../🧗️ladder/🟦️.ts";
 import {leaseFileBusyV1} from "../../../../🔒️leases/🪟️windows/🟦️.ts";
 import {requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../🔒️leases/🎛️control/🟦️.ts";
 import {ownsObservedTreeV1} from "../../📏️decision/👁️observation/🟦️.ts";
@@ -73,8 +76,9 @@ function reclaimStale(path:string,observedAt:number):void{
  try{remove(path);if(path.endsWith(".json")){remove(`${path.slice(0,-5)}.stats`);remove(`${path.slice(0,-5)}${protocol.formatSuffix}`);}}catch(error){if(!leaseFileBusyV1(error))throw error;}
 }
 
-/** 📈️ The measurements a grant wrote about itself beside its row (`<id>.stats`, schema `GrantStats`), merged into the row the decision reads; a missing or malformed sidecar leaves the row as it is, which charges its whole reservation. */
-function withGrantStatsV1(directory:string,grant:HostGrantV1):HostGrantV1{
+/** 📈️ The measurements a grant wrote about itself beside its row (`<id>.stats`, schema `GrantStats`) and its priority ladder declarations (`<id>.ladder`, schema `GrantLadder`), merged into the row the decision reads; a missing or malformed sidecar leaves the row as it is, which charges its whole reservation. */
+function withGrantStatsV1(directory:string,row:HostGrantV1):HostGrantV1{
+ const ladder=readJson(join(directory,"grants",`${row.id}.ladder`)),grant=isHostCapacityV1("GrantLadder",ladder)?mergeHostGrantLadderV1(row,ladder as HostGrantLadderV1):row;
  const stats=readJson(join(directory,"grants",`${grant.id}.stats`));
  if(!isHostCapacityV1("GrantStats",stats))return grant;
  const {observedTree,...facts}=stats as HostGrantStatsV1;
@@ -115,7 +119,7 @@ export function prepare(directory:string):string{
 }
 
 /** 🕰️ The start of a process in milliseconds since the epoch (the moment of the call less its elapsed time from `ps`, good to a second), `undefined` when it cannot be told (a missing process, a failing command); Windows reads the creation time through the shared process identity. */
-export function processStartMillisecondsV1(pid:number,platform:NodeJS.Platform=process.platform,now:()=>number=Date.now):number|undefined{
+export function processStartMillisecondsV1(pid:number,platform:NodeJS.Platform=process.platform,now:()=>number=realHostScheduleV1.now):number|undefined{
  if(!Number.isInteger(pid)||pid<1)return undefined;
  if(platform==="win32"){const read=readProcessStartV1(pid,platform);return typeof read==="number"?read:undefined;}
  try{
@@ -182,12 +186,12 @@ export function readHostTopMarksV1(directory:string,now:number):readonly HostTop
  }catch{return[];}
 }
 
-async function updateTopMarksV1<T>(directory:string,now:number,plan:(live:readonly HostTopMarkV1[])=>Readonly<{targets:readonly string[];marked:boolean;result:T}>,signal?:AbortSignal):Promise<T>{
- const {preparePersistentPhysicalLockV1}=await import("../../../../🔒️leases/📁️physical/🟦️.ts"),writer=preparePersistentPhysicalLockV1(join(directory,protocol.topMarksLockFile)),deadline=performance.now()+protocol.topMarksLockWaitMilliseconds;
+async function updateTopMarksV1<T>(directory:string,now:number,plan:(live:readonly HostTopMarkV1[])=>Readonly<{targets:readonly string[];marked:boolean;result:T}>,signal?:AbortSignal,schedule:HostScheduleV1=realHostScheduleV1):Promise<T>{
+ const {preparePersistentPhysicalLockV1}=await import("../../../../🔒️leases/📁️physical/🟦️.ts"),writer=preparePersistentPhysicalLockV1(join(directory,protocol.topMarksLockFile)),deadline=schedule.now()+protocol.topMarksLockWaitMilliseconds;
  try{
   while(!writer.tryLock()){
-   signal?.throwIfAborted();if(performance.now()>=deadline)throw refuseProcessV1("failed","build.host-priority-writer-is-busy");
-   await new Promise(resolve=>setTimeout(resolve,12));
+   signal?.throwIfAborted();if(schedule.now()>=deadline)throw refuseProcessV1("failed","build.host-priority-writer-is-busy");
+   await schedule.delay(12,signal??new AbortController().signal);
   }
   signal?.throwIfAborted();writer.verify();
   const live=readHostTopMarksV1(directory,now),change=plan(live),targets=new Set(change.targets);
@@ -226,7 +230,7 @@ export function readWaiters(directory:string,now:number,policy:HostCapacityPolic
 }
 
 export async function currentSample(directory:string,policy:HostCapacityPolicyV1,control:ResourceLeaseControl,ports:HostCapacityPortsV1,environment:Readonly<Record<string,string|undefined>>=process.env,persist=true):Promise<HostSampleV1>{
- const now=ports.now??Date.now,path=join(directory,"sample.json"),prior=readJson(path) as HostSampleRecordV1|undefined,cached=isHostCapacityV1("Host",prior?.host)?prior!.host:undefined,declared=hostDeclarationKeyV1(environment);
+ const now=ports.now??realHostScheduleV1.now,path=join(directory,"sample.json"),prior=readJson(path) as HostSampleRecordV1|undefined,cached=isHostCapacityV1("Host",prior?.host)?prior!.host:undefined,declared=hostDeclarationKeyV1(environment);
  if(cached&&(prior!.declared??"")===declared&&now()>=cached.atMs&&now()-cached.atMs<=policy.wait.sampleMaximumAgeMilliseconds)return cached;
  const known=cached&&(prior!.declared??"")===declared?cached:undefined,previous=cached?{atMs:cached.atMs,swappedOutMegabytes:prior!.swappedOutMegabytes}:undefined;
  const record=await(async()=>ports.sample?ports.sample(previous):readHostSampleV1(policy,currentHostProbeV1(control.signal),previous,now,environment))().catch((error:unknown)=>{if(known===undefined||control.signal.aborted)throw error;return undefined;});
@@ -241,7 +245,7 @@ export const statusSampleMaximumAgeMillisecondsV1=15000;
 
 /** 🚥️ Reads the gate without joining its queue: the sample, the live grants, the waiters and what the next request would get. */
 export async function readHostCapacityStatusV1(options:HostCapacityPortsV1&Readonly<{directory:string;policy:HostCapacityPolicyV1;control:ResourceLeaseControl;environment?:Readonly<Record<string,string|undefined>>}>):Promise<HostCapacityStatusV1>{
- const now=options.now??Date.now,directory=requireMaterializedPathV1(options.directory),host=await currentSample(directory,{...options.policy,wait:{...options.policy.wait,sampleMaximumAgeMilliseconds:Math.max(options.policy.wait.sampleMaximumAgeMilliseconds,statusSampleMaximumAgeMillisecondsV1)}},options.control,options,options.environment,true);
+ const now=options.now??realHostScheduleV1.now,directory=requireMaterializedPathV1(options.directory),host=await currentSample(directory,{...options.policy,wait:{...options.policy.wait,sampleMaximumAgeMilliseconds:Math.max(options.policy.wait.sampleMaximumAgeMilliseconds,statusSampleMaximumAgeMillisecondsV1)}},options.control,options,options.environment,true);
  const missing=<T>(read:()=>T[]):T[]=>{try{return read();}catch(error){if(absentV1(error))return[];throw error;}};
  const grants=missing(()=>readGrants(directory,now(),options.policy,undefined,options.control.signal,false)),waiters=missing(()=>readWaiters(directory,now(),options.policy,options.control.signal,false));
  return Object.freeze({host,grants,waiters,evaluation:evaluateHostCapacityV1(options.policy,withUnmanagedHostV1(host,grants),grants,waiters,now())});

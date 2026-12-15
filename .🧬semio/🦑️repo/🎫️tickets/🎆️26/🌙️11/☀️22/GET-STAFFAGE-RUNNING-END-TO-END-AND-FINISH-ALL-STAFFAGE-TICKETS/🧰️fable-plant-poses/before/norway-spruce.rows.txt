@@ -1,0 +1,16 @@
+BEFORE norway-spruce 1:500 calm | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE norway-spruce 1:500 windy | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 0.994 h 0.0375 PASS
+BEFORE norway-spruce 1:500 storm | elevation iou 1.000 h 0.0187 | front iou 0.998 h 0.0375 | plan iou 0.977 h 0.0938 PASS
+BEFORE norway-spruce 1:500 snow | elevation iou 1.000 h 0.0187 | front iou 1.000 h 0.0187 | plan iou 1.000 h 0.0187 PASS
+BEFORE norway-spruce 1:200 calm | elevation iou 0.999 h 0.0225 | front iou 0.999 h 0.0150 | plan iou 0.997 h 0.0225 PASS
+BEFORE norway-spruce 1:200 windy | elevation iou 0.999 h 0.0225 | front iou 0.991 h 0.0708 MISS | plan iou 0.995 h 0.0474 FAIL
+BEFORE norway-spruce 1:200 storm | elevation iou 0.999 h 0.0237 | front iou 0.956 h 0.3842 MISS | plan iou 0.971 h 0.1973 MISS FAIL
+BEFORE norway-spruce 1:200 snow | elevation iou 0.998 h 0.0225 | front iou 0.995 h 0.3376 MISS | plan iou 0.988 h 0.3121 MISS FAIL
+BEFORE norway-spruce 1:100 calm | elevation iou 1.000 h 0.0037 | front iou 1.000 h 0.0037 | plan iou 1.000 h 0.0037 PASS
+BEFORE norway-spruce 1:100 windy | elevation iou 1.000 h 0.0037 | front iou 0.991 h 0.0572 MISS | plan iou 0.996 h 0.0191 FAIL
+BEFORE norway-spruce 1:100 storm | elevation iou 1.000 h 0.0037 | front iou 0.953 h 0.6178 MISS | plan iou 0.975 h 0.1276 MISS FAIL
+BEFORE norway-spruce 1:100 snow | elevation iou 1.000 h 0.0037 | front iou 0.998 h 0.2375 MISS | plan iou 0.993 h 0.1802 MISS FAIL
+BEFORE norway-spruce 1:50 calm | elevation iou 1.000 h 0.0053 | front iou 1.000 h 0.0042 | plan iou 1.000 h 0.0027 PASS
+BEFORE norway-spruce 1:50 windy | elevation iou 1.000 h 0.0042 | front iou 0.994 h 0.3382 MISS | plan iou 0.997 h 0.0185 MISS FAIL
+BEFORE norway-spruce 1:50 storm | elevation iou 1.000 h 0.0042 | front iou 0.966 h 0.3919 MISS | plan iou 0.977 h 0.0940 MISS FAIL
+BEFORE norway-spruce 1:50 snow | elevation iou 1.000 h 0.0037 | front iou 0.998 h 0.1434 MISS | plan iou 0.999 h 0.0791 MISS FAIL

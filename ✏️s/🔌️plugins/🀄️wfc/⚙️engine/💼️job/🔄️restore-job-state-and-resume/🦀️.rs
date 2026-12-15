@@ -38,6 +38,8 @@ pub(super) struct RestoreHeader {
     pub(super) observations: u64,
     pub(super) compatibility_edges: u64,
     pub(super) backtracks: u64,
+    pub(super) attempt: u32,
+    pub(super) attempt_backtracks: u64,
     pub(super) domain_count: usize,
     pub(super) pattern_count: usize,
     pub(super) trail_count: usize,
@@ -201,11 +203,11 @@ impl<T: Topology + Clone> WfcRestore<T> {
     }
 
     pub(super) fn u32(&mut self) -> Result<u32, String> {
-        Ok(u32::from_le_bytes(self.take(size_of::<u32>())?.try_into().expect("u32 bytes")))
+        Ok(u32::from_le_bytes(self.take(size_of::<u32>())?.try_into().map_err(|_| "wfc-checkpoint-truncated")?))
     }
 
     pub(super) fn u64(&mut self) -> Result<u64, String> {
-        Ok(u64::from_le_bytes(self.take(size_of::<u64>())?.try_into().expect("u64 bytes")))
+        Ok(u64::from_le_bytes(self.take(size_of::<u64>())?.try_into().map_err(|_| "wfc-checkpoint-truncated")?))
     }
 
     fn decode_header(&mut self) -> Result<(), String> {
@@ -231,6 +233,8 @@ impl<T: Topology + Clone> WfcRestore<T> {
         let observations = self.u64()?;
         let compatibility_edges = self.u64()?;
         let backtracks = self.u64()?;
+        let attempt = u32::try_from(self.u64()?).map_err(|_| "wfc-checkpoint-attempt-out-of-range")?;
+        let attempt_backtracks = self.u64()?;
         let domain_count = usize::try_from(self.u64()?).map_err(|_| "wfc-checkpoint-capacity")?;
         let pattern_count = usize::try_from(self.u64()?).map_err(|_| "wfc-checkpoint-capacity")?;
         let trail_count = usize::try_from(self.u64()?).map_err(|_| "wfc-checkpoint-capacity")?;
@@ -240,8 +244,8 @@ impl<T: Topology + Clone> WfcRestore<T> {
             return Err("wfc-checkpoint-header-size-mismatch".into());
         }
         let expected_bytes = CheckpointCounts { domain_count, pattern_count, trail_count, decision_count, observed_count }.checked_bytes().ok_or("wfc-checkpoint-capacity")?;
-        let model = self.model.as_ref().expect("restore model");
-        let topology = self.topology.as_ref().expect("restore topology");
+        let model = self.model.as_ref().ok_or("wfc-checkpoint-restore-consumed")?;
+        let topology = self.topology.as_ref().ok_or("wfc-checkpoint-restore-consumed")?;
         let operation_matches = operation_id == self.operation.operation.0 && base_revision == self.operation.base_revision.0 && generation == self.operation.generation.0 && operation_seed == self.operation.seed;
         if !operation_matches
             || model_fingerprint != model.fingerprint()
@@ -250,6 +254,7 @@ impl<T: Topology + Clone> WfcRestore<T> {
             || pattern_count != model.pattern_count()
             || observed_count as u64 != observations
             || expected_bytes != self.bytes.len()
+            || attempt >= self.config.max_attempts.max(1)
         {
             return Err("wfc-checkpoint-input-mismatch".into());
         }
@@ -267,6 +272,8 @@ impl<T: Topology + Clone> WfcRestore<T> {
             observations,
             compatibility_edges,
             backtracks,
+            attempt,
+            attempt_backtracks,
             domain_count,
             pattern_count,
             trail_count,
@@ -281,9 +288,9 @@ impl<T: Topology + Clone> WfcRestore<T> {
         if self.stage == RestoreStage::Header {
             return self.decode_header();
         }
-        let header = self.header.as_ref().expect("restore header").clone();
+        let header = self.header.as_ref().ok_or("wfc-checkpoint-header-missing")?.clone();
         match self.stage {
-            RestoreStage::Header => unreachable!("header handled above"),
+            RestoreStage::Header => return self.decode_header(),
             RestoreStage::Domains => {
                 if self.domains.len() == header.domain_count {
                     self.stage = RestoreStage::Trail;
@@ -342,28 +349,31 @@ impl<T: Topology + Clone> WfcRestore<T> {
                 }
                 self.stage = RestoreStage::Rebuild;
             }
-            RestoreStage::Rebuild => self.rebuild_one(),
-            RestoreStage::Complete => self.finish(),
+            RestoreStage::Rebuild => self.rebuild_one()?,
+            RestoreStage::Complete => self.finish()?,
         }
         Ok(())
     }
 
-    fn rebuild_one(&mut self) {
-        let header = self.header.as_ref().expect("restore header");
+    fn rebuild_one(&mut self) -> Result<(), String> {
+        let header = self.header.as_ref().ok_or("wfc-checkpoint-header-missing")?;
         if self.domain_cursor == header.domain_count {
+            if header.terminal && self.singleton_count != header.domain_count {
+                return Err("wfc-checkpoint-terminal-incomplete".into());
+            }
             self.stage = RestoreStage::Complete;
-            return;
+            return Ok(());
         }
         if self.pattern_cursor < header.pattern_count {
             let pattern = PatternId::from_index(self.pattern_cursor);
             self.pattern_cursor += 1;
             if self.domains[self.domain_cursor].get(pattern) {
-                let weight = self.model.as_ref().expect("restore model").weights().w(pattern);
+                let weights = self.model.as_ref().ok_or("wfc-checkpoint-restore-consumed")?.weights();
                 self.count += 1;
-                self.weight_sum += weight;
-                self.weighted_log_sum += self.model.as_ref().expect("restore model").weights().w_ln_w(pattern);
+                self.weight_sum += weights.w(pattern);
+                self.weighted_log_sum += weights.w_ln_w(pattern);
             }
-            return;
+            return Ok(());
         }
         self.domain_counts.push(self.count);
         self.weight_sums.push(self.weight_sum);
@@ -371,8 +381,8 @@ impl<T: Topology + Clone> WfcRestore<T> {
         self.singleton_count += usize::from(self.count == 1);
         self.empty_count += usize::from(self.count == 0);
         if self.count > 1 {
-            let entropy = if self.weight_sum > 0.0 { self.weight_sum.ln() - self.weighted_log_sum / self.weight_sum } else { 0.0 };
-            self.entropy_heap.push(EntropyEntry { entropy_bits: entropy.to_bits(), node: NodeId::from_index(self.domain_cursor), revision: 0 });
+            let key = heuristics::key(self.config.heuristic, self.count, heuristics::shannon_entropy(self.weight_sum, self.weighted_log_sum));
+            self.entropy_heap.push(EntropyEntry { entropy_bits: key.to_bits(), node: NodeId::from_index(self.domain_cursor), revision: 0 });
         }
         self.revisions.push(0);
         self.queued_marks.push(0);
@@ -381,10 +391,12 @@ impl<T: Topology + Clone> WfcRestore<T> {
         self.count = 0;
         self.weight_sum = 0.0;
         self.weighted_log_sum = 0.0;
+        Ok(())
     }
 
-    pub(super) fn finish(&mut self) {
-        let header = self.header.take().expect("restore header");
+    pub(super) fn finish(&mut self) -> Result<(), String> {
+        let header = self.header.take().ok_or("wfc-checkpoint-header-missing")?;
+        let (model, topology) = self.model.take().zip(self.topology.take()).ok_or("wfc-checkpoint-restore-consumed")?;
         let state = WfcState {
             operation_id: header.operation_id,
             base_revision: header.base_revision,
@@ -422,12 +434,16 @@ impl<T: Topology + Clone> WfcRestore<T> {
             observations: header.observations,
             compatibility_edges: header.compatibility_edges,
             backtracks: header.backtracks,
+            attempt: header.attempt,
+            attempt_backtracks: header.attempt_backtracks,
+            restarting: false,
+            failure: None,
             observed: std::mem::take(&mut self.observed),
         };
         self.restored = Some(WfcJob {
             operation: self.operation,
-            model: self.model.take().expect("restore model"),
-            topology: self.topology.take().expect("restore topology"),
+            model,
+            topology,
             config: self.config,
             initial_domains: self.initial_domains.take(),
             fixed: std::mem::take(&mut self.fixed),
@@ -443,6 +459,7 @@ impl<T: Topology + Clone> WfcRestore<T> {
             closing: false,
             visible: Vec::new(),
         });
+        Ok(())
     }
 
     pub fn take_job(&mut self) -> Option<WfcJob<T>> {

@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/change-rule/schema.json",
+  "title": "ChangeRule",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "tileAId",
+    "tileBId",
+    "allowed"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Rule",
+          "de": "Regel"
+        },
+        "ref": {
+          "kind": "rule"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "tileAId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "First tile",
+          "de": "Erste Kachel"
+        },
+        "ref": {
+          "kind": "tile"
+        },
+        "group": "rule",
+        "order": 20
+      }
+    },
+    "tileBId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Second tile",
+          "de": "Zweite Kachel"
+        },
+        "ref": {
+          "kind": "tile"
+        },
+        "group": "rule",
+        "order": 30
+      }
+    },
+    "relation": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Relation",
+          "de": "Beziehung"
+        },
+        "description": {
+          "en": "Relation class the rule applies to; leave empty for every relation.",
+          "de": "Beziehungsklasse, auf die die Regel gilt; leer lassen für jede Beziehung."
+        },
+        "group": "rule",
+        "order": 40
+      }
+    },
+    "allowed": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Allowed",
+          "de": "Erlaubt"
+        },
+        "description": {
+          "en": "Whether the pair may be neighbours; off forbids it.",
+          "de": "Ob das Paar benachbart sein darf; aus verbietet es."
+        },
+        "group": "rule",
+        "order": 50
+      }
+    }
+  }
+}

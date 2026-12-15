@@ -7,10 +7,10 @@ import {limitsV1,runBootV1} from "../../🟨️.mjs";
 
 const relative="m",limits={...limitsV1({}),earlyMs:100,readyMs:5000,graceMs:2000,pollMs:20,backoffMs:40,backoffMaxMs:200,refuseMs:60_000};
 const stub=(codes:readonly (number|"stay")[])=>`import {appendFileSync,mkdirSync,writeFileSync} from "node:fs";\nimport {join} from "node:path";\nconst root=process.env.SEMIO_FLEET_BOOT_ROOT;\nmkdirSync(join(root,".cache","f","boot"),{recursive:true});\nappendFileSync(join(root,"runs.txt"),"run\\n");\nconst run=require("node:fs").readFileSync(join(root,"runs.txt"),"utf8").split("\\n").filter(Boolean).length,codes=${JSON.stringify(codes)};\nwriteFileSync(join(root,".cache","f","boot","ready.json"),JSON.stringify({pid:process.pid,waiting:false}));\nprocess.on("SIGTERM",()=>{process.exit(0);});\nconst next=codes[Math.min(run-1,codes.length-1)];\nif(next==="stay")setInterval(()=>{},1000);else setTimeout(()=>process.exit(next),300);\n`;
-const boot=(codes:readonly (number|"stay")[])=>{
+const boot=(codes:readonly (number|"stay")[],pause?:(milliseconds:number,signal:AbortSignal)=>Promise<void>)=>{
  const base=mkdtempSync(join(tmpdir(),"restart-in-place-")),root=join(base,"wt"),entry=join(base,"entry"),file=join(root,relative,"🔁️replica","🛟️supervisor","🟦️.ts");
  mkdirSync(dirname(file),{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(file,stub(codes));
- const controller=new AbortController(),lines:string[]=[],finished=runBootV1({entry,worktree:root,moduleRel:relative,storeRoot:()=>undefined,environment:{...process.env},limits,args:["run"],say:line=>lines.push(line)},controller.signal);
+ const controller=new AbortController(),lines:string[]=[],finished=runBootV1({entry,worktree:root,moduleRel:relative,storeRoot:()=>undefined,environment:{...process.env},limits,args:["run"],say:line=>lines.push(line),pause},controller.signal);
  const runs=():number=>existsSync(join(root,"runs.txt"))?readFileSync(join(root,"runs.txt"),"utf8").split("\n").filter(Boolean).length:0;
  return{base,controller,lines,finished,runs};
 };
@@ -39,11 +39,11 @@ test("the deliberate ends stay ends: a daemon that stops with 0 or reports anoth
 });
 
 test("a crash loop is paced by a doubling pause, not restarted at full speed",async()=>{
- const run=boot([1]);
+ const delays:number[]=[];
+ const run=boot([1],async(milliseconds)=>{delays.push(milliseconds);await new Promise(done=>setTimeout(done,1));});
  try{
-  const started=Date.now();
-  await until(()=>run.runs()>=4,20_000);
+  await until(()=>run.runs()>=4&&delays.length>=4,20_000);
   expect(run.runs()).toBeGreaterThanOrEqual(4);
-  expect(Date.now()-started).toBeGreaterThan(40+80+160);
+  expect(delays.slice(0,4)).toEqual([40,80,160,200]);
  }finally{run.controller.abort();rmSync(run.base,{recursive:true,force:true});}
 });

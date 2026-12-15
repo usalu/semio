@@ -1,0 +1,51 @@
+// SCRATCH, not compiled. Rust twin of the TS conflict log (R/📣️conflicts/🔒️holds/🟦️.ts) and of openConflictV1/staleWriterV1 in R/🛬️materialise/🟦️.ts.
+// Target file: new R/🛬️engine-follow/🔒️holds/🦀️.rs (sub-module of engine-follow, keeps the engine crate under its byte limit), re-exported from engine-follow.
+
+use std::{fs, io::Write, path::Path};
+use serde_json::{json, Value};
+
+/// 🔒️ Whether this worktree opted in to hold conflicts (`.cache/f/conflicts/hold` exists); off by default.
+pub fn holds_conflicts(worktree: &Path) -> bool { worktree.join(".cache").join("f").join("conflicts").join("hold").exists() }
+
+fn log_of(worktree: &Path) -> std::path::PathBuf { worktree.join(".cache").join("f").join("conflicts").join("events.jsonl") }
+
+/// 🧾️ One `conflict-detected` or `conflict-resolved` event; same field names and order as the TS `ConflictEventV1`.
+pub fn append_conflict_event(worktree: &Path, event: &str, path: &str, hlc: &str, sha256: &str, base: Option<&str>, local: Option<&str>, reason: &str, held: bool, lost: Option<&str>, choice: Option<&str>, at_ms: u64) -> std::io::Result<()> {
+    let file = log_of(worktree);
+    if let Some(parent) = file.parent() { fs::create_dir_all(parent)?; }
+    let mut row = json!({"event": event, "path": path, "hlc": hlc, "sha256": sha256, "base": base, "local": local, "reason": reason, "held": held, "atMs": at_ms});
+    if let Some(lost) = lost { row["lost"] = json!(lost); }
+    if let Some(choice) = choice { row["choice"] = json!(choice); }
+    let mut handle = fs::OpenOptions::new().create(true).append(true).open(file)?;
+    writeln!(handle, "{row}")
+}
+
+/// 📚️ The open conflicts by path: the newest `conflict-detected` that no later `conflict-resolved` of the same incoming hlc closed.
+pub fn open_conflicts(worktree: &Path) -> std::collections::BTreeMap<String, Value> {
+    let mut open = std::collections::BTreeMap::new();
+    let Ok(text) = fs::read_to_string(log_of(worktree)) else { return open };
+    for line in text.lines().filter(|line| !line.is_empty()) {
+        let Ok(row) = serde_json::from_str::<Value>(line) else { continue };
+        let path = row["path"].as_str().unwrap_or_default().to_owned();
+        match row["event"].as_str() {
+            Some("conflict-detected") => { open.insert(path, row); }
+            Some("conflict-resolved") => { if open.get(&path).is_some_and(|held| held["hlc"] == row["hlc"]) { open.remove(&path); } }
+            _ => {}
+        }
+    }
+    open
+}
+
+/// 🔒️ Whether `path` has a held conflict: its local file is not published until resolved. Used by the publish scan (twin of `conflictedV1`).
+pub fn conflicted(worktree: &Path, path: &str) -> bool { open_conflicts(worktree).get(path).is_some_and(|row| row["held"] == json!(true)) }
+
+// EDIT SITES (apply after FLIGHT 85 VIEW READY):
+// 1. engine-follow put(), right after the heldAncestor check that precedes `restoring` (twin of the line after `heldAncestorV1` in materialise):
+//      if !restoring && !same && local file is a regular file && stale_writer(replica, path, hlc, sha256, known.as_ref()) {
+//          if holds_conflicts(worktree) { append_conflict_event(.., "conflict-detected", .., "stale-base", true, None, ..)?; return keep_local-without-learning (Step::Kept) }
+//          else { keep_lost(replica, path, &target, hlc)?; append_conflict_event(.., "stale-base", false, Some(&format!("lost/{hlc}/{path}")), ..)?; /* fall through: apply */ }
+//      }
+//    stale_writer = known is a put with another sha, the history item of `hlc` exists, is not a reassert, its base is not held as a proven fast-forward, and lineage_relation(chain, short(known.sha), short(item.base)) == Ahead. The Rust chain is `replica.lineage()` (depth 64, in memory) until the persisted lineage lands; TS reads the persisted `histories`: this is the only known divergence and it only makes Rust conflict less often, never apply a stale write.
+// 2. hold_back(): when holds_conflicts(worktree) call append_conflict_event(.., "diverged", true, None, ..) and return Step::Kept without learning the entry; otherwise unchanged (keep local, publish on top), twin of holdBack.
+// 3. engine publish loop (⚙️engine/🦀️.rs next to the `mint()` of a put): `if conflicted(&self.settings.worktree, path) { noted blocked conflict-open; continue; }`.
+// 4. Resolve verbs: daemon/command `conflicts --resolve <path> --keep-local|--take-theirs|--merge` writes `.cache/f/conflicts/resolve/<ms>-<rand>.json` {version:1,path,choice}; the follow turn takes them first (twin of tendResolutionsV1): converged record + keep-local copies `lost/<hlc>/<path>` over the worktree file (publishes as a new put on the head), merge returns false, take-theirs only closes the record; held record: keep-local learns the head as known with the local file, take-theirs keeps local under lost then installs the head, merge = merge_local over the applied version.

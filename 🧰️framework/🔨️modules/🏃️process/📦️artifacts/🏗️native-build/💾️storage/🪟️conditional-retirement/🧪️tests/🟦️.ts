@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import{runOwnedCommand}from"../../../../../🎛️owned-execution/🟦️.ts";
 import{loadProductFunctionsV1}from"../../../../../🧪️testing/🧩️extracted-function/🟦️.ts";
 import{readFileSync,writeFileSync}from"node:fs";
@@ -61,7 +62,7 @@ test("conditional refusal frontiers retain exact settlement and cleanup evidence
 
 const windowsTest=process.platform==="win32"?test:test.skip;
 windowsTest("native Windows conditional kernel preserves readers, mappings and exact partial retirement",async()=>receiveScriptProcessInvocation(process.env,async invocation=>{
- const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("Explicit owned artifact directory required");await mkdir(artifacts,{recursive:true});const scratch=await mkdtemp(join(resolve(artifacts),"conditional-windows-")),control=createIssuedResourceControlV1(invocation,"fixture:windows-kernel",0);
+ const artifacts=hermeticScratchRootV1("native-build");if(!artifacts)throw Error("Explicit owned artifact directory required");await mkdir(artifacts,{recursive:true});const scratch=await mkdtemp(join(resolve(artifacts),"conditional-windows-")),control=createIssuedResourceControlV1(invocation,"fixture:windows-kernel",0);
  const{dlopen,FFIType:f}=createRequire(import.meta.url)("bun:ffi")as typeof import("bun:ffi"),kernel=dlopen("kernel32.dll",{CreateFileW:{args:[f.ptr,f.u32,f.u32,f.ptr,f.u32,f.u32,f.u64],returns:f.u64},CloseHandle:{args:[f.u64],returns:f.i32},CreateFileMappingW:{args:[f.u64,f.ptr,f.u32,f.u32,f.u32,f.ptr],returns:f.u64},MapViewOfFile:{args:[f.u64,f.u32,f.u32,f.u32,f.u64],returns:f.ptr},UnmapViewOfFile:{args:[f.ptr],returns:f.i32},SetFileAttributesW:{args:[f.ptr,f.u32],returns:f.i32},GetLastError:{args:[],returns:f.u32},LocalFree:{args:[f.u64],returns:f.u64}}),symbols=kernel.symbols as unknown as Record<string,(...args:unknown[])=>unknown>,wide=(path:string)=>Buffer.from("\\\\?\\"+path+"\0","utf16le"),invalid=18446744073709551615n;
  const attempt=async(unit:string,maximumLogicalBytes:number=18)=>{try{return await retireNativeWindowsConditionalTreeV1({root:scratch,unit,maximumLogicalBytes,control});}catch(error){expect(error).toBeInstanceOf(ConditionalWindowsRetirementFailureV1);return(error as ConditionalWindowsRetirementFailureV1).receipt;}};
  try{

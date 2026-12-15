@@ -58,5 +58,15 @@ fn the_rust_evaluator_runs_the_light_lane_like_the_oracle_and_the_shared_vectors
         let mut all: Vec<String> = row["admitted"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect();
         all.sort();
         assert_eq!(ids(&evaluation, false), all, "{}", row["name"]);
+        let mut loans = Vec::new();
+        for decision in evaluation["decisions"].as_array().unwrap().iter().filter(|decision| decision["reason"] == "lane-loan") {
+            assert_eq!(decision["verdict"], "admit", "{}", row["name"]);
+            assert_ne!(decision["trace"]["rule"], "lane-loan", "{}", row["name"]);
+            loans.push(decision["id"].as_str().unwrap());
+        }
+        loans.sort_unstable();
+        let mut expected_loans: Vec<&str> = row["loanAdmits"].as_array().into_iter().flatten().map(|id| id.as_str().unwrap()).collect();
+        expected_loans.sort_unstable();
+        assert_eq!(loans, expected_loans, "{}", row["name"]);
     }
 }

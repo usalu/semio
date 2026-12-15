@@ -1,6 +1,6 @@
 //! 🏠️ Inference admission, publication and retained job lifecycle.
 use semio_framework_job::InteractiveJob;
-use crate::schema::snapshot::Wfc2dSnapshot;
+use crate::schema::snapshot::{Wfc2dHeuristic, Wfc2dRestartKind, Wfc2dSnapshot, Wfc2dSolver};
 use std::collections::BTreeMap;
 use crate::standards::v1::subsets::any::schema::inferences::*;
 
@@ -64,6 +64,29 @@ pub const fn wfc2d_inference_metadata() -> semio_plugin::ArtifactInferenceServic
         policy_version: 1,
         payload: Some(WFC_2D_INFERENCE_CONTRACT),
     }
+}
+
+/// ⚙️ The ONE `solver -> WfcJobConfig` mapping: the headless inference and the interactive fill both build their engine job from it, so a cached solve equals the interactive preview. Refuses settings that are not in canonical shape.
+pub fn solver_job_config(solver: &Wfc2dSolver) -> Result<semio_s_plugin_wfc_engine::job::WfcJobConfig, String> {
+    use semio_s_plugin_wfc_engine::job::{ObserveHeuristic, RestartSchedule, WfcJobConfig};
+    solver.validate().map_err(|reason| format!("wfc2d-invalid-solver:{reason}"))?;
+    let base = solver.restart.base.unwrap_or(1);
+    Ok(WfcJobConfig {
+        heuristic: match solver.heuristic {
+            Wfc2dHeuristic::Mrv => ObserveHeuristic::Mrv,
+            Wfc2dHeuristic::WeightedEntropy => ObserveHeuristic::WeightedEntropy,
+            Wfc2dHeuristic::Scanline => ObserveHeuristic::Scanline,
+        },
+        max_backtracks: solver.max_backtracks,
+        restart: match solver.restart.kind {
+            Wfc2dRestartKind::Never => RestartSchedule::Never,
+            Wfc2dRestartKind::Fixed => RestartSchedule::Fixed(base),
+            Wfc2dRestartKind::Geometric => RestartSchedule::Geometric { base, factor: solver.restart.factor.unwrap_or(2.0) },
+            Wfc2dRestartKind::Luby => RestartSchedule::Luby(base),
+        },
+        max_attempts: solver.max_attempts,
+        ..WfcJobConfig::default()
+    })
 }
 
 #[derive(Clone, Debug, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
@@ -385,11 +408,12 @@ impl Wfc2dInferenceJob {
                     let model = self.model.take().ok_or("wfc2d-compiled-model-missing")?;
                     let topology = self.topology.take().ok_or("wfc2d-compiled-topology-missing")?;
                     let fixed = std::mem::take(&mut self.fixed);
+                    let config = solver_job_config(&self.snapshot.solver)?;
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(semio_s_plugin_wfc_engine::job::WfcRestore::new(self.operation, model, topology, semio_s_plugin_wfc_engine::job::WfcJobConfig::default(), None, fixed, checkpoint)?);
+                        self.restore = Some(semio_s_plugin_wfc_engine::job::WfcRestore::new(self.operation, model, topology, config, None, fixed, checkpoint)?);
                         self.stage = Wfc2dInferenceStage::Restore;
                     } else {
-                        self.child = Some(semio_s_plugin_wfc_engine::job::WfcJob::new(self.operation, model, topology, semio_s_plugin_wfc_engine::job::WfcJobConfig::default(), None, fixed));
+                        self.child = Some(semio_s_plugin_wfc_engine::job::WfcJob::new(self.operation, model, topology, config, None, fixed));
                         self.stage = Wfc2dInferenceStage::Solve;
                     }
                     self.cursor = 0;

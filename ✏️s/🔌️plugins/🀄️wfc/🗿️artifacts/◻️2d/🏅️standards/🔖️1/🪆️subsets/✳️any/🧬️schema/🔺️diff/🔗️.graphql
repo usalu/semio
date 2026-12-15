@@ -142,6 +142,7 @@ type Wfc2dRulesDelta {
 type Wfc2dDiff {
   schema: String @state(class: ARTIFACT)
   seed: Float @state(class: ARTIFACT)
+  solver: Wfc2dSolver @state(class: ARTIFACT)
   slots: Wfc2dSlotsDelta! @state(class: ARTIFACT)
   edges: Wfc2dEdgesDelta! @state(class: ARTIFACT)
   tiles: Wfc2dTilesDelta! @state(class: ARTIFACT)

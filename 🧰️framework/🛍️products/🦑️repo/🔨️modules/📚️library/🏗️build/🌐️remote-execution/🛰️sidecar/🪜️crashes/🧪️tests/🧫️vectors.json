@@ -1,0 +1,8 @@
+{
+ "policy": {"ladderMilliseconds": [15000, 30000, 60000, 300000], "stableMilliseconds": 60000, "loopMinimum": 3, "directory": "sidecar-crashes", "refusalCharacters": 20},
+ "runs": [
+  {"name": "fast crashes climb the ladder and stay on the last rung", "ranMilliseconds": [100,100,100,100,100,100], "refusal": "image-not-mounted-writer-refused   at start"},
+  {"name": "a stable child starts the count again", "ranMilliseconds": [100,100,100,70000,100,100], "refusal": "x"},
+  {"name": "one crash is no loop", "ranMilliseconds": [100], "refusal": ""}
+ ]
+}

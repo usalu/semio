@@ -3879,6 +3879,104 @@
           ]
         }
       ]
+    },
+    {
+      "name": "a cold receive-only join keeps a stale copy of a file the fleet deleted under lost and never republishes it",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "gone.txt",
+          "text": "fleet before delete\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "keep.txt",
+          "text": "keep\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 2,
+            "deleted": 0,
+            "touched": 0
+          }
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "gone.txt"
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 0,
+            "deleted": 1,
+            "touched": 0
+          }
+        },
+        {
+          "do": "write",
+          "who": "b",
+          "path": "gone.txt",
+          "text": "stale local copy\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "rebaseline",
+          "who": "b"
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "publish",
+          "who": "b",
+          "expect": {
+            "published": 0,
+            "deleted": 0
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "publish",
+          "who": "b",
+          "expect": {
+            "published": 0,
+            "deleted": 0
+          }
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "keep.txt": "keep\n"
+          },
+          "lost": [
+            "gone.txt"
+          ]
+        },
+        {
+          "do": "follow",
+          "who": "a"
+        },
+        {
+          "do": "expect",
+          "who": "a",
+          "tree": {
+            "keep.txt": "keep\n"
+          }
+        }
+      ]
     }
   ]
 }

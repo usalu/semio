@@ -1,17 +1,13 @@
-# Lane WIN: g1-m05 rustup.exe "Access is denied"
-
-## Cause
-- `🔵️.ps1:436` is only the throw in `Invoke-RustupCommandUnderLock`; the failure is rustup-init's own: `could not remove 'rustup-bin' file: ...\.cargo\bin\rustup.exe: Access is denied (os error 5)`.
-- `Ensure-RustupUnderLock` re-runs the pinned rustup-init (1.29.0) over an existing rustup whose version differs (existing settings.toml shown in the log). On Windows, `cargo.exe`/`rustc.exe`/`rustfmt.exe` in `.cargo\bin` are hardlinks of `rustup.exe`; rustup-init must delete them, and cannot while any such proxy runs (a cargo/rustc/rust-analyzer from a previous attempt or a fleet build, or an AV scan). Every retry hit the same lock, so the native stage never completed. Not verified on the host (no Windows access): the holder identity is inferred from the error and the install layout.
+# Result WIN (windows response-file test)
 
 ## Done
-- `🔵️.ps1`: new `Get-RustupBinaryHolders` (processes whose image lives in the cargo bin dir). `Ensure-RustupUnderLock` now (a) keeps a working older rustup and logs a typed en/de notice naming the holder processes instead of attempting the replacement; (b) if the replacement still fails and a working rustup exists, keeps it with an en/de notice; (c) with no rustup installed, fails as before.
-- `🐚️.sh`: same semantics for macOS/Linux: a failed rustup-init over a working rustup is kept with the same en/de notice; download/verification failure and the no-rustup case still fail hard.
-- Tests: `🧪️tests/🧰️toolchain/🟦️.ts` new test "a failed rustup replacement keeps a working installed rustup and fails when none is installed", rows `rustupReplacementFailureRows` in `🧪️tests/🧰️toolchain/🔣️.json`. Existing version-decision tests untouched.
+- Root cause: commit 96fec9c850d (2026-12-07) made the wrapper expand and canonicalize every request (`argv=canonicalRequestArgumentsV1(expandRustcArgumentsV1(argv,cwd),...)` in `📜️script.ts`). The test (from 2026-11-05) still expected the compiler to receive the original `@file` reference and was not gated to Windows. The Windows-only shortening in `compilerArgumentsV1` checked `process.platform`, so on a non-Windows host the 2000 arguments went inline (the 2000-line diff).
+- Verdict: both were stale. Product behaviour (rewrite into fresh `@` response files below the command limit) is correct; the test asserted a reference identity that no longer holds, and the Windows fact could not be injected.
+- Product: `compilerArgumentsV1` in `unit-cache/📜️script.ts` now takes the platform, read in `runOnce` from `SEMIO_UNIT_CACHE_PLATFORM` (default `process.platform`), docstring updated. No behaviour change on real hosts.
+- Test: `unit-cache/🧪️tests/🪟️windows/🟦️.ts` sets `SEMIO_UNIT_CACHE_PLATFORM=win32`, asserts the compiler gets only `@` arguments, and that a response-expanding compiler sees exactly the fixture arguments (plus the existing Python argparse oracle).
 
-## Verified-by
-- `bash -n` on the shell script. `bun test -t rustup` on the toolchain test file: 4 pass (the 3 version/Windows-text tests plus the new one). The one `repo test-file` run of the full file failed only on the new test before a test-name collision (installer path vs RUSTUP_HOME) was fixed; it was not re-run through `repo` afterwards.
-- pwsh is not installed on this host; the PowerShell change is written, not run.
+## Verified by
+`bun test ./🟦️.ts` in the windows folder, 3 runs: 8 pass, 5 skip (win32-only), 0 fail each. No cargo started.
 
 ## Not done
-- No Windows run; the fleet worker needs the replica to deliver the change. Holder detection is by image path only, it does not kill anything.
+The 5 skipped tests run only on a real Windows host. Other unit-cache suites that call `script.ts` were not re-run.

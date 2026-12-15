@@ -6,24 +6,6 @@
   "type": "object",
   "required": ["definitions"],
   "definitions": {
-    "Class": {
-      "type": "object",
-      "required": ["nice", "darwin", "linux", "windows"],
-      "additionalProperties": false,
-      "properties": {
-        "nice": {"type": "integer", "minimum": -20, "maximum": 19, "description": "POSIX nice value; libuv maps it to the priority class on Windows (below -7 above normal, 0 to 9 normal, 10 to 18 below normal, 19 idle)."},
-        "darwin": {"type": "object", "required": ["processType", "lowPriorityIo"], "additionalProperties": false, "properties": {"processType": {"enum": ["Interactive", "Standard", "Adaptive", "Background"]}, "lowPriorityIo": {"type": "boolean"}}},
-        "linux": {"type": "object", "required": ["cpuSchedulingPolicy", "ioSchedulingClass"], "additionalProperties": false, "properties": {"cpuSchedulingPolicy": {"enum": ["other", "batch", "idle"]}, "ioSchedulingClass": {"enum": ["best-effort", "idle"]}, "ioSchedulingPriority": {"type": "integer", "minimum": 0, "maximum": 7}}},
-        "windows": {"type": "object", "required": ["taskPriority"], "additionalProperties": false, "properties": {"taskPriority": {"type": "integer", "minimum": 0, "maximum": 10, "description": "Task Scheduler priority: 0 realtime, 1 high, 2 and 3 above normal, 4 to 6 normal, 7 and 8 below normal, 9 and 10 idle. A task without the element runs at 7."}}}
-      }
-    },
-    "Classes": {
-      "const": {
-        "interactive": {"nice": -5, "darwin": {"processType": "Interactive", "lowPriorityIo": false}, "linux": {"cpuSchedulingPolicy": "other", "ioSchedulingClass": "best-effort", "ioSchedulingPriority": 2}, "windows": {"taskPriority": 3}},
-        "standard": {"nice": 0, "darwin": {"processType": "Standard", "lowPriorityIo": false}, "linux": {"cpuSchedulingPolicy": "other", "ioSchedulingClass": "best-effort", "ioSchedulingPriority": 4}, "windows": {"taskPriority": 5}},
-        "background": {"nice": 10, "darwin": {"processType": "Background", "lowPriorityIo": true}, "linux": {"cpuSchedulingPolicy": "idle", "ioSchedulingClass": "idle"}, "windows": {"taskPriority": 8}}
-      }
-    },
     "Roles": {
       "const": {"cache": "interactive", "scheduler": "interactive", "graph": "interactive", "graph-read": "background", "agent": "standard", "pool": "background", "ready": "background", "health": "background", "spool": "standard"}
     },

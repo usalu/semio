@@ -7,7 +7,7 @@ use semio_plugin::{RetainedOriginalHost, SharedRequestReceiver};
 use semio_framework::{Fault, kernel::document_original::{DocumentOriginalPageHeader, DocumentOriginalReceipt, DOCUMENT_ORIGINAL_PAGE_BYTES}};
 
 use super::invalid;
-use semio_s_artifact_layout_layout_export_sources::asset_source::coordinator::PackageAssetPass;
+use crate::asset_source::coordinator::PackageAssetPass;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum OriginalStep {
@@ -36,7 +36,7 @@ impl OriginalPage {
 
     pub fn read(&self, offset: usize, output: &mut [u8]) -> usize {
         let Some(at) = self.relative_offset(offset) else { return 0; };
-        let Some((_, body)) = DocumentOriginalPageHeader::decode(&self.frame) else { return 0; };
+        let Some(body) = self.frame.get(self.frame.len().saturating_sub(self.header.length)..) else { return 0; };
         let count = output.len().min(body.len() - at);
         output[..count].copy_from_slice(&body[at..at + count]);
         count
@@ -46,6 +46,8 @@ impl OriginalPage {
         let relative = offset.checked_sub(usize::try_from(self.header.offset).ok()?)?;
         (relative < self.header.length).then_some(relative)
     }
+
+    pub fn capacity(&self) -> usize { self.frame.capacity() }
 
     pub fn into_frame(self) -> Vec<u8> { self.frame }
 }
@@ -117,6 +119,18 @@ impl OriginalRound {
         Ok(())
     }
 
+    pub fn collect_for_close(&mut self, cx: &mut StepContext<'_>) -> Result<Option<u64>, OriginalTurnFailure> {
+        if self.reply.is_none() {
+            if let Some(receiver) = self.receiver.as_mut() { self.reply = receiver.take_original(cx)?; }
+        }
+        let Some(Ok(frame)) = self.reply.as_ref() else { return Ok(None); };
+        if !matches!(frame.first().copied(), Some(0 | 1)) { return Ok(None); }
+        Ok(match DocumentOriginalReceipt::decode(frame) {
+            Some(DocumentOriginalReceipt::Pending { owner, .. } | DocumentOriginalReceipt::Opened { owner, .. }) if owner != 0 => Some(owner),
+            _ => None,
+        })
+    }
+
     pub fn waiting(&self) -> bool {
         self.reply.is_none() && self.receiver.as_ref().is_some_and(SharedRequestReceiver::is_pending)
     }
@@ -133,7 +147,7 @@ impl OriginalRound {
         }
         if let Some(reply) = self.reply.as_ref() {
             return Ok(RetirementDemand {
-                copy_bytes: size_of::<OriginalAnswer>() + size_of::<Option<Result<Vec<u8>, Fault>>>(),
+                copy_bytes: size_of::<OriginalAnswer>() + size_of::<Option<Result<Vec<u8>, Fault>>>() + if self.step == OriginalStep::Open { super::package_provider::open_publication_bytes() } else { 0 },
                 release_bytes: reply.as_ref().ok().filter(|frame| !matches!(self.step, OriginalStep::Pull { .. }) || frame.first() != Some(&2)).map_or(0, Vec::capacity),
                 depth: 1,
                 ..Default::default()
@@ -150,7 +164,7 @@ impl OriginalRound {
 
     pub fn advance(&mut self, host: &RetainedOriginalHost, document: &str, link: &str, hash: [u8; 32], owner: Option<u64>, poll: bool, cx: &mut StepContext<'_>) -> Result<Option<OriginalAnswer>, OriginalTurnFailure> {
         let demand = self.demand(document, link, owner, cx.retained_grant().maximum_copy_bytes)?;
-        if cx.should_yield() || cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(None); }
+        if cx.retirement_should_yield() || !cx.retained_work_can_enter(demand) { return Ok(None); }
         if let Some(receiver) = self.receiver.as_mut() {
             if receiver.terminal_is_empty() {
                 self.receiver = None;
@@ -216,7 +230,7 @@ fn accepted(step: OriginalStep, expected_owner: Option<u64>, expected_hash: [u8;
     }
     let receipt = DocumentOriginalReceipt::decode(frame).ok_or_else(|| invalid("package original host receipt is malformed"))?;
     let answer = match (step, receipt) {
-        (OriginalStep::Open | OriginalStep::Pull { .. }, DocumentOriginalReceipt::Pending { owner, verified, total })
+        (_, DocumentOriginalReceipt::Pending { owner, verified, total })
             if owner != 0 && expected_owner.is_none_or(|expected| expected == owner) => OriginalAnswer::Pending { owner, verified, total },
         (OriginalStep::Open, DocumentOriginalReceipt::Opened { owner, length, hash })
             if owner != 0 && expected_owner.is_none_or(|expected| expected == owner) && hash == expected_hash => {
@@ -242,4 +256,48 @@ fn spend(cx: &mut StepContext<'_>, demand: RetirementDemand, capacity: usize, re
     cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: capacity, released_bytes: release })?;
     cx.consume_fuel(1);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde::Deserialize;
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Case {
+        step: String,
+        receipt: String,
+        owner: Option<u64>,
+        receipt_owner: u64,
+        hash_matches: Option<bool>,
+        offset: Option<usize>,
+        page_offset: Option<u64>,
+        valid: bool,
+    }
+
+    #[test]
+    fn original_receipts_keep_the_selected_owner_and_page_extent() {
+        let cases: Vec<Case> = serde_json::from_str(include_str!("🔣️package-stream.json")).unwrap();
+        for case in cases {
+            let hash = [3; 32];
+            let step = match case.step.as_str() {
+                "open" => OriginalStep::Open,
+                "pull" => OriginalStep::Pull { pass: PackageAssetPass::Replay, offset: case.offset.unwrap(), length: 3 },
+                "close" => OriginalStep::Close,
+                _ => panic!("unknown fixture request"),
+            };
+            let owner = case.receipt_owner;
+            let response = match case.receipt.as_str() {
+                "opened" => DocumentOriginalReceipt::Opened { owner, hash: if case.hash_matches.unwrap() { hash } else { [4; 32] }, length: 11 },
+                "missing" => DocumentOriginalReceipt::Missing { link_known: true },
+                "page" => DocumentOriginalReceipt::Page { owner, offset: case.page_offset.unwrap(), bytes: vec![1, 2, 3] },
+                "pending" => DocumentOriginalReceipt::Pending { owner, verified: 0, total: 0 },
+                "closed" => DocumentOriginalReceipt::Closed { owner },
+                _ => panic!("unknown fixture receipt"),
+            };
+            let bytes = response.encode().expect("bounded fixture receipt");
+            assert_eq!(accepted(step, case.owner, hash, &bytes).is_ok(), case.valid, "{} {}", case.step, case.receipt);
+        }
+    }
 }

@@ -1,0 +1,292 @@
+{
+ "nowMs": 1000000000,
+ "cases": [
+  {
+   "name": "a free host carries the whole reservation again",
+   "host": {
+    "version": 1,
+    "atMs": 1000000000,
+    "platform": "darwin",
+    "cores": 10,
+    "totalMegabytes": 32768,
+    "availableMegabytes": 24000,
+    "pressure": "normal",
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "load": 1,
+    "openFiles": 8000,
+    "openFilesMaximum": 245760,
+    "attachedImages": 1
+   },
+   "grant": {
+    "id": "servicexx1",
+    "operation": "interactive-service",
+    "priority": "interactive",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 4096,
+    "admittedAtMs": 996400000,
+    "observedMegabytes": 300,
+    "pid": 900,
+    "startMs": 1,
+    "bootAtMs": 0,
+    "retainReservation": true,
+    "servingSinceMs": 999400000
+   },
+   "ledger": [
+    {
+     "id": "servicexx1",
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "jobs": 1,
+     "cpu": 1,
+     "reservedMegabytes": 4096,
+     "admittedAtMs": 996400000,
+     "observedMegabytes": 300,
+     "pid": 900,
+     "startMs": 1,
+     "bootAtMs": 0,
+     "retainReservation": true,
+     "servingSinceMs": 999400000
+    }
+   ],
+   "waiters": [],
+   "carries": true
+  },
+  {
+   "name": "a host with the memory only above the serving charge does not",
+   "host": {
+    "version": 1,
+    "atMs": 1000000000,
+    "platform": "darwin",
+    "cores": 10,
+    "totalMegabytes": 32768,
+    "availableMegabytes": 1500,
+    "pressure": "normal",
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "load": 1,
+    "openFiles": 8000,
+    "openFilesMaximum": 245760,
+    "attachedImages": 1
+   },
+   "grant": {
+    "id": "servicexx1",
+    "operation": "interactive-service",
+    "priority": "interactive",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 4096,
+    "admittedAtMs": 996400000,
+    "observedMegabytes": 300,
+    "pid": 900,
+    "startMs": 1,
+    "bootAtMs": 0,
+    "retainReservation": true,
+    "servingSinceMs": 999400000
+   },
+   "ledger": [
+    {
+     "id": "servicexx1",
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "jobs": 1,
+     "cpu": 1,
+     "reservedMegabytes": 4096,
+     "admittedAtMs": 996400000,
+     "observedMegabytes": 300,
+     "pid": 900,
+     "startMs": 1,
+     "bootAtMs": 0,
+     "retainReservation": true,
+     "servingSinceMs": 999400000
+    },
+    {
+     "id": "busyxxxx1",
+     "operation": "command",
+     "priority": "batch",
+     "jobs": 1,
+     "cpu": 1,
+     "reservedMegabytes": 20000,
+     "admittedAtMs": 996400000,
+     "observedMegabytes": 20000,
+     "pid": 901,
+     "startMs": 1,
+     "bootAtMs": 0
+    }
+   ],
+   "waiters": [],
+   "carries": false
+  },
+  {
+   "name": "a waiting batch request that fits does not keep a serving interactive service out",
+   "host": {
+    "version": 1,
+    "atMs": 1000000000,
+    "platform": "darwin",
+    "cores": 10,
+    "totalMegabytes": 32768,
+    "availableMegabytes": 20000,
+    "pressure": "normal",
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "load": 1,
+    "openFiles": 8000,
+    "openFilesMaximum": 245760,
+    "attachedImages": 1
+   },
+   "grant": {
+    "id": "servicexx1",
+    "operation": "interactive-service",
+    "priority": "interactive",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 4096,
+    "admittedAtMs": 996400000,
+    "observedMegabytes": 300,
+    "pid": 900,
+    "startMs": 1,
+    "bootAtMs": 0,
+    "retainReservation": true,
+    "servingSinceMs": 999400000
+   },
+   "ledger": [
+    {
+     "id": "servicexx1",
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "jobs": 1,
+     "cpu": 1,
+     "reservedMegabytes": 4096,
+     "admittedAtMs": 996400000,
+     "observedMegabytes": 300,
+     "pid": 900,
+     "startMs": 1,
+     "bootAtMs": 0,
+     "retainReservation": true,
+     "servingSinceMs": 999400000
+    }
+   ],
+   "waiters": [
+    {
+     "arrivedAtMs": 999995000,
+     "pid": 902,
+     "startMs": 1,
+     "request": {
+      "id": "waitingx1",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 3000,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     }
+    }
+   ],
+   "carries": true
+  },
+  {
+   "name": "a service that never served is quoted like any grant",
+   "host": {
+    "version": 1,
+    "atMs": 1000000000,
+    "platform": "darwin",
+    "cores": 10,
+    "totalMegabytes": 32768,
+    "availableMegabytes": 24000,
+    "pressure": "normal",
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "load": 1,
+    "openFiles": 8000,
+    "openFilesMaximum": 245760,
+    "attachedImages": 1
+   },
+   "grant": {
+    "id": "servicexx1",
+    "operation": "interactive-service",
+    "priority": "interactive",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 4096,
+    "admittedAtMs": 996400000,
+    "observedMegabytes": 300,
+    "pid": 900,
+    "startMs": 1,
+    "bootAtMs": 0,
+    "retainReservation": true
+   },
+   "ledger": [
+    {
+     "id": "servicexx1",
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "jobs": 1,
+     "cpu": 1,
+     "reservedMegabytes": 4096,
+     "admittedAtMs": 996400000,
+     "observedMegabytes": 300,
+     "pid": 900,
+     "startMs": 1,
+     "bootAtMs": 0,
+     "retainReservation": true
+    }
+   ],
+   "waiters": [],
+   "carries": true
+  },
+  {
+   "name": "a starved host under pressure refuses",
+   "host": {
+    "version": 1,
+    "atMs": 1000000000,
+    "platform": "darwin",
+    "cores": 10,
+    "totalMegabytes": 32768,
+    "availableMegabytes": 24000,
+    "pressure": "critical",
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "load": 1,
+    "openFiles": 8000,
+    "openFilesMaximum": 245760,
+    "attachedImages": 1
+   },
+   "grant": {
+    "id": "servicexx1",
+    "operation": "interactive-service",
+    "priority": "interactive",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 4096,
+    "admittedAtMs": 996400000,
+    "observedMegabytes": 300,
+    "pid": 900,
+    "startMs": 1,
+    "bootAtMs": 0,
+    "retainReservation": true,
+    "servingSinceMs": 999400000
+   },
+   "ledger": [
+    {
+     "id": "servicexx1",
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "jobs": 1,
+     "cpu": 1,
+     "reservedMegabytes": 4096,
+     "admittedAtMs": 996400000,
+     "observedMegabytes": 300,
+     "pid": 900,
+     "startMs": 1,
+     "bootAtMs": 0,
+     "retainReservation": true,
+     "servingSinceMs": 999400000
+    }
+   ],
+   "waiters": [],
+   "carries": false
+  }
+ ]
+}

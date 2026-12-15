@@ -156,6 +156,15 @@ pub async fn decode_document_pack_bytes(bytes: &[u8]) -> Result<(Vec<u8>, Vec<u8
     Ok((bytes[pos..pack_end].to_vec(), bytes[pack_end..].to_vec()))
 }
 
+/// 🪟️ Opens an envelope-wrapped Pack in place from borrowed octets, checks its declared identity and decodes its document without assembling the pack.
+pub fn decode_enveloped_document_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, envelope_id: &str, spec: &semio_framework_dsl_record::RecordSpec, options: &PackDecodeOptions) -> Result<semio_framework_dsl_record::RecordValue, PackError> {
+    let (envelope, inner) = semio_os_semio::unwrap_binary_source(source).map_err(|error| PackError::from(error.into_value_error()))?;
+    if !envelope.matches_identity(envelope_id, semio_os_semio::Component::Pack, 1) {
+        return Err(PackError::from(ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {envelope_id}.pack v1, got {}.{} v{}", envelope.envelope_id(), envelope.component.as_str(), envelope.version))));
+    }
+    semio_os_pack::pack_rt::decode_document_from_source(&inner, spec, options).map(|(record, _report)| record)
+}
+
 /// 📍️ Retains the actual positioned Text refusal at the artifact Pack boundary.
 pub fn text_error_to_pack_error(error:TextError)->PackError{PackError::from(error)}
 
@@ -221,6 +230,10 @@ impl ArtifactNativeSnapshotIdentity {
         }
     }
 }
+
+/// 🖼️ Result of resolving an authored original link within the exact retained document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ArtifactOriginalQueryResult { Missing, Available([u8; 32]) }
 
 #[derive(Clone)]
 pub struct ArtifactCodec {

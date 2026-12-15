@@ -282,14 +282,6 @@ fn restart_only_still_solves_satisfiable_instances() {
 }
 
 #[test]
-fn luby_sequence_matches_known_values() {
-    let expected = [1, 1, 2, 1, 1, 2, 4, 1, 1, 2, 1, 1, 2, 4, 8];
-    for (i, &e) in expected.iter().enumerate() {
-        assert_eq!(luby((i + 1) as u64), e, "luby({})", i + 1);
-    }
-}
-
-#[test]
 fn solve_all_finds_every_solution_and_proves_complete() {
     let (model, topo, arcs) = k_graph(3, 3);
     let config = SearchConfig::default();

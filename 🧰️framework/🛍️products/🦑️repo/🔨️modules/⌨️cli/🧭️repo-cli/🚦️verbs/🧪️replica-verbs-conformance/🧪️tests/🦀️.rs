@@ -2,7 +2,7 @@
 
 use semio_framework_repo_cli_replica_verbs::*;
 use semio_framework_replica_conflict_verbs::{conflicts, relocate};
-use semio_framework_replica_join_verbs::{adopt, seed_join};
+use semio_framework_replica_join_verbs::seed_join;
 use semio_framework_replica_store_verbs::{fleet_compaction, store_operations};
 use semio_framework_replica_verify_verbs::verify;
 use std::path::PathBuf;
@@ -69,15 +69,6 @@ fn every_case_of_the_fixture_answers_as_declared() {
             assert!(contained(&after["json"], &written), "{name}: {written}");
         }
         let _ = fs::remove_dir_all(&worktree);
-    }
-}
-
-#[test]
-fn every_row_of_the_classification_table_is_decided_as_declared() {
-    for row in fixture()["classes"].as_array().unwrap() {
-        let decided = adopt::decide_row(row);
-        assert_eq!(decided["category"], row["category"], "{}", row["name"]);
-        assert_eq!(decided["reason"], row["reason"], "{}", row["name"]);
     }
 }
 
@@ -184,123 +175,69 @@ fn a_seeded_store_joins_into_an_empty_worktree_with_the_same_shared_files_and_sn
     assert!(notice.iter().any(|line| line.starts_with("Compacted: 0 segments")), "{notice:?}");
 }
 
-#[test]
-fn a_join_into_a_worktree_whose_shared_files_differ_from_the_store_is_refused_and_writes_nothing() {
-    let (first, second, store) = (scratch("refuse-a"), scratch("refuse-b"), scratch("refuse-store"));
-    fs::write(first.join("a.txt"), "one").unwrap();
-    fs::write(second.join("a.txt"), "two").unwrap();
-    let (place_first, place_second, place_store) = (first.to_string_lossy().into_owned(), second.to_string_lossy().into_owned(), store.to_string_lossy().into_owned());
-    assert_eq!(invoke(seed_join::seed, &first, &["--worktree", &place_first, "--store", &place_store, "--group", "g1", "--origin", "a1", "--language", "en"]).0.unwrap(), 0);
-    let (answer, notice) = invoke(seed_join::join, &second, &["--worktree", &place_second, "--store", &place_store, "--group", "g1", "--origin", "b1", "--language", "en"]);
-    assert_eq!(answer.unwrap(), 1);
-    assert!(notice.iter().any(|line| line.contains("The worktree holds 1 shared files that differ from the store, for example a.txt")), "{notice:?}");
-    assert_eq!(fs::read_to_string(second.join("a.txt")).unwrap(), "two");
-}
-
 fn put(root: &Path, path: &str, text: &str) {
     let target = root.join(path);
     fs::create_dir_all(target.parent().unwrap()).unwrap();
     fs::write(target, text).unwrap();
 }
 
-fn copy_tree(from: &Path, to: &Path) {
-    for item in fs::read_dir(from).unwrap().flatten() {
-        let name = item.file_name();
-        if name == ".cache" { continue; }
-        let target = to.join(&name);
-        if item.file_type().unwrap().is_dir() { fs::create_dir_all(&target).unwrap(); copy_tree(&item.path(), &target); } else { fs::copy(item.path(), target).unwrap(); }
+fn kept(root: &Path, name: &str) -> Vec<String> {
+    fn walk(directory: &Path, name: &str, found: &mut Vec<String>) {
+        for item in fs::read_dir(directory).into_iter().flatten().flatten() {
+            let path = item.path();
+            if path.is_dir() { walk(&path, name, found); } else if item.file_name() == name { found.push(fs::read_to_string(&path).unwrap()); }
+        }
     }
-}
-
-fn git(root: &Path, args: &[&str]) {
-    let done = std::process::Command::new("git").args(args).current_dir(root).env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@example.test").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@example.test").env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").output().unwrap();
-    assert!(done.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&done.stderr));
-}
-
-fn adopt_report(adopter: &Path) -> Value {
-    let lost = adopter.join(".cache").join("f").join("lost");
-    let file = fs::read_dir(&lost).unwrap().flatten().map(|item| item.path()).find(|path| path.extension().is_some_and(|extension| extension == "json")).expect("report");
-    serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap()
+    let mut found = Vec::new();
+    walk(&root.join(".cache").join("f").join("lost"), name, &mut found);
+    found
 }
 
 #[test]
-fn an_existing_repository_is_adopted_by_content_with_the_fleet_winning_and_every_local_byte_kept() {
-    let (first, adopter, store) = (scratch("adopt-a"), scratch("adopt-b"), scratch("adopt-store"));
-    for (path, text) in [("a.txt", "alpha\n"), ("b.txt", "bravo\n"), ("d.txt", "delta\n"), ("e.txt", "echo\n"), ("h.txt", "hotel\n")] { put(&first, path, text); }
-    let (place_first, place_adopter, place_store) = (first.to_string_lossy().into_owned(), adopter.to_string_lossy().into_owned(), store.to_string_lossy().into_owned());
-    let seeding = ["--worktree", &place_first, "--store", &place_store, "--group", "g1", "--origin", "a1", "--language", "en"];
-    assert_eq!(invoke(seed_join::seed, &first, &seeding).0.unwrap(), 0);
-    copy_tree(&first, &adopter);
-    put(&first, "b.txt", "bravo fleet\n");
-    fs::remove_file(first.join("d.txt")).unwrap();
-    fs::remove_file(first.join("e.txt")).unwrap();
-    put(&first, "h.txt", "hotel fleet\n");
-    put(&first, "k.txt", "kilo fleet\n");
-    assert_eq!(invoke(seed_join::seed, &first, &seeding).0.unwrap(), 0);
-    put(&adopter, "a.txt", "alpha local\n");
-    put(&adopter, "e.txt", "echo local\n");
-    put(&adopter, "h.txt", "hotel local\n");
-    put(&adopter, "local-only.txt", "only\n");
-    let joining = ["--worktree", &place_adopter, "--store", &place_store, "--group", "g1", "--origin", "b1", "--language", "en", "--adopt"];
-    let (answer, notice) = invoke(seed_join::join, &adopter, &[&joining[..], &["--dry-run"]].concat());
+fn a_fresh_worktree_that_differs_from_the_store_joins_receive_only_and_keeps_every_local_byte_even_one_dated_in_the_future() {
+    let (first, second, store) = (scratch("rebase-a"), scratch("rebase-b"), scratch("rebase-store"));
+    put(&first, "a.txt", "one");
+    put(&second, "a.txt", "two");
+    put(&second, "c.txt", "only here");
+    let future = std::time::SystemTime::now() + std::time::Duration::from_secs(30 * 86_400);
+    fs::File::options().write(true).open(second.join("a.txt")).unwrap().set_modified(future).unwrap();
+    let (place_first, place_second, place_store) = (first.to_string_lossy().into_owned(), second.to_string_lossy().into_owned(), store.to_string_lossy().into_owned());
+    assert_eq!(invoke(seed_join::seed, &first, &["--worktree", &place_first, "--store", &place_store, "--group", "g1", "--origin", "a1", "--language", "en"]).0.unwrap(), 0);
+    let (answer, notice) = invoke(seed_join::join, &second, &["--worktree", &place_second, "--store", &place_store, "--group", "g1", "--origin", "b1", "--language", "en"]);
     assert_eq!(answer.unwrap(), 0, "{notice:?}");
-    assert!(notice.iter().any(|line| line.starts_with("Dry run finished")), "{notice:?}");
-    assert!(!adopter.join(".cache").join("f").join("state.ckp").exists(), "a dry run writes no state");
-    let (answer, notice) = invoke(seed_join::join, &adopter, &joining);
-    assert_eq!(answer.unwrap(), 0, "{notice:?}");
-    let read = |path: &str| fs::read_to_string(adopter.join(path)).unwrap();
-    assert_eq!((read("b.txt").as_str(), read("k.txt").as_str(), read("h.txt").as_str(), read("a.txt").as_str()), ("bravo fleet\n", "kilo fleet\n", "hotel fleet\n", "alpha\n"));
-    assert!(!adopter.join("d.txt").exists() && !adopter.join("e.txt").exists());
-    assert_eq!(read("local-only.txt"), "only\n");
-    let report = adopt_report(&adopter);
-    let mut schema: Value = serde_json::from_str(include_str!("../../../../../🤝️shared-worktree/🔁️replica/🧲️adopt/🧬️schema/🔣️.json")).unwrap();
-    schema["$ref"] = json!("#/definitions/Report");
-    semio_framework_schema_validator::OwnedJsonSchemaValidator::compile(&schema.to_string()).unwrap().validate_json(&report.to_string()).unwrap();
-    let lost = |relative: &str| fs::read_to_string(adopter.join(".cache").join("f").join(relative)).unwrap();
-    let stale = |path: &str| report["stale"].as_array().unwrap().iter().find(|item| item["path"] == path).unwrap_or_else(|| panic!("stale {path}: {report}")).clone();
-    let conflict = |path: &str| report["conflicts"].as_array().unwrap().iter().find(|item| item["path"] == path).unwrap_or_else(|| panic!("conflict {path}: {report}")).clone();
-    assert_eq!(stale("b.txt")["reason"], "journal");
-    assert_eq!(lost(stale("b.txt")["lost"].as_str().unwrap()), "bravo\n");
-    assert_eq!(stale("d.txt")["reason"], "journal");
-    assert_eq!((conflict("e.txt")["reason"].as_str().unwrap(), lost(conflict("e.txt")["lost"].as_str().unwrap())), ("deleted-by-fleet", "echo local\n".to_owned()));
-    assert_eq!((conflict("h.txt")["reason"].as_str().unwrap(), lost(conflict("h.txt")["lost"].as_str().unwrap())), ("no-base", "hotel local\n".to_owned()));
-    assert_eq!(conflict("a.txt")["reason"], "no-base");
-    assert_eq!(report["published"], json!(["local-only.txt"]));
-    assert_eq!(report["pending"], json!([]));
-    assert!(adopter.join(".cache").join("f").join("lost").join(format!("adopt-{}.md", report["stamp"].as_str().unwrap())).exists());
-    let (answer, notice) = invoke(verify::run, &adopter, &["--worktree", &place_adopter, "--language", "en"]);
-    assert_eq!(answer.unwrap(), 0, "{notice:?}");
-    let (answer, notice) = invoke(seed_join::join, &adopter, &joining);
-    assert_eq!(answer.unwrap(), 1, "an adopted worktree is refused: {notice:?}");
-    assert!(notice.iter().any(|line| line.contains("already has local replica state")), "{notice:?}");
+    assert!(notice.iter().any(|line| line.contains("2 shared files that differ from the store") && line.contains("receive-only")), "{notice:?}");
+    let marker: Value = serde_json::from_str(&fs::read_to_string(second.join(".cache").join("f").join("boot").join("rebaseline.json")).unwrap()).unwrap();
+    assert!(marker["atMs"].as_u64().unwrap() > future.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64, "the marker is stamped after the newest differing file: {marker}");
+    assert_eq!(fs::read_to_string(second.join("a.txt")).unwrap(), "one");
+    assert_eq!(kept(&second, "a.txt"), vec!["two".to_owned()]);
+    assert_eq!(fs::read_to_string(second.join("c.txt")).unwrap(), "only here");
+    assert!(fs::read_dir(store.join("v1").join("origins").join("b1")).into_iter().flatten().flatten().all(|item| !item.path().is_dir()), "the join publishes nothing");
 }
 
 #[test]
-fn a_local_edit_on_a_fleet_version_that_did_not_move_since_the_repository_base_is_published_as_an_edit() {
-    if std::process::Command::new("git").arg("--version").output().is_err() { return; }
-    let (first, adopter, store) = (scratch("adopt-ga"), scratch("adopt-gb"), scratch("adopt-gstore"));
-    git(&first, &["init", "-q", "-b", "main"]);
-    for (path, text) in [("a.txt", "alpha\n"), ("b.txt", "bravo\n")] { put(&first, path, text); }
-    git(&first, &["add", "-A"]);
-    git(&first, &["commit", "-q", "-m", "initial"]);
-    let (place_first, place_adopter, place_store) = (first.to_string_lossy().into_owned(), adopter.to_string_lossy().into_owned(), store.to_string_lossy().into_owned());
-    let seeding = ["--worktree", &place_first, "--store", &place_store, "--group", "g1", "--origin", "a1", "--language", "en"];
-    assert_eq!(invoke(seed_join::seed, &first, &seeding).0.unwrap(), 0);
-    copy_tree(&first, &adopter);
-    put(&first, "b.txt", "bravo fleet\n");
-    git(&first, &["add", "-A"]);
-    git(&first, &["commit", "-q", "-m", "fleet commit"]);
-    assert_eq!(invoke(seed_join::seed, &first, &seeding).0.unwrap(), 0);
-    put(&adopter, "a.txt", "alpha local\n");
-    git(&adopter, &["add", "-A"]);
-    git(&adopter, &["commit", "-q", "-m", "local commit"]);
-    let joining = ["--worktree", &place_adopter, "--store", &place_store, "--group", "g1", "--origin", "b1", "--language", "en", "--adopt"];
-    let (answer, notice) = invoke(seed_join::join, &adopter, &joining);
-    assert_eq!(answer.unwrap(), 0, "{notice:?}");
-    let report = adopt_report(&adopter);
-    assert_eq!(report["edited"], json!(["a.txt"]), "{report}");
-    assert_eq!(fs::read_to_string(adopter.join("a.txt")).unwrap(), "alpha local\n");
-    assert_eq!(fs::read_to_string(adopter.join("b.txt")).unwrap(), "bravo fleet\n");
-    assert_eq!(report["stale"].as_array().unwrap().iter().filter(|item| item["path"] == "b.txt").count(), 1, "{report}");
-    assert_eq!(report["stale"][0]["reason"], "journal");
+fn the_adoption_options_of_join_and_relocate_are_gone() {
+    for flag in ["--adopt", "--dry-run", "--force"] { assert!(parse("join", &[flag.to_owned()]).is_err(), "join {flag}"); assert!(parse("relocate", &[flag.to_owned()]).is_err(), "relocate {flag}"); }
+    assert!(parse("join", &["--sample".to_owned(), "5".to_owned()]).is_err());
+}
+
+#[test]
+fn a_relocation_into_a_tree_that_differs_from_the_store_joins_it_receive_only_and_keeps_every_local_byte() {
+    let (first, old, new, store) = (scratch("move-a"), scratch("move-old"), scratch("move-new"), scratch("move-store"));
+    put(&first, "a.txt", "fleet");
+    put(&new, "a.txt", "local");
+    put(&new, "n.txt", "new here");
+    let (place_first, place_old, place_new, place_store) = (first.to_string_lossy().into_owned(), old.to_string_lossy().into_owned(), new.to_string_lossy().into_owned(), store.to_string_lossy().into_owned());
+    assert_eq!(invoke(seed_join::seed, &first, &["--worktree", &place_first, "--store", &place_store, "--group", "g1", "--origin", "a1", "--language", "en"]).0.unwrap(), 0);
+    assert_eq!(invoke(seed_join::join, &old, &["--worktree", &place_old, "--store", &place_store, "--group", "g1", "--origin", "b1", "--language", "en"]).0.unwrap(), 0);
+    for phase in ["prepare", "move"] {
+        let (answer, notice) = invoke(relocate::relocate, &old, &["--worktree", &place_old, "--to", &place_new, "--phase", phase, "--language", "en"]);
+        assert_eq!(answer.unwrap(), 0, "{phase}: {notice:?}");
+    }
+    let marker: Value = serde_json::from_str(&fs::read_to_string(new.join(".cache").join("f").join("relocate.json")).unwrap()).unwrap();
+    assert_eq!(marker["step"], "joined");
+    assert!(new.join(".cache").join("f").join("boot").join("rebaseline.json").exists(), "the new tree joins receive-only");
+    assert_eq!(fs::read_to_string(new.join("a.txt")).unwrap(), "fleet");
+    assert_eq!(kept(&new, "a.txt"), vec!["local".to_owned()]);
+    assert_eq!(fs::read_to_string(new.join("n.txt")).unwrap(), "new here");
+    assert_eq!(fs::read_to_string(old.join("a.txt")).unwrap(), "fleet", "the old tree is never touched");
 }

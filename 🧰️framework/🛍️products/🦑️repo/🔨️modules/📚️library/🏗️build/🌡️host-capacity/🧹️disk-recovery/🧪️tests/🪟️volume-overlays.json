@@ -1,0 +1,11 @@
+{
+  "volume": true,
+  "ageDays": 10,
+  "held": {"base": "bbbb", "overlays": ["o-111111111111", "o-222222222222", "o-333333333333"]},
+  "bases": {
+    "aaaa": ["o-aaaaaaaaaaa1", "o-aaaaaaaaaaa2", "o-aaaaaaaaaaa3", "o-aaaaaaaaaaa4"]
+  },
+  "leases": ["lease-one.sqlite", "lease-two.sqlite", "lease-three.sqlite"],
+  "removed": ["aaaa/o-aaaaaaaaaaa1", "aaaa/o-aaaaaaaaaaa2"],
+  "kept": ["aaaa/o-aaaaaaaaaaa3", "aaaa/o-aaaaaaaaaaa4", "bbbb/o-111111111111", "bbbb/o-222222222222", "bbbb/o-333333333333", ".snapshot-leases/lease-one.sqlite", ".snapshot-leases/lease-two.sqlite", ".snapshot-leases/lease-three.sqlite"]
+}

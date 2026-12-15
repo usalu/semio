@@ -2,17 +2,17 @@
 #
 # Specs: Zero-touch Windows worker provisioning of the shared worktree fleet, from an empty disk. Idempotent: every step probes before it changes anything and prints what it does. Operators run it once per fleet machine from an elevated PowerShell; it changes machine settings (optional features, registry, machine environment, scheduled tasks), so the build never runs it.
 #
-# Summary: `powershell -NoProfile -ExecutionPolicy Bypass -File "<this file>" <GroupId> <OriginId> [-ArchivePath <directory>] [-FirstMachine | -Server] [-User <DOMAIN\account>] [-Plan] [-Force] [-RelocateFrom <worktree>]`
+# Summary: `powershell -NoProfile -ExecutionPolicy Bypass -File "<this file>" <GroupId> <OriginId> [-ArchivePath <directory>] [-FirstMachine | -Server] [-User <DOMAIN\account>] [-Plan] [-RelocateFrom <worktree>]`
 # The script needs the topology file next to it (..\🔣️.json): the early steps run before the repo launcher exists and read the worktree path and the NFS export from it; the topology command re-derives the same values later and the script refuses any difference. -User must be the account that runs this elevated shell, because the repository's native bootstrap installs the tools per account.
 # Steps: LongPathsEnabled, canonical worktree directory, the attribute and name cache of the store client (SMB: Set-SmbClientConfiguration, NFS: registry values of Client for NFS), Client for NFS and the store mount, the Windows Time service, kernel memory dumps (CrashDumpEnabled=7) and no sleep or hibernation on AC power, bootstrap archive (sha256 verified against manifest.json, extracted with the system tar.exe, which is bsdtar and reads the pax UTF-8 names), the standalone `repo` launcher (built from the checkout by the launcher installer, needs neither winget nor a compiler), the remount task, the cache environment (Machine scope), the replica and daily compact scheduled tasks, `bootstrap-settle`, `join`, task start, and only then, as the last step, the repository's native bootstrap (winget packages, the C++ Build Tools, Node.js, Rust, .NET, uv, `repo-mcp:install`, `workspace:setup`).
 # Fleet enrollment uses a small native seed. The machine is already syncing when full developer setup runs, so a fix for a broken build can arrive through the shared worktree. The native bootstrap runs last with its output in .cache\f\native-bootstrap.log (ignored local state); the completion marker .cache\f\native-bootstrap.done is written only after it succeeded. When it fails (or winget is missing), the script prints in English the failing command and the log, leaves the marker absent so that the next run retries it, and exits with code 3; the fleet setup stays as it is. `preflight` shows the same state as the warning `native-build`.
 # Exit codes: 0 fleet ready and native build complete; 1 error (the script threw, nothing after the failing step ran); 3 fleet ready, native build pending (the machine syncs; run the script again after the cause is fixed or the fix has arrived). 5 the fleet code of the checkout is older than this script and the store offers no newer sealed code (a fleet command failed on an unknown option or a missing module; the message names the checkout; nothing after that step ran).
-# Fleet code is never older than this script: before its first Invoke-Fleet or Invoke-Replica call on a checkout that has not joined yet (an old checkout to adopt, a tree just extracted from the bootstrap archive, a relocation target) the script reads the digest that the group server attests from the store, verifies the sealed code snapshot of that digest (v1\bootstrap\code\<digest>\sealed.json: size and sha256 of every file) and copies each sealed file into the worktree; every replaced file that differs is kept under .cache\f\lost\provision-code-<stamp>\<path>, nothing is deleted, and the counts replaced / added / identical are printed. -Plan does the same (the plan cannot run on older code). A joined machine, a server and the first machine are skipped: their replica keeps the code current. The kit this script comes from is published by the group server from the same sealed files (v1\bootstrap\kit, receipt published).
-# A worktree that already holds the account's own repository is adopted into the fleet, not refused (`join --adopt`: identical files are adopted, missing ones come from the store, a differing one is decided by its content against the fleet's history and the repository's base (an old version loses, local work is published, a change on both sides is a conflict that keeps both versions in .cache\f\lost and in the report) and never by a modification time; ignored files and nested repositories stay). -Plan mounts the store, prints the dry run (`join --adopt --dry-run`, or `relocate --dry-run`) and stops before it registers tasks or changes the worktree, and on an empty worktree before the archive is copied, so it extracts nothing; a tree that this script extracted itself is marked in .cache\f\bootstrap-extract (`started` while tar.exe runs, `complete` after it, removed after `join`) and, until the machine has joined, is settled by a later run and never adopted, or extracted again when the extraction was interrupted; -Force adopts a repository without a common commit; -RelocateFrom (or the working directory of the installed replica task when it differs) moves an already joined machine to C:\semio: the tasks stop, `relocate` takes the identity (the origin id never changes) and adopts the store in the new tree, the tasks start there, `relocate --phase finish` verifies and retires the old tree, which is never deleted.
+# Fleet code is never older than this script: before its first Invoke-Fleet or Invoke-Replica call on a checkout that has not joined yet (an old checkout to join, a tree just extracted from the bootstrap archive, a relocation target) the script reads the digest that the group server attests from the store, verifies the sealed code snapshot of that digest (v1\bootstrap\code\<digest>\sealed.json: size and sha256 of every file) and copies each sealed file into the worktree; every replaced file that differs is kept under .cache\f\lost\provision-code-<stamp>\<path>, nothing is deleted, and the counts replaced / added / identical are printed. -Plan does the same (the plan cannot run on older code). A joined machine, a server and the first machine are skipped: their replica keeps the code current. The kit this script comes from is published by the group server from the same sealed files (v1\bootstrap\kit, receipt published).
+# A worktree that already holds the account's own repository joins receive-only, not refused (plain `join`: identical files are kept, missing ones come from the store, every file that differs from the store is kept in .cache\f\lost and set back to the fleet's head, and nothing is published before the replica caught up; ignored files and nested repositories stay). -Plan mounts the store, says what the join or the relocation would do and stops before it registers tasks or changes the worktree, and on an empty worktree before the archive is copied, so it extracts nothing; a tree that this script extracted itself is marked in .cache\f\bootstrap-extract (`started` while tar.exe runs, `complete` after it, removed after `join`) and, until the machine has joined, is settled by a later run before it joins, or extracted again when the extraction was interrupted; -RelocateFrom (or the working directory of the installed replica task when it differs) moves an already joined machine to C:\semio: the tasks stop, `relocate` takes the identity (the origin id never changes) and joins the store in the new tree (receive-only when it differs), the tasks start there, `relocate --phase finish` verifies and retires the old tree, which is never deleted.
 # -ArchivePath is a directory with manifest.json and the archive it names (worktree-<16 hex>.tar) (default: <drive>\v1\bootstrap of the group store). A worktree that already holds a checkout skips the archive; one that is neither empty nor a checkout is refused. -FirstMachine is for the first machine of the fleet, which has no archive: a checkout is at the canonical path and the store is empty, and `seed` publishes it instead of `join` (refused when the store already has origins; never use it twice).
 # Re-running is safe: when .cache\f\machine.json exists, its origin and group must equal the arguments (otherwise the script stops before it changes anything); `join` is then skipped, while the mounts, tasks and services are installed again.
 # -Server marks the Windows group server (the topology names the platform and the protocol in its one file): no store mount; the script shares the store folder (Server for NFS `New-NfsShare` on Windows Server, or an SMB share when the topology says `smb`: Windows Server for NFS does not exist on Windows 10/11), opens the firewall for the group network and the peer servers, registers the remote cache and relay tasks next to the replica task, and its daily compaction passes --collect-blobs. It needs -ArchivePath (a peer group's bootstrap directory, a UNC path) when the worktree is empty, and the cache tokens file (never written here).
-# Cache server tokens are not written here: the runbook says how to give the account SEMIO_REMOTE_CACHE_TOKEN.
+# The cache server needs no token file: the cache is a role of the replica and answers by the signature of the fleet identity.
 # Saved as UTF-8 with BOM: Windows PowerShell 5.1 decodes a BOM-less script with the ANSI code page and would turn every emoji path literal below into a different path.
 #
 #endregion 🧲️Header
@@ -30,7 +30,6 @@ param(
     [switch]$Server,
     [string]$User = [Security.Principal.WindowsIdentity]::GetCurrent().Name,
     [switch]$Plan,
-    [switch]$Force,
     [string]$RelocateFrom = ''
 )
 
@@ -348,19 +347,19 @@ Say 'a worker never sleeps or hibernates on AC power: sleep stops builds and the
 
 Say 'step 4: bootstrap archive into the empty worktree'
 $nativeScript = Join-Path $Worktree $NativeBootstrap
-$adopt = $false
+$existing = $false
 $extract = $false
 $extractMarker = Join-Path $Worktree '.cache\f\bootstrap-extract'
 $extractState = if (-not $joined -and (Test-Path -LiteralPath $extractMarker)) { "$(Get-Content -Raw -LiteralPath $extractMarker)".Trim() } else { '' }
 if ($extractState -eq 'complete') {
-    Say 'the worktree holds the tree that an earlier run of this script extracted: it is settled, not adopted, the archive is skipped'
+    Say 'the worktree holds the tree that an earlier run of this script extracted: it is settled, the archive is skipped'
 } elseif ($extractState) {
     $extract = $true
     Say 'an earlier run stopped while it extracted the bootstrap archive: the archive is extracted again over it'
 } elseif (Test-Path -LiteralPath $nativeScript) {
     if (-not $joined -and -not $relocate -and @(Get-ChildItem -LiteralPath $Worktree -Force | Where-Object { $_.Name -ne '.cache' }).Count -gt 0) {
-        $adopt = $true
-        Say 'the worktree already holds a repository: it is adopted into the fleet (nothing is refused, every difference is kept in .cache\f\lost and reported), the archive is skipped'
+        $existing = $true
+        Say "the worktree already holds a repository: it joins receive-only (nothing is refused, every file that differs from the store is kept in .cache\f\lost and set back to the fleet's head, nothing is published before the replica caught up), the archive is skipped"
     } else { Say 'the worktree already holds a checkout: the archive is skipped' }
 } elseif (@(Get-ChildItem -LiteralPath $Worktree -Force | Where-Object { $_.Name -ne '.git' }).Count -gt 0) {
     throw "$Worktree holds files but no fleet module ($NativeBootstrap is missing): update that repository to a revision that contains the fleet module, or move it away. The bootstrap archive is only for a machine without any checkout."
@@ -435,9 +434,9 @@ Say "canonical worktree $FLEET_WORKTREE, store $FLEET_NFS_SOURCE (role of $Store
 
 if ($Plan) {
     Say 'plan: nothing below this line is registered or changed'
-    if ($relocate) { Invoke-Replica @('relocate', '--dry-run', '--worktree', $RelocateFrom, '--to', $Worktree) }
-    elseif ($adopt) { Invoke-Replica @('join', '--adopt', '--dry-run', '--group', $GroupId, '--origin', $OriginId, '--store', $StoreRoot) }
-    else { Say 'the worktree holds no repository to adopt: a plain provisioning extracts the bootstrap archive and joins, or refreshes the tasks of the joined machine' }
+    if ($relocate) { Say "a plain provisioning would stop the tasks and relocate $OriginId from $RelocateFrom to ${Worktree}: the new tree joins the store receive-only where it differs" }
+    elseif ($existing) { Say "a plain provisioning would join the repository in $Worktree receive-only: every file that differs from the store is kept under .cache\f\lost and set back to the fleet's head, nothing is published before the replica caught up" }
+    else { Say 'a plain provisioning extracts the bootstrap archive and joins, or refreshes the tasks of the joined machine' }
     exit 0
 }
 Say 'step 6: store mount task'
@@ -474,19 +473,8 @@ Register-ScheduledTask -TaskName $compactName -Xml $compactDefinition -User $Use
 Say "registered task $compactName (daily)"
 
 if ($Server) {
-    Say 'step 8b: group server share, firewall, remote cache and relay'
+    Say 'step 8b: group server share, firewall and relay (the remote cache runs inside the replica)'
     function Get-ServerPart([string]$Part) { return (Invoke-Fleet @('server-plan', '--group', $GroupId, '--part', $Part)) -join "`n" }
-    $tokens = (Get-ServerPart 'cache-environment-target').Trim()
-    if (-not (Test-Path -LiteralPath $tokens)) { throw "$tokens does not exist: create it with the real tokens (lines of: server-plan --group $GroupId --part cache-environment), then run again." }
-    $tokenText = Get-Content -Raw -LiteralPath $tokens
-    foreach ($line in (Get-ServerPart 'cache-environment') -split "`n") {
-        $tokenName = $line.Split('=')[0]
-        if ($tokenText -notmatch "(?m)^$tokenName=[^<\r\n]") { throw "$tokens has no real value for $tokenName." }
-    }
-    & icacls $tokens /inheritance:r /grant:r "${User}:(R)" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "icacls failed for $tokens" }
-    New-Item -ItemType Directory -Force -Path $FLEET_SERVER_CACHE_DIRECTORY | Out-Null
-    & icacls $FLEET_SERVER_CACHE_DIRECTORY /grant "${User}:(OI)(CI)M" | Out-Null
     if ($Smb) {
         foreach ($account in 'semio-fleet', 'semio-fleet-peer') {
             if (-not (Get-LocalUser -Name $account -ErrorAction SilentlyContinue)) { throw "The local account $account does not exist: create it first (prepare part of the server plan)." }
@@ -498,11 +486,9 @@ if ($Server) {
         Invoke-Expression (Get-ServerPart $part)
         Say "applied server part $part"
     }
-    foreach ($part in 'cache', 'relay') {
-        $serverTask = (Get-ServerPart "$part-target").Trim()
-        Register-ScheduledTask -TaskName $serverTask -Xml (Get-ServerPart "$part-unit") -User $User -Force | Out-Null
-        Say "registered task $serverTask"
-    }
+    $serverTask = (Get-ServerPart 'relay-target').Trim()
+    Register-ScheduledTask -TaskName $serverTask -Xml (Get-ServerPart 'relay-unit') -User $User -Force | Out-Null
+    Say "registered task $serverTask"
 }
 
 Say 'step 9: settle the extracted tree and join'
@@ -512,14 +498,12 @@ if ($joined) {
     if (@(Get-ChildItem -LiteralPath (Join-Path $StoreRoot 'v1\origins') -ErrorAction SilentlyContinue).Count -gt 0) { throw 'The store already has origins: this is not the first machine of the fleet, run without -FirstMachine.' }
     Invoke-Replica @('seed', '--group', $GroupId, '--origin', $OriginId, '--store', $StoreRoot)
 } elseif ($relocate) {
-    Say "relocating $OriginId from $RelocateFrom to ${Worktree}: the tasks stop, the identity moves (the origin id stays), the store is adopted in the new tree"
-    foreach ($stopTask in @('semio-fleet-replica', 'semio-fleet-compact', 'semio-fleet-relay', 'semio-fleet-cache')) { Stop-ScheduledTask -TaskName $stopTask -ErrorAction SilentlyContinue }
-    $forceArgument = if ($Force) { @('--force') } else { @() }
+    Say "relocating $OriginId from $RelocateFrom to ${Worktree}: the tasks stop, the identity moves (the origin id stays), the new tree joins the store"
+    foreach ($stopTask in @('semio-fleet-replica', 'semio-fleet-compact', 'semio-fleet-relay')) { Stop-ScheduledTask -TaskName $stopTask -ErrorAction SilentlyContinue }
     Invoke-Replica @('relocate', '--worktree', $RelocateFrom, '--to', $Worktree, '--phase', 'prepare')
-    Invoke-Replica (@('relocate', '--worktree', $RelocateFrom, '--to', $Worktree, '--phase', 'move', '--wait', '60') + $forceArgument)
-} elseif ($adopt) {
-    $forceArgument = if ($Force) { @('--force') } else { @() }
-    Invoke-Replica (@('join', '--adopt', '--group', $GroupId, '--origin', $OriginId, '--store', $StoreRoot) + $forceArgument)
+    Invoke-Replica @('relocate', '--worktree', $RelocateFrom, '--to', $Worktree, '--phase', 'move', '--wait', '60')
+} elseif ($existing) {
+    Invoke-Replica @('join', '--group', $GroupId, '--origin', $OriginId, '--store', $StoreRoot)
 } else {
     if ($Server) {
         $relayPeers = (Get-ServerPart 'relay-peers').Trim()
@@ -533,7 +517,7 @@ if ($joined) {
 Say 'step 10: start the tasks'
 $startTasks = @($taskName)
 if (-not $Server) { $startTasks = @($mountName) + $startTasks }
-if ($Server) { $startTasks += 'semio-fleet-cache'; $startTasks += 'semio-fleet-relay' }
+if ($Server) { $startTasks += 'semio-fleet-relay' }
 foreach ($startTask in $startTasks) {
     if ((Get-ScheduledTask -TaskName $startTask).State -eq 'Running') { Say "already running $startTask" } else {
         Start-ScheduledTask -TaskName $startTask

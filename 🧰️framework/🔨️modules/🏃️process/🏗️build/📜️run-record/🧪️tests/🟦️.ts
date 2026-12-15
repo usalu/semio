@@ -7,7 +7,7 @@ import{existsSync,mkdtempSync,mkdirSync,readFileSync,readdirSync,realpathSync,rm
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
-import{RUN_RECORD_POLICY_V1,finishRunFromEnvironmentV1,finishRunV1,abandonRunDirectoryV1,firstFailureV1,firstFailureTextV1,listRunsV1,projectRunOutcomeV1,readRunRecordV1,reapAbandonedRunsV1,runAbandonReasonV1,runDirectoryV1,runIdV1,runsDirectoryV1,selectRunRecordsV1,startRunV1,type RunEntryV1}from"../🟦️.ts";
+import{RUN_RECORD_POLICY_V1,finishRunFromEnvironmentV1,finishRunV1,abandonRunDirectoryV1,firstFailureV1,firstFailureTextV1,listRunsV1,projectRunOutcomeV1,readRunRecordV1,reapAbandonedRunsV1,runAbandonReasonV1,runDirectoryV1,runIdV1,runReferencedIdsV1,runsDirectoryV1,selectRunRecordsV1,startRunV1,type RunEntryV1}from"../🟦️.ts";
 import{MACHINE_STATE_PROTOCOL_V1}from"../../🏠️machine-state/🟦️.ts";
 
 const variable=MACHINE_STATE_PROTOCOL_V1.environment,saved=process.env[variable],roots:string[]=[];
@@ -34,8 +34,13 @@ test("checkout runs route to the machine without changing sealed source",()=>{
  }
 });
 
+test("the run ids of a ticket reference file are read line by line and a broken line is skipped",()=>{
+ expect(runReferencedIdsV1('{"id":"a1","path":"/x","at":"t"}\nnot json\n{"path":"/y"}\n{"id":7}\n{"id":"b2"}\n')).toEqual(["a1","b2"]);
+ expect(runReferencedIdsV1("")).toEqual([]);
+});
+
 test("every selection vector holds",()=>{
- for(const row of fixture.selections)expect(selectRunRecordsV1(row.entries as readonly RunEntryV1[],row.nowMs,row.bound,pid=>(row.alive as readonly number[]).includes(pid)?"unknown":"gone"),row.name).toEqual([...row.removed].sort());
+ for(const row of fixture.selections)expect(selectRunRecordsV1(row.entries as readonly RunEntryV1[],row.nowMs,row.bound,pid=>(row.alive as readonly number[]).includes(pid)?"unknown":"gone",0,new Set((row as {referenced?:readonly string[]}).referenced??[])),row.name).toEqual([...row.removed].sort());
 });
 
 test("run observation preserves unknown exit and distinguishes lost ownership",()=>{

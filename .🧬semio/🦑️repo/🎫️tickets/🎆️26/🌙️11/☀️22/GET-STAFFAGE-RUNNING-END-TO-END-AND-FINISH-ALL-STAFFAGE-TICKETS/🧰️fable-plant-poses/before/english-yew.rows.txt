@@ -1,0 +1,16 @@
+BEFORE english-yew 1:500 calm | elevation iou 0.997 h 0.0187 | front iou 0.997 h 0.0265 | plan iou 0.997 h 0.0187 PASS
+BEFORE english-yew 1:500 windy | elevation iou 0.997 h 0.0187 | front iou 0.997 h 0.0187 | plan iou 0.997 h 0.0187 PASS
+BEFORE english-yew 1:500 storm | elevation iou 0.997 h 0.0187 | front iou 0.996 h 0.0265 | plan iou 0.997 h 0.0265 PASS
+BEFORE english-yew 1:500 snow | elevation iou 0.997 h 0.0187 | front iou 0.997 h 0.0265 | plan iou 0.996 h 0.0375 PASS
+BEFORE english-yew 1:200 calm | elevation iou 0.999 h 0.0237 | front iou 0.999 h 0.0168 | plan iou 0.999 h 0.0106 PASS
+BEFORE english-yew 1:200 windy | elevation iou 0.999 h 0.0237 | front iou 0.999 h 0.0168 | plan iou 0.999 h 0.0075 PASS
+BEFORE english-yew 1:200 storm | elevation iou 0.999 h 0.0237 | front iou 0.998 h 0.0237 | plan iou 0.999 h 0.0168 PASS
+BEFORE english-yew 1:200 snow | elevation iou 0.999 h 0.0237 | front iou 0.999 h 0.0168 | plan iou 0.997 h 0.0450 PASS
+BEFORE english-yew 1:100 calm | elevation iou 0.999 h 0.0119 | front iou 0.999 h 0.0119 | plan iou 0.999 h 0.0037 PASS
+BEFORE english-yew 1:100 windy | elevation iou 0.999 h 0.0119 | front iou 0.999 h 0.0135 | plan iou 0.999 h 0.0053 PASS
+BEFORE english-yew 1:100 storm | elevation iou 0.999 h 0.0119 | front iou 0.997 h 0.0605 MISS | plan iou 0.999 h 0.0119 FAIL
+BEFORE english-yew 1:100 snow | elevation iou 0.999 h 0.0119 | front iou 0.998 h 0.0225 | plan iou 0.996 h 0.0320 MISS FAIL
+BEFORE english-yew 1:50 calm | elevation iou 1.000 h 0.0059 | front iou 1.000 h 0.0042 | plan iou 1.000 h 0.0019 PASS
+BEFORE english-yew 1:50 windy | elevation iou 1.000 h 0.0059 | front iou 0.999 h 0.0131 | plan iou 1.000 h 0.0037 PASS
+BEFORE english-yew 1:50 storm | elevation iou 1.000 h 0.0042 | front iou 0.997 h 0.0505 MISS | plan iou 0.999 h 0.0094 FAIL
+BEFORE english-yew 1:50 snow | elevation iou 1.000 h 0.0059 | front iou 0.999 h 0.0210 MISS | plan iou 0.997 h 0.0262 MISS FAIL

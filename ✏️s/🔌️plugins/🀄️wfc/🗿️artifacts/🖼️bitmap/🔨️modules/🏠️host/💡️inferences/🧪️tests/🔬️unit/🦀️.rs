@@ -112,6 +112,41 @@ fn a_sample_that_cannot_tile_the_output_reports_a_contradiction() {
     assert_eq!(streamed, solved);
 }
 
+/// 🎛️ The solver settings of the snapshot reach the engine job: a spec solved under every heuristic and restart schedule still yields a bitmap for the same seed, an unlimited budget is the default behaviour, and a contradictory spec under any limits ends either as the contradiction verdict or as a typed engine failure code — never as a wrong bitmap.
+#[test]
+fn the_snapshot_solver_settings_reach_the_engine_job() {
+    use crate::schema::snapshot::{BitmapHeuristic, BitmapRestart, BitmapRestartKind, BitmapSolver};
+    let base = stripes();
+    let baseline = solve_with_clock(&base, semio_framework_job::logical_now_us).expect("the default solver completes");
+    assert!(!baseline.contradiction);
+    let explicit_default = BitmapSnapshot { solver: BitmapSolver { heuristic: BitmapHeuristic::WeightedEntropy, max_backtracks: None, restart: BitmapRestart { kind: BitmapRestartKind::Never, base: None, factor: None }, max_attempts: 1 }, ..base.clone() };
+    assert_eq!(solve_with_clock(&explicit_default, semio_framework_job::logical_now_us).expect("explicit default completes"), baseline, "the default solver is the engine default");
+    for heuristic in BitmapHeuristic::ALL {
+        for restart in [BitmapRestart { kind: BitmapRestartKind::Never, base: None, factor: None }, BitmapRestart { kind: BitmapRestartKind::Fixed, base: Some(50), factor: None }, BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(10), factor: Some(2.0) }, BitmapRestart { kind: BitmapRestartKind::Luby, base: Some(10), factor: None }] {
+            let snapshot = BitmapSnapshot { solver: BitmapSolver { heuristic, max_backtracks: Some(1_000_000), restart, max_attempts: 3 }, ..base.clone() };
+            let solved = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).unwrap_or_else(|failure| panic!("{heuristic:?} {restart:?} must complete: {failure:?}"));
+            assert!(!solved.contradiction && solved.pixels.len() == 24, "{heuristic:?} {restart:?}");
+            assert_eq!(resumable_result(&snapshot).expect("resumable run completes"), solved, "{heuristic:?} {restart:?} is deterministic across the resumable path");
+        }
+    }
+    let contradictory = BitmapSnapshot {
+        seed: 5,
+        input: BitmapInput { width: 3, height: 1, palette: vec![BitmapColor::opaque(0, 0, 0), BitmapColor::opaque(255, 255, 255)], pixels: ([0, 1, 0]).to_vec() },
+        output: BitmapOutputSpec { width: 3, height: 1, periodic: false },
+        model: BitmapOverlappingModel { pattern_size: 2, symmetry: 1, periodic_input: true, ground: None },
+        pinned: vec![BitmapPinnedPixel { x: 0, y: 0, color: 1 }, BitmapPinnedPixel { x: 1, y: 0, color: 1 }],
+        solver: BitmapSolver { max_backtracks: Some(0), restart: BitmapRestart { kind: BitmapRestartKind::Fixed, base: Some(1), factor: None }, max_attempts: 4, ..BitmapSolver::default() },
+        ..BitmapSnapshot::default()
+    };
+    match solve_with_clock(&contradictory, semio_framework_job::logical_now_us) {
+        Ok(commit) => assert!(commit.contradiction && commit.pixels.is_empty()),
+        Err(failure) => {
+            let text = format!("{failure:?}");
+            assert!(["wfc-unsatisfiable", "wfc-backtrack-budget-exhausted", "wfc-attempts-exhausted"].iter().any(|code| text.contains(code)), "{text}");
+        }
+    }
+}
+
 /// 🩺 With `N = 2` over a non-periodic `0 1 2`, only `0` and `1` are ever a window's top-left
 /// cell, so colour `2` is not expressible as a pin at all. Silently ignoring the pin would hand
 /// back a bitmap that quietly disobeys the document.
@@ -132,7 +167,7 @@ fn a_pin_on_a_colour_no_pattern_anchors_is_refused_rather_than_dropped() {
     };
     let refusal = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).unwrap_err();
     assert!(refusal.terminal_is_empty(), "ordinary pin refusal returns all native custody");
-    assert_eq!(refusal.message(), "bitmap-inference-unreachable-pin");
+    assert_eq!(refusal.message(), "wfc.bitmap.inference.unreachable-pin");
 }
 
 #[test]
@@ -441,3 +476,23 @@ fn a_whole_solve_grant_settles_the_genesis_inference_in_a_bounded_state_walk() {
 //#endregion ⏱️RelayCrossingGrant
 
 
+
+/// 🌱️ A ground colour no pattern anchors is refused by name on BOTH the headless and the resumable route, never silently ignored.
+#[test]
+fn a_ground_on_a_colour_no_pattern_anchors_is_refused_rather_than_ignored() {
+    let snapshot = BitmapSnapshot {
+        seed: 5,
+        input: BitmapInput { width: 3, height: 2, palette: vec![BitmapColor::opaque(0, 0, 0), BitmapColor::opaque(120, 120, 120), BitmapColor::opaque(255, 255, 255)], pixels: ([0, 1, 2, 0, 1, 2]).to_vec() },
+        output: BitmapOutputSpec { width: 2, height: 2, periodic: false },
+        model: BitmapOverlappingModel { pattern_size: 2, symmetry: 1, periodic_input: false, ground: Some(2) },
+        pinned: Vec::new(),
+        ..BitmapSnapshot::default()
+    };
+    let refusal = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).unwrap_err();
+    assert_eq!(refusal.message(), "wfc.bitmap.inference.unreachable-ground");
+    assert_eq!(resumable_result(&snapshot).unwrap_err(), "wfc.bitmap.inference.unreachable-ground");
+    assert_eq!(crate::standards::v1::subsets::any::schema::inferences::compile_bitmap_collapse(&snapshot).err().as_deref(), Some("wfc.bitmap.inference.unreachable-ground"));
+    let mut anchored = snapshot;
+    anchored.model.ground = Some(0);
+    assert!(solve_with_clock(&anchored, semio_framework_job::logical_now_us).is_ok());
+}

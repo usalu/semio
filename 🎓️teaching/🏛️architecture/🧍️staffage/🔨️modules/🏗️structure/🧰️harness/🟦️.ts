@@ -14,7 +14,7 @@ import type { EvaluatedBone, EvaluatedState, Vec3, WorldForce } from "../../🔗
 import { rotationRad, solveChain } from "../../🦴️rig/🟦️.ts";
 
 /** 🧱️ A bone of a case document. */
-export type CaseBone = { readonly id: Slug; readonly parent: Slug | null; readonly x: number; readonly y: number; readonly angleDeg: number; readonly lengthM: number; readonly z?: number; readonly abductionDeg?: number; readonly twistDeg?: number; readonly joint?: "fixed" | "revolute"; readonly mass?: Pick<SegmentMass, "kg" | "comX" | "comY" | "distribution">; readonly section?: Omit<Section, "title"> };
+export type CaseBone = { readonly id: Slug; readonly parent: Slug | null; readonly x: number; readonly y: number; readonly angleDeg: number; readonly lengthM: number; readonly z?: number; readonly abductionDeg?: number; readonly twistDeg?: number; readonly joint?: "fixed" | "revolute" | "prismatic"; readonly sway?: { readonly minM: number; readonly maxM: number }; readonly mass?: Pick<SegmentMass, "kg" | "comX" | "comY" | "distribution">; readonly section?: Omit<Section, "title"> };
 
 /** 📍️ An anchor of a case document. */
 export type CaseAnchor = { readonly id: Slug; readonly bone: Slug; readonly x: number; readonly y: number; readonly z?: number; readonly kind: Anchor["kind"]; readonly support?: SupportType; readonly normalDeg?: number; readonly tiltDeg?: number; readonly footprintLengthM?: number; readonly footprintWidthM?: number; readonly frictionCoefficient?: number };
@@ -23,7 +23,7 @@ export type CaseAnchor = { readonly id: Slug; readonly bone: Slug; readonly x: n
 export type CaseLoad = { readonly id: Slug; readonly bone: Slug; readonly at: { readonly x: number; readonly y: number; readonly z?: number }; readonly fxN: number; readonly fyN: number; readonly fzN?: number; readonly momentXNm?: number; readonly momentYNm?: number; readonly momentNm?: number };
 
 /** 🎬️ What one scenario overrides on the case model. */
-export type CaseScenario = { readonly id: string; readonly loads?: readonly CaseLoad[]; readonly contacts?: readonly Slug[]; readonly dynamics?: "quasi-static" | "inertial"; readonly accelerations?: Readonly<Record<Slug, { readonly x: number; readonly y: number; readonly z?: number }>>; readonly bones?: Readonly<Record<Slug, Partial<Pick<CaseBone, "angleDeg" | "x" | "y" | "z" | "abductionDeg" | "twistDeg">>>> };
+export type CaseScenario = { readonly id: string; readonly loads?: readonly CaseLoad[]; readonly contacts?: readonly Slug[]; readonly dynamics?: "quasi-static" | "inertial"; readonly accelerations?: Readonly<Record<Slug, { readonly x: number; readonly y: number; readonly z?: number }>>; readonly bones?: Readonly<Record<Slug, Partial<Pick<CaseBone, "angleDeg" | "x" | "y" | "z" | "abductionDeg" | "twistDeg">>>>; readonly offsets?: Readonly<Record<Slug, { readonly dz: number }>> };
 
 /** 🧪️ A case document: model, scenarios and the third-party oracle values. */
 export type StructureCase = {
@@ -68,19 +68,19 @@ export function buildState(doc: StructureCase, scenario?: CaseScenario): Evaluat
       ...(abductionDeg === 0 ? {} : { abductionDeg }),
       ...(twistDeg === 0 ? {} : { twistDeg }),
       lengthM: b.lengthM,
-      joint: { type: b.joint ?? "fixed" },
+      joint: { type: b.joint ?? "fixed", ...(b.sway ? { swayMinM: b.sway.minM, swayMaxM: b.sway.maxM } : {}) },
       ...(b.mass ? { mass: { ...b.mass, source: "illustrative" as const } } : {}),
       ...(b.section ? { section: b.section } : {}),
     } as Bone;
   });
   const rig = { kind: doc.kind, root: bones[0]!.id, bones } as Asset["rig"];
-  const solved = solveChain(rig, {}, doc.root);
+  const solved = solveChain(rig, scenario?.offsets ?? {}, doc.root);
   const evaluated: Record<Slug, EvaluatedBone> = {};
   const three = (v: readonly [number, number, number]): Vec3 => ({ x: v[0], y: v[1], z: v[2] });
   for (const b of bones) {
     const { frame, affine } = solved[b.id]!;
     const tip: Vec3 = { x: frame.o[0] + frame.u[0] * b.lengthM, y: frame.o[1] + frame.u[1] * b.lengthM, z: frame.o[2] + frame.u[2] * b.lengthM };
-    evaluated[b.id] = { id: b.id, world: affine, origin: { x: frame.o[0], y: frame.o[1] }, tip, frame: { o: three(frame.o), u: three(frame.u), v: three(frame.v), w: three(frame.w) }, angleRad: rotationRad(affine), offset: { angleDeg: 0, abductionDeg: 0, twistDeg: 0, dx: 0, dy: 0 } };
+    evaluated[b.id] = { id: b.id, world: affine, origin: { x: frame.o[0], y: frame.o[1] }, tip, frame: { o: three(frame.o), u: three(frame.u), v: three(frame.v), w: three(frame.w) }, angleRad: rotationRad(affine), offset: { angleDeg: 0, abductionDeg: 0, twistDeg: 0, dx: 0, dy: 0, dz: scenario?.offsets?.[b.id]?.dz ?? 0 } };
   }
   const anchors: Anchor[] = doc.anchors.map((a) => ({ ...a, title: label(a.id) }) as Anchor);
   const at = (a: Anchor): { readonly x: number; readonly y: number; readonly z: number } => {

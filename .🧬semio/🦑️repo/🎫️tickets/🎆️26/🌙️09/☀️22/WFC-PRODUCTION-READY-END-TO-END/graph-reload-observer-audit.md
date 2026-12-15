@@ -1,0 +1,7 @@
+# Graph reload observer audit
+
+The React NodeGraph root exposes [data-surface-id="wfc-graph"] with an aria-label containing parsed node and edge counts (NodeGraph/🟦️.tsx:286–295). This can witness a 256-node count, but not IDs, positions, edge endpoints, or exact geometry. The flow host draws GPU and label canvases (same file:427–428), so their screenshot depends on camera, size, and rendering. The generic data-host-snapshot-json attribute is optional and no WFC producer found in either graph artifact supplies it; it cannot be assumed to provide a scene witness. Selection JSON describes selection, not geometry.
+
+The framework implements a fitGraph shell action in ShellHost/🖱️shell-actions/🧭️input-funnel/🔲️fit-graph/🟦️.ts:26–36, which targets the active window and calls the NodeGraph camera fit registry. Its deterministic camera computation is in NodeGraph/🎯️fit-graph/🟦️.ts. No WFC graph action declaration invoking fitGraph was found in the two artifact trees. The implementation alone does not establish a publicly reachable control on these windows; no browser action was run.
+
+Thus no verified camera-independent public observer here strictly proves all 256 slot identities and coordinates after reload. A count assertion plus the independently verified saved Pack bytes and public replay history support narrower claims. Screenshot equality can witness rendered pixels under equal layout/camera, but should not be called a geometry identity proof.

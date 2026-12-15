@@ -5,6 +5,7 @@ import {createHash} from "node:crypto";
 import {chmodSync,linkSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,rmSync,unlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 import {captureSchedulerReceiptV1,detachSchedulerExecutableV1,readSchedulerReceiptV1,schedulerIdentityV1,schedulerDirectoriesV1,schedulerAvailableDirectoriesV1,schedulerInputsV1,schedulerSourceDigestV1,schedulerExecutableMatchesV1,schedulerSelectedManifestV1,schedulerReceiptHoldsV1,writeSchedulerReceiptV1,type SchedulerReceiptV1} from "../🟦️.ts";
 
@@ -52,8 +53,7 @@ test("scheduler receipt: round-trips through its file and refuses tampering",()=
   expect(readSchedulerReceiptV1(file)).toBeUndefined();
   writeFileSync(file,"{");
   expect(readSchedulerReceiptV1(file)).toBeUndefined();
-  const python=["python3","python"].find(name=>spawnSync(name,["-c","pass"]).status===0);
-  if(python){const digest=spawnSync(python,["-I","-c","import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())",manifest],{encoding:"utf8"}).stdout.trim();expect(receipt.inputs[0]!.digest).toBe(digest);expect(digest).toBe(createHash("sha256").update(readFileSync(manifest)).digest("hex"));}
+  const digest=spawnSync(requireTestToolV1("python"),["-I","-c","import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())",manifest],{encoding:"utf8"}).stdout.trim();expect(receipt.inputs[0]!.digest).toBe(digest);expect(digest).toBe(createHash("sha256").update(readFileSync(manifest)).digest("hex"));
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

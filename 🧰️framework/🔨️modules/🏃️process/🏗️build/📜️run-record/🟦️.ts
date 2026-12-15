@@ -23,8 +23,8 @@ export type RunRecordV1=Readonly<{version:1;id:string;command:string;pid:number;
  * @see ./🧬️schema/🔣️.json */
 export const RUN_FAILURE_POLICY_V1=schema.definitions.Failure.const;
 type ObservedRunV1=Pick<RunRecordV1,"state"|"pid"|"exitCode">&Partial<Pick<RunRecordV1,"startedAtMs">>;
-export type RunEntryV1=Readonly<{name:string;newestMs:number;directory:boolean;record:ObservedRunV1|null}>;
-export type RunBoundV1=Readonly<{maximumAgeMilliseconds:number;failedMaximumAgeMilliseconds:number;keepNewest:number;directoryPattern:string}>;
+export type RunEntryV1=Readonly<{name:string;newestMs:number;directory:boolean;record:ObservedRunV1|null;bytes?:number}>;
+export type RunBoundV1=Readonly<{maximumAgeMilliseconds:number;failedMaximumAgeMilliseconds:number;keepNewest:number;directoryPattern:string;maximumBytes?:number}>;
 export type RunLanguageV1="en"|"de"|"both";
 const idPattern=new RegExp(RUN_RECORD_POLICY_V1.idPattern,"u");
 
@@ -217,16 +217,32 @@ export function projectRunOutcomeV1(record:ObservedRunV1,birth:(pid:number)=>Pro
  return seen==="gone"||typeof seen==="number"&&seen>limit?"lost":"unverified";
 }
 
-/** ⚖️ Which run folders go, pure: it protects unresolved runs and applies the longer failed age to lost runs and missing records.
+/** ⚖️ Which run folders go, pure: it protects unresolved runs and applies the longer failed age to lost runs and missing records; a folder named in `referenced` (a run an open ticket still points at) never goes; then, when the bound has `maximumBytes`, the folders beyond the newest `keepNewest` that the age left go until the rest fits the byte budget, clean runs first and the oldest first.
  * @see ./🧪️tests/🟦️.ts */
-export function selectRunRecordsV1(entries:readonly RunEntryV1[],now:number,bound:RunBoundV1,birth:(pid:number)=>ProcessStartReadV1,bootAtMs=0):readonly string[]{
+export function selectRunRecordsV1(entries:readonly RunEntryV1[],now:number,bound:RunBoundV1,birth:(pid:number)=>ProcessStartReadV1,bootAtMs=0,referenced:ReadonlySet<string>=new Set()):readonly string[]{
  const pattern=new RegExp(bound.directoryPattern,"u");
  const idle=entries.filter(entry=>entry.directory&&pattern.test(entry.name)&&(entry.record===null||projectRunOutcomeV1(entry.record,birth,bootAtMs)!=="unverified"));
  const newest=[...idle].sort((first,second)=>second.newestMs-first.newestMs||(first.name<second.name?-1:1));
- return newest.filter((entry,index)=>{
-  const clean=entry.record?.state==="finished"&&entry.record.exitCode===0;
-  return index>=bound.keepNewest&&now-entry.newestMs>(clean?bound.maximumAgeMilliseconds:bound.failedMaximumAgeMilliseconds);
- }).map(entry=>entry.name).sort();
+ const cleanOf=(entry:RunEntryV1)=>entry.record?.state==="finished"&&entry.record.exitCode===0;
+ const aged=new Set(newest.filter((entry,index)=>index>=bound.keepNewest&&!referenced.has(entry.name)&&now-entry.newestMs>(cleanOf(entry)?bound.maximumAgeMilliseconds:bound.failedMaximumAgeMilliseconds)).map(entry=>entry.name));
+ const gone=new Set(aged);
+ if(bound.maximumBytes!==undefined){
+  let total=newest.reduce((sum,entry)=>sum+(aged.has(entry.name)?0:entry.bytes??0),0);
+  const beyond=newest.filter((entry,index)=>index>=bound.keepNewest&&!aged.has(entry.name)&&!referenced.has(entry.name)).reverse();
+  for(const entry of [...beyond.filter(cleanOf),...beyond.filter(entry=>!cleanOf(entry))]){
+   if(total<=bound.maximumBytes)break;
+   gone.add(entry.name);total-=entry.bytes??0;
+  }
+ }
+ return [...gone].sort();
+}
+
+/** 🔗️ The run ids a ticket's reference file (`run-references.jsonl`, one JSON object per line with the run `id`) names; a line that is not such an object is skipped.
+ * @see ./🧪️tests/🟦️.ts */
+export function runReferencedIdsV1(text:string):readonly string[]{
+ const ids:string[]=[];
+ for(const line of text.split("\n")){try{const row=JSON.parse(line) as {id?:unknown};if(typeof row?.id==="string")ids.push(row.id);}catch{}}
+ return ids;
 }
 
 /** 🪦️ Why a running record has no owner any more, pure: its pid is gone, its pid was born after the run started (the pid was reused by another process) or the machine booted after the run started; `undefined` for a record that is not running and for an owner that lives or cannot be told (an unreadable process table never abandons). The process start time, not the pid alone, names the owner.

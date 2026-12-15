@@ -36,6 +36,14 @@ fn gis_component_assembly_declares_exact_package_identity_before_descriptor_emis
 }
 
 /// 🔀️ The navbar role switch renders only when ONE plugin manifest holds an editor and a viewer whose dialect coordinates are equal (`surfaceRoleAppsV1`), so each GIS artifact must publish exactly that pair.
+/// 💡️ The gateway resolves original inference through the process-global registry, so assembling the gis plugin must publish its executable whole-map inference service there.
+#[test]
+fn gis_component_assembly_registers_the_executable_gismap_inference_service_for_the_gateway() {
+    super::plugin().expect("GIS component must assemble");
+    let services = semio_plugin::list_artifact_inference_services().expect("the process-global inference registry is readable");
+    assert!(services.iter().any(|service| service.artifact_kind == "s.gis.gismap" && service.inference_schema == "s.gis.gismap.inference"), "assembly must register s.gis.gismap.inference, found {services:?}");
+}
+
 #[test]
 fn gis_manifest_publishes_one_editor_viewer_pair_per_artifact_dialect() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪪️artifact-identity/🔣️.json")).unwrap();

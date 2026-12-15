@@ -7,7 +7,8 @@ import Ajv from "ajv";
 import fixture from "./🔣️.json" with {type:"json"};
 import schema from "../🔣️.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
-import {snapshotCaptureV1,snapshotEnumerateV1,snapshotFingerprintV1,type SnapshotPolicyV1} from "../../🟦️.ts";
+import {snapshotCaptureV1,snapshotEnumerateV1,snapshotFingerprintV1} from "../../🟦️.ts";
+import {type SnapshotPolicyV1} from "../../🪨️lane-store/🟦️.ts";
 import {snapshotHoldCutV1,snapshotJudgeV1} from "../../🧊️frozen/🟦️.ts";
 import {snapshotNativeDeltaV1,snapshotNativeFingerprintsV1} from "../🟦️.ts";
 

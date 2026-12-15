@@ -85,3 +85,12 @@ test("inline type-only import and re-export sites are captured as Node loads the
  for(const specifier of["./erased-import.ts","./erased-export.ts"])expect(found.map(site=>site.specifier)).not.toContain(specifier);
  for(const site of found.filter(row=>/inline/u.test(row.specifier)))expect([site.kind,site.lenient,site.scanned]).toEqual(["static",true,true]);
 });
+
+/** 🫧️ A literal dynamic import guarded by a non-rethrowing `.catch(` is a lenient site, its literal fallback is a strict site of its own, and an unguarded one stays strict. */
+test("a guarded dynamic import is lenient, its fallback and an unguarded import are not",()=>{
+ const sites=(source:string)=>Object.fromEntries(closureLiteralSitesV1("x.mjs",source).map(site=>[site.specifier,site.lenient]));
+ expect(sites('await import("./a.mjs").catch(()=>undefined);')).toEqual({"./a.mjs":true});
+ expect(sites('await import("./a.mjs");')).toEqual({"./a.mjs":false});
+ expect(sites('await import("./a.mjs").catch(error=>import("./b.mjs").catch(()=>{throw error;}));')).toEqual({"./a.mjs":true,"./b.mjs":false});
+ expect(sites('import "./a.mjs";await import("./a.mjs").catch(()=>undefined);')).toEqual({"./a.mjs":false});
+});

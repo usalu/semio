@@ -54,9 +54,9 @@ impl Settings {
     pub fn mutate<T>(&self, name: &str, run: impl FnOnce() -> Result<T, Error>) -> Result<T, Error> { match &self.kill { Some(kill) => kill.point(name, run), None => run() } }
 }
 
-/// 🧾️ What a replica knows of one path it applied or published.
+/// 🧾️ What a replica knows of one path it applied or published; `unverified` marks a row adopted by a snapshot, a seed, a jump, a hold or a keep that was not matched against the disk yet: an edit over it publishes no base.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Known { pub entry: Entry, pub mtime_ms: f64, pub seen_ms: Option<f64> }
+pub struct Known { pub entry: Entry, pub mtime_ms: f64, pub seen_ms: Option<f64>, pub unverified: bool }
 
 impl Known {
     pub fn racy(&self) -> bool { self.seen_ms.is_none_or(|seen| seen - self.mtime_ms < policy("racyMilliseconds") as f64) }
@@ -64,3 +64,17 @@ impl Known {
 
 /// ⏱️ The wall clock of a replica in milliseconds.
 pub fn wall(settings: &Settings) -> u64 { (settings.now)() }
+
+/// 🛣️ The absolute path of a worktree-relative path.
+pub fn absolute(root: &std::path::Path, path: &str) -> PathBuf { path.split('/').fold(root.to_owned(), |base, part| base.join(part)) }
+
+/// 🕰️ The modification time of a file in fractional milliseconds since the epoch.
+pub fn mtime_of(meta: &std::fs::Metadata) -> f64 {
+    meta.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0.0, |span| span.as_secs() as f64 * 1000.0 + f64::from(span.subsec_nanos()) / 1e6)
+}
+
+/// 🔑️ Whether a file carries an executable bit (never on a platform without modes).
+#[cfg(unix)]
+pub fn executable_of(meta: &std::fs::Metadata) -> bool { use std::os::unix::fs::PermissionsExt; meta.permissions().mode() & 0o111 != 0 }
+#[cfg(not(unix))]
+pub fn executable_of(_: &std::fs::Metadata) -> bool { false }

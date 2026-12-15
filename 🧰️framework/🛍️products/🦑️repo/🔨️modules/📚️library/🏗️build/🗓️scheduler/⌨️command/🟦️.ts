@@ -8,10 +8,18 @@ import {runScheduledV1,SCHEDULED_JOB_V1} from "../🎟️ticket/🟦️.ts";
 import {formatSchedulerSnapshotV1,schedulerTextV1,type SchedulerLanguageV1} from "../🟦️.ts";
 import type {SchedulerStoreV1} from "../💾️store/🟦️.ts";
 import {openHostSchedulerStoreV1,scheduledEstimateV1} from "../📈️learn/🟦️.ts";
+import {createTestFileCapacityV1,type TestFileCapacityV1} from "../../🔬️test-file/🛂️capacity/🟦️.ts";
 
 /** 🗓️ `repo scheduler status [--json]`, `repo scheduler cancel <ticket>`, `repo scheduler prioritize <ticket|key> [--priority=top|background|agent|interactive]` (a coordinator marks one waiting or running job as `top`: it starts before every other band and nothing smaller overtakes it while it waits for memory; any other class resets it) and `repo scheduler run [--key=k] [--priority=p] [--depth=n] [--class=c] [--lane=l] [--peak-mb=n] -- <command...>`: read the host-wide queue, cancel one ticket (its runner then stops through the abort signal) or run any command through the queue (the generic replacement of per-ticket slot scripts).
  * @see ../🧬️schema/🔣️.json the texts */
-export type SchedulerCommandPortsV1=Readonly<{store?:SchedulerStoreV1;limited?:typeof runLimitedJobV1}>;
+export type SchedulerCommandPortsV1=Readonly<{store?:SchedulerStoreV1;limited?:typeof runLimitedJobV1;capacity?:TestFileCapacityV1}>;
+
+/** 🛂️ Whether a scheduled command must carry a capacity grant: a nested `repo` command (its executable is named `repo` or `repo.exe`) that does not already inherit one needs the grant of its job, because `repo cargo` refuses to start natively inside a scheduled job without it; any other command runs as before. Pure and language-agnostic.
+ * @see ../🧪️tests/🧫️fixtures/🔣️.json `grantNeed` */
+export function scheduledGrantNeedV1(command:readonly string[],environment:Readonly<Record<string,string|undefined>>):"grant"|"none"{
+ const name=(command[0]??"").split(/[\\/]/u).pop()??"";
+ return(name==="repo"||name==="repo.exe")&&!environment.SEMIO_HOST_CAPACITY_GRANT?"grant":"none";
+}
 const both=(key:string,values:Record<string,string|number>={}):string=>schedulerTextV1("en",key,values)+"\n"+schedulerTextV1("de",key,values);
 
 /** 📌️ Marks (or unmarks) the waiting memory request of the host-capacity gate that `target` names by request id, session address or label, so the scheduler job and the memory queue are steered with one verb and one priority model; true when such a request waits. A job also leaves its mark under its job id: the memory requests of every process of a top job (the `SEMIO_SCHEDULED_JOB` token of its environment) are top too. */
@@ -59,7 +67,8 @@ export async function runSchedulerCliV1(_root:string,args:readonly string[],envi
   const estimate=await scheduledEstimateV1(flag(options,"estimate-class")??"phase:compile",peak,environment);
   process.once("SIGINT",forward);process.once("SIGTERM",forward);
   const outcome=await runScheduledV1(store,{id:randomUUID(),agent:session.agent.id,workspace:session.worktree,class:(flag(options,"class")??"compile") as "compile",priority:(flag(options,"priority")??"agent") as "agent",depth:Number(flag(options,"depth")??0),key,...flag(options,"lane")===undefined?{}:{lane:flag(options,"lane")!},weight:Math.max(1,Math.round(session.budget.weight)),estimate},async context=>{
-   const policy=jobPolicyV1(context.reserveMegabytes),outcome=await(ports.limited??runLimitedJobV1)({job:key,policy,limiter:selectJobLimiterV1(policy).limiter,command:command[0]!,args:command.slice(1),signal:context.signal,progressMilliseconds:1000,environment:{...environment,[SCHEDULED_JOB_V1]:context.jobId}});
+   const policy=jobPolicyV1(context.reserveMegabytes),limit=(granted:Readonly<Record<string,string>>)=>(ports.limited??runLimitedJobV1)({job:key,policy,limiter:selectJobLimiterV1(policy).limiter,command:command[0]!,args:command.slice(1),signal:context.signal,progressMilliseconds:1000,environment:{...environment,...granted,[SCHEDULED_JOB_V1]:context.jobId}});
+   const outcome=scheduledGrantNeedV1(command,environment)==="grant"?await(ports.capacity??createTestFileCapacityV1())(key,environment,grant=>limit(grant.environment),command.slice(1),{signal:context.signal}):await limit({});
    const text=renderJobOutcomeV1(outcome,key,language);if(text!==undefined)write(text);
    return{exit:outcome.kind,observedPeakMegabytes:jobBreachLearnedPeakV1(outcome),...outcome.kind==="ok"?{}:{reason:`${key}: ${outcome.kind}, exit code ${outcome.exitCode??"none"}${outcome.signal===null?"":`, signal ${outcome.signal}`}, ${Math.round(outcome.durationMilliseconds/1000)} s, peak ${outcome.peakMegabytes} MB`}};
   },{signal:controller.signal,onQueued:position=>write(schedulerTextV1(language,"queuedAt",{position}))});

@@ -6,7 +6,8 @@ export class MountedFaultCustody<T>{
  private bodyEmpty=false;
  private captured=false;
  private refusal:T|null=null;
- constructor(value:T,public report:string|null,private readonly frameBytes:number,private readonly reportBytes:number){this.original=value;}
+ public report:string|null;private readonly frameBytes:number;private readonly reportBytes:number;
+ constructor(value:T,report:string|null,frameBytes:number,reportBytes:number){this.report=report;this.frameBytes=frameBytes;this.reportBytes=reportBytes;this.original=value;}
  get pending(){return this.original!==null||this.active!==null||this.refusal!==null;}
  get source(){return this.original??this.active;}
  capture(grant:MountedFaultGrant,code:(value:T)=>string){if(grant.items<1||grant.depth<1||grant.copy<(this.report===null?this.reportBytes:0))return false;if(!this.captured){this.report??=code(this.original!);this.captured=true;}return true;}

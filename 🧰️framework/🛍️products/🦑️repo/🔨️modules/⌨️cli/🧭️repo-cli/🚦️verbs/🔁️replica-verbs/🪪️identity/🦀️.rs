@@ -2,7 +2,8 @@
 //! @see ../../../../../🤝️shared-worktree/🗺️topology/🔣️.json
 
 use crate::{both, locate, Arguments, Context};
-use semio_framework_replica_engine::{Replica, Settings};
+use semio_framework_replica_engine::Replica;
+use semio_framework_replica_engine_base::Settings;
 use semio_framework_replica_lock::{acquire, paths, wall_ms, Refusal};
 use serde_json::{json, Value};
 use std::{collections::hash_map::RandomState, fs, hash::{BuildHasher, Hasher}, path::PathBuf, rc::Rc};

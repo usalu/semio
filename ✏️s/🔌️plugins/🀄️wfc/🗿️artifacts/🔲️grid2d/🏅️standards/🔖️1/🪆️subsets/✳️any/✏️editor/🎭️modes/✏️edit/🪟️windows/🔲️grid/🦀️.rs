@@ -24,6 +24,7 @@ use semio_plugin::UiAssemblyResult;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowOptions;
 use serde_json::{json, Value};
+use std::collections::{HashMap, HashSet};
 
 //#region 🔖️Constants
 pub const WINDOW_KIND_ID: &str = "wfc-grid2d-grid";
@@ -71,12 +72,15 @@ pub fn commands() -> Vec<CommandDefinition> {
         CommandDefinition::bounded_catalog("delete-tile", LocalizedLabel::native("Delete Tile", "Kachel löschen"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("change-tile-weight", LocalizedLabel::native("Change Tile Weight", "Kachelgewicht ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("change-tile-media", LocalizedLabel::native("Change Tile Media", "Kachelbild ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-tile-label", LocalizedLabel::native("Rename Tile", "Kachel umbenennen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-rule", LocalizedLabel::native("Edit Rule", "Regel bearbeiten"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("create-rule", LocalizedLabel::native("Create Rule", "Regel erstellen"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("delete-rule", LocalizedLabel::native("Delete Rule", "Regel löschen"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("resize-grid", LocalizedLabel::native("Resize Grid", "Raster ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("change-cell-size", LocalizedLabel::native("Change Cell Size", "Zellgröße ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("change-periodicity", LocalizedLabel::native("Change Periodicity", "Periodizität ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Solver ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("pin-cell", LocalizedLabel::native("Pin Cell", "Zelle fixieren"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("unpin-cell", LocalizedLabel::native("Unpin Cell", "Zelle lösen"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("mask-cell", LocalizedLabel::native("Mask Cell", "Zelle ausblenden"), "document", ActionKind::Mutation),
@@ -126,6 +130,15 @@ pub fn definition() -> WindowKindDefinition {
 /// 📝️ The staged form one verb declares, shared by every window kind that declares the verb. It is attached on the
 /// window kind's own action because the app builder's `action_args` searches only app-scope actions and silently
 /// drops what it cannot find.
+fn direction_arg() -> ActionArgDef {
+    ActionArgDef::select("direction", LocalizedLabel::native("Direction", "Richtung"), vec![
+        ActionArgOption::new("RIGHT", LocalizedLabel::native("East", "Osten")),
+        ActionArgOption::new("LEFT", LocalizedLabel::native("West", "Westen")),
+        ActionArgOption::new("BOTTOM", LocalizedLabel::native("South", "Süden")),
+        ActionArgOption::new("TOP", LocalizedLabel::native("North", "Norden")),
+    ]).required().default_value(&"RIGHT")
+}
+
 pub fn action_args(action_id: &str) -> Vec<ActionArgDef> {
     let cell = || vec![
         ActionArgDef::number("x", LocalizedLabel::native("Column", "Spalte")).required().default_value(&0),
@@ -138,17 +151,25 @@ pub fn action_args(action_id: &str) -> Vec<ActionArgDef> {
         "create-tile" => vec![ActionArgDef::text("id", LocalizedLabel::native("Tile", "Kachel")).required(), weight()],
         "delete-tile" => vec![tile("id")],
         "change-tile-weight" => vec![tile("id"), weight()],
-        "change-tile-media" => vec![tile("id"), ActionArgDef::text("mediaJson", LocalizedLabel::native("Media JSON", "Medien-JSON")).required()],
+        "change-tile-media" => vec![
+            tile("id"),
+            ActionArgDef::select("kind", LocalizedLabel::native("Media kind", "Medienart"), vec![
+                ActionArgOption::new("vector", LocalizedLabel::native("Filled square (vector)", "Gefülltes Quadrat (Vektor)")),
+                ActionArgOption::new("bitmap", LocalizedLabel::native("Solid pixel (bitmap)", "Einfarbiger Pixel (Bitmap)")),
+            ]).required().default_value(&"vector"),
+            semio_plugin::ActionArgDef { presentation: Some(semio_plugin::ArgPresentation::Color), ..ActionArgDef::vector("color", LocalizedLabel::native("Colour", "Farbe"), 4) }.required(),
+        ],
+        "change-tile-label" => vec![tile("id"), ActionArgDef::text("label", LocalizedLabel::native("Label", "Bezeichnung")).required()],
+        "change-rule" => vec![
+            ActionArgDef::text("id", LocalizedLabel::native("Rule", "Regel")).required(),
+            direction_arg(),
+            ActionArgDef::toggle("allowed", LocalizedLabel::native("Allowed", "Erlaubt")).default_value(&true),
+        ],
         "create-rule" => vec![
             ActionArgDef::text("id", LocalizedLabel::native("Rule", "Regel")).required(),
             ActionArgDef::text("tileAId", LocalizedLabel::native("Tile A", "Kachel A")).required(),
             ActionArgDef::text("tileBId", LocalizedLabel::native("Tile B", "Kachel B")).required(),
-            ActionArgDef::select("direction", LocalizedLabel::native("Direction", "Richtung"), vec![
-                ActionArgOption::new("RIGHT", LocalizedLabel::native("East", "Osten")),
-                ActionArgOption::new("LEFT", LocalizedLabel::native("West", "Westen")),
-                ActionArgOption::new("BOTTOM", LocalizedLabel::native("South", "Süden")),
-                ActionArgOption::new("TOP", LocalizedLabel::native("North", "Norden")),
-            ]).required().default_value(&"RIGHT"),
+            direction_arg(),
             ActionArgDef::toggle("allowed", LocalizedLabel::native("Allowed", "Erlaubt")).default_value(&true),
         ],
         "delete-rule" => vec![ActionArgDef::text("id", LocalizedLabel::native("Rule", "Regel")).required()],
@@ -165,6 +186,23 @@ pub fn action_args(action_id: &str) -> Vec<ActionArgDef> {
             ActionArgDef::toggle("periodicY", LocalizedLabel::native("Wrap Vertically", "Vertikal umlaufen")).default_value(&false),
         ],
         "change-seed" => vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Startwert")).required().default_value(&0)],
+        "change-solver" => vec![
+            ActionArgDef::select("heuristic", LocalizedLabel::native("Cell Choice", "Zellwahl"), vec![
+                ActionArgOption::new("weighted-entropy", LocalizedLabel::native("Weighted entropy", "Gewichtete Entropie")),
+                ActionArgOption::new("mrv", LocalizedLabel::native("Fewest options first", "Wenigste Optionen zuerst")),
+                ActionArgOption::new("scanline", LocalizedLabel::native("Row by row", "Zeile für Zeile")),
+            ]).required().default_value(&"weighted-entropy"),
+            ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack Budget (empty = unlimited)", "Rückschritt-Budget (leer = unbegrenzt)")),
+            ActionArgDef::select("restart", LocalizedLabel::native("Restart", "Neustart"), vec![
+                ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
+                ActionArgOption::new("fixed", LocalizedLabel::native("Fixed interval", "Fester Abstand")),
+                ActionArgOption::new("geometric", LocalizedLabel::native("Geometric growth", "Geometrisches Wachstum")),
+                ActionArgOption::new("luby", LocalizedLabel::native("Luby sequence", "Luby-Folge")),
+            ]).required().default_value(&"never"),
+            ActionArgDef::number("restartBase", LocalizedLabel::native("Restart Base", "Neustart-Basis")),
+            ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart Factor", "Neustart-Faktor")),
+            ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts", "Versuche")).required().default_value(&1),
+        ],
         "pin-cell" => vec![
             ActionArgDef::number("x", LocalizedLabel::native("Column", "Spalte")).required().default_value(&0),
             ActionArgDef::number("y", LocalizedLabel::native("Row", "Zeile")).required().default_value(&0),
@@ -219,12 +257,11 @@ pub fn cell_at(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, x: f64, y
 //#endregion 🔖️Picking
 
 //#region 🔖️Render
-/// 🎛️ Which state one cell is in — the layer's colour, and what an author reads at a glance
-/// without opening a panel.
-pub fn cell_kind(document: &Grid2dSnapshot, x: u32, y: u32) -> &'static str {
-    if document.masked.iter().any(|cell| cell.x == x && cell.y == y) {
+/// 🎛️ Which state one cell is in, answered from two coordinate lookups — the layer builder asks once per cell, so a list scan here would make a render O(cells × (pins + masks)).
+pub fn cell_kind(pinned: &HashMap<(u32, u32), &str>, masked: &HashSet<(u32, u32)>, x: u32, y: u32) -> &'static str {
+    if masked.contains(&(x, y)) {
         "masked"
-    } else if document.pinned.iter().any(|cell| cell.x == x && cell.y == y) {
+    } else if pinned.contains_key(&(x, y)) {
         "pinned"
     } else {
         "open"
@@ -243,13 +280,15 @@ pub fn cell_color(kind: &str) -> &'static str {
 /// 🧱️ The canvas layer list: one bounds layer per cell at the authored cell size, so the pane's
 /// geometry and `cell_at`'s integer division are the same grid. A pinned cell carries its tile id
 /// as the layer's `name` (the only text `Canvas2dHost` draws over a bounds layer) and is `selected`
-/// so the host outlines it; a masked cell is a red hole with no text.
+/// so the host outlines it; a masked cell is a red hole with no text. O(width × height): pins and
+/// masks are indexed once, never rescanned per cell.
 pub fn layers_json(document: &Grid2dSnapshot) -> String {
+    let pinned: HashMap<(u32, u32), &str> = document.pinned.iter().map(|cell| ((cell.x, cell.y), cell.tile_id.as_str())).collect();
+    let masked: HashSet<(u32, u32)> = document.masked.iter().map(|cell| (cell.x, cell.y)).collect();
     let mut layers: Vec<Value> = Vec::with_capacity((document.width as usize) * (document.height as usize));
     for y in 0..document.height {
         for x in 0..document.width {
-            let kind = cell_kind(document, x, y);
-            let name = document.pinned.iter().find(|cell| cell.x == x && cell.y == y).map_or_else(String::new, |cell| cell.tile_id.clone());
+            let kind = cell_kind(&pinned, &masked, x, y);
             layers.push(json!({
                 "id": format!("cell-{x}-{y}"),
                 "x": f64::from(x) * document.cell_width,
@@ -257,7 +296,7 @@ pub fn layers_json(document: &Grid2dSnapshot) -> String {
                 "width": document.cell_width,
                 "height": document.cell_height,
                 "color": cell_color(kind),
-                "name": name,
+                "name": pinned.get(&(x, y)).copied().unwrap_or_default(),
                 "selected": kind == "pinned",
             }));
         }

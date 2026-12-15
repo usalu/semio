@@ -40,7 +40,7 @@ impl WitnessHash {
             return RetainedWorkOutcome { work: u128::from(work), result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: count + size_of::<usize>(), ..Default::default() })) };
         }
         if self.offset < self.length {
-            let Some(page) = source.contiguous_at(self.offset) else { return RetainedWorkOutcome { work: 0, result: Err(invalid()) }; };
+            let Some(page) = source.retained_bytes().contiguous_at(self.offset) else { return RetainedWorkOutcome { work: 0, result: Err(invalid()) }; };
             let count = page.len().min(self.length - self.offset).min(work as usize);
             if count == 0 { return RetainedWorkOutcome { work: 0, result: Err(invalid()) }; }
             self.hash.as_mut().expect("unfinalized hash").update(&page[..count]);

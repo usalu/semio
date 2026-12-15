@@ -50,7 +50,8 @@ export async function readLinkedSnapshotBlob(response: FetchTimeoutResponse, blo
 
 export class ReservationLinkedReads {
  private readonly pending = new Map<bigint, AbortController>();
- constructor(private readonly hub: ReservationHub) {}
+ private readonly hub: ReservationHub;
+ constructor(hub: ReservationHub) {this.hub=hub;}
 
  /** 📬️ Retains the actual request id until one completion or its original actor closes. */
  schedule(raw: BrowserActorChildValue): void {

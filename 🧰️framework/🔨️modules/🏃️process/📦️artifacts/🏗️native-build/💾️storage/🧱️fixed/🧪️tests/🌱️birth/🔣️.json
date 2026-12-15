@@ -11,8 +11,13 @@
       "retained": false
     },
     {
-      "name": "Underlying Mount Payload Is Retained In Place",
+      "name": "Plain Mount Payload Is Quarantined Then Retained",
       "fault": "mount-payload",
+      "retained": true
+    },
+    {
+      "name": "Linked Mount Entry Is Retained In Place",
+      "fault": "mount-link",
       "retained": false
     },
     {

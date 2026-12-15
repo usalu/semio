@@ -6,7 +6,8 @@ import {constants} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {createHash} from "node:crypto";
-import {bootstrapSeedArgumentsV1,publicationAccessV1,replaceableBootstrapExecutableV1} from "../🟨️.mjs";
+import {bootstrapSeedArgumentsV1,prelaunchOutcomeV1,prelaunchV1,publicationAccessV1,replaceableBootstrapExecutableV1} from "../🟨️.mjs";
+import launcher from "../🧬️schema/🔣️.json" with {type:"json"};
 import {launcherSeedV1} from "../../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
 import installation from "../../../💻️client/🔌️mcp/📥️installation/🧬️schema/🔣️.json" with {type:"json"};
 import {provisionBootstrapRuntimeV1} from "../🧊️runtime.mjs";
@@ -205,3 +206,25 @@ test("a seed whose runtime lies below Documents on macOS runs the cached runtime
   expect(run(open).stdout.trim()).toBe("seeded");
  }finally{rmSync(root,{recursive:true,force:true});}
 },120_000);
+
+test("an exit status of repo prelaunch maps to the outcome the schema declares and nothing else passes",()=>{
+ for(const row of fixture.prelaunch.outcomes)expect(prelaunchOutcomeV1(row.status),String(row.status)).toBe(row.outcome);
+ const declared=launcher.const.prelaunch.exitCodes;
+ for(const [outcome,status] of Object.entries(declared))expect(prelaunchOutcomeV1(status),outcome).toBe(outcome);
+});
+
+test("the pre-launch texts exist in English and German for every report and the report is never silent",async()=>{
+ const texts=launcher.const.prelaunch.texts;
+ for(const key of ["clean","broken","cancelled","absent","stale","failed"]){expect(texts[key].en.length,key).toBeGreaterThan(0);expect(texts[key].de.length,key).toBeGreaterThan(0);}
+ for(const row of fixture.prelaunch.runs){
+  const said:string[][]=[],calls:string[][]=[],statuses=[...row.statuses];
+  const host={exists:()=>row.exists,status:async(_binary:string,args:string[])=>{calls.push(args);return statuses.shift() as number|null;}};
+  const outcome=await prelaunchV1("/installed/repo",undefined,host,(english,german)=>said.push([english,german]));
+  expect(outcome,row.name).toBe(row.outcome);
+  expect(calls,row.name).toEqual(row.calls);
+  expect(said.length,row.name).toBe(1);
+  const wanted=texts[row.say];
+  expect(said[0][0].startsWith(wanted.en.split("{")[0]),row.name).toBe(true);
+  expect(said[0][1].startsWith(wanted.de.split("{")[0]),row.name).toBe(true);
+ }
+});

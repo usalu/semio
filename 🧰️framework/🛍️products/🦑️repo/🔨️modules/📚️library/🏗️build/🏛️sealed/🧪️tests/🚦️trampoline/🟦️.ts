@@ -248,7 +248,7 @@ test("explicit promotion asks each kernel once before checking the partition",as
 test("a promoted kernel whose pointer disappeared is retried",async()=>{
  const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),calls:string[]=[],exit=process.exitCode;
  try{
-  await startImplementationV1(root,["repo","run","os-hub-ts:two-client-e2e"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry)=>{calls.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+  await startImplementationV1(root,["repo","cache","verify"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry)=>{calls.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
   expect(calls.length).toBe(3);expect(calls[1]).toBe(calls[2]);
  }finally{process.exitCode=exit??0;}
 });
@@ -271,6 +271,22 @@ test("a current command promotes with the wait demand and refuses (exit 75) when
   expect(demands.length).toBeGreaterThan(0);expect(demands.every(value=>value===undefined)).toBe(true);
  }finally{process.exitCode=exit??0;}
 });
+
+test("a command that runs other repo commands pins the door and every kernel of the table, a leaf command only its own kernel: the nested front door is admitted to the group of its parent, so test-file must cover run",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),exit=process.exitCode,total=Object.keys(kernelSchema.properties.kernels.const).length,db=new Database(":memory:");
+ try{
+  for(const row of kernelFixture.nestingCases){
+   const root=await fresh(),calls:string[]=[];
+   await startImplementationV1(root,["repo",...row.args],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry)=>{calls.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+   const model=db.query<{n:number},[number,number]>("SELECT CASE WHEN ?1 THEN ?2 + 1 ELSE 2 END AS n").get(Number(row.nests),total)!.n;
+   expect(new Set(calls).size,row.args.join(" ")).toBe(model);
+  }
+  const nested=await fresh(),inner:string[]=[],outer:string[]=[];
+  await startImplementationV1(nested,["repo","test-file","x"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry)=>{outer.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+  await startImplementationV1(nested,["repo","run","x:y"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry)=>{inner.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+  expect(new Set(inner).size,"the nested kernel is one the parent pinned").toBeLessThanOrEqual(new Set(outer).size);
+ }finally{process.exitCode=exit??0;db.close();}
+},120_000);
 
 test("a current command never adopts the stale partition pin of the process that started it: it promotes first, an ordinary command still keeps the strict inherited admission",async()=>{
  const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,demands:unknown[]=[],pinned={SEMIO_REPO_SEAL:"sealed",SEMIO_SEALED_PARTITION_PIN:"pin-of-a-stale-parent",SEMIO_SEALED_PARTITION_ROOT:root,SEMIO_SEALED_PARTITION_DIGEST:"a".repeat(64),SEMIO_SEALED_DOOR_DIGEST:"b".repeat(64)};

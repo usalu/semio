@@ -5,7 +5,8 @@ export interface RetainedWorkProducerOwner<P>{validate():void;stopped():boolean;
 /** 🧭️ Only defining probes, mutations and actual child getters commit a source step. */
 export class RetainedWorkProducerStep{
  #semantic=0;private readonly initialWork:number;
- constructor(readonly work:RetainedWorkLedger,private readonly turn:RetainedWorkTurn,private readonly maximum:number,private readonly before:number,private readonly limitMessage:string){this.initialWork=assertRetainedWorkTurn(turn);}
+ readonly work:RetainedWorkLedger;private readonly turn:RetainedWorkTurn;private readonly maximum:number;private readonly before:number;private readonly limitMessage:string;
+ constructor(work:RetainedWorkLedger,turn:RetainedWorkTurn,maximum:number,before:number,limitMessage:string){this.work=work;this.turn=turn;this.maximum=maximum;this.before=before;this.limitMessage=limitMessage;this.initialWork=assertRetainedWorkTurn(turn);}
  get semanticWork():number{return this.#semantic;}
  get retainedTurn():RetainedWorkTurn{assertRetainedWorkTurn(this.turn);return this.turn;}
  slot<T>(values:RetainedWorkBuffer<T>):boolean{return this.work.slot(values,this.turn);}

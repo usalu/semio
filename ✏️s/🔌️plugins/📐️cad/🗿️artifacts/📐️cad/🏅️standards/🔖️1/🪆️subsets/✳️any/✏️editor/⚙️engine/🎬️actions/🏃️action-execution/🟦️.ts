@@ -418,7 +418,8 @@ async function executeKernelFunction(
 }
 
 export class DeclarativeActionRuntime {
-  constructor(private readonly spec: ActionSpec) {}
+  private readonly spec: ActionSpec;
+  constructor(spec: ActionSpec) {this.spec=spec;}
 
   async run(
     params: Record<string, unknown>,

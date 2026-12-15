@@ -1,0 +1,9 @@
+1 📒️journal/🧾️event/🦀️.rs
+2 📒️journal/📖️read/🦀️.rs
+3 🔁️replica/🛬️engine-follow/🦀️.rs
+4 🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs
+5 🔁️replica/🛬️engine-follow/📦️packages/🦀️rust/Cargo.toml
+6 🔁️replica/⚙️engine/🦀️.rs
+7 🔁️replica/⚙️engine/🛬️follow/🦀️.rs
+8 🔁️replica/⚙️engine/📦️packages/🦀️rust/Cargo.toml
+9 🔁️replica/⚙️engine/🧪️tests/🦀️.rs

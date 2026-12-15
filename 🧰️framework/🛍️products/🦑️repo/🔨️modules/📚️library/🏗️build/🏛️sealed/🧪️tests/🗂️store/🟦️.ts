@@ -137,18 +137,13 @@ test("an older digest returns without a second validation, and collection keeps 
  expect(tight.maximumBytes).toBe(1);
 });
 
-test("a tree that changes while it is captured is captured again and the stable result is promoted; a tree that never holds still keeps the last good snapshot",async()=>{
+test("a tree that changes while it is captured is read again where it moved and the stable result is promoted after one capture",async()=>{
  const w=world();const good=await w.run();
  let calls=0;const base=fixtureCaptureV1(w.root);
  setFixtureTreeV1(w.root,"B");
  const moving=async(signal:AbortSignal)=>{const candidate=await base(signal);calls++;if(calls===1)setFixtureTreeV1(w.root,"C");return candidate;};
  const settled=await w.run({capture:moving});
- expect(settled.status).toBe("promoted");expect(calls).toBe(2);expect(labelOfTextV1(settled.text)).toBe("C");
- let flips=0;const restless=async(signal:AbortSignal)=>{const candidate=await base(signal);setFixtureTreeV1(w.root,["A","C","B","X"][flips++%4]!);return candidate;};
- setFixtureTreeV1(w.root,"B");
- const unstable=await w.run({capture:restless});
- expect(unstable.status).toBe("unstable");expect(unstable.pointer.digest).toBe(settled.pointer.digest);expect(good.pointer.digest).not.toBe(settled.pointer.digest);
- expect(w.notices.join("")).toContain("kept changing while it was captured");expect(w.notices.join("")).toContain("änderte sich während der Erfassung weiter");
+ expect(settled.status).toBe("promoted");expect(calls).toBe(1);expect(labelOfTextV1(settled.text)).toBe("C");expect(good.pointer.digest).not.toBe(settled.pointer.digest);
 });
 
 test("a waiting promoter can be cancelled, and the transpiler agrees with the independent TypeScript parser on the syntax corpus",async()=>{
@@ -234,15 +229,15 @@ test("a self-check command that does not end within its budget (a loaded host) i
 
 test("promoters coalesce: a follower of a live leader outlasts the short wait and gets the lock once the leader is done, a leftover record of a dead process makes it give up after the short wait, and the leader leaves no record behind",async()=>{
  const{withPromotionLockV1}=await import("../../📤️promotion/🟦️.ts");
- const policy={...testPolicyV1,lock:{pollMilliseconds:5,busyTimeoutMilliseconds:5,waitMaximumMilliseconds:300,leaderMaximumMilliseconds:20_000}};
+ const policy={...testPolicyV1,lock:{pollMilliseconds:5,busyTimeoutMilliseconds:5,followerMaximumMilliseconds:300,currentMaximumMilliseconds:20_000,leaderMaximumMilliseconds:20_000}};
  const w=world();const entry=w.entry;const pause=(ms:number)=>new Promise<void>(done=>setTimeout(done,ms));
- const options=(served=()=>false)=>({policy,signal:new AbortController().signal,sleep:(ms:number)=>pause(ms),now:Date.now,step:()=>{},served,waiting:()=>{}});
+ const options=(served=()=>false,demanding=true)=>({policy,signal:new AbortController().signal,sleep:(ms:number)=>pause(ms),now:Date.now,step:()=>{},served,waiting:()=>{},demanding});
  const holder=join(entry.directory,"holder.json");
  let order:string[]=[];
  const leader=withPromotionLockV1(entry,options(),async()=>{order.push("leader-start");expect(JSON.parse(readFileSync(holder,"utf8")).pid).toBe(process.pid);await pause(1000);order.push("leader-end");return"L";});
  await pause(100);
  const follower=await withPromotionLockV1(entry,options(),async()=>{order.push("follower");return"F";});
- expect(await leader).toBe("L");expect(follower,"outlasted the 300 ms wait for a live leader").toBe("F");expect(order).toEqual(["leader-start","leader-end","follower"]);
+ expect(await leader).toBe("L");expect(follower,"a demanding follower outlasts the 300 ms bound of a live leader").toBe("F");expect(order).toEqual(["leader-start","leader-end","follower"]);
  expect(existsSync(holder),"no record after the last holder").toBe(false);
  order=[];
  const{Database}=await import("bun:sqlite");

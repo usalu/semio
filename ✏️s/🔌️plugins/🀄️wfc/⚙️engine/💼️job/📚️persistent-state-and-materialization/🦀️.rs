@@ -84,6 +84,8 @@ pub(super) struct ChoiceCursor {
     pub(super) running: f64,
     pub(super) ordinal: u64,
     pub(super) candidate: Option<PatternId>,
+    pub(super) uniform: bool,
+    pub(super) last_positive: Option<PatternId>,
 }
 
 semio_framework_value::artifact_retire_leaf!(ChoiceCursor);
@@ -163,6 +165,10 @@ pub(super) struct WfcState {
     pub(super) compatibility_edges: u64,
     pub(super) backtracks: u64,
     pub(super) observed: Vec<(NodeId, PatternId)>,
+    pub(super) attempt: u32,
+    pub(super) attempt_backtracks: u64,
+    pub(super) restarting: bool,
+    pub(super) failure: Option<WfcFailure>,
 }
 //#endregion 📚️PersistentState
 

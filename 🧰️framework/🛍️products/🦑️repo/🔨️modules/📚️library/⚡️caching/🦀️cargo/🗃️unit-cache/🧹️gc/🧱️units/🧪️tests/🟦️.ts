@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join,relative,sep} from "node:path";
 import fixture from "./🧫️fixtures/🔣️.json";
 import componentSchema from "../🧬️schema/🔣️.json";
-import {measureUnitsV1,unitProfilesV1} from "../🟦️.ts";
+import {measureUnitsV1,unitProfilesV1,type UnitImagesV1} from "../🟦️.ts";
 
 const hour=3600000;
 

@@ -6,6 +6,7 @@ import{dirname,join}from"node:path";
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{nativeImageInformationV1}from"../📥️information/🟦️.ts";
 import{nativeImageProgramV1}from"../🛠️hdiutil/🟦️.ts";
+import{imageRunOfThrowingV1,requireImageDetachedV1,unmountVolumeAsyncV1}from"../../../../../💿️image-detach/🟦️.ts";
 import{nativeImageBoundedRunnerV1,nativeImageReclaimDueV1,type NativeImageReclaimRuleV1}from"../♻️reclaim/🟦️.ts";
 const protocol=schema.definitions.Protocol.const;
 type CommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
@@ -66,6 +67,7 @@ export async function kickNativeImageV1(port:NativeImageKickPortV1,hooks:NativeI
 export function createNativeImageDarwinKickPortV1(given:Readonly<{image:string;mountPoint:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;allocated?:(image:string)=>number;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageKickPortV1{
  const mechanism=protocol.mechanisms.darwin,bound=(run:CommandRunnerV1,signal?:AbortSignal)=>nativeImageBoundedRunnerV1(run,{milliseconds:given.commandMilliseconds??protocol.commandMilliseconds,...signal===undefined?{}:{signal}}),run=bound(given.run,given.signal),cleanup=bound(given.cleanupRun??given.run);
  let device:string|undefined,scratch:string|undefined,mounted=false,measured:Readonly<{bytes:number;allocatedAfterWrite:number}>|undefined;
+const unmount=async(runner:CommandRunnerV1,force:boolean)=>{const request={mount:scratch!,device:"/dev/"+device!,force,byDevice:true} as const;requireImageDetachedV1(await unmountVolumeAsyncV1(request,{run:imageRunOfThrowingV1((program,args)=>runner(program,args))}),{image:given.image,mount:scratch});};
  const allocated=()=>(given.allocated??(image=>lstatSync(image).blocks*512))(given.image);
  const probe=(directory:string)=>{
   if(lstatSync(directory).dev===lstatSync(dirname(directory)).dev)return;
@@ -96,13 +98,13 @@ export function createNativeImageDarwinKickPortV1(given:Readonly<{image:string;m
    scratch=mkdtempSync(join(tmpdir(),protocol.scratchPrefix));
    await run(mechanism.program,fill(mechanism.mountArguments,{scratch,device}));mounted=true;
    try{probe(scratch);}catch{measured=undefined;}
-   await run(mechanism.program,fill(mechanism.unmountArguments,{device}));mounted=false;
+   await unmount(run,false);mounted=false;
   },
   allocatedBytes:allocated,
   canary:()=>measured,
   async dispose(){
    try{
-    if(mounted&&device!==undefined){try{await cleanup(mechanism.program,fill(mechanism.unmountArguments,{device}));}catch{await cleanup(mechanism.program,fill(mechanism.forceUnmountArguments,{device}));}mounted=false;}
+    if(mounted&&device!==undefined){await unmount(cleanup,true);mounted=false;}
     if(!mounted&&device!==undefined){await cleanup(mechanism.program,fill(mechanism.deleteArguments,{device}));device=undefined;}
    }
    finally{if(scratch!==undefined&&!mounted){try{rmdirSync(scratch);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}scratch=undefined;}}

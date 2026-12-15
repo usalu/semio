@@ -17,7 +17,7 @@ const policy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:u
 const request=(id:string,megabytes:number)=>({id,operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
 
 const play=(row:Case)=>{
- const grants=(row.grants??fixture.grants) as number[][],ledger:HostGrantV1[]=grants.map(([reserved,observed],at)=>({id:`grant${at}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:reserved!,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:observed!,pid:1,startMs:1,bootAtMs:0}));
+ const grants=(row.grants??fixture.grants) as number[][],ledger:HostGrantV1[]=grants.map(([reserved,observed],at)=>({id:`grant${at}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:reserved!,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:observed!,priority:"batch",pid:1,startMs:1,bootAtMs:0}));
  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes??fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0},ledger);
  const stream=row.stream??fixture.stream,arrived=now-row.headWaitedSeconds*1000;
  const queue:HostWaiterV1[]=[{request:request("head",row.headMegabytes??fixture.headMegabytes),arrivedAtMs:arrived,pid:1,startMs:1},...stream.map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:arrived+at+1,pid:1,startMs:1}))];

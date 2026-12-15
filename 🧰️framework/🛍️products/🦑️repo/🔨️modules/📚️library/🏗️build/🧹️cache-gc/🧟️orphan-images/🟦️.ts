@@ -1,6 +1,7 @@
 import{existsSync}from"node:fs";
 import{join}from"node:path";
 import{spawn}from"node:child_process";
+import{detachDiskImageAsyncV1,isProtectedDiskImageV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 export const ORPHAN_IMAGE_POLICY_V1=schema.policy;
@@ -38,7 +39,7 @@ export type OrphanImagePortsV1=Readonly<{
  attached():Promise<readonly OrphanImageAttachV1[]|null>;
  exists(path:string):boolean;
  holders(mounts:readonly string[]):Promise<number|null>;
- detach(device:string,force:boolean):Promise<boolean>;
+ detach(device:string,force:boolean,image:string):Promise<boolean>;
 }>;
 export type OrphanImageRowV1=Readonly<{image:string;device:string|undefined;result:"detached"|"forced"|"failed"|"kept";reason:string}>;
 
@@ -49,16 +50,16 @@ export async function sweepOrphanImagesV1(root:string,ports:OrphanImagePortsV1,o
  const scope=join(root,P.scopeDirectory)+"/",rows:OrphanImageRowV1[]=[];let taken=0;
  for(const row of table){
   options.signal?.throwIfAborted();
-  const inScope=row.image.startsWith(scope);if(!inScope)continue;
+  const inScope=row.image.startsWith(scope)&&!isProtectedDiskImageV1(row.image);if(!inScope)continue;
   const exists=ports.exists(row.image),holders=exists||row.device===undefined?0:await ports.holders(row.mounts),verdict=orphanImageVerdictV1({inScope,exists,device:row.device!==undefined,holders});
   if(verdict.action==="keep"){if(verdict.reason!=="image-live")rows.push({image:row.image,device:row.device,result:"kept",reason:verdict.reason});continue;}
   if(taken>=P.maximumImages){rows.push({image:row.image,device:row.device,result:"kept",reason:"limit"});continue;}
   taken++;
   if(options.dryRun){rows.push({image:row.image,device:row.device,result:"kept",reason:"dry-run"});continue;}
-  if(await ports.detach(row.device!,false)){rows.push({image:row.image,device:row.device,result:"detached",reason:"polite"});continue;}
+  if(await ports.detach(row.device!,false,row.image)){rows.push({image:row.image,device:row.device,result:"detached",reason:"polite"});continue;}
   const again=await ports.holders(row.mounts);
   if(again!==0){rows.push({image:row.image,device:row.device,result:"kept",reason:again===null?"holders-unknown":"held"});continue;}
-  rows.push(await ports.detach(row.device!,true)?{image:row.image,device:row.device,result:"forced",reason:"force"}:{image:row.image,device:row.device,result:"failed",reason:"detach-failed"});
+  rows.push(await ports.detach(row.device!,true,row.image)?{image:row.image,device:row.device,result:"forced",reason:"force"}:{image:row.image,device:row.device,result:"failed",reason:"detach-failed"});
  }
  return Object.freeze(rows);
 }
@@ -73,7 +74,7 @@ const run=(program:string,args:readonly string[],timeoutMs:number,signal?:AbortS
  }catch{done({code:null,stdout});}
 });
 
-/** 🧟️ The machine as the sweep asks it: macOS only (`hdiutil info -plist`, `hdiutil detach`, `hdiutil detach -force`, each bounded; never `diskutil`), the holders of a volume by `lsof` with the disk image helper left out. */
+/** 🧟️ The machine as the sweep asks it (a detach re-reads the table right before and goes ahead only while the device is still listed with the same image path, so a device number another image took over meanwhile is never detached): macOS only (`hdiutil info -plist`, `hdiutil detach`, `hdiutil detach -force`, each bounded; never `diskutil`), the holders of a volume by `lsof` with the disk image helper left out. */
 export function realOrphanImagePortsV1(signal?:AbortSignal):OrphanImagePortsV1{
  return Object.freeze({
   attached:async()=>{if(process.platform!=="darwin")return null;const out=await run("hdiutil",["info","-plist"],P.holderMilliseconds,signal);return out.code===0?orphanImageAttachedV1(out.stdout):null;},
@@ -84,6 +85,9 @@ export function realOrphanImagePortsV1(signal?:AbortSignal):OrphanImagePortsV1{
    for(const mount of mounts){const out=await run("lsof",["-nP","-Fc","--",mount],P.holderMilliseconds,signal);if(out.code!==0&&out.code!==1)return null;count+=out.stdout.split("\n").filter(line=>line.startsWith("c")&&!/^c(diskimages-helper|hdiejectd|fseventsd|mds|mds_stores)/u.test(line)).length;}
    return count;
   },
-  detach:async(device,force)=>(await run("hdiutil",force?["detach","-force",device]:["detach",device],force?P.forceMilliseconds:P.politeMilliseconds,signal)).code===0,
+  detach:async(device,force,image)=>{
+   const ports={run:async(program:string,args:readonly string[])=>{const out=await run(program.split("/").pop()!,args,args[0]==="info"?P.holderMilliseconds:force?P.forceMilliseconds:P.politeMilliseconds,signal);return{status:out.code,stdout:out.stdout};}};
+   return(await detachDiskImageAsyncV1({image,device,deviceAttachedByCaller:true,force:force?"direct":"never"},ports)).detached;
+  },
  });
 }

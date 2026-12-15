@@ -70,18 +70,7 @@
       "capabilities": [
         "repo.tickets.lifecycle"
       ],
-      "rationale": "Opening, closing, reopening and changing a ticket is this repository's own workflow: which document is written, which folder is materialised, which interaction is appended, which event is emitted and which artifacts a closed ticket loses. Nothing outside the repository runs it, so there is nothing to compare against, and reaching a real issue tracker or a real filesystem would put the network and the developer's own `.🧬semio` inside a test. Confidence comes from frozen request vectors executed against an in-memory store, a frozen clock and a recording event sink, so the whole observable outcome — document bytes, store paths, transaction journal, emitted events — is pinned rather than sampled. The differential half arrives with the Go twin of `github.com/usalu/semio/repo/tickets`; until then this is conformance against those vectors, which is stated here rather than dressed up as differential evidence. This decision DOES cover mutation: the mutations are confined to an in-memory store.",
-      "substitutes": [
-        "specification-vectors"
-      ],
-      "coversMutations": false
-    },
-    {
-      "id": "repo-ticket-important-document",
-      "capabilities": [
-        "repo.tickets.important-document-transaction"
-      ],
-      "rationale": "The empty `📌️important/📝️.md` a ticket owns while it is open, the four ways its bundle can be wrong, and the rule that a failed save removes exactly what the current operation created are this repository's own transaction, not any filesystem's or any library's. No third party implements it. Confidence comes from specification vectors that name each wrong bundle and from an injected write failure that forces the rollback path, both executed against an in-memory store so the assertion is about the transaction rather than about a platform's filesystem semantics. This decision DOES cover mutation: the mutations are confined to an in-memory store.",
+      "rationale": "Opening, closing, reopening and changing a ticket is this repository's own workflow: which document is written, which folder is materialised, which interaction is appended, which event is emitted and which artifacts a closed ticket loses. Nothing outside the repository runs it, so there is nothing to compare against, and reaching a real issue tracker or a real filesystem would put the network and the developer's own `.🧬semio` inside a test. Confidence comes from frozen request vectors executed against an in-memory store, a frozen clock and a recording event sink, so the whole observable outcome — document bytes, store paths, emitted events — is pinned rather than sampled. The differential half arrives with the Go twin of `github.com/usalu/semio/repo/tickets`; until then this is conformance against those vectors, which is stated here rather than dressed up as differential evidence. This decision DOES cover mutation: the mutations are confined to an in-memory store.",
       "substitutes": [
         "specification-vectors"
       ],

@@ -109,6 +109,16 @@
           "code": "SEMIO_DEPENDENCY_STORE_DANGLING",
           "exitCode": 1
         },
+        "restartFailure": {
+          "backoffMs": [
+            0,
+            250,
+            1000,
+            4000,
+            12000,
+            30000
+          ]
+        },
         "editFailure": {
           "backoffMs": [
             250,

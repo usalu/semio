@@ -1,9 +1,10 @@
 /** 🎫️ Contract: the broker starts a unit only when the measured available memory admits it. A unit that does not fit stays queued and starts when availability rises; a warden at guard holds every start whatever the wait; a crate the warden cancelled needs its cancelled megabytes times the factor and twice the wait; while it holds a unit back the broker says so in English and German. Every port is a fake and the clock is fake. */
+import {hermeticScratchRootV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {createConnection,type Socket} from "node:net";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
-import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
@@ -98,7 +99,7 @@ test("an exact cancellation record still raises the forecast of the same build s
 });
 
 test("a build script sizes its Rust mounts and retains the directory estimate if its sources are uncertain",async()=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"script-"));
+ const root=mkdtempSync(join(hermeticScratchRootV1("broker"),"script-"));
  try{
   for(const [name,source] of Object.entries(corpus.source.files))writeFileSync(join(root,name),source);
   const entry=join(root,"build.rs");
@@ -439,7 +440,7 @@ test("a primary native link waits for physical room while another unit of the br
 });
 
 test("cold component broker forecasts use their own target even after another target was queried",async()=>{
- const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️targets.py",import.meta.url))],{input:JSON.stringify(targetFixture),encoding:"utf8"});
+ const oracle=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️targets.py",import.meta.url))],{input:JSON.stringify(targetFixture),encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(targetFixture.brokerCases.map(row=>row.expected));
  const rows=targetFixture.history.map(row=>({v:1 as const,key:row.key,peakRssBytes:row.peak*MiB,outputBytes:0,wallMs:100,cpuMs:100,remainingMs:0,atMs:1,lines:0}));
  const history=new Map(rows.map(row=>[row.key,[row]])),broker=await open({history,available:()=>16*GiB,warden:()=>"calm",cancels:()=>[]},[]);

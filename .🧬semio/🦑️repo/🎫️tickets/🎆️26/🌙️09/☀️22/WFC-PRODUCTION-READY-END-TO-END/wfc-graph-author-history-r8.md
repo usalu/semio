@@ -1,0 +1,7 @@
+# R8 Graph author History observer
+
+Graph2D English imported the 256-slot archive and submitted the public Change Seed form with seed 4001. The original form observer timed out with an unavailable History read (edits -1) and consequently skipped Fill. A later captured snapshot showed the History pane, Check In (1), and Change Seed. The saved canonical event log independently contains exactly one change-seed transaction for 4001, absent from the source archive. The same-folder reload later displayed the Change Seed history row. These observations distinguish a missing timely pane observation from a demonstrated authoring failure.
+
+The ticket scenario now waits for a visible History panel and body and a readable baseline before public Graph2D/Graph3D forms. After submission it retries opening only while the panel is absent, within the graph-specific 180-second ceiling and the setup deadline, then requires exactly one additional authored edit, a new visible row and the unchanged previous authored prefix. It records pane/count progress, relevant host dispatch spans and visible notices. The independent pure fixture passes nine assertions including missing pane, extra edit, absent new row and altered prior prefix. This edit does not alter the already-running R8 process; a fresh authenticated rerun remains required.
+
+R8 Graph2D German successfully authored, filled and refilled the 256-slot graph, including Step and three distinct incomplete previews, before moving to reconnect.

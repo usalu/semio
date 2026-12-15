@@ -2,7 +2,7 @@
  * @see ../../🎣️tiers/🟦️.ts `rebaselineVerdictV1` */
 import {afterAll,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {appendEventsV1,formatHlcV1,writeBlobV1} from "../../📒️journal/🟦️.ts";
@@ -45,15 +45,35 @@ test("after the catch-up a differing file is kept under lost/ and the head resto
  try{
   await put("a.txt","one\n",-9000,null);await put("b.txt","keep\n",-9000,null);await followOnceV1(b);
   writeFileSync(join(tree,"a.txt"),"stale edit\n");rmSync(join(tree,"b.txt"));writeFileSync(join(tree,"new.txt"),"fresh\n");
+  await put("a.txt","two\n",-1000,sha("one\n"));
   mark();
   for(let round=0;round<4&&existsSync(marker);round++){await publishOnceV1(b);await followOnceV1(b);}
   expect(existsSync(marker)).toBe(false);
-  expect(readFileSync(join(tree,"a.txt"),"utf8")).toBe("one\n");
+  expect(readFileSync(join(tree,"a.txt"),"utf8")).toBe("two\n");
   expect(readFileSync(join(tree,"b.txt"),"utf8")).toBe("keep\n");
   const lost=readdirSync(join(tree,".cache","f","lost"),{recursive:true}).map(String);
   expect(lost.some(name=>name.endsWith("a.txt"))).toBe(true);
   await publishOnceV1(b);
   expect(published()).toEqual(["new.txt"]);
+ }finally{await closeReplicaV1(b);}
+});
+
+test("a cold receive-only join keeps a stale copy of a file the fleet deleted under lost/, applies the delete and never republishes it",async()=>{
+ const {tree,store,put,open,mark,marker,published}=await world();
+ await put("gone.txt","fleet before delete\n",-9000,null);await put("keep.txt","keep\n",-9000,null);
+ await appendEventsV1(store,"good",[{version:1,hlc:formatHlcV1({ms:Date.now()-5000,counter:0},"good"),operation:"delete",path:"gone.txt",base:sha("fleet before delete\n")}]);
+ writeFileSync(join(tree,"gone.txt"),"stale local copy\n");writeFileSync(join(tree,"keep.txt"),"keep\n");
+ const old=(Date.now()-60_000)/1000;utimesSync(join(tree,"gone.txt"),old,old);
+ mark();
+ const b=await open();
+ try{
+  for(let round=0;round<6&&existsSync(marker);round++){await followOnceV1(b);await publishOnceV1(b);}
+  expect(existsSync(marker)).toBe(false);
+  for(let round=0;round<2;round++){await followOnceV1(b);await publishOnceV1(b);}
+  expect(existsSync(join(tree,"gone.txt"))).toBe(false);
+  const lost=readdirSync(join(tree,".cache","f","lost"),{recursive:true}).map(String).filter(name=>name.endsWith("gone.txt"));
+  expect(lost.some(name=>readFileSync(join(tree,".cache","f","lost",name),"utf8")==="stale local copy\n")).toBe(true);
+  expect(published()).not.toContain("gone.txt");
  }finally{await closeReplicaV1(b);}
 });
 
@@ -65,7 +85,7 @@ test("a lifted retirement resyncs receive-only before the first publish: no old 
   await put("a.txt","one\n",-9000,null);await put("b.txt","keep\n",-9000,null);await followOnceV1(b);
   await record(true,-5000,false);
   writeFileSync(join(tree,"a.txt"),"old bytes\n");rmSync(join(tree,"b.txt"));
-  await put("c.txt","newer on the mesh\n",-1000,null);
+  await put("c.txt","newer on the mesh\n",-1000,null);await put("a.txt","two\n",-1000,sha("one\n"));
   const lifted=await record(false,0,true);
   writeFileSync(join(tree,"new.txt"),"fresh\n");
   const held=await publishOnceV1(b);
@@ -73,7 +93,7 @@ test("a lifted retirement resyncs receive-only before the first publish: no old 
   expect(JSON.parse(readFileSync(marker,"utf8")).hlc).toBe(lifted);
   for(let round=0;round<4&&existsSync(marker);round++){await publishOnceV1(b);await followOnceV1(b);}
   expect(existsSync(marker)).toBe(false);
-  expect(readFileSync(join(tree,"a.txt"),"utf8")).toBe("one\n");
+  expect(readFileSync(join(tree,"a.txt"),"utf8")).toBe("two\n");
   expect(readFileSync(join(tree,"b.txt"),"utf8")).toBe("keep\n");
   expect(readdirSync(join(tree,".cache","f","lost"),{recursive:true}).map(String).some(name=>name.endsWith("a.txt"))).toBe(true);
   await publishOnceV1(b);
@@ -85,16 +105,16 @@ test("a lifted retirement resyncs receive-only before the first publish: no old 
  }finally{await closeReplicaV1(b);}
 });
 
-test("an origin lifted by retire --undo without probation resyncs as well",async()=>{
+test("an origin lifted by retire --undo resyncs as well",async()=>{
  const {tree,store,put,open,marker,published}=await world();
  const b=await open();
  try{
   await put("a.txt","one\n",-9000,null);await followOnceV1(b);
-  await writeRetirementV1(store,{version:1,originId:"b",by:"server",hlc:formatHlcV1({ms:Date.now()+1,counter:0},"server"),wallMs:Date.now()+1,reason:"",retired:false});
-  writeFileSync(join(tree,"a.txt"),"old bytes\n");writeFileSync(join(tree,"y.txt"),"two\n");
+  await writeRetirementV1(store,{version:1,originId:"b",by:"server",hlc:formatHlcV1({ms:Date.now()+1,counter:0},"server"),wallMs:Date.now()+1,reason:"",retired:false,probation:{untilMs:Date.now()+3_600_000}});
+  writeFileSync(join(tree,"a.txt"),"old bytes\n");writeFileSync(join(tree,"y.txt"),"two\n");await put("a.txt","two\n",-1000,sha("one\n"));
   for(let round=0;round<4&&(round===0||existsSync(marker));round++){await publishOnceV1(b);await followOnceV1(b);}
   expect(existsSync(marker)).toBe(false);
-  expect(readFileSync(join(tree,"a.txt"),"utf8")).toBe("one\n");expect(published()).toEqual(["y.txt"]);
+  expect(readFileSync(join(tree,"a.txt"),"utf8")).toBe("two\n");expect(published()).toEqual(["y.txt"]);
   expect(existsSync(join(tree,REBASELINE_POLICY_V1.resyncedFile))).toBe(true);
  }finally{await closeReplicaV1(b);}
 });
@@ -192,4 +212,31 @@ test("a replica without an own retirement record publishes at once and never wri
   writeFileSync(join(tree,"x.txt"),"one more\n");
   await publishOnceV1(b);expect(existsSync(marker)).toBe(false);expect(published()).toEqual(["x.txt"]);
  }finally{await closeReplicaV1(b);}
+});
+
+/** 🧭️ An edit written before the marker on top of the applied row: a fast-forward (the applied row is still the fleet head) is kept and published, a stale one (the head moved past the applied row) is set back and its bytes kept under lost/ (`rebasedCopyV1`, twin of `edited_after_rebaseline`). */
+async function editedBeforeMarker(headMoves:boolean){
+ const {tree,put,open,marker,published}=await world();
+ const b=await open();
+ try{
+  await put("a.txt","one\n",-9000,null);await followOnceV1(b);
+  const edited=join(tree,"a.txt"),later=new Date(Date.now()+5_000);
+  writeFileSync(edited,"edit while retired\n");utimesSync(edited,later,later);
+  if(headMoves)await put("a.txt","two\n",-1000,sha("one\n"));
+  mkdirSync(join(tree,".cache","f","boot"),{recursive:true});
+  writeFileSync(marker,JSON.stringify({version:1,sequence:1,by:"lift",atMs:Date.now()+30_000}));
+  for(let round=0;round<6&&existsSync(marker);round++){await followOnceV1(b);await publishOnceV1(b);}
+  expect(existsSync(marker)).toBe(false);
+  return {text:readFileSync(edited,"utf8"),lost:existsSync(join(tree,".cache","f","lost"))?readdirSync(join(tree,".cache","f","lost"),{recursive:true}).map(String):[],published:published()};
+ }finally{await closeReplicaV1(b);}
+}
+
+test("an edit made before the marker on top of the applied head is a fast-forward: kept and published",async()=>{
+ const seen=await editedBeforeMarker(false);
+ expect(seen.text).toBe("edit while retired\n");expect(seen.published).toContain("a.txt");
+});
+
+test("an edit made before the marker while the head moved on is stale: set back to the head, its bytes kept under lost/, never published",async()=>{
+ const seen=await editedBeforeMarker(true);
+ expect(seen.text).toBe("two\n");expect(seen.lost.some(name=>name.endsWith("a.txt"))).toBe(true);expect(seen.published).not.toContain("a.txt");
 });

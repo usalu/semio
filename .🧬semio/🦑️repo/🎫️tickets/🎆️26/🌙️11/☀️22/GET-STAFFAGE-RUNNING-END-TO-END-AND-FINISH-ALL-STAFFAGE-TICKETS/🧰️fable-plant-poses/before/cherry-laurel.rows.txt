@@ -1,0 +1,16 @@
+BEFORE cherry-laurel 1:500 calm | elevation iou 0.998 h 0.0142 | front iou 0.998 h 0.0124 | plan iou 0.999 h 0.0142 PASS
+BEFORE cherry-laurel 1:500 windy | elevation iou 0.970 h 0.0516 | front iou 0.989 h 0.0248 | plan iou 0.978 h 0.0320 PASS
+BEFORE cherry-laurel 1:500 storm | elevation iou 0.917 h 0.1338 MISS | front iou 0.972 h 0.0743 | plan iou 0.936 h 0.0883 FAIL
+BEFORE cherry-laurel 1:500 wet-snow | elevation iou 0.944 h 0.1149 | front iou 0.973 h 0.0631 | plan iou 0.950 h 0.0735 PASS
+BEFORE cherry-laurel 1:200 calm | elevation iou 0.999 h 0.0075 | front iou 0.999 h 0.0075 | plan iou 0.999 h 0.0075 PASS
+BEFORE cherry-laurel 1:200 windy | elevation iou 0.999 h 0.0075 | front iou 0.998 h 0.0075 | plan iou 0.999 h 0.0075 PASS
+BEFORE cherry-laurel 1:200 storm | elevation iou 0.999 h 0.0106 | front iou 0.991 h 0.0300 | plan iou 0.997 h 0.0150 PASS
+BEFORE cherry-laurel 1:200 wet-snow | elevation iou 0.999 h 0.0075 | front iou 0.996 h 0.0150 | plan iou 0.998 h 0.0075 PASS
+BEFORE cherry-laurel 1:100 calm | elevation iou 0.999 h 0.0075 | front iou 0.999 h 0.0075 | plan iou 0.999 h 0.0037 PASS
+BEFORE cherry-laurel 1:100 windy | elevation iou 0.999 h 0.0075 | front iou 0.997 h 0.0075 | plan iou 0.997 h 0.0084 PASS
+BEFORE cherry-laurel 1:100 storm | elevation iou 0.999 h 0.0075 | front iou 0.991 h 0.0219 | plan iou 0.991 h 0.0225 PASS
+BEFORE cherry-laurel 1:100 wet-snow | elevation iou 0.999 h 0.0075 | front iou 0.993 h 0.0187 | plan iou 0.993 h 0.0219 PASS
+BEFORE cherry-laurel 1:50 calm | elevation iou 0.999 h 0.0075 | front iou 0.999 h 0.0075 | plan iou 1.000 h 0.0037 PASS
+BEFORE cherry-laurel 1:50 windy | elevation iou 0.999 h 0.0056 | front iou 0.996 h 0.0084 | plan iou 0.997 h 0.0096 PASS
+BEFORE cherry-laurel 1:50 storm | elevation iou 0.999 h 0.0075 | front iou 0.986 h 0.0350 MISS | plan iou 0.991 h 0.0235 MISS FAIL
+BEFORE cherry-laurel 1:50 wet-snow | elevation iou 0.999 h 0.0075 | front iou 0.993 h 0.0247 MISS | plan iou 0.992 h 0.0356 MISS FAIL

@@ -11,10 +11,9 @@ package model
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/usalu/semio/repo/workspace"
 	"strings"
 	"time"
-	"github.com/usalu/semio/repo/workspace"
-
 )
 
 // #region 🎫️Ticket
@@ -64,25 +63,24 @@ type TicketPlan struct {
 
 // 🔖️Ticket holds the data fields for a ticket record.
 type Ticket struct {
-	Year          int                   `json:"-" yaml:"-"`
-	Month         int                   `json:"-" yaml:"-"`
-	Day           int                   `json:"-" yaml:"-"`
-	Slug          string                `json:"-" yaml:"-"`
-	Title         string                `json:"title" yaml:"title"`
-	Emoji         string                `json:"emoji,omitempty" yaml:"emoji,omitempty"`
-	Status        TicketStatus          `json:"status" yaml:"status"`
-	Description   string                `json:"description,omitempty" yaml:"description,omitempty"`
-	Summary       string                `json:"summary,omitempty" yaml:"summary,omitempty"`
-	Management    *TicketManagementData `json:"github,omitempty" yaml:"github,omitempty"`
-	Goal          string                `json:"goal,omitempty" yaml:"goal,omitempty"`
-	Parent        string                `json:"parent,omitempty" yaml:"parent,omitempty"`
-	Plan          *TicketPlan           `json:"plan,omitempty" yaml:"plan,omitempty"`
-	Sessions      []string              `json:"sessions,omitempty" yaml:"sessions,omitempty"`
-	Interactions  []Interaction         `json:"interactions,omitempty" yaml:"interactions,omitempty"`
-	Agents        []TicketAgent         `json:"agents,omitempty" yaml:"agents,omitempty"`
-	FolderPath    string                `json:"-" yaml:"-"`
-	JsonPath      string                `json:"-" yaml:"-"`
-	ImportantPath string                `json:"-" yaml:"-"`
+	Year         int                   `json:"-" yaml:"-"`
+	Month        int                   `json:"-" yaml:"-"`
+	Day          int                   `json:"-" yaml:"-"`
+	Slug         string                `json:"-" yaml:"-"`
+	Title        string                `json:"title" yaml:"title"`
+	Emoji        string                `json:"emoji,omitempty" yaml:"emoji,omitempty"`
+	Status       TicketStatus          `json:"status" yaml:"status"`
+	Description  string                `json:"description,omitempty" yaml:"description,omitempty"`
+	Summary      string                `json:"summary,omitempty" yaml:"summary,omitempty"`
+	Management   *TicketManagementData `json:"github,omitempty" yaml:"github,omitempty"`
+	Goal         string                `json:"goal,omitempty" yaml:"goal,omitempty"`
+	Parent       string                `json:"parent,omitempty" yaml:"parent,omitempty"`
+	Plan         *TicketPlan           `json:"plan,omitempty" yaml:"plan,omitempty"`
+	Sessions     []string              `json:"sessions,omitempty" yaml:"sessions,omitempty"`
+	Interactions []Interaction         `json:"interactions,omitempty" yaml:"interactions,omitempty"`
+	Agents       []TicketAgent         `json:"agents,omitempty" yaml:"agents,omitempty"`
+	FolderPath   string                `json:"-" yaml:"-"`
+	JsonPath     string                `json:"-" yaml:"-"`
 }
 
 func AppendTicketSessionID(ticket *Ticket, sessionID string) {

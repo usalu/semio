@@ -18,7 +18,7 @@ import type { SolvedFrame } from "../🦴️rig/🟦️.ts";
 export const PLANT_HZ = 240;
 
 /** 🧾️ One bone offset with all components present. */
-export type FullOffset = { readonly angleDeg: number; readonly abductionDeg: number; readonly twistDeg: number; readonly dx: number; readonly dy: number };
+export type FullOffset = { readonly angleDeg: number; readonly abductionDeg: number; readonly twistDeg: number; readonly dx: number; readonly dy: number; readonly dz: number };
 
 /** 🎬️ Everything a clip or pose defines at one instant. `timeS` is the absolute query time (never wrapped), `clipTimeS` the wrapped or clamped clip phase; `loads` are blended but not yet multiplied by `loadScales`. */
 export type Sample = {
@@ -201,14 +201,14 @@ export function phaseAt(clip: Clip, timeS: number): Slug | null {
   return null;
 }
 
-const ZERO_OFFSET: FullOffset = { angleDeg: 0, abductionDeg: 0, twistDeg: 0, dx: 0, dy: 0 };
+const ZERO_OFFSET: FullOffset = { angleDeg: 0, abductionDeg: 0, twistDeg: 0, dx: 0, dy: 0, dz: 0 };
 
 function lerp(a: number, b: number, w: number): number {
   return a + (b - a) * w;
 }
 
 function fullOffset(offset: BoneOffset | undefined): FullOffset {
-  return offset === undefined ? ZERO_OFFSET : { angleDeg: offset.angleDeg ?? 0, abductionDeg: offset.abductionDeg ?? 0, twistDeg: offset.twistDeg ?? 0, dx: offset.dx ?? 0, dy: offset.dy ?? 0 };
+  return offset === undefined ? ZERO_OFFSET : { angleDeg: offset.angleDeg ?? 0, abductionDeg: offset.abductionDeg ?? 0, twistDeg: offset.twistDeg ?? 0, dx: offset.dx ?? 0, dy: offset.dy ?? 0, dz: offset.dz ?? 0 };
 }
 
 function keyOffsets(asset: Asset, pose: Pose, overrides: Readonly<Record<Slug, BoneOffset>> | undefined): Record<Slug, FullOffset> {
@@ -226,7 +226,7 @@ function blendOffsets(a: Readonly<Record<Slug, FullOffset>>, b: Readonly<Record<
   for (const id of Object.keys(a)) {
     const x = a[id]!;
     const y = b[id]!;
-    result[id] = { angleDeg: lerp(x.angleDeg, y.angleDeg, w), abductionDeg: lerp(x.abductionDeg, y.abductionDeg, w), twistDeg: lerp(x.twistDeg, y.twistDeg, w), dx: lerp(x.dx, y.dx, w), dy: lerp(x.dy, y.dy, w) };
+    result[id] = { angleDeg: lerp(x.angleDeg, y.angleDeg, w), abductionDeg: lerp(x.abductionDeg, y.abductionDeg, w), twistDeg: lerp(x.twistDeg, y.twistDeg, w), dx: lerp(x.dx, y.dx, w), dy: lerp(x.dy, y.dy, w), dz: lerp(x.dz, y.dz, w) };
   }
   return result;
 }
@@ -426,6 +426,7 @@ function core(asset: Asset, clip: Clip, timeS: number, cycle = 0): Core {
         twistDeg: angular ? mix((d) => d.offsets[id]!.twistDeg, joint.twistMinDeg ?? -180, joint.twistMaxDeg ?? 180) : mix((d) => d.offsets[id]!.twistDeg),
         dx,
         dy,
+        dz: joint.swayMinM !== undefined || joint.swayMaxM !== undefined ? mix((d) => d.offsets[id]!.dz, joint.swayMinM, joint.swayMaxM) : mix((d) => d.offsets[id]!.dz),
       };
     }
     root = { x: mix((d) => d.root.x), y: mix((d) => d.root.y), angleDeg: mix((d) => d.root.angleDeg) };
@@ -435,7 +436,7 @@ function core(asset: Asset, clip: Clip, timeS: number, cycle = 0): Core {
     for (const bone of asset.rig.bones) {
       const id = bone.id;
       const o = offsets[id]!;
-      turned[id] = { angleDeg: o.angleDeg + cycle * turn((d) => d.offsets[id]!.angleDeg), abductionDeg: o.abductionDeg, twistDeg: o.twistDeg + (bone.joint.continuousTwist ? cycle * turn((d) => d.offsets[id]!.twistDeg) : 0), dx: o.dx + cycle * turn((d) => d.offsets[id]!.dx), dy: o.dy + cycle * turn((d) => d.offsets[id]!.dy) };
+      turned[id] = { angleDeg: o.angleDeg + cycle * turn((d) => d.offsets[id]!.angleDeg), abductionDeg: o.abductionDeg, twistDeg: o.twistDeg + (bone.joint.continuousTwist ? cycle * turn((d) => d.offsets[id]!.twistDeg) : 0), dx: o.dx + cycle * turn((d) => d.offsets[id]!.dx), dy: o.dy + cycle * turn((d) => d.offsets[id]!.dy), dz: o.dz + cycle * turn((d) => d.offsets[id]!.dz) };
     }
     offsets = turned;
     root = { x: root.x + cycle * turn((d) => d.root.x), y: root.y + cycle * turn((d) => d.root.y), angleDeg: root.angleDeg + cycle * turn((d) => d.root.angleDeg) };

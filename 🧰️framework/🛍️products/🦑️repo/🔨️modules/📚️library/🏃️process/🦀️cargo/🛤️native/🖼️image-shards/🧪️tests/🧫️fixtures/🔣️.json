@@ -2104,8 +2104,8 @@
         "hostFreeBytes": 214748364800
       },
       "verdict": {
-        "kind": "grows",
-        "targetBytes": 10737418240
+        "kind": "capped",
+        "reason": "unsupported"
       }
     },
     {
@@ -2121,8 +2121,8 @@
         "hostFreeBytes": 214748364800
       },
       "verdict": {
-        "kind": "grows",
-        "targetBytes": 10737418240
+        "kind": "capped",
+        "reason": "unsupported"
       }
     },
     {
@@ -2156,8 +2156,8 @@
         "hostFreeBytes": 214748364800
       },
       "verdict": {
-        "kind": "grows",
-        "targetBytes": 16106127360
+        "kind": "capped",
+        "reason": "unsupported"
       }
     },
     {
@@ -2173,8 +2173,8 @@
         "hostFreeBytes": 214748364800
       },
       "verdict": {
-        "kind": "grows",
-        "targetBytes": 16106127360
+        "kind": "capped",
+        "reason": "unsupported"
       }
     },
     {
@@ -2209,7 +2209,7 @@
       },
       "verdict": {
         "kind": "capped",
-        "reason": "host-short"
+        "reason": "unsupported"
       }
     },
     {
@@ -2226,7 +2226,7 @@
       },
       "verdict": {
         "kind": "capped",
-        "reason": "host-short"
+        "reason": "unsupported"
       }
     },
     {
@@ -2263,7 +2263,7 @@
       },
       "verdict": {
         "kind": "capped",
-        "reason": "budget"
+        "reason": "unsupported"
       }
     },
     {
@@ -2281,7 +2281,7 @@
       },
       "verdict": {
         "kind": "capped",
-        "reason": "budget"
+        "reason": "unsupported"
       }
     },
     {
@@ -2317,8 +2317,8 @@
         "budgetRoomBytes": 3221225472
       },
       "verdict": {
-        "kind": "grows",
-        "targetBytes": 10737418240
+        "kind": "capped",
+        "reason": "unsupported"
       }
     },
     {
@@ -2335,8 +2335,8 @@
         "budgetRoomBytes": 3221225472
       },
       "verdict": {
-        "kind": "grows",
-        "targetBytes": 10737418240
+        "kind": "capped",
+        "reason": "unsupported"
       }
     },
     {
@@ -2370,8 +2370,8 @@
         "hostFreeBytes": 536870912000
       },
       "verdict": {
-        "kind": "grows",
-        "targetBytes": 53687091200
+        "kind": "capped",
+        "reason": "unsupported"
       }
     },
     {
@@ -2387,8 +2387,8 @@
         "hostFreeBytes": 536870912000
       },
       "verdict": {
-        "kind": "grows",
-        "targetBytes": 53687091200
+        "kind": "capped",
+        "reason": "unsupported"
       }
     },
     {
@@ -2424,8 +2424,8 @@
         "hostKeepBytes": 53687091200
       },
       "verdict": {
-        "kind": "grows",
-        "targetBytes": 10737418240
+        "kind": "capped",
+        "reason": "unsupported"
       }
     },
     {
@@ -2442,8 +2442,8 @@
         "hostKeepBytes": 53687091200
       },
       "verdict": {
-        "kind": "grows",
-        "targetBytes": 10737418240
+        "kind": "capped",
+        "reason": "unsupported"
       }
     },
     {
@@ -2478,7 +2478,7 @@
       },
       "verdict": {
         "kind": "capped",
-        "reason": "below-threshold"
+        "reason": "unsupported"
       }
     },
     {
@@ -2495,7 +2495,7 @@
       },
       "verdict": {
         "kind": "capped",
-        "reason": "below-threshold"
+        "reason": "unsupported"
       }
     }
   ],

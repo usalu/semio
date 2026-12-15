@@ -61,6 +61,49 @@ fn native_mutation_text_and_binary_round_trip_change_seed() {
     );
 }
 
+fn tuned_solver() -> crate::schema::snapshot::Wfc3dSolver {
+    use crate::schema::snapshot::{Wfc3dHeuristic, Wfc3dRestart, Wfc3dRestartKind, Wfc3dSolver};
+    Wfc3dSolver { heuristic: Wfc3dHeuristic::Mrv, max_backtracks: Some(1000), restart: Wfc3dRestart { kind: Wfc3dRestartKind::Geometric, base: Some(8), factor: Some(1.5) }, max_attempts: 3 }
+}
+
+#[test]
+fn native_mutation_text_and_binary_round_trip_change_solver() {
+    for solver in [tuned_solver(), crate::schema::snapshot::Wfc3dSolver::default()] {
+        let operation = mutation_builders::change_solver(solver);
+        let line = mutation_text::print_op(&operation);
+        assert!(line.starts_with("change-solver "), "{line}");
+        assert_eq!(mutation_text::parse_op(&line).expect("op text parses"), operation);
+        let bytes = mutation_binary::encode_op(&operation).expect("op binary encodes");
+        assert_eq!(mutation_binary::decode_op(&bytes).expect("op binary decodes"), operation);
+    }
+}
+
+#[test]
+fn invalid_solver_settings_are_refused_by_the_text_codec() {
+    for line in [
+        "change-solver heuristic=\"mrv\" restart-kind=\"never\" max-attempts=0",
+        "change-solver heuristic=\"bogus\" restart-kind=\"never\" max-attempts=1",
+        "change-solver heuristic=\"mrv\" restart-kind=\"fixed\" max-attempts=1",
+    ] {
+        assert!(mutation_text::parse_op(line).is_err(), "{line}");
+    }
+}
+
+#[test]
+fn solver_settings_round_trip_through_every_snapshot_carrier() {
+    let mut document = two_room_corridor::snapshot();
+    document.solver = tuned_solver();
+    let printed = snapshot_text::print_dsl(&document);
+    assert_eq!(snapshot_text::parse_dsl(&printed).expect("snapshot text parses"), document);
+    let bytes = snapshot_binary::encode(&document);
+    assert_eq!(snapshot_binary::decode(&bytes).expect("snapshot pack decodes"), document);
+}
+
+#[test]
+fn default_solver_leaves_the_printed_document_unchanged() {
+    assert!(!snapshot_text::print_dsl(&two_room_corridor::snapshot()).contains("solver"));
+}
+
 #[test]
 fn stdio_txt_leaf_round_trips_tower_stack() {
     let document = tower_stack::snapshot();

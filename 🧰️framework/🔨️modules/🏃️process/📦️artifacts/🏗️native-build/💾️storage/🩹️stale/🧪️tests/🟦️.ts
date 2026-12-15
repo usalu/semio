@@ -67,3 +67,16 @@ test("the store opens a pre-sibling journal cleanly: it retires the journal with
   expect(readdirSync(root).sort()).toEqual(["manifests"]);
  }finally{rmSync(base,{recursive:true,force:true});}
 },60000);
+
+test("a stale journal also plans the funded sibling children of its parent (<parent directory>-<hash>), never any other path outside the root",async()=>{
+ const base=fixture(),parentDirectory=join(base,"n"),root=join(parentDirectory,"m"),hash="1a4bbf52523edd8f76e707dfd4d0e61602f61870",sibling=join(base,"n-"+hash),stranger=join(base,"other-"+hash),escaped=join(base,"..","elsewhere");
+ try{
+  const lines=[{type:"allocation",allocation:{child:{directory:sibling}}},{type:"allocation",allocation:{child:{directory:stranger}}},{type:"allocation",allocation:{child:{directory:escaped}}},{type:"allocation",allocation:{child:{directory:join(root,"nested","a")}}}].map(line=>JSON.stringify(line)).join("\n")+"\n";
+  const plan=planStaleNativeStorageRetirementV1(root,lines);
+  expect([...plan!.targets].sort()).toEqual([join(root,"nested"),sibling].sort());
+  mkdirSync(join(sibling,"m"),{recursive:true});writeFileSync(join(sibling,"fixed.dmg"),"x");mkdirSync(root,{recursive:true});writeFileSync(join(root,"storage-events.jsonl"),lines);
+  const mounted=new Set([join(sibling,"m")]),detached:string[]=[];
+  await retireStaleNativeStorageV1(root,join(root,"storage-events.jsonl"),plan!,{mountPoints:()=>[...mounted],detach:point=>{detached.push(point);mounted.delete(point);}});
+  expect(detached).toEqual([join(sibling,"m")]);expect(existsSync(sibling)).toBe(false);expect(existsSync(join(root,"storage-events.jsonl"))).toBe(false);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});

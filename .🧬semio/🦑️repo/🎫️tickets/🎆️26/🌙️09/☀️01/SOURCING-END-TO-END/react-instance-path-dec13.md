@@ -1,0 +1,7 @@
+# Bounded Serve Instance Paths — 2026-12-13
+
+The managed aa8a cut built and staged all four components with zero compiler failures, then its actual captured child refused `Browser inventory path grant exceeded` while verifying its serve instance. The cut-scoped source modules fit the 256-unit guard; the instance placement included `browser/prototype/instances/<owner>/sourcing/{modules,extensions}` and produced Windows module paths of 262 UTF-16 units and extension paths up to 265 units /269 UTF-8 bytes. No browser or History receipt was produced.
+
+Serve instances now use the same validated Products root and full source-cut digest but place their profile under compact `i/<profile>`, with `m` and `e` directories. Layout creation, listing and environment root resolution share that authority; uncut, cut and profile namespaces remain distinct. Seeding inventories source files and refuses projected final and atomic temporary paths exceeding 256 UTF-16 units or UTF-8 bytes before instance content writes. Existing source publication paths and guards are unchanged.
+
+The new neutral long-name fixture first failed at 262 units, then passed. SQLite independently checked UTF-8 byte lengths. The focused layout, scoped profile/uncut isolation, escape/overflow and actual pre-copy seed refusal plus compact replacement tests passed 5 tests /50 assertions; `repo limits` reported nothing near or over. Independent exact old-instance roster projection found maxima 240 UTF-16 units /244 UTF-8 bytes, leaving headroom for the existing eight-character temporary staging name.

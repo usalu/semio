@@ -1,560 +1,2047 @@
 {
- "$schema": "http://json-schema.org/draft-07/schema#",
- "$id": "https://semio.tech/framework/repo/shared-worktree/attest/v1",
- "title": "Shared worktree attestation: what one worker holds, the fleet verdict over all workers and the language-agnostic fixture",
- "definitions": {
-  "GapReadPolicy": {"const":{"events":50000,"segments":8}},
-  "ViewReadPolicy": {"const":{"parallelOrigins":4}},
-  "Hlc": {"type": "string", "pattern": "^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$"},
-  "OriginId": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
-  "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-  "ShortSha": {"type": "string", "pattern": "^[0-9a-f]{12}$"},
-  "Oid": {"type": "string", "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"},
-  "Platform": {"type": "string", "pattern": "^[a-z0-9]{3,16}$"},
-  "Count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-  "Judged": {"type": "object", "additionalProperties": false, "required": ["missing", "extra", "digest"], "description": "EN: how far the manifest stands from the plain fold of the journals because of the verdicts of this replica: live shared paths its held, refused, quarantined or stale-put verdicts keep out (missing) or keep in (extra), and the xor of their path hashes; manifestRows + missing - extra and manifestDigest xor digest are equal on every replica at equal cursors. DE: wie weit das Manifest wegen der Urteile dieses Replikats vom reinen Fold der Journale abweicht: lebende geteilte Pfade, die seine Halte-, Ablehnungs-, Quarantäne- oder Stale-Put-Urteile draußen halten (missing) oder drinnen halten (extra), und das Xor ihrer Pfad-Hashes; manifestRows + missing - extra und manifestDigest xor digest sind bei gleichen Cursorn auf jedem Replikat gleich.", "properties": {"missing": {"$ref": "#/definitions/Count"}, "extra": {"$ref": "#/definitions/Count"}, "digest": {"type": "string", "pattern": "^[0-9a-f]{16}$"}}},
-  "Position": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["bytes", "segment"],
-   "properties": {"segment": {"$ref": "#/definitions/Count"}, "bytes": {"$ref": "#/definitions/Count"}}
-  },
-  "Buckets": {"type": "string", "pattern": "^[0-9a-f]{1024}$"},
-  "Mask": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-  "Cut": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Position"}},
-  "ManifestCheckpoint": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["buckets", "cursors", "files", "manifest", "wallMs"],
-   "properties": {
-    "cursors": {"$ref": "#/definitions/Cut"},
-    "wallMs": {"$ref": "#/definitions/Count"},
-    "files": {"$ref": "#/definitions/Count"},
-    "manifest": {"$ref": "#/definitions/Sha256"},
-    "buckets": {"$ref": "#/definitions/Buckets"}
-   }
-  },
-  "GitCheckpoint": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["cursors", "head", "indexTree", "wallMs"],
-   "properties": {
-    "cursors": {"$ref": "#/definitions/Cut"},
-    "until": {"$ref": "#/definitions/Cut"},
-    "wallMs": {"$ref": "#/definitions/Count"},
-    "head": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Oid"}]},
-    "indexTree": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Oid"}]}
-   }
-  },
-  "ViewCheckpoint": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["buckets", "cursors", "digest", "pending", "wallMs"],
-   "properties": {
-    "cursors": {"$ref": "#/definitions/Cut"},
-    "until": {"$ref": "#/definitions/Cut"},
-    "wallMs": {"$ref": "#/definitions/Count"},
-    "digest": {"$ref": "#/definitions/Sha256"},
-    "buckets": {"$ref": "#/definitions/Buckets"},
-    "pending": {"$ref": "#/definitions/Mask"}
-   }
-  },
-  "Checkpoints": {
-   "type": "object",
-   "additionalProperties": false,
-   "properties": {
-    "manifest": {"$ref": "#/definitions/ManifestCheckpoint"},
-    "git": {"$ref": "#/definitions/GitCheckpoint"},
-    "view": {"$ref": "#/definitions/ViewCheckpoint"}
-   }
-  },
-  "View": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["deleted", "digest", "modified", "staged", "untracked"],
-   "properties": {
-    "staged": {"$ref": "#/definitions/Count"},
-    "modified": {"$ref": "#/definitions/Count"},
-    "deleted": {"$ref": "#/definitions/Count"},
-    "untracked": {"$ref": "#/definitions/Count"},
-    "digest": {"$ref": "#/definitions/Sha256"},
-    "stale": {"type": "boolean"}
-   }
-  },
-  "Percentile": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]},
-  "Quantiles": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["p50", "p95"],
-   "properties": {"p50": {"$ref": "#/definitions/Percentile"}, "p95": {"$ref": "#/definitions/Percentile"}}
-  },
-  "TierName": {"enum": ["file", "hot", "sweep", "view", "walk"]},
-  "TierReport": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["dutyPercent", "lastMs", "passes"],
-   "properties": {
-    "passes": {"$ref": "#/definitions/Count"},
-    "lastMs": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]},
-    "dutyPercent": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 0, "maximum": 100}]}
-   }
-  },
-  "Latency": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["applyMs", "publishMs", "samples", "tiers"],
-   "properties": {
-    "tiers": {"type": "object", "additionalProperties": false, "required": ["file", "hot", "sweep", "view", "walk"], "properties": {"hot": {"$ref": "#/definitions/TierReport"}, "sweep": {"$ref": "#/definitions/TierReport"}, "file": {"$ref": "#/definitions/TierReport"}, "walk": {"$ref": "#/definitions/TierReport"}, "view": {"$ref": "#/definitions/TierReport"}}},
-    "publishMs": {"$ref": "#/definitions/Quantiles"},
-    "applyMs": {"$ref": "#/definitions/Quantiles"},
-    "samples": {"type": "object", "additionalProperties": false, "required": ["apply", "publish"], "properties": {"publish": {"$ref": "#/definitions/Count"}, "apply": {"$ref": "#/definitions/Count"}}}
-   }
-  },
-  "Volume": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["caseInsensitive", "longPaths", "normalisationInsensitive", "symlinks"],
-   "properties": {
-    "caseInsensitive": {"type": "boolean"},
-    "normalisationInsensitive": {"type": "boolean"},
-    "symlinks": {"type": "boolean"},
-    "longPaths": {"anyOf": [{"type": "null"}, {"type": "boolean"}]}
-   }
-  },
-  "Guards": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["caseIgnore", "caseMismatch", "infoExclude", "links", "modeMismatch", "overBudget", "pins", "trackedIgnored", "trackedRefused", "version", "volume"],
-   "properties": {
-    "version": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^[0-9]+(?:\\.[0-9]+)*$"}]},
-    "pins": {"$ref": "#/definitions/ShortSha"},
-    "volume": {"$ref": "#/definitions/Volume"},
-    "infoExclude": {"$ref": "#/definitions/Count"},
-    "caseIgnore": {"$ref": "#/definitions/Count"},
-    "caseMismatch": {"$ref": "#/definitions/Count"},
-    "trackedIgnored": {"$ref": "#/definitions/Count"},
-    "trackedRefused": {"$ref": "#/definitions/Count"},
-    "links": {"$ref": "#/definitions/Count"},
-    "overBudget": {"$ref": "#/definitions/Count"},
-    "modeMismatch": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]}
-   }
-  },
-  "GitHead": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["commit", "ref"],
-   "properties": {"ref": {"type": "string", "minLength": 1, "maxLength": 1024}, "commit": {"$ref": "#/definitions/Oid"}}
-  },
-  "UnobservedLatency": {"const":{
-   "publishMs":{"p50":null,"p95":null},"applyMs":{"p50":null,"p95":null},"samples":{"publish":0,"apply":0},
-   "tiers":{"hot":{"passes":0,"lastMs":null,"dutyPercent":null},"sweep":{"passes":0,"lastMs":null,"dutyPercent":null},"file":{"passes":0,"lastMs":null,"dutyPercent":null},"walk":{"passes":0,"lastMs":null,"dutyPercent":null},"view":{"passes":0,"lastMs":null,"dutyPercent":null}}
-  }},
-  "Activity": {
-    "description": "EN: the record `origins/<origin>/activity.json`, written by the thread of the duties of a daemon next to its attestation but NOT inside it (the attestation is a closed record that older daemons read as absent when it carries an unknown field): the loop `stage` the daemon is in (a lap of the loop or a named step inside it, such as `refresh` or `apply`) and `sinceMs` it entered it, `progressMs` when `done` last changed, `done` of `total` queued paths since the daemon started at `startedMs`, and the `turnMs` and per-stage milliseconds (`stages`) of the last loop turn; all times are of the machine itself, as is `wallMs` of the record, so a healer compares them with each other and never with its own clock. The record keeps coming while a loop turn runs, so a stage that stands still with no progress names the hang. DE: der Datensatz `origins/<origin>/activity.json`, vom Pflichten-Thread eines Daemons neben seiner Attestierung, aber NICHT in ihr geschrieben (die Attestierung ist ein geschlossener Datensatz, den ältere Daemons bei einem unbekannten Feld als fehlend lesen): die Schleifenstufe `stage` des Daemons (eine Runde der Schleife oder ein benannter Schritt darin, etwa `refresh` oder `apply`) und seit wann (`sinceMs`), `progressMs` der letzten Änderung von `done`, `done` von `total` eingereihten Pfaden seit dem Start um `startedMs` sowie `turnMs` und Millisekunden je Stufe (`stages`) des letzten Schleifendurchlaufs; alle Zeiten stammen vom Rechner selbst, ebenso `wallMs` des Datensatzes, ein Heiler vergleicht sie also untereinander und nie mit seiner eigenen Uhr. Der Datensatz kommt auch während eines Durchlaufs, eine stehende Stufe ohne Fortschritt benennt also den Hänger.",
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["done", "originId", "progressMs", "sinceMs", "stage", "stages", "startedMs", "total", "turnMs", "version", "wallMs"],
-    "properties": {
-      "version": {"const": 1},
-      "originId": {"$ref": "#/definitions/OriginId"},
-      "wallMs": {"$ref": "#/definitions/Count"},
-      "stage": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$"},
-      "sinceMs": {"$ref": "#/definitions/Count"},
-      "progressMs": {"$ref": "#/definitions/Count"},
-      "startedMs": {"$ref": "#/definitions/Count"},
-      "done": {"$ref": "#/definitions/Count"},
-      "total": {"$ref": "#/definitions/Count"},
-      "turnMs": {"$ref": "#/definitions/Count"},
-      "stages": {"type": "object", "maxProperties": 16, "additionalProperties": {"$ref": "#/definitions/Count"}},
-      "absorb": {"type": "object", "additionalProperties": false, "required": ["examined", "left", "settled"], "properties": {"examined": {"$ref": "#/definitions/Count"}, "settled": {"$ref": "#/definitions/Count"}, "left": {"$ref": "#/definitions/Count"}}}
-    }
-  },
-  "Attestation": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["code", "cursors", "files", "groupId", "guards", "head", "hlc", "indexTree", "latency", "manifest", "originId", "platform", "queue", "sync", "version", "view", "wallMs"],
-   "properties": {
-    "version": {"const": 1},
-    "originId": {"$ref": "#/definitions/OriginId"},
-    "groupId": {"$ref": "#/definitions/OriginId"},
-    "platform": {"$ref": "#/definitions/Platform"},
-    "wallMs": {"$ref": "#/definitions/Count"},
-    "hlc": {"$ref": "#/definitions/Hlc"},
-    "sync": {"type": "boolean"},
-    "code": {"$ref": "#/definitions/Sha256"},
-    "daemonDigest": {"$ref": "#/definitions/Sha256"},
-    "capabilities": {"type": "array", "items": {"type": "string"}},
-    "snapshot": {"$ref": "#/definitions/Sha256"},
-    "eventSource": {"$ref": "#/definitions/EventSource"},
-    "localGit": {"$ref": "#/definitions/LocalGit"},
-    "publishCode": {"$ref": "#/definitions/Count"},
-    "cursors": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Position"}},
-    "files": {"$ref": "#/definitions/Count"},
-    "expected": {"$ref": "#/definitions/Count"},
-    "manifestRows": {"$ref": "#/definitions/Count"},
-    "manifestDigest": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
-    "manifestFinding": {"type": "string", "minLength": 1},
-    "manifestHeads": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
-    "manifestBasis": {"enum": ["none", "save", "journal"]},
-    "manifestExplained": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Count"}},
-    "manifestJudged": {"$ref": "#/definitions/Judged"},
-    "publishGround": {"enum": ["ok", "unsealed", "basis", "register"], "description": "EN: why this replica publishes or does not (`PublishGroundCase` of the tiers schema): `ok` it publishes; `unsealed` the native binary that runs is not a sealed one of the store, so it only receives; `basis` the manifest is not proven by the journals (basis none or save); `register` the live register disagrees with the manifest corrected by `manifestJudged` beyond the bound. DE: warum diese Replik veröffentlicht oder nicht (`PublishGroundCase` des Tiers-Schemas): `ok` sie veröffentlicht; `unsealed` die laufende native Binärdatei ist keine versiegelte des Stores, sie empfängt nur; `basis` das Manifest ist nicht durch die Journale belegt; `register` das lebende Register weicht vom mit `manifestJudged` berichtigten Manifest über die Grenze ab."},
-    "unappliable": {"type": "object", "additionalProperties": false, "required": ["count", "examples"], "properties": {"count": {"$ref": "#/definitions/Count"}, "examples": {"type": "array", "maxItems": 5, "items": {"type": "object", "additionalProperties": false, "required": ["path", "reason"], "properties": {"path": {"type": "string"}, "reason": {"type": "string"}}}}}},
-    "manifest": {"$ref": "#/definitions/Sha256"},
-    "head": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/GitHead"}]},
-    "indexTree": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Oid"}]},
-    "view": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/View"}]},
-    "guards": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Guards"}]},
-    "latency": {"$ref": "#/definitions/Latency"},
-    "queue": {
-     "type": "object",
-     "additionalProperties": false,
-     "required": ["incoming"],
-     "description": "EN: `blobs` are the hashes of the puts this origin has queued and not applied yet (the unappliable ones first, then by path), at most `maxItems`; the compaction of the store keeps every blob an attestation that is not older than the stale limit still names, so a reclaim never strands a head that a worker has yet to apply. DE: `blobs` sind die Hashes der Puts, die dieser Origin eingereiht und noch nicht angewendet hat (zuerst die nicht anwendbaren, dann nach Pfad), höchstens `maxItems`; die Verdichtung des Stores behält jeden Blob, den eine Bescheinigung nennt, die nicht älter als die Stale-Grenze ist, damit eine Freigabe nie einen Stand strandet, den ein Worker noch anwenden muss.",
-     "properties": {"incoming": {"$ref": "#/definitions/Count"}, "blobs": {"type": "array", "maxItems": 4096, "uniqueItems": true, "items": {"$ref": "#/definitions/Sha256"}}}
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/shared-worktree/attest/v1",
+  "title": "Shared worktree attestation: what one worker holds, the fleet verdict over all workers and the language-agnostic fixture",
+  "definitions": {
+    "GapReadPolicy": {
+      "const": {
+        "events": 50000,
+        "segments": 8
+      }
     },
-    "checkpoints": {"$ref": "#/definitions/Checkpoints"},
-    "pending": {
-     "type": "object",
-     "additionalProperties": false,
-     "required": ["code", "ok", "reason"],
-     "properties": {"code": {"$ref": "#/definitions/Sha256"}, "ok": {"const": false}, "reason": {"type": "string", "maxLength": 512}}
+    "ViewReadPolicy": {
+      "const": {
+        "parallelOrigins": 4
+      }
     },
-    "failures": {
-     "type": "array",
-     "maxItems": 8,
-     "items": {
+    "Hlc": {
+      "type": "string",
+      "pattern": "^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "OriginId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "ShortSha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    },
+    "Oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
+    },
+    "Platform": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{3,16}$"
+    },
+    "Count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "Judged": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["count", "kind", "lastMs"],
-      "properties": {"kind": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"}, "count": {"$ref": "#/definitions/Count"}, "lastMs": {"$ref": "#/definitions/Count"}}
-     }
+      "required": [
+        "missing",
+        "extra",
+        "digest"
+      ],
+      "description": "EN: how far the manifest stands from the plain fold of the journals because of the verdicts of this replica: live shared paths its held, refused, quarantined or stale-put verdicts keep out (missing) or keep in (extra), and the xor of their path hashes; manifestRows + missing - extra and manifestDigest xor digest are equal on every replica at equal cursors. DE: wie weit das Manifest wegen der Urteile dieses Replikats vom reinen Fold der Journale abweicht: lebende geteilte Pfade, die seine Halte-, Ablehnungs-, Quarantäne- oder Stale-Put-Urteile draußen halten (missing) oder drinnen halten (extra), und das Xor ihrer Pfad-Hashes; manifestRows + missing - extra und manifestDigest xor digest sind bei gleichen Cursorn auf jedem Replikat gleich.",
+      "properties": {
+        "missing": {
+          "$ref": "#/definitions/Count"
+        },
+        "extra": {
+          "$ref": "#/definitions/Count"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      }
     },
-    "fallback": {
-     "type": "object",
-     "additionalProperties": false,
-     "required": ["guard", "reason", "source"],
-     "properties": {"guard": {"const": "code-fallback"}, "source": {"enum": ["snapshot", "store"]}, "reason": {"type": "string", "maxLength": 512}}
+    "Position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bytes",
+        "segment"
+      ],
+      "properties": {
+        "segment": {
+          "$ref": "#/definitions/Count"
+        },
+        "bytes": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "Buckets": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{1024}$"
+    },
+    "Mask": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Cut": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Position"
+      }
+    },
+    "ManifestCheckpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "buckets",
+        "cursors",
+        "files",
+        "manifest",
+        "wallMs"
+      ],
+      "properties": {
+        "cursors": {
+          "$ref": "#/definitions/Cut"
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "files": {
+          "$ref": "#/definitions/Count"
+        },
+        "manifest": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "buckets": {
+          "$ref": "#/definitions/Buckets"
+        }
+      }
+    },
+    "GitCheckpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cursors",
+        "head",
+        "indexTree",
+        "wallMs"
+      ],
+      "properties": {
+        "cursors": {
+          "$ref": "#/definitions/Cut"
+        },
+        "until": {
+          "$ref": "#/definitions/Cut"
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "head": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Oid"
+            }
+          ]
+        },
+        "indexTree": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Oid"
+            }
+          ]
+        }
+      }
+    },
+    "ViewCheckpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "buckets",
+        "cursors",
+        "digest",
+        "pending",
+        "wallMs"
+      ],
+      "properties": {
+        "cursors": {
+          "$ref": "#/definitions/Cut"
+        },
+        "until": {
+          "$ref": "#/definitions/Cut"
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "digest": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "buckets": {
+          "$ref": "#/definitions/Buckets"
+        },
+        "pending": {
+          "$ref": "#/definitions/Mask"
+        }
+      }
+    },
+    "Checkpoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "manifest": {
+          "$ref": "#/definitions/ManifestCheckpoint"
+        },
+        "git": {
+          "$ref": "#/definitions/GitCheckpoint"
+        },
+        "view": {
+          "$ref": "#/definitions/ViewCheckpoint"
+        }
+      }
+    },
+    "View": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deleted",
+        "digest",
+        "modified",
+        "staged",
+        "untracked"
+      ],
+      "properties": {
+        "staged": {
+          "$ref": "#/definitions/Count"
+        },
+        "modified": {
+          "$ref": "#/definitions/Count"
+        },
+        "deleted": {
+          "$ref": "#/definitions/Count"
+        },
+        "untracked": {
+          "$ref": "#/definitions/Count"
+        },
+        "digest": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "stale": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Percentile": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/Count"
+        }
+      ]
+    },
+    "Quantiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "p50",
+        "p95"
+      ],
+      "properties": {
+        "p50": {
+          "$ref": "#/definitions/Percentile"
+        },
+        "p95": {
+          "$ref": "#/definitions/Percentile"
+        }
+      }
+    },
+    "TierName": {
+      "enum": [
+        "file",
+        "hot",
+        "sweep",
+        "view",
+        "walk"
+      ]
+    },
+    "TierReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dutyPercent",
+        "lastMs",
+        "passes"
+      ],
+      "properties": {
+        "passes": {
+          "$ref": "#/definitions/Count"
+        },
+        "lastMs": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Count"
+            }
+          ]
+        },
+        "dutyPercent": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          ]
+        }
+      }
+    },
+    "Latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applyMs",
+        "publishMs",
+        "samples",
+        "tiers"
+      ],
+      "properties": {
+        "tiers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "hot",
+            "sweep",
+            "view",
+            "walk"
+          ],
+          "properties": {
+            "hot": {
+              "$ref": "#/definitions/TierReport"
+            },
+            "sweep": {
+              "$ref": "#/definitions/TierReport"
+            },
+            "file": {
+              "$ref": "#/definitions/TierReport"
+            },
+            "walk": {
+              "$ref": "#/definitions/TierReport"
+            },
+            "view": {
+              "$ref": "#/definitions/TierReport"
+            }
+          }
+        },
+        "publishMs": {
+          "$ref": "#/definitions/Quantiles"
+        },
+        "applyMs": {
+          "$ref": "#/definitions/Quantiles"
+        },
+        "samples": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "apply",
+            "publish"
+          ],
+          "properties": {
+            "publish": {
+              "$ref": "#/definitions/Count"
+            },
+            "apply": {
+              "$ref": "#/definitions/Count"
+            }
+          }
+        }
+      }
+    },
+    "Volume": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caseInsensitive",
+        "longPaths",
+        "normalisationInsensitive",
+        "symlinks"
+      ],
+      "properties": {
+        "caseInsensitive": {
+          "type": "boolean"
+        },
+        "normalisationInsensitive": {
+          "type": "boolean"
+        },
+        "symlinks": {
+          "type": "boolean"
+        },
+        "longPaths": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    "Guards": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caseIgnore",
+        "caseMismatch",
+        "infoExclude",
+        "links",
+        "modeMismatch",
+        "overBudget",
+        "pins",
+        "trackedIgnored",
+        "trackedRefused",
+        "version",
+        "volume"
+      ],
+      "properties": {
+        "version": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9]+(?:\\.[0-9]+)*$"
+            }
+          ]
+        },
+        "pins": {
+          "$ref": "#/definitions/ShortSha"
+        },
+        "volume": {
+          "$ref": "#/definitions/Volume"
+        },
+        "infoExclude": {
+          "$ref": "#/definitions/Count"
+        },
+        "caseIgnore": {
+          "$ref": "#/definitions/Count"
+        },
+        "caseMismatch": {
+          "$ref": "#/definitions/Count"
+        },
+        "trackedIgnored": {
+          "$ref": "#/definitions/Count"
+        },
+        "trackedRefused": {
+          "$ref": "#/definitions/Count"
+        },
+        "links": {
+          "$ref": "#/definitions/Count"
+        },
+        "overBudget": {
+          "$ref": "#/definitions/Count"
+        },
+        "modeMismatch": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Count"
+            }
+          ]
+        }
+      }
+    },
+    "GitHead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "ref"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "commit": {
+          "$ref": "#/definitions/Oid"
+        }
+      }
+    },
+    "UnobservedLatency": {
+      "const": {
+        "publishMs": {
+          "p50": null,
+          "p95": null
+        },
+        "applyMs": {
+          "p50": null,
+          "p95": null
+        },
+        "samples": {
+          "publish": 0,
+          "apply": 0
+        },
+        "tiers": {
+          "hot": {
+            "passes": 0,
+            "lastMs": null,
+            "dutyPercent": null
+          },
+          "sweep": {
+            "passes": 0,
+            "lastMs": null,
+            "dutyPercent": null
+          },
+          "file": {
+            "passes": 0,
+            "lastMs": null,
+            "dutyPercent": null
+          },
+          "walk": {
+            "passes": 0,
+            "lastMs": null,
+            "dutyPercent": null
+          },
+          "view": {
+            "passes": 0,
+            "lastMs": null,
+            "dutyPercent": null
+          }
+        }
+      }
+    },
+    "Activity": {
+      "description": "EN: the record `origins/<origin>/activity.json`, written by the thread of the duties of a daemon next to its attestation but NOT inside it (the attestation is a closed record that older daemons read as absent when it carries an unknown field): the loop `stage` the daemon is in (a lap of the loop or a named step inside it, such as `refresh` or `apply`) and `sinceMs` it entered it, `progressMs` when `done` last changed, `done` of `total` queued paths since the daemon started at `startedMs`, and the `turnMs` and per-stage milliseconds (`stages`) of the last loop turn; all times are of the machine itself, as is `wallMs` of the record, so a healer compares them with each other and never with its own clock. The record keeps coming while a loop turn runs, so a stage that stands still with no progress names the hang. DE: der Datensatz `origins/<origin>/activity.json`, vom Pflichten-Thread eines Daemons neben seiner Attestierung, aber NICHT in ihr geschrieben (die Attestierung ist ein geschlossener Datensatz, den ältere Daemons bei einem unbekannten Feld als fehlend lesen): die Schleifenstufe `stage` des Daemons (eine Runde der Schleife oder ein benannter Schritt darin, etwa `refresh` oder `apply`) und seit wann (`sinceMs`), `progressMs` der letzten Änderung von `done`, `done` von `total` eingereihten Pfaden seit dem Start um `startedMs` sowie `turnMs` und Millisekunden je Stufe (`stages`) des letzten Schleifendurchlaufs; alle Zeiten stammen vom Rechner selbst, ebenso `wallMs` des Datensatzes, ein Heiler vergleicht sie also untereinander und nie mit seiner eigenen Uhr. Der Datensatz kommt auch während eines Durchlaufs, eine stehende Stufe ohne Fortschritt benennt also den Hänger.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "done",
+        "originId",
+        "progressMs",
+        "sinceMs",
+        "stage",
+        "stages",
+        "startedMs",
+        "total",
+        "turnMs",
+        "version",
+        "wallMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "originId": {
+          "$ref": "#/definitions/OriginId"
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "stage": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$"
+        },
+        "sinceMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "progressMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "startedMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "done": {
+          "$ref": "#/definitions/Count"
+        },
+        "total": {
+          "$ref": "#/definitions/Count"
+        },
+        "turnMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "stages": {
+          "type": "object",
+          "maxProperties": 16,
+          "additionalProperties": {
+            "$ref": "#/definitions/Count"
+          }
+        },
+        "absorb": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "examined",
+            "left",
+            "settled"
+          ],
+          "properties": {
+            "examined": {
+              "$ref": "#/definitions/Count"
+            },
+            "settled": {
+              "$ref": "#/definitions/Count"
+            },
+            "left": {
+              "$ref": "#/definitions/Count"
+            }
+          }
+        }
+      }
+    },
+    "Attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "cursors",
+        "files",
+        "groupId",
+        "guards",
+        "head",
+        "hlc",
+        "indexTree",
+        "latency",
+        "manifest",
+        "originId",
+        "platform",
+        "queue",
+        "sync",
+        "version",
+        "view",
+        "wallMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "originId": {
+          "$ref": "#/definitions/OriginId"
+        },
+        "groupId": {
+          "$ref": "#/definitions/OriginId"
+        },
+        "platform": {
+          "$ref": "#/definitions/Platform"
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "hlc": {
+          "$ref": "#/definitions/Hlc"
+        },
+        "sync": {
+          "type": "boolean"
+        },
+        "code": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "daemonDigest": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "snapshot": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "eventSource": {
+          "$ref": "#/definitions/EventSource"
+        },
+        "localGit": {
+          "$ref": "#/definitions/LocalGit"
+        },
+        "publishCode": {
+          "$ref": "#/definitions/Count"
+        },
+        "cursors": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Position"
+          }
+        },
+        "files": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "$ref": "#/definitions/Count"
+        },
+        "manifestRows": {
+          "$ref": "#/definitions/Count"
+        },
+        "manifestDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "manifestFinding": {
+          "type": "string",
+          "minLength": 1
+        },
+        "manifestHeads": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "manifestBasis": {
+          "enum": [
+            "none",
+            "save",
+            "journal"
+          ]
+        },
+        "manifestExplained": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Count"
+          }
+        },
+        "manifestJudged": {
+          "$ref": "#/definitions/Judged"
+        },
+        "publishGround": {
+          "enum": [
+            "ok",
+            "unsealed",
+            "basis",
+            "register"
+          ],
+          "description": "EN: why this replica publishes or does not (`PublishGroundCase` of the tiers schema): `ok` it publishes; `unsealed` the native binary that runs is not a sealed one of the store, so it only receives; `basis` the manifest is not proven by the journals (basis none or save); `register` the live register disagrees with the manifest corrected by `manifestJudged` beyond the bound. DE: warum diese Replik veröffentlicht oder nicht (`PublishGroundCase` des Tiers-Schemas): `ok` sie veröffentlicht; `unsealed` die laufende native Binärdatei ist keine versiegelte des Stores, sie empfängt nur; `basis` das Manifest ist nicht durch die Journale belegt; `register` das lebende Register weicht vom mit `manifestJudged` berichtigten Manifest über die Grenze ab."
+        },
+        "unappliable": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "count",
+            "examples"
+          ],
+          "properties": {
+            "count": {
+              "$ref": "#/definitions/Count"
+            },
+            "examples": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "reason"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "manifest": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "head": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/GitHead"
+            }
+          ]
+        },
+        "indexTree": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Oid"
+            }
+          ]
+        },
+        "view": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/View"
+            }
+          ]
+        },
+        "guards": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Guards"
+            }
+          ]
+        },
+        "latency": {
+          "$ref": "#/definitions/Latency"
+        },
+        "queue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "incoming"
+          ],
+          "description": "EN: `blobs` are the hashes of the puts this origin has queued and not applied yet (the unappliable ones first, then by path), at most `maxItems`; the compaction of the store keeps every blob an attestation that is not older than the stale limit still names, so a reclaim never strands a head that a worker has yet to apply. DE: `blobs` sind die Hashes der Puts, die dieser Origin eingereiht und noch nicht angewendet hat (zuerst die nicht anwendbaren, dann nach Pfad), höchstens `maxItems`; die Verdichtung des Stores behält jeden Blob, den eine Bescheinigung nennt, die nicht älter als die Stale-Grenze ist, damit eine Freigabe nie einen Stand strandet, den ein Worker noch anwenden muss.",
+          "properties": {
+            "incoming": {
+              "$ref": "#/definitions/Count"
+            },
+            "blobs": {
+              "type": "array",
+              "maxItems": 4096,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/definitions/Sha256"
+              }
+            }
+          }
+        },
+        "checkpoints": {
+          "$ref": "#/definitions/Checkpoints"
+        },
+        "pending": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "ok",
+            "reason"
+          ],
+          "properties": {
+            "code": {
+              "$ref": "#/definitions/Sha256"
+            },
+            "ok": {
+              "const": false
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        },
+        "failures": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "count",
+              "kind",
+              "lastMs"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "count": {
+                "$ref": "#/definitions/Count"
+              },
+              "lastMs": {
+                "$ref": "#/definitions/Count"
+              }
+            }
+          }
+        },
+        "fallback": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "guard",
+            "reason",
+            "source"
+          ],
+          "properties": {
+            "guard": {
+              "const": "code-fallback"
+            },
+            "source": {
+              "enum": [
+                "snapshot",
+                "store"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        },
+        "faults": {
+          "description": "EN: the top faults the daemon holds right now (at most five, the worst first), each with its count, first and last millisecond and its message in both languages, so that a machine that applies nothing says why in the store. DE: die wichtigsten Fehler, die der Daemon gerade hält (höchstens fünf, der schlimmste zuerst), je mit Anzahl, erster und letzter Millisekunde und Meldung in beiden Sprachen, damit eine Maschine, die nichts anwendet, im Store sagt, warum.",
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "count",
+              "sinceMs",
+              "lastMs",
+              "en",
+              "de"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "count": {
+                "$ref": "#/definitions/Count"
+              },
+              "sinceMs": {
+                "$ref": "#/definitions/Count"
+              },
+              "lastMs": {
+                "$ref": "#/definitions/Count"
+              },
+              "en": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "de": {
+                "type": "string",
+                "maxLength": 512
+              }
+            }
+          }
+        }
+      }
+    },
+    "RestartDirective": {
+      "description": "EN: one order to the daemon of one origin to exit to its supervisor, which respawns it from the code of the worktree. The file `restart.json` of the origin directory holds at most one; the daemon reads only this file (never the whole store), runs a nonce once (it records the handled nonce in the worktree before it exits) and ignores the same nonce afterwards. DE: Ein Auftrag an den Daemon eines Ursprungs, sich zu seinem Supervisor zu beenden, der ihn aus dem Code des Arbeitsverzeichnisses neu startet. Die Datei `restart.json` im Ursprungsverzeichnis enthält höchstens einen; der Daemon liest nur diese Datei (nie den ganzen Store), führt eine Nonce einmal aus (er hält die behandelte Nonce im Arbeitsverzeichnis fest, bevor er sich beendet) und ignoriert dieselbe Nonce danach.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by",
+        "nonce",
+        "originId",
+        "reason",
+        "version",
+        "wallMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "originId": {
+          "$ref": "#/definitions/OriginId"
+        },
+        "by": {
+          "$ref": "#/definitions/OriginId"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16,64}$"
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "Retirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by",
+        "hlc",
+        "originId",
+        "reason",
+        "retired",
+        "version",
+        "wallMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "originId": {
+          "$ref": "#/definitions/OriginId"
+        },
+        "by": {
+          "$ref": "#/definitions/OriginId"
+        },
+        "hlc": {
+          "$ref": "#/definitions/Hlc"
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "retired": {
+          "type": "boolean"
+        },
+        "autoLift": {
+          "type": "boolean",
+          "description": "EN: on a record in force: the fleet lifts the retirement by itself when the origin has drained its queue on code with the older-copy check (`RetirementPolicy` of the tiers schema); absent or false: it stays until `retire --undo`. A daemon from before this field does not know it and its closed reader treats the record as absent, so that daemon keeps following and applying instead of parking (`retired: true` of that code parks it for good, which made the lift condition unreachable); the receivers of this schema refuse its puts all the same. DE: bei einem gültigen Eintrag: die Flotte hebt die Stilllegung selbst auf, wenn der Origin seine Warteschlange auf Code mit Älteres-Exemplar-Prüfung abgebaut hat (`RetirementPolicy` des Tiers-Schemas); fehlend oder false: sie bleibt bis `retire --undo`. Ein Daemon vor diesem Feld kennt es nicht und sein geschlossener Leser behandelt den Eintrag als nicht vorhanden, sodass er weiter folgt und anwendet statt stehen zu bleiben (`retired: true` dieses Codes hält ihn dauerhaft an, wodurch die Aufhebungsbedingung unerreichbar war); die Empfänger dieses Schemas weisen seine Puts trotzdem ab."
+        },
+        "probation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "untilMs"
+          ],
+          "properties": {
+            "untilMs": {
+              "$ref": "#/definitions/Count"
+            }
+          },
+          "description": "EN: required on an undone record (writers refuse a lift without it, so no origin is re-admitted unwatched): the origin is on probation until `untilMs`; every receiver refuses a put of it that differs from the head of its path and re-retires it (`ProbationPutCase` of the tiers schema). DE: bei einem aufgehobenen Eintrag Pflicht (Schreiber verweigern eine Aufhebung ohne sie, damit kein Origin unbeobachtet wieder aufgenommen wird): der Origin steht bis `untilMs` unter Bewährung; jeder Empfänger weist ein Put von ihm ab, das vom Kopf seines Pfads abweicht, und legt ihn erneut still (`ProbationPutCase` des Tiers-Schemas)."
+        }
+      }
+    },
+    "RetirementAudit": {
+      "description": "EN: one row of the audit log `origins/<origin>/retired.audit.jsonl` that sits next to the latest record `retired.json`: every write of a retirement record appends one row before the record is replaced, so the history of who retired, armed, lifted or put an origin on probation survives the next write. `kind` is `retire` (in force without `autoLift`), `arm` (in force with `autoLift`), `lift` (undone, no probation: only rows written before writers required a probation) or `probation` (undone with a probation); `record` is the record as written (`by` who, `reason` why, `hlc`), `atMs` the wall clock of the writer and `code` the digest of the code of the writing machine (the code of a daemon that lifts by itself, the code of the tool of a person). DE: eine Zeile des Prüfprotokolls `origins/<origin>/retired.audit.jsonl` neben dem neuesten Eintrag `retired.json`: jedes Schreiben eines Stilllegungseintrags hängt vor dem Ersetzen eine Zeile an, damit die Geschichte, wer stillgelegt, scharf geschaltet, aufgehoben oder auf Bewährung gesetzt hat, das nächste Schreiben überlebt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "atMs",
+        "code",
+        "kind",
+        "record",
+        "version"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "enum": [
+            "retire",
+            "arm",
+            "lift",
+            "probation"
+          ]
+        },
+        "atMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "code": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "record": {
+          "$ref": "#/definitions/Retirement"
+        }
+      }
+    },
+    "RetirementAuditCase": {
+      "description": "EN: what kind of row a retirement record writes to the audit log (`RetirementAudit`).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name",
+        "record"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/definitions/Retirement"
+        },
+        "kind": {
+          "enum": [
+            "retire",
+            "arm",
+            "lift",
+            "probation"
+          ]
+        }
+      }
+    },
+    "RetirementAuthorityCase": {
+      "description": "EN: whether a reader honours a retirement record (`honored`) given whether its author is retired itself (`authorRetired`). The record of a breach of probation (`reason` starts with `probation:`) that an origin wrote about ANOTHER origin counts only while its author is not retired: a retired receiver (an old build that cannot receive the fix, a stale tree) judges against a head it does not have and would retire every lifted origin again at its first edit. A reader that does not honour it reads the newest audited record of the origin that is not this one (the record before the breach, mostly the probation of the lift), and the record itself when there is none. DE: Ob ein Leser einen Stilllegungseintrag gelten lässt (`honored`), gegeben ob dessen Verfasser selbst stillgelegt ist (`authorRetired`). Der Eintrag wegen gebrochener Bewährung (`reason` beginnt mit `probation:`), den ein Origin über einen ANDEREN Origin schrieb, zählt nur, solange sein Verfasser nicht stillgelegt ist: ein stillgelegter Empfänger (ein alter Build, der den Fix nicht empfangen kann, ein veralteter Baum) urteilt gegen einen Kopf, den er nicht hat, und würde jeden aufgehobenen Origin bei der ersten Änderung erneut stilllegen. Ein Leser, der ihn nicht gelten lässt, liest den neuesten geprüften Eintrag des Origins, der nicht dieser ist (den Eintrag vor dem Bruch, meist die Bewährung der Aufhebung), und den Eintrag selbst, wenn es keinen gibt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authorRetired",
+        "honored",
+        "name",
+        "record"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/definitions/Retirement"
+        },
+        "authorRetired": {
+          "type": "boolean"
+        },
+        "honored": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Field": {
+      "enum": [
+        "code",
+        "manifest",
+        "manifestDigest",
+        "head.commit",
+        "indexTree",
+        "view.digest",
+        "guards.pins",
+        "guards.infoExclude",
+        "guards.caseIgnore",
+        "guards.caseMismatch",
+        "guards.trackedIgnored",
+        "guards.trackedRefused",
+        "guards.modeMismatch"
+      ]
+    },
+    "LocalGit": {
+      "description": "EN: what the local Git of the replica says about who writes into the worktree: how many entries `git status --porcelain` lists (null while the view is not current or not observed) and the newest entries of the HEAD reflog (old and new commit, unix time, message; no identity), newest last, so the next incident of a stale write names the local writer. DE: Was das lokale Git des Replikats darüber sagt, wer in den Arbeitsbaum schreibt: wie viele Einträge `git status --porcelain` listet (null, solange die Sicht nicht aktuell oder nicht beobachtet ist) und die neuesten Einträge des HEAD-Reflogs (alter und neuer Commit, Unixzeit, Nachricht; ohne Identität), der neueste zuletzt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "porcelain",
+        "reflog"
+      ],
+      "properties": {
+        "porcelain": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Count"
+            }
+          ]
+        },
+        "reflog": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "maxLength": 240
+          }
+        }
+      }
+    },
+    "EventSource": {
+      "description": "EN: what the canary probe of the replica knows of its file event source: live, dead (probes of a changing tree stay unanswered) or unknown, since when and how many probes in a row were missed. DE: Was die Kanarienvogel-Sonde des Replikats über seine Dateiereignisquelle weiß: live, dead (Sonden eines sich ändernden Baums bleiben unbeantwortet) oder unknown, seit wann und wie viele Sonden in Folge ausblieben.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "misses",
+        "sinceMs",
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "unknown",
+            "live",
+            "dead"
+          ]
+        },
+        "sinceMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "misses": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "Warning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detail",
+        "kind",
+        "originId"
+      ],
+      "properties": {
+        "originId": {
+          "$ref": "#/definitions/OriginId"
+        },
+        "kind": {
+          "enum": [
+            "git-version",
+            "volume",
+            "over-budget",
+            "symlinks",
+            "code-fallback",
+            "guards-unknown",
+            "blobs",
+            "no-checkpoints",
+            "git-broken",
+            "stage",
+            "never-attested",
+            "view",
+            "disk-short",
+            "apply-stalled",
+            "storagekit-wedged",
+            "manifest-heads",
+            "manifest-unproven"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Verdict": {
+      "enum": [
+        "ok",
+        "off",
+        "retired",
+        "missing",
+        "stale",
+        "lagging",
+        "diverged"
+      ]
+    },
+    "Row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ageSeconds",
+        "behindOrigins",
+        "code",
+        "differs",
+        "fresh",
+        "incoming",
+        "latency",
+        "originId",
+        "platform",
+        "settled",
+        "sync",
+        "verdict",
+        "view"
+      ],
+      "properties": {
+        "originId": {
+          "$ref": "#/definitions/OriginId"
+        },
+        "platform": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Platform"
+            }
+          ]
+        },
+        "sync": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "ageSeconds": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Count"
+            }
+          ]
+        },
+        "behindOrigins": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Count"
+            }
+          ]
+        },
+        "incoming": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Count"
+            }
+          ]
+        },
+        "code": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/ShortSha"
+            }
+          ]
+        },
+        "fresh": {
+          "type": "boolean"
+        },
+        "settled": {
+          "type": "boolean"
+        },
+        "view": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/View"
+            }
+          ]
+        },
+        "latency": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Latency"
+            }
+          ]
+        },
+        "verdict": {
+          "$ref": "#/definitions/Verdict"
+        },
+        "differs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Field"
+          }
+        },
+        "basis": {
+          "const": "checkpoint"
+        },
+        "checkpointSeconds": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Count"
+            }
+          ]
+        },
+        "manifestBasis": {
+          "enum": [
+            "none",
+            "save",
+            "journal"
+          ]
+        },
+        "unproven": {
+          "const": true
+        }
+      }
+    },
+    "Difference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected",
+        "field",
+        "originId",
+        "value"
+      ],
+      "properties": {
+        "originId": {
+          "$ref": "#/definitions/OriginId"
+        },
+        "field": {
+          "$ref": "#/definitions/Field"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    "Report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "differing",
+        "freshSeconds",
+        "ok",
+        "rows",
+        "version",
+        "warnings"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "freshSeconds": {
+          "$ref": "#/definitions/Count"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Row"
+          }
+        },
+        "differing": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Difference"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Warning"
+          }
+        }
+      }
+    },
+    "Head": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bytes",
+        "segment"
+      ],
+      "properties": {
+        "segment": {
+          "$ref": "#/definitions/Count"
+        },
+        "bytes": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "GapEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "end",
+        "ms",
+        "path"
+      ],
+      "properties": {
+        "end": {
+          "$ref": "#/definitions/Position"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ms": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "GapWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "events",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/Position"
+        },
+        "to": {
+          "$ref": "#/definitions/Position"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/GapEvent"
+          }
+        }
+      }
+    },
+    "AgreementCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attestations",
+        "expected",
+        "heads",
+        "name",
+        "now",
+        "retirements",
+        "windows"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "now": {
+          "$ref": "#/definitions/Count"
+        },
+        "heads": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Head"
+          }
+        },
+        "attestations": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Attestation"
+          }
+        },
+        "retirements": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Retirement"
+          }
+        },
+        "windows": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/GapWindow"
+          }
+        },
+        "expected": {
+          "$ref": "#/definitions/Report"
+        }
+      }
+    },
+    "BucketPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bucket",
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bucket": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      }
+    },
+    "GitPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "git",
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "git": {
+          "type": "boolean"
+        }
+      }
+    },
+    "BucketManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "buckets",
+        "entries",
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Term"
+          }
+        },
+        "buckets": {
+          "$ref": "#/definitions/Buckets"
+        }
+      }
+    },
+    "BucketView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "buckets",
+        "lines",
+        "mask",
+        "name",
+        "pending"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "buckets": {
+          "$ref": "#/definitions/Buckets"
+        },
+        "pending": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        },
+        "mask": {
+          "$ref": "#/definitions/Mask"
+        }
+      }
+    },
+    "Bucketing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gitPaths",
+        "manifests",
+        "paths",
+        "views"
+      ],
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BucketPath"
+          }
+        },
+        "gitPaths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/GitPath"
+          }
+        },
+        "manifests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BucketManifest"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BucketView"
+          }
+        }
+      }
+    },
+    "VerdictCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attestations",
+        "expected",
+        "heads",
+        "name",
+        "now",
+        "retirements"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "now": {
+          "$ref": "#/definitions/Count"
+        },
+        "heads": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Head"
+          }
+        },
+        "attestations": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Attestation"
+          }
+        },
+        "retirements": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Retirement"
+          }
+        },
+        "registered": {
+          "description": "Origins that have a registration (fleet-auth.json) in the store; one of them with neither a head nor an attestation nor a retirement has never attested and is named by a `never-attested` warning, which does not change the verdict.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OriginId"
+          }
+        },
+        "expected": {
+          "$ref": "#/definitions/Report"
+        }
+      }
+    },
+    "Term": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "path",
+        "value"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operation": {
+          "enum": [
+            "put",
+            "link",
+            "delete"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "DigestCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entries",
+        "manifest",
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Term"
+          }
+        },
+        "manifest": {
+          "$ref": "#/definitions/Sha256"
+        }
+      }
+    },
+    "ViewCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deleted",
+        "digest",
+        "lines",
+        "modified",
+        "name",
+        "porcelain",
+        "staged",
+        "untracked"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "porcelain": {
+          "type": "string"
+        },
+        "staged": {
+          "$ref": "#/definitions/Count"
+        },
+        "modified": {
+          "$ref": "#/definitions/Count"
+        },
+        "deleted": {
+          "$ref": "#/definitions/Count"
+        },
+        "untracked": {
+          "$ref": "#/definitions/Count"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "digest": {
+          "$ref": "#/definitions/Sha256"
+        }
+      }
+    },
+    "SourceFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "text"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "CodeCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "files",
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SourceFile"
+          }
+        },
+        "code": {
+          "$ref": "#/definitions/Sha256"
+        }
+      }
+    },
+    "GitComparisonCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "left",
+        "right",
+        "known",
+        "compared"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "left": {
+          "$ref": "#/definitions/GitCheckpoint"
+        },
+        "right": {
+          "$ref": "#/definitions/GitCheckpoint"
+        },
+        "known": {
+          "type": "boolean"
+        },
+        "compared": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field",
+              "same"
+            ],
+            "properties": {
+              "field": {
+                "enum": [
+                  "head.commit",
+                  "indexTree"
+                ]
+              },
+              "same": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ReflogCase": {
+      "description": "EN: the newest `limit` lines of a HEAD reflog as entries `<old12> <new12> <unix time> <message>` (no identity, at most 240 characters); a line that cannot be read is skipped. DE: Die neuesten `limit` Zeilen eines HEAD-Reflogs als Einträge `<alt12> <neu12> <Unixzeit> <Nachricht>` (ohne Identität, höchstens 240 Zeichen); eine nicht lesbare Zeile wird übersprungen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expect",
+        "limit",
+        "name",
+        "text"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expect": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agreements",
+        "bucketing",
+        "code",
+        "digests",
+        "gitComparisons",
+        "reflogs",
+        "retirementAudits",
+        "retirementAuthorities",
+        "verdicts",
+        "version",
+        "views"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "bucketing": {
+          "$ref": "#/definitions/Bucketing"
+        },
+        "agreements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AgreementCase"
+          }
+        },
+        "gitComparisons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/GitComparisonCase"
+          }
+        },
+        "digests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DigestCase"
+          }
+        },
+        "code": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CodeCase"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ViewCase"
+          }
+        },
+        "reflogs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReflogCase"
+          }
+        },
+        "retirementAudits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RetirementAuditCase"
+          }
+        },
+        "retirementAuthorities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RetirementAuthorityCase"
+          }
+        },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/VerdictCase"
+          }
+        }
+      }
     }
-   }
-  },
-  "RestartDirective": {
-   "description": "EN: one order to the daemon of one origin to exit to its supervisor, which respawns it from the code of the worktree. The file `restart.json` of the origin directory holds at most one; the daemon reads only this file (never the whole store), runs a nonce once (it records the handled nonce in the worktree before it exits) and ignores the same nonce afterwards. DE: Ein Auftrag an den Daemon eines Ursprungs, sich zu seinem Supervisor zu beenden, der ihn aus dem Code des Arbeitsverzeichnisses neu startet. Die Datei `restart.json` im Ursprungsverzeichnis enthält höchstens einen; der Daemon liest nur diese Datei (nie den ganzen Store), führt eine Nonce einmal aus (er hält die behandelte Nonce im Arbeitsverzeichnis fest, bevor er sich beendet) und ignoriert dieselbe Nonce danach.",
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["by", "nonce", "originId", "reason", "version", "wallMs"],
-   "properties": {
-    "version": {"const": 1},
-    "originId": {"$ref": "#/definitions/OriginId"},
-    "by": {"$ref": "#/definitions/OriginId"},
-    "nonce": {"type": "string", "pattern": "^[0-9a-f]{16,64}$"},
-    "wallMs": {"$ref": "#/definitions/Count"},
-    "reason": {"type": "string", "maxLength": 500}
-   }
-  },
-  "Retirement": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["by", "hlc", "originId", "reason", "retired", "version", "wallMs"],
-   "properties": {
-    "version": {"const": 1},
-    "originId": {"$ref": "#/definitions/OriginId"},
-    "by": {"$ref": "#/definitions/OriginId"},
-    "hlc": {"$ref": "#/definitions/Hlc"},
-    "wallMs": {"$ref": "#/definitions/Count"},
-    "reason": {"type": "string", "maxLength": 500},
-    "retired": {"type": "boolean"},
-    "autoLift": {"type": "boolean", "description": "EN: on a record in force: the fleet lifts the retirement by itself when the origin has drained its queue on code with the older-copy check (`RetirementPolicy` of the tiers schema); absent or false: it stays until `retire --undo`. A daemon from before this field does not know it and its closed reader treats the record as absent, so that daemon keeps following and applying instead of parking (`retired: true` of that code parks it for good, which made the lift condition unreachable); the receivers of this schema refuse its puts all the same. DE: bei einem gültigen Eintrag: die Flotte hebt die Stilllegung selbst auf, wenn der Origin seine Warteschlange auf Code mit Älteres-Exemplar-Prüfung abgebaut hat (`RetirementPolicy` des Tiers-Schemas); fehlend oder false: sie bleibt bis `retire --undo`. Ein Daemon vor diesem Feld kennt es nicht und sein geschlossener Leser behandelt den Eintrag als nicht vorhanden, sodass er weiter folgt und anwendet statt stehen zu bleiben (`retired: true` dieses Codes hält ihn dauerhaft an, wodurch die Aufhebungsbedingung unerreichbar war); die Empfänger dieses Schemas weisen seine Puts trotzdem ab."},
-    "probation": {
-     "type": "object",
-     "additionalProperties": false,
-     "required": ["untilMs"],
-     "properties": {"untilMs": {"$ref": "#/definitions/Count"}},
-     "description": "EN: on an undone record: the origin is on probation until `untilMs`; every receiver refuses a put of it that differs from the head of its path and re-retires it (`ProbationPutCase` of the tiers schema). DE: bei einem aufgehobenen Eintrag: der Origin steht bis `untilMs` unter Bewährung; jeder Empfänger weist ein Put von ihm ab, das vom Kopf seines Pfads abweicht, und legt ihn erneut still (`ProbationPutCase` des Tiers-Schemas)."
-    }
-   }
-  },
-  "RetirementAudit": {
-   "description": "EN: one row of the audit log `origins/<origin>/retired.audit.jsonl` that sits next to the latest record `retired.json`: every write of a retirement record appends one row before the record is replaced, so the history of who retired, armed, lifted or put an origin on probation survives the next write. `kind` is `retire` (in force without `autoLift`), `arm` (in force with `autoLift`), `lift` (undone, no probation) or `probation` (undone with a probation); `record` is the record as written (`by` who, `reason` why, `hlc`), `atMs` the wall clock of the writer and `code` the digest of the code of the writing machine (the code of a daemon that lifts by itself, the code of the tool of a person). DE: eine Zeile des Prüfprotokolls `origins/<origin>/retired.audit.jsonl` neben dem neuesten Eintrag `retired.json`: jedes Schreiben eines Stilllegungseintrags hängt vor dem Ersetzen eine Zeile an, damit die Geschichte, wer stillgelegt, scharf geschaltet, aufgehoben oder auf Bewährung gesetzt hat, das nächste Schreiben überlebt.",
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["atMs", "code", "kind", "record", "version"],
-   "properties": {
-    "version": {"const": 1},
-    "kind": {"enum": ["retire", "arm", "lift", "probation"]},
-    "atMs": {"$ref": "#/definitions/Count"},
-    "code": {"$ref": "#/definitions/Sha256"},
-    "record": {"$ref": "#/definitions/Retirement"}
-   }
-  },
-  "RetirementAuditCase": {
-   "description": "EN: what kind of row a retirement record writes to the audit log (`RetirementAudit`).",
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["kind", "name", "record"],
-   "properties": {"name": {"type": "string"}, "record": {"$ref": "#/definitions/Retirement"}, "kind": {"enum": ["retire", "arm", "lift", "probation"]}}
-  },
-  "Field": {"enum": ["code", "manifest", "manifestDigest", "head.commit", "indexTree", "view.digest", "guards.pins", "guards.infoExclude", "guards.caseIgnore", "guards.caseMismatch", "guards.trackedIgnored", "guards.trackedRefused", "guards.modeMismatch"]},
-  "LocalGit": {
-   "description": "EN: what the local Git of the replica says about who writes into the worktree: how many entries `git status --porcelain` lists (null while the view is not current or not observed) and the newest entries of the HEAD reflog (old and new commit, unix time, message; no identity), newest last, so the next incident of a stale write names the local writer. DE: Was das lokale Git des Replikats darüber sagt, wer in den Arbeitsbaum schreibt: wie viele Einträge `git status --porcelain` listet (null, solange die Sicht nicht aktuell oder nicht beobachtet ist) und die neuesten Einträge des HEAD-Reflogs (alter und neuer Commit, Unixzeit, Nachricht; ohne Identität), der neueste zuletzt.",
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["porcelain", "reflog"],
-   "properties": {"porcelain": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]}, "reflog": {"type": "array", "maxItems": 8, "items": {"type": "string", "maxLength": 240}}}
-  },
-  "EventSource": {
-   "description": "EN: what the canary probe of the replica knows of its file event source: live, dead (probes of a changing tree stay unanswered) or unknown, since when and how many probes in a row were missed. DE: Was die Kanarienvogel-Sonde des Replikats über seine Dateiereignisquelle weiß: live, dead (Sonden eines sich ändernden Baums bleiben unbeantwortet) oder unknown, seit wann und wie viele Sonden in Folge ausblieben.",
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["misses", "sinceMs", "state"],
-   "properties": {"state": {"enum": ["unknown", "live", "dead"]}, "sinceMs": {"$ref": "#/definitions/Count"}, "misses": {"$ref": "#/definitions/Count"}}
-  },
-  "Warning": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["detail", "kind", "originId"],
-   "properties": {
-    "originId": {"$ref": "#/definitions/OriginId"},
-    "kind": {"enum": ["git-version", "volume", "over-budget", "symlinks", "code-fallback", "guards-unknown", "blobs", "no-checkpoints", "git-broken", "stage", "never-attested", "view", "disk-short", "apply-stalled", "storagekit-wedged", "manifest-heads", "manifest-unproven"]},
-    "detail": {"type": "string", "minLength": 1}
-   }
-  },
-
-  "Verdict": {"enum": ["ok", "off", "retired", "missing", "stale", "lagging", "diverged"]},
-  "Row": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["ageSeconds", "behindOrigins", "code", "differs", "fresh", "incoming", "latency", "originId", "platform", "settled", "sync", "verdict", "view"],
-   "properties": {
-    "originId": {"$ref": "#/definitions/OriginId"},
-    "platform": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Platform"}]},
-    "sync": {"anyOf": [{"type": "null"}, {"type": "boolean"}]},
-    "ageSeconds": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]},
-    "behindOrigins": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]},
-    "incoming": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]},
-    "code": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/ShortSha"}]},
-    "fresh": {"type": "boolean"},
-    "settled": {"type": "boolean"},
-    "view": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/View"}]},
-    "latency": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Latency"}]},
-    "verdict": {"$ref": "#/definitions/Verdict"},
-    "differs": {"type": "array", "items": {"$ref": "#/definitions/Field"}},
-    "basis": {"const": "checkpoint"},
-    "checkpointSeconds": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]},
-    "manifestBasis": {"enum": ["none", "save", "journal"]},
-    "unproven": {"const": true}
-   }
-  },
-  "Difference": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["expected", "field", "originId", "value"],
-   "properties": {
-    "originId": {"$ref": "#/definitions/OriginId"},
-    "field": {"$ref": "#/definitions/Field"},
-    "value": {"anyOf": [{"type": "null"}, {"type": "string"}]},
-    "expected": {"anyOf": [{"type": "null"}, {"type": "string"}]}
-   }
-  },
-  "Report": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["differing", "freshSeconds", "ok", "rows", "version", "warnings"],
-   "properties": {
-    "version": {"const": 1},
-    "ok": {"type": "boolean"},
-    "freshSeconds": {"$ref": "#/definitions/Count"},
-    "rows": {"type": "array", "items": {"$ref": "#/definitions/Row"}},
-    "differing": {"type": "array", "items": {"$ref": "#/definitions/Difference"}},
-    "warnings": {"type": "array", "items": {"$ref": "#/definitions/Warning"}}
-   }
-  },
-  "Head": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["bytes", "segment"],
-   "properties": {"segment": {"$ref": "#/definitions/Count"}, "bytes": {"$ref": "#/definitions/Count"}}
-  },
-  "GapEvent": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["end", "ms", "path"],
-   "properties": {"end": {"$ref": "#/definitions/Position"}, "path": {"type": "string", "minLength": 1}, "ms": {"$ref": "#/definitions/Count"}}
-  },
-  "GapWindow": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["events", "from", "to"],
-   "properties": {
-    "from": {"$ref": "#/definitions/Position"},
-    "to": {"$ref": "#/definitions/Position"},
-    "events": {"type": "array", "items": {"$ref": "#/definitions/GapEvent"}}
-   }
-  },
-  "AgreementCase": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["attestations", "expected", "heads", "name", "now", "retirements", "windows"],
-   "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "now": {"$ref": "#/definitions/Count"},
-    "heads": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Head"}},
-    "attestations": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Attestation"}},
-    "retirements": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Retirement"}},
-    "windows": {"type": "object", "additionalProperties": {"$ref": "#/definitions/GapWindow"}},
-    "expected": {"$ref": "#/definitions/Report"}
-   }
-  },
-  "BucketPath": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["bucket", "path"],
-   "properties": {"path": {"type": "string", "minLength": 1}, "bucket": {"type": "integer", "minimum": 0, "maximum": 255}}
-  },
-  "GitPath": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["git", "path"],
-   "properties": {"path": {"type": "string", "minLength": 1}, "git": {"type": "boolean"}}
-  },
-  "BucketManifest": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["buckets", "entries", "name"],
-   "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "entries": {"type": "array", "items": {"$ref": "#/definitions/Term"}},
-    "buckets": {"$ref": "#/definitions/Buckets"}
-   }
-  },
-  "BucketView": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["buckets", "lines", "mask", "name", "pending"],
-   "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "lines": {"type": "array", "items": {"type": "string"}},
-    "buckets": {"$ref": "#/definitions/Buckets"},
-    "pending": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 255}},
-    "mask": {"$ref": "#/definitions/Mask"}
-   }
-  },
-  "Bucketing": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["gitPaths", "manifests", "paths", "views"],
-   "properties": {
-    "paths": {"type": "array", "items": {"$ref": "#/definitions/BucketPath"}},
-    "gitPaths": {"type": "array", "items": {"$ref": "#/definitions/GitPath"}},
-    "manifests": {"type": "array", "items": {"$ref": "#/definitions/BucketManifest"}},
-    "views": {"type": "array", "items": {"$ref": "#/definitions/BucketView"}}
-   }
-  },
-  "VerdictCase": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["attestations", "expected", "heads", "name", "now", "retirements"],
-   "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "now": {"$ref": "#/definitions/Count"},
-    "heads": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Head"}},
-    "attestations": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Attestation"}},
-    "retirements": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Retirement"}},
-    "registered": {"description": "Origins that have a registration (fleet-auth.json) in the store; one of them with neither a head nor an attestation nor a retirement has never attested and is named by a `never-attested` warning, which does not change the verdict.", "type": "array", "items": {"$ref": "#/definitions/OriginId"}},
-    "expected": {"$ref": "#/definitions/Report"}
-   }
-  },
-  "Term": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["operation", "path", "value"],
-   "properties": {
-    "path": {"type": "string", "minLength": 1},
-    "operation": {"enum": ["put", "link", "delete"]},
-    "value": {"type": "string"}
-   }
-  },
-  "DigestCase": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["entries", "manifest", "name"],
-   "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "entries": {"type": "array", "items": {"$ref": "#/definitions/Term"}},
-    "manifest": {"$ref": "#/definitions/Sha256"}
-   }
-  },
-  "ViewCase": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["deleted", "digest", "lines", "modified", "name", "porcelain", "staged", "untracked"],
-   "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "porcelain": {"type": "string"},
-    "staged": {"$ref": "#/definitions/Count"},
-    "modified": {"$ref": "#/definitions/Count"},
-    "deleted": {"$ref": "#/definitions/Count"},
-    "untracked": {"$ref": "#/definitions/Count"},
-    "lines": {"type": "array", "items": {"type": "string"}},
-    "digest": {"$ref": "#/definitions/Sha256"}
-   }
-  },
-  "SourceFile": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["path", "text"],
-   "properties": {"path": {"type": "string", "minLength": 1}, "text": {"type": "string"}}
-  },
-  "CodeCase": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["code", "files", "name"],
-   "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "files": {"type": "array", "items": {"$ref": "#/definitions/SourceFile"}},
-    "code": {"$ref": "#/definitions/Sha256"}
-   }
-  },
-  "GitComparisonCase": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["name", "left", "right", "known", "compared"],
-   "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "left": {"$ref": "#/definitions/GitCheckpoint"},
-    "right": {"$ref": "#/definitions/GitCheckpoint"},
-    "known": {"type": "boolean"},
-    "compared": {"type": "array", "items": {
-     "type": "object",
-     "additionalProperties": false,
-     "required": ["field", "same"],
-     "properties": {"field": {"enum": ["head.commit", "indexTree"]}, "same": {"type": "boolean"}}
-    }}
-   }
-  },
-  "ReflogCase": {
-   "description": "EN: the newest `limit` lines of a HEAD reflog as entries `<old12> <new12> <unix time> <message>` (no identity, at most 240 characters); a line that cannot be read is skipped. DE: Die neuesten `limit` Zeilen eines HEAD-Reflogs als Einträge `<alt12> <neu12> <Unixzeit> <Nachricht>` (ohne Identität, höchstens 240 Zeichen); eine nicht lesbare Zeile wird übersprungen.",
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["expect", "limit", "name", "text"],
-   "properties": {"name": {"type": "string"}, "text": {"type": "string"}, "limit": {"type": "integer", "minimum": 1}, "expect": {"type": "array", "items": {"type": "string"}}}
-  },
-  "Fixture": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["agreements", "bucketing", "code", "digests", "gitComparisons", "reflogs", "retirementAudits", "verdicts", "version", "views"],
-   "properties": {
-    "version": {"const": 1},
-    "bucketing": {"$ref": "#/definitions/Bucketing"},
-    "agreements": {"type": "array", "items": {"$ref": "#/definitions/AgreementCase"}},
-    "gitComparisons": {"type": "array", "items": {"$ref": "#/definitions/GitComparisonCase"}},
-    "digests": {"type": "array", "items": {"$ref": "#/definitions/DigestCase"}},
-    "code": {"type": "array", "items": {"$ref": "#/definitions/CodeCase"}},
-    "views": {"type": "array", "items": {"$ref": "#/definitions/ViewCase"}},
-    "reflogs": {"type": "array", "items": {"$ref": "#/definitions/ReflogCase"}},
-    "retirementAudits": {"type": "array", "items": {"$ref": "#/definitions/RetirementAuditCase"}},
-    "verdicts": {"type": "array", "items": {"$ref": "#/definitions/VerdictCase"}}
   }
-  }
- }
 }

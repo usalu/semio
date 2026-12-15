@@ -58,7 +58,8 @@ class FrameRuntime {
   private candidate: string[] = [];
   private owner: string[] | null = null;
 
-  constructor(private readonly runtimeOwned: boolean) {}
+  private readonly runtimeOwned: boolean;
+  constructor(runtimeOwned: boolean) {this.runtimeOwned=runtimeOwned;}
 
   private queue(): string[] {
     return this.runtimeOwned ? this.ledger : this.candidate;

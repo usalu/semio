@@ -32,13 +32,6 @@ func setupTicketDir(t *testing.T) (string, string) {
 	if err := os.WriteFile(ticketJSON, []byte(initialTicket), 0644); err != nil {
 		t.Fatal(err)
 	}
-	importantPath := filepath.Join(ticketDir, "📌️important", "📝️.md")
-	if err := os.MkdirAll(filepath.Dir(importantPath), 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(importantPath, nil, 0644); err != nil {
-		t.Fatal(err)
-	}
 	return tmpDir, ticketJSON
 }
 

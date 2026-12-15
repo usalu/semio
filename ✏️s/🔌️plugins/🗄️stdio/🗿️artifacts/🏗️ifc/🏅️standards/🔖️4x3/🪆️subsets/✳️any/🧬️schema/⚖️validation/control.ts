@@ -2,7 +2,7 @@ import {hostContinuations} from '@semio-tech/framework-async/continuation';
 import type {ExpressControl} from './ast.ts';
 
 /** 🛑 Budget exhaustion and unsupported evaluation are explicit failures. */
-export class ExpressEvaluationError extends Error {constructor(readonly code:string,message:string,readonly offset?:number){super(message);this.name='ExpressEvaluationError';}}
+export class ExpressEvaluationError extends Error {readonly code:string;readonly offset?:number;constructor(code:string,message:string,offset?:number){super(message);this.code=code;this.offset=offset;this.name='ExpressEvaluationError';}}
 
 /** 🎟️ One operation retains its original grants and exact observer refusal. */
 export function captureExpressControlScope(source:ExpressControl){

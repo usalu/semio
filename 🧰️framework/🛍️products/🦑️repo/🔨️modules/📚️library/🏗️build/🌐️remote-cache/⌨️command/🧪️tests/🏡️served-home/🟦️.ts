@@ -11,16 +11,16 @@ const scratch:string[]=[],root=(machine?:Readonly<Record<string,string>>)=>{cons
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const policy=readRemoteCachePolicyV1().server,absolute=(base:string,path:string)=>isAbsolute(path)?path:resolve(base,path);
 
-test("a machine that is not the group server serves the directory of the policy with the policy's budget, and an asked-for directory wins",async()=>{
+test("a machine that is not the group server serves the directory of the policy with the ceiling of the policy sizing, and an asked-for directory wins",async()=>{
  const plain=root(),member=root({originId:"g1-m01",groupId:"g1",storeRoot:"/store"});
- for(const path of [plain,member])expect(await remoteCacheServedHomeV1(path)).toEqual({directory:absolute(path,policy.directory),maximumBytes:policy.maximumBytes});
- expect(await remoteCacheServedHomeV1(plain,"elsewhere")).toEqual({directory:join(plain,"elsewhere"),maximumBytes:policy.maximumBytes});
+ for(const path of [plain,member])expect(await remoteCacheServedHomeV1(path)).toEqual({directory:absolute(path,policy.directory),maximumBytes:policy.sizing.maximumBytes});
+ expect(await remoteCacheServedHomeV1(plain,"elsewhere")).toEqual({directory:join(plain,"elsewhere"),maximumBytes:policy.sizing.maximumBytes});
  expect(await remoteCacheDirectoryV1(member,"/absolute/place")).toBe("/absolute/place");
 });
 
-test("the group server serves the fleet area of the group store with the budget of that area, the same home the cache sidecar opens",async()=>{
+test("the group server serves the fleet area of the group store with the opening ceiling of the sizing (the derived size follows the disk), the same home the cache sidecar opens",async()=>{
  const server=root({originId:"g1-server",groupId:"g1",storeRoot:"/store"}),expected=(()=>{try{return cacheAreaHomeV1(server,policy.fleetArea);}catch(error){return error as Error;}})();
  if(expected instanceof Error){await expect(remoteCacheServedHomeV1(server)).rejects.toThrow(expected.message);return;}
- expect(await remoteCacheServedHomeV1(server)).toEqual({directory:expected.directory,maximumBytes:Math.min(policy.maximumBytes,expected.budgetBytes??policy.maximumBytes)});
+ expect(await remoteCacheServedHomeV1(server)).toEqual({directory:expected.directory,maximumBytes:policy.sizing.maximumBytes});
  expect((await remoteCacheServedHomeV1(server)).directory).not.toBe(absolute(server,policy.directory));
 });

@@ -4,7 +4,7 @@
   "title": "BitmapSnapshot",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "seed", "input", "output", "model"],
+  "required": ["schema", "seed", "solver", "input", "output", "model"],
   "definitions": {
     "BitmapColor": {
       "title": "BitmapColor",
@@ -53,6 +53,30 @@
         "ground": { "type": ["integer", "null"], "minimum": 0, "maximum": 255 }
       }
     },
+    "BitmapRestart": {
+      "title": "BitmapRestart",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["never", "fixed", "geometric", "luby"], "default": "never" },
+        "base": { "type": "integer", "minimum": 1 },
+        "factor": { "type": "number", "exclusiveMinimum": 1 }
+      }
+    },
+    "BitmapSolver": {
+      "title": "BitmapSolver",
+      "description": "Solver settings: `never` carries neither base nor factor; `fixed` and `luby` carry a base >= 1 and no factor; `geometric` carries a base >= 1 and a finite factor > 1. The default is weighted-entropy, no backtrack budget, never, 1 attempt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["heuristic", "restart", "maxAttempts"],
+      "properties": {
+        "heuristic": { "type": "string", "enum": ["weighted-entropy", "mrv", "scanline"], "default": "weighted-entropy" },
+        "maxBacktracks": { "type": "integer", "minimum": 0 },
+        "restart": { "$ref": "#/definitions/BitmapRestart" },
+        "maxAttempts": { "type": "integer", "minimum": 1, "default": 1 }
+      }
+    },
     "BitmapPinnedPixel": {
       "title": "BitmapPinnedPixel",
       "type": "object",
@@ -68,6 +92,7 @@
   "properties": {
     "schema": { "type": "string", "const": "s.wfc.bitmap", "x-semio-state": "artifact" },
     "seed": { "type": "integer", "minimum": 0, "x-semio-state": "artifact" },
+    "solver": { "$ref": "#/definitions/BitmapSolver", "x-semio-state": "artifact" },
     "input": { "$ref": "#/definitions/BitmapInput", "x-semio-state": "artifact" },
     "output": { "$ref": "#/definitions/BitmapOutputSpec", "x-semio-state": "artifact" },
     "model": { "$ref": "#/definitions/BitmapOverlappingModel", "x-semio-state": "artifact" },

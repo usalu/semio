@@ -39,7 +39,8 @@ export async function loadBuiltinFontSources(family:string,provider:FontByteProv
 export class FontCatalogAdmissionJob{
  private producer=new RetainedWorkProducerRuntime();private sourceCount=0;private phase:"source"|"child"|"publication"|"faceArchive"|"childArchive"|"complete"="source";private moved:{job:RetainedWorkRetirementCursor;output:FontFace|null}|null=null;
  private child:FontFaceAdmissionJob|null=null;private children=new RetainedWorkBuffer<RetainedWorkRetirementCursor>(16);private faces=new RetainedWorkBuffer<FontFace>(160);private at=0;private work=0;private aborted=false;private transferred=false;private failure:unknown=null;
- constructor(private readonly family:string,private sources:readonly FontByteSource[],private readonly limits:FontOutlineLimits){try{this.sourceCount=sourceCount(family);if(sources.length!==this.sourceCount)this.failure=Error("Authored font catalog source count differs");}catch(error){this.failure=error;}}
+ private readonly family:string;private sources:readonly FontByteSource[];private readonly limits:FontOutlineLimits;
+ constructor(family:string,sources:readonly FontByteSource[],limits:FontOutlineLimits){this.family=family;this.sources=sources;this.limits=limits;try{this.sourceCount=sourceCount(family);if(sources.length!==this.sourceCount)this.failure=Error("Authored font catalog source count differs");}catch(error){this.failure=error;}}
  private step(context:RetainedWorkProducerStep):void{const work=context.work;if(!work.canStep())return;
   if(this.phase==="source"){context.commitSemanticWork();const source=this.sources[this.at]!,expected=sourceAt(this.family,this.at);if(source.family!==expected.family||source.id!==expected.id)throw Error("Authored font catalog source identity differs");this.child=new FontFaceAdmissionJob(source.bytes,this.limits);this.phase="child";return;}
   if(this.phase==="child"){if(context.advanceChild(this.child!).done)this.phase="publication";return;}

@@ -2,6 +2,7 @@
  * @see ./🔼️upgrade/🐍️oracle/🐍️.py
  * @see ./👥️agents/🥒️.feature
  * @see ../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️18/GET-CODEBASE-RUNNING-END-TO-END-AGAIN/result-agents16.md */
+import {realHostScheduleV1} from "../🎫️gate/⏱️schedule/🟦️.ts";
 import {afterAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -87,7 +88,7 @@ test("A nested invocation that inherits a quiet grant works with the jobs of the
 test("A growth admitted with fewer jobs than it asked for says so in English and German and keeps the memory of its whole request",async()=>{
  for(const language of ["en","de"] as const){
   const a=running("courseaaa1",1,2861),b=running("printaaaa1",2,3649),c=quiet("dashaaaaa1",3,Date.now()-1000),request=full(c.id,404,410),lines:string[]=[],grants=[a,b,c];let state=c,polls=0;
-  const ledger={takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine(),atMs:Date.now()})};
+  const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine(),atMs:Date.now()})};
   const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
   const outcome=await upgradeHostGrantV1({ledger:ledger as never,directory:fresh(),policy:fast,request:{...request,minimumJobs:request.preferredJobs},control,state:()=>state,publish:next=>{state=next;},requested:()=>++polls<20,stopped:()=>false,now:Date.now,pid:c.pid,language,write:line=>lines.push(line),session:{address:c.session!,weight:1}});
   expect(outcome,language).toBe("upgraded");
@@ -123,7 +124,7 @@ test("An upgrade that waited for all its jobs past the bypass window takes the j
  expect(expected,"the world is built so that the whole request does not fit, a part of it does, and one job of memory stays spare").toBe(4);
  for(const language of ["en","de"] as const)for(const narrowing of [true,false]){
   const peer={...running("printaaaa1",2,5486,3600),rampMilliseconds:10_000_000},other=quiet("dashaaaaa1",3,500_000),mine:HostGrantV1={...quiet("courseaaa9",1,500_000),reservedMegabytes:1502,observedMegabytes:held},lines:string[]=[],grants=[peer,other,mine];let state=mine,polls=0,clock=905_000;
-  const ledger={takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine({availableMegabytes:available,load:2}),atMs:clock})};
+  const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine({availableMegabytes:available,load:2}),atMs:clock})};
   const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
   const tuned=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:10,bypassMilliseconds:narrowing?decisionFixture.policy.wait.bypassMilliseconds:3_600_000}});
   const outcome=await upgradeHostGrantV1({ledger:ledger as never,directory:fresh(),policy:tuned,request:{...request,minimumJobs:request.preferredJobs},control,state:()=>state,publish:next=>{state=next;},requested:()=>++polls<(narrowing?300:40),stopped:()=>false,now:()=>(clock+=1000),pid:mine.pid,language,write:line=>lines.push(line),session:{address:mine.session!,weight:1}});
@@ -137,7 +138,7 @@ test("An upgrade that waited for all its jobs past the bypass window takes the j
 test("An upgrade whose size is a guess (an unmeasured class, `rampSlot`) asks for the jobs that fit at once instead of holding the queue head with its whole preferred size for the bypass window",async()=>{
  const floor=hostFloorMegabytesV1(fast,{totalMegabytes:16384}),peerUnrealized=5486-3600,available=floor+peerUnrealized+4000,request={...full("courseaaa9",404,700),rampSlot:true},held=200;
  const peer={...running("printaaaa1",2,5486,3600),rampMilliseconds:10_000_000},other=quiet("dashaaaaa1",3,500_000),mine:HostGrantV1={...quiet("courseaaa9",1,500_000),reservedMegabytes:1502,observedMegabytes:held},lines:string[]=[],grants=[peer,other,mine];let state=mine,polls=0,clock=905_000;
- const ledger={takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine({availableMegabytes:available,load:2}),atMs:clock})};
+ const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>grants.map(grant=>grant.id===state.id?state:grant),readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine({availableMegabytes:available,load:2}),atMs:clock})};
  const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
  const tuned=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:10,bypassMilliseconds:3_600_000}});
  const outcome=await upgradeHostGrantV1({ledger:ledger as never,directory:fresh(),policy:tuned,request:{...request,minimumJobs:request.preferredJobs},control,state:()=>state,publish:next=>{state=next;},requested:()=>++polls<40,stopped:()=>false,now:()=>(clock+=1000),pid:mine.pid,language:"en",write:line=>lines.push(line),session:{address:mine.session!,weight:1}});
@@ -147,7 +148,7 @@ test("An upgrade whose size is a guess (an unmeasured class, `rampSlot`) asks fo
  test("Waits describe equal reservations as rebooking in both languages",async()=>{
   for(const vector of rebookingFixture)for(const language of ["en","de"] as const){
    const grant={...running("rebookaaa1",1,vector.from),jobs:1,cpu:1,rebuildScope:"source123"},request={...full(grant.id,vector.to,0),minimumJobs:1,preferredJobs:1},lines:string[]=[];let polls=0;
-   const ledger={takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>[grant],readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine(),pressure:"critical" as const,atMs:Date.now()})};
+   const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>[grant],readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine(),pressure:"critical" as const,atMs:Date.now()})};
    const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
    await upgradeHostGrantV1({ledger:ledger as never,directory:fresh(),policy:fast,request,control,state:()=>grant,publish:()=>undefined,requested:()=>++polls<2,stopped:()=>false,now:Date.now,pid:grant.pid,language,write:line=>lines.push(line),...vector.rebuild?{rebuildAskedAtMs:Date.now()-1}:{}});
    expect(lines.length,vector.name).toBeGreaterThan(0);

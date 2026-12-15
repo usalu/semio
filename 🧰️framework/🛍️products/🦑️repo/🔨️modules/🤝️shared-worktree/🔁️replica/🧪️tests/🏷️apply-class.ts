@@ -2,7 +2,7 @@
  * @see ../⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json */
 import {expect,test} from "bun:test";
 import vectors from "../⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json" with {type:"json"};
-import {applyClassV1,applyOrderV1} from "../🟦️.ts";
+import {applyClassV1,applyOrderV1,createdBeforeEditsV1} from "../🟦️.ts";
 
 test("every vector gets its class",()=>{for(const {path,class:expected} of vectors.cases)expect(applyClassV1(path)).toBe((expected) as never);});
 
@@ -25,5 +25,13 @@ test("every order vector is applied class by class, newest first inside each cla
   const names=order.entries.map(entry=>entry.path),ms=order.entries.map(entry=>entry.ms),counter=order.entries.map(entry=>(entry as {counter?:number}).counter??0);
   const taken=applyOrderV1(Int32Array.from(names.keys()),id=>names[id]!,ms,counter,names.length);
   expect([...taken].map(id=>names[id])).toEqual(order.expected);
+ }
+});
+
+test("every wave vector lands the never-applied paths before the edits of known paths",()=>{
+ for(const wave of vectors.waves){
+  const ids=wave.ids.map((_,index)=>index),known=wave.known as Record<string,string>,split=createdBeforeEditsV1(ids,id=>{const operation=known[wave.ids[id]!];return operation===undefined?undefined:{operation};});
+  expect(split.fresh.map(id=>wave.ids[id])).toEqual(wave.fresh);
+  expect(split.edits.map(id=>wave.ids[id])).toEqual(wave.edits);
  }
 });

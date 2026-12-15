@@ -36,7 +36,8 @@ export type NumberFieldSource=Readonly<{value:number}>;
 /** 🔢️ Native scalar fields copy only inline words and preserve IEEE comparison and exact original inverse. */
 export class RetainedNumberFieldChange{
  #authored:NumberFieldSource|undefined;#original:NumberFieldSource|undefined;#phase=0;#equal=false;#closing=false;#closed=false;
- constructor(readonly wordBytes:4|8){}
+ readonly wordBytes:4|8;
+ constructor(wordBytes:4|8){this.wordBytes=wordBytes;}
  get fixedCopyBytes(){return this.wordBytes*8+16;}
  get ready(){return this.#phase===2&&!this.#closing;}get inverseReady(){return this.#phase===4&&!this.#closing;}get terminal(){return this.#closed;}
  #receipt():FieldProgress{return{copiedItems:1,copiedBytes:this.fixedCopyBytes,retainedCapacityBytes:0,releasedBytes:0};}

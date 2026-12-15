@@ -36,6 +36,7 @@
     "images",
     "reclaimMode",
     "escalateStallMilliseconds",
+    "failureMaximumMilliseconds",
     "unmanaged",
     "priorityEnvironment",
     "inodes",
@@ -270,6 +271,12 @@
         "observe",
         "enforce"
       ]
+    },
+    "failureMaximumMilliseconds": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 86400000,
+      "$comment": "EN: The longest wait after consecutive failed or cancelled reclaims of one scope: the wait doubles from the cooldown of the level and is capped here. DE: Die längste Wartezeit nach aufeinanderfolgenden fehlgeschlagenen oder abgebrochenen Rückgewinnungen eines Bereichs: sie verdoppelt sich ab der Abkühlzeit der Stufe und endet hier."
     },
     "escalateStallMilliseconds": {
       "type": "integer",
@@ -906,6 +913,10 @@
             }
           }
         },
+        "backoff": {
+          "type": "array",
+          "items": {"type": "object", "additionalProperties": false, "required": ["key", "passes", "untilMs"], "properties": {"key": {"type": "string", "minLength": 1}, "passes": {"type": "integer", "minimum": 1}, "untilMs": {"type": "integer", "minimum": 0}}}
+        },
         "stuck": {
           "type": "object",
           "additionalProperties": false,
@@ -1131,9 +1142,25 @@
             "en": "[disk] {free} free on {partition}, below the {level} watermark {mark}: starting `repo cache gc {arguments}` (goal {reclaim}).",
             "de": "[disk] {free} frei auf {partition}, unter dem {level}en Wasserstand {mark}: `repo cache gc {arguments}` startet (Ziel {reclaim})."
           },
+          "startedHysteresis": {
+            "en": "[disk] {free} free on {partition}, above the {level} watermark {mark} but inside its hysteresis band, still {level} until {exit} is free: starting `repo cache gc {arguments}` (goal {reclaim}).",
+            "de": "[disk] {free} frei auf {partition}, über dem {level}en Wasserstand {mark}, aber im Hysteresebereich, bleibt {level} bis {exit} frei sind: `repo cache gc {arguments}` startet (Ziel {reclaim})."
+          },
           "observed": {
             "en": "[disk] {free} free on {partition}, below the {level} watermark {mark}: observe mode, `repo cache gc {arguments}` not started.",
             "de": "[disk] {free} frei auf {partition}, unter dem {level}en Wasserstand {mark}: Beobachtungsmodus, `repo cache gc {arguments}` nicht gestartet."
+          },
+          "startedFloor": {
+            "en": "[disk] {free} free on {partition}, minus {lookahead} the cache images may still claim = {judged}, below the {level} watermark {mark}: starting `repo cache gc {arguments}` (goal {reclaim}).",
+            "de": "[disk] {free} frei auf {partition}, abzüglich {lookahead}, die die Cache-Images noch belegen dürfen = {judged}, unter dem {level}en Wasserstand {mark}: `repo cache gc {arguments}` startet (Ziel {reclaim})."
+          },
+          "memoryBlocked": {
+            "en": "[disk] {free} free on {partition}: no reclaim starts while the memory guard is at its danger level (it would be terminated again); the disk waits for the memory to recover.",
+            "de": "[disk] {free} frei auf {partition}: solange der Speicherwächter auf der Gefahrenstufe steht, startet keine Rückgewinnung (sie würde sofort wieder beendet); die Platte wartet auf die Erholung des Speichers."
+          },
+          "backedOff": {
+            "en": "[disk] the {scope} reclaim ended without result {passes} time(s) in a row ({outcome}): the next attempt waits {seconds} s.",
+            "de": "[disk] die Rückgewinnung ({scope}) endete {passes} Mal in Folge ohne Ergebnis ({outcome}): der nächste Versuch wartet {seconds} s."
           },
           "deferred": {
             "en": "[disk] {free} free on {partition}, below the soft watermark {mark}: Deferring soft reclaim while the memory guard holds new work; hard, image and inode work is never deferred.",

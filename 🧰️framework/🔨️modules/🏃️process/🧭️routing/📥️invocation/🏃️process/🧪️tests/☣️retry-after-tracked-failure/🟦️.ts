@@ -55,6 +55,22 @@ test("a contained attempt carries a thrown failure back as a value and never clo
  expect(outcomes).toEqual(["failed vanished","failed vanished","done 3"]);
 });
 
+/** 🪝️ Pins that work an attempt runs on a control held from before the attempt (a reused input view, a retained operation) fails the attempt only: the held control and the process stay open for the next attempt. */
+test("a contained attempt keeps a held outer control open when its work there throws",async()=>{
+ const outcomes:string[]=[];
+ await api.withScriptProcessEnvelope(envelope("fixture:held"),async original=>{
+  await api.withIssuedResourceControlV1(original,"fixture:held",0,async control=>{
+   const held=api.createRequestedIssuedResourceControlV1(control,0);
+   for(let attempt=1;attempt<=3;attempt++){
+    const result=await api.withContainedIssuedResourceControlV1(control,async()=>api.withRequestedIssuedResourceControlV1(held,0,async()=>{if(attempt<3)throw Error("tempfail");return attempt;}));
+    outcomes.push(result.status==="completed"?`done ${result.value}`:`failed ${(result.error as Error).message}`);
+   }
+   await api.withRequestedIssuedResourceControlV1(held,0,async()=>undefined);
+  });
+ });
+ expect(outcomes).toEqual(["failed tempfail","failed tempfail","done 3"]);
+});
+
 
 test("contained resource attempts drain a stale generation and reuse the still-open original control",async()=>{
  const events:string[]=[],stale=Error("stale source"),unexpected=Error("unexpected");
@@ -142,4 +158,19 @@ test("contained nested unexpected error is rethrown unchanged by its caller",asy
   const parent=api.createIssuedResourceControlV1(original,"fixture:parent",0),result=await api.withContainedIssuedResourceControlV1(parent,async child=>api.receiveScriptProcessInvocation(wire,async()=>api.withIssuedResourceOperationV1(child,async()=>{throw failure;})));
   if(result.status==="failed")throw result.error;
  })).rejects.toBe(failure);
+});
+
+/** 🧹️ Pins that cleanup is an explicit admission class: after a thrown failure closed the owner, ordinary work is refused but a cleanup operation of the same control still runs, and its own failure is returned to its caller. */
+test("a cleanup operation runs after the owner closed on a failure while ordinary work is refused",async()=>{
+ const order:string[]=[];let ordinary:unknown,cleanupFailure:unknown;
+ await expect(api.withScriptProcessEnvelope(envelope("fixture:cleanup-class"),async original=>{
+  const first=api.createIssuedResourceControlV1(original,"fixture:cleanup-class",0);
+  await expect(api.withIssuedResourceOperationV1(first,async()=>{throw Object.assign(Error("vanished"),{code:"ENOENT"});})).rejects.toThrow("vanished");
+  try{await api.withRequestedIssuedResourceControlV1(first,0,async()=>{order.push("ordinary");});}catch(error){ordinary=error;}
+  order.push(await api.withCleanupIssuedResourceControlV1(first,0,async actual=>{order.push("cleanup");return typeof actual.remainingMilliseconds();}));
+  try{await api.withCleanupIssuedResourceControlV1(first,0,async()=>{throw Error("release failed");});}catch(error){cleanupFailure=error;}
+ })).rejects.toThrow();
+ expect(String(ordinary)).toContain("first failure: vanished");
+ expect(order).toEqual(["cleanup","object"]);
+ expect(String(cleanupFailure)).toContain("release failed");
 });

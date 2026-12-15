@@ -162,10 +162,12 @@ export class Tap {
   private socket: WebSocket | undefined;
   private gone = false;
 
+  private readonly chaos: Chaos;
+  private readonly journal: Journal;
   constructor(
-    private readonly chaos: Chaos,
-    private readonly journal: Journal,
-  ) {}
+    chaos: Chaos,
+    journal: Journal,
+  ) {this.chaos = chaos;this.journal = journal;}
 
   get learner(): string {
     return this.journal.learner;

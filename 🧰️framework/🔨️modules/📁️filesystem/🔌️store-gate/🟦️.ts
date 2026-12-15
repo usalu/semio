@@ -46,6 +46,9 @@ export function createStoreGateV1({probe=probeStoreAccessV1,now=()=>Date.now(),p
  });
 }
 
+/** 🗣️ The reason of a store access in both languages. */
+export const storeGateTextV1=(access:StoreGateAccessV1):Readonly<{en:string;de:string}>=>Object.freeze({en:TEXTS.en[access],de:TEXTS.de[access]});
+
 /** 🚪️ The gate of this process. */
 export const storeGateV1:StoreGateV1=createStoreGateV1({shared:fileSharedVerdictPortV1()});
 

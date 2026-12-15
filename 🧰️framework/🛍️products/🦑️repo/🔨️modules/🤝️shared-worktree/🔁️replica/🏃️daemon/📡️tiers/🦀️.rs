@@ -4,7 +4,8 @@
 
 use super::{notice, pace};
 use semio_framework_replica_boundary::{ignore::IgnoreRules, policy::git_private};
-use semio_framework_replica_engine::{Known, Replica};
+use semio_framework_replica_engine::Replica;
+use semio_framework_replica_engine_base::Known;
 use semio_framework_replica_journal::event::Operation;
 use semio_framework_replica_tiers::{decode_scan_cursor, next_delay, recency_order, recent_directories, scan_cursor_at, scan_resume, DirectoryTable, EventSource, SourceState, Tier, EVENT_SOURCE_POLICY};
 use semio_framework_replica_watcher::{open, Kind, Message, Watch};

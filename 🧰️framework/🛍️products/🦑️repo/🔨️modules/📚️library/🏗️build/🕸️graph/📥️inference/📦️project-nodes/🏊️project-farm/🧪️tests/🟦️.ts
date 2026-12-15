@@ -237,7 +237,8 @@ test("a loop started while the others are awaited is awaited too, and a rejectio
 /** 🧪️ A scripted child process: announces the identity of this implementation and every `run` with an empty reply, so the farm wiring runs without the real inference. */
 class ScriptedChild extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;jobs:number[]=[];
- constructor(readonly tag:string,readonly log:string[]){super();setImmediate(()=>this.announce());}
+ readonly tag:string;readonly log:string[];
+ constructor(tag:string,log:string[]){super();this.tag=tag;this.log=log;setImmediate(()=>this.announce());}
  announce(){this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())});}
  send(message:{type:string;id?:number}){
   if(message.type==="run"){this.jobs.push(message.id!);this.log.push(this.tag+":run");setImmediate(()=>this.emit("message",{type:"result",id:message.id,reply:{names:[],cpuMilliseconds:1},rssMegabytes:1}));}
@@ -346,7 +347,7 @@ test("a worker without a measured baseline is still recycled by the memory ratio
 });
 
 class SilentChild extends ScriptedChild{override announce(){}override send(){return true;}}
-class GatedChild extends ScriptedChild{constructor(tag:string,log:string[],readonly gate:Promise<void>){super(tag,log);}override announce(){void this.gate.then(()=>super.announce());}}
+class GatedChild extends ScriptedChild{readonly gate:Promise<void>;constructor(tag:string,log:string[],gate:Promise<void>){super(tag,log);this.gate=gate;}override announce(){void this.gate.then(()=>super.announce());}}
 
 const grantFile=(root:string,id:string)=>{
  const capacity=join(root,"capacity"),plan=JSON.stringify({version:1,id,jobs:1,cpu:1,memoryMegabytes:2048,fixedMegabytes:1536,floorMegabytes:1981});

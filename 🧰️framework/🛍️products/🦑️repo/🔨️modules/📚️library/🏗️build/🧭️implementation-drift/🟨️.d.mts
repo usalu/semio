@@ -1,0 +1,2 @@
+/** 🧭️ Reports information only: this process runs the implementation it loaded, so a peer edit of the files afterwards cannot change what it runs and never fails a task. Returns the identity of the loaded code. */
+export function observeImplementationDriftV1(unit: any, loaded: any, current: any, say?: (key: import("../📖️texts/🟦️.ts").BuildTextKeyV1, values?: import("@semio-tech/process/build/language/catalog").TextValuesV1, level?: import("@semio-tech/process/build/language/progress").ProgressLevelV1) => void): any;

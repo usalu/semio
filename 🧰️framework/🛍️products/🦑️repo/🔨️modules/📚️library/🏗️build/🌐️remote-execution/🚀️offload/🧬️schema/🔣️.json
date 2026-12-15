@@ -40,6 +40,12 @@
         "no-endpoint",
         "no-credential",
         "unmapped-path",
+        "unmapped-path.module-dir",
+        "unmapped-path.working-dir",
+        "unmapped-path.outside-manifest",
+        "unmapped-path.environment",
+        "unmapped-path.manifest",
+        "unmapped-path.argument",
         "inputs-too-large",
         "unreadable-input",
         "no-idle-machine",
@@ -55,6 +61,8 @@
         "source-kind",
         "cheap",
         "local-slot",
+        "local-slot.fleet-idle",
+        "local-slot.fleet-busy",
         "unmeasured",
         "final-wait",
         "pin-failed",
@@ -88,11 +96,24 @@
         "peak",
         "finals",
         "beyondHost",
-        "link"
+        "link",
+        "verdicts",
+        "unmappedPath"
       ],
       "properties": {
         "version": {
           "const": 1
+        },
+        "unmappedPath": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["prefixComponents", "maximumPrefixes", "classes"],
+          "description": "EN: How an unmapped-path decline is told apart: its class (one of classes, counted beside the reason as unmapped-path.<class>) and the first prefixComponents components of the first absolute path in its detail (counted per prefix, at most maximumPrefixes different ones per machine), so the fleet can rank what to map first. DE: Woran eine unmapped-path-Ablehnung unterschieden wird: ihre Klasse (eine aus classes, neben dem Grund als unmapped-path.<Klasse> gezaehlt) und die ersten prefixComponents Teile des ersten absoluten Pfads ihres Details (je Praefix gezaehlt, hoechstens maximumPrefixes verschiedene je Maschine), damit die Flotte ranken kann, was zuerst abzubilden ist.",
+          "properties": {
+            "prefixComponents": {"type": "integer", "minimum": 1},
+            "maximumPrefixes": {"type": "integer", "minimum": 1},
+            "classes": {"type": "array", "items": {"type": "string"}, "minItems": 1}
+          }
         },
         "mode": {
           "type": "object",
@@ -122,6 +143,7 @@
             "queueThresholdMilliseconds",
             "fanOutJobs",
             "roundTripMilliseconds",
+            "overheadHalfLifeMilliseconds",
             "unmeasuredWaitMilliseconds",
             "maximumInputFiles",
             "maximumInputBytes",
@@ -136,6 +158,7 @@
             "declineMemoMilliseconds",
             "reachableMemoMilliseconds",
             "workersMemoMilliseconds",
+            "fleetIdleMemoMilliseconds",
             "storeFullMemoMilliseconds",
             "contentRetries",
             "contentRetryAfterCapMilliseconds",
@@ -145,6 +168,10 @@
             "roundTripMilliseconds": {
               "type": "integer",
               "minimum": 0
+            },
+            "overheadHalfLifeMilliseconds": {
+              "type": "integer",
+              "minimum": 1
             },
             "unmeasuredWaitMilliseconds": {
               "type": "integer",
@@ -210,6 +237,11 @@
             "workersMemoMilliseconds": {
               "type": "integer",
               "minimum": 1
+            },
+            "fleetIdleMemoMilliseconds": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "EN: How long the idle count of the fleet is shared by every compiler call of the machine (a build of hundreds of units asks the scheduler about once per window). DE: Wie lange die Zahl freier Plaetze der Flotte von allen Compiler-Aufrufen der Maschine geteilt wird (ein Build mit hunderten Einheiten fragt den Scheduler etwa einmal je Fenster)."
             },
             "storeFullMemoMilliseconds": {
               "type": "integer",
@@ -687,6 +719,17 @@
             }
           }
         },
+        "verdicts": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "EN: A unit is judged once: the verdict of a decline whose reason is listed in `reasons` is kept below `directory` of the offload counters, keyed by a digest of everything that decides it (the arguments, the working directory, the environment, the recorded reads and the size and time of the source, the manifest and the dependency file of the unit), so the same unit declines in constant time, is counted once and is judged again as soon as any of them changes; at most `maximumEntries` verdicts are kept, the oldest go first. DE: Eine Einheit wird einmal beurteilt: das Urteil einer Ablehnung, deren Grund in `reasons` steht, liegt unter `directory` der Auslagerungszaehler, geschluesselt nach einer Pruefsumme von allem, was es entscheidet (Argumente, Arbeitsverzeichnis, Umgebung, aufgezeichnete Lesezugriffe sowie Groesse und Zeit von Quelle, Manifest und Abhaengigkeitsdatei der Einheit); dieselbe Einheit wird so in konstanter Zeit abgelehnt, einmal gezaehlt und neu beurteilt, sobald sich eines davon aendert; hoechstens `maximumEntries` Urteile bleiben, die aeltesten gehen zuerst.",
+          "required": ["directory", "maximumEntries", "reasons"],
+          "properties": {
+            "directory": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+            "maximumEntries": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+            "reasons": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/Reason" } }
+          }
+        },
         "link": {
           "type": "object",
           "additionalProperties": false,
@@ -936,6 +979,11 @@
   },
   "policy": {
     "version": 1,
+    "unmappedPath": {
+      "prefixComponents": 4,
+      "maximumPrefixes": 32,
+      "classes": ["module-dir", "working-dir", "outside-manifest", "environment", "manifest", "argument"]
+    },
     "mode": {
       "environment": "SEMIO_OFFLOAD",
       "default": "distribute",
@@ -944,6 +992,7 @@
     "limits": {
       "fanOutJobs": 12,
       "roundTripMilliseconds": 8000,
+      "overheadHalfLifeMilliseconds": 600000,
       "unmeasuredWaitMilliseconds": 15000,
       "queueThresholdMilliseconds": 1500,
       "maximumInputFiles": 8192,
@@ -959,6 +1008,7 @@
       "declineMemoMilliseconds": 3000,
       "reachableMemoMilliseconds": 15000,
       "workersMemoMilliseconds": 15000,
+      "fleetIdleMemoMilliseconds": 2000,
       "storeFullMemoMilliseconds": 30000,
       "contentRetries": 3,
       "contentRetryAfterCapMilliseconds": 2000,
@@ -1238,6 +1288,11 @@
         "/Applications/Xcode.app/Contents/Developer/Platforms"
       ],
       "maximumLibraries": 256
+    },
+    "verdicts": {
+      "directory": "offload-verdicts",
+      "maximumEntries": 4096,
+      "reasons": ["not-portable", "unmapped-path"]
     }
   },
   "messages": {
@@ -1252,6 +1307,12 @@
       "reason.no-endpoint": "no execution endpoint is configured",
       "reason.no-credential": "no fleet credential is available",
       "reason.unmapped-path": "it names a path outside the workspace that cannot be mapped",
+      "reason.unmapped-path.module-dir": "no path remap covers the directory of its module",
+      "reason.unmapped-path.working-dir": "no path remap covers its working directory",
+      "reason.unmapped-path.outside-manifest": "its source lies outside the package directory",
+      "reason.unmapped-path.environment": "an environment variable carries a path of this machine",
+      "reason.unmapped-path.manifest": "the package manifest path is not absolute or not its own",
+      "reason.unmapped-path.argument": "a compiler argument carries a path of this machine",
       "reason.inputs-too-large": "its inputs are too large to ship",
       "reason.unreadable-input": "an input could not be read",
       "reason.no-idle-machine": "no other machine has headroom",
@@ -1279,6 +1340,9 @@
       "reason.source-kind": "its source is not a Rust file",
       "reason.cheap": "it compiles faster than a round trip",
       "reason.local-slot": "a compile slot of this machine is free",
+      "reason.local-slot.fleet-idle": "a compile slot of this machine is free while an idle machine of the fleet was available",
+      "reason.local-slot.fleet-busy": "a compile slot of this machine is free and no machine of the fleet was idle",
+      "reason.fleet-idle": "a free compile slot here does not keep a unit that is worth a round trip from an idle machine of the fleet: it goes there",
       "reason.unmeasured": "its local cost is not measured yet, so it compiles here first",
       "reason.final-wait": "it is expensive but no other machine had the memory for it in time",
       "reason.beyond-host-local": "it is beyond the memory a compile unit may use on this machine and no larger machine claimed it in time, so it compiles here alone",
@@ -1300,6 +1364,12 @@
       "reason.no-endpoint": "kein Ausführungsendpunkt ist eingerichtet",
       "reason.no-credential": "kein Flottenzugang ist verfügbar",
       "reason.unmapped-path": "sie nennt einen Pfad außerhalb des Arbeitsbereichs, der sich nicht abbilden lässt",
+      "reason.unmapped-path.module-dir": "keine Pfadabbildung deckt das Verzeichnis seines Moduls ab",
+      "reason.unmapped-path.working-dir": "keine Pfadabbildung deckt sein Arbeitsverzeichnis ab",
+      "reason.unmapped-path.outside-manifest": "seine Quelle liegt ausserhalb des Paketverzeichnisses",
+      "reason.unmapped-path.environment": "eine Umgebungsvariable traegt einen Pfad dieser Maschine",
+      "reason.unmapped-path.manifest": "der Pfad des Paketmanifests ist nicht absolut oder nicht der eigene",
+      "reason.unmapped-path.argument": "ein Compiler-Argument traegt einen Pfad dieser Maschine",
       "reason.inputs-too-large": "ihre Eingaben sind zu groß zum Versenden",
       "reason.unreadable-input": "eine Eingabe war nicht lesbar",
       "reason.no-idle-machine": "keine andere Maschine hat Luft",
@@ -1327,6 +1397,9 @@
       "reason.source-kind": "seine Quelle ist keine Rust-Datei",
       "reason.cheap": "sie ist schneller kompiliert als ein Hin und Zurück",
       "reason.local-slot": "ein Kompilierplatz dieser Maschine ist frei",
+      "reason.local-slot.fleet-idle": "ein Kompilierplatz dieser Maschine ist frei, obwohl eine freie Maschine der Flotte verfuegbar war",
+      "reason.local-slot.fleet-busy": "ein Kompilierplatz dieser Maschine ist frei und keine Maschine der Flotte war frei",
+      "reason.fleet-idle": "ein freier Compile-Slot hier haelt eine Einheit, die einen Hin und Zurueck wert ist, nicht von einer freien Maschine der Flotte ab: sie geht dorthin",
       "reason.unmeasured": "ihre lokalen Kosten sind noch nicht gemessen, daher wird sie zuerst hier kompiliert",
       "reason.final-wait": "sie ist teuer, aber keine andere Maschine hatte rechtzeitig den Speicher dafür",
       "reason.beyond-host-local": "sie liegt über dem Speicher, den eine Kompiliereinheit auf dieser Maschine nutzen darf, und keine größere Maschine hat sie rechtzeitig übernommen, daher wird sie hier allein gebaut",

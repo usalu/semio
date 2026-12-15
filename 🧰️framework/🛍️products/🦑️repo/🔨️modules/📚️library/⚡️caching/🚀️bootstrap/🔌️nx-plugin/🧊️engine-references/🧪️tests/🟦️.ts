@@ -41,7 +41,7 @@ test("the memo file is valid under its schema, names only the used files and its
 });
 
 test("a broken, oversized or unwritable memo is an empty one and never fails the caller",()=>{
- for(const broken of ["","{","[]",JSON.stringify({version:2,files:{},references:{}}),JSON.stringify({version:1,files:{"a.ts":{sha256:"y"}},references:{}}),JSON.stringify({version:1,files:{},references:{["0".repeat(64)]:[{kind:"foreign",specifier:"x"}]}})]){
+ for(const broken of ["","{","[]",JSON.stringify({version:9,files:{},references:{}}),JSON.stringify({version:2,files:{"a.ts":{sha256:"y"}},references:{}}),JSON.stringify({version:2,files:{},references:{["0".repeat(64)]:[{kind:"foreign",specifier:"x"}]}})]){
   const{root,directory}=fixture("broken"+broken.length);pass(root,directory,scanner().scan);const file=join(directory,readdirSync(directory)[0]!);writeFileSync(file,broken);
   const counted=scanner(),result=pass(root,directory,counted.scan);expect(counted.seen).toEqual(["alpha\n","beta\n"]);expect(result.rows).toHaveLength(2);
  }

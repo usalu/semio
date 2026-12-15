@@ -14,7 +14,8 @@ export async function loadBuiltinUnicodeSource(provider:FontByteProvider=fetchFo
 export class UnicodeDataAdmissionJob{
  private producer=new RetainedWorkProducerRuntime();
  private reader:FontReader;private phase="header";private layout:UnicodeLayout|null=null;private at=0;private previous=-1;private previousSecond=-1;private work=0;private aborted=false;private transferred=false;private failure:unknown=null;private output:UnicodeData|null=null;
- constructor(private bytes:Uint8Array,private maxWork=1000000){this.reader=new FontReader(bytes);if(bytes.length<64||bytes.length>16777216||!Number.isSafeInteger(maxWork)||maxWork<1||maxWork>1e9)this.failure=Error("Invalid Unicode admission limits");}
+ private bytes:Uint8Array;private maxWork: number;
+ constructor(bytes:Uint8Array,maxWork=1000000){this.bytes=bytes;this.maxWork=maxWork;this.reader=new FontReader(bytes);if(bytes.length<64||bytes.length>16777216||!Number.isSafeInteger(maxWork)||maxWork<1||maxWork>1e9)this.failure=Error("Invalid Unicode admission limits");}
  private next(phase:string):void{this.phase=phase;this.at=0;this.previous=-1;this.previousSecond=-1;}
  private step(context:RetainedWorkProducerStep):void{const work=context.work;if(!work.canStep())return;const r=this.reader,l=this.layout;switch(this.phase){
   case "header":{context.commitSemanticWork();if(r.u32(0)!==0x55434450||r.u32(4)!==0x00100000||r.u32(56)!==this.bytes.length||r.u32(60)!==0)throw Error("Unicode data version or extent mismatch");let end=64;for(let at=8;at<=48;at+=8){const count=r.u32(at),offset=r.u32(at+4),width=at===8?24:at===16?16:at===24||at===48?12:at===32?4:8;if(count>100000||offset<64)throw Error("Unicode table authority exceeded");if(offset!==end)throw Error("Unicode table offsets are not contiguous");r.range(offset,count*width);end=offset+count*width;}if(end!==this.bytes.length)throw Error("Unicode data has trailing authority");this.layout={ranges:r.u32(8),rangeAt:r.u32(12),decompositions:r.u32(16),decompositionAt:r.u32(20),compositions:r.u32(24),compositionAt:r.u32(28),scalars:r.u32(32),scalarAt:r.u32(36),mirrors:r.u32(40),mirrorAt:r.u32(44),brackets:r.u32(48),bracketAt:r.u32(52)};if(!this.layout.ranges)throw Error("Unicode ranges are empty");this.next("ranges");}break;
@@ -37,13 +38,15 @@ export class UnicodeDataAdmissionJob{
 }
 export class UnicodePropertyCursor{
  private low=0;private high:number;private done=false;private output:UnicodeProperty|null=null;
- constructor(private data:UnicodeData,private scalar:number){this.high=data.layout.ranges;if(!Number.isInteger(scalar)||scalar<0||scalar>0x10ffff)throw Error("Unicode property scalar invalid");}
+ private data:UnicodeData;private scalar:number;
+ constructor(data:UnicodeData,scalar:number){this.data=data;this.scalar=scalar;this.high=data.layout.ranges;if(!Number.isInteger(scalar)||scalar<0||scalar>0x10ffff)throw Error("Unicode property scalar invalid");}
  step(work:RetainedWorkLedger):boolean{if(!work.canStep())return false;if(this.done)return true;if(this.low===this.high)throw Error("Unicode scalar has no admitted range");const r=new FontReader(this.data.bytes),index=Math.floor((this.low+this.high)/2),at=this.data.layout.rangeAt+index*24,first=r.u32(at),last=r.u32(at+4);if(this.scalar<first)this.high=index;else if(this.scalar>last)this.low=index+1;else{this.output={combiningClass:r.u8(at+8),category:r.u8(at+9),bidi:r.u8(at+10),joining:r.u8(at+11),grapheme:r.u8(at+12),flags:r.u8(at+13),script:r.u32(at+16)};this.done=true;}return this.done;}
  result():UnicodeProperty{if(!this.done)throw Error("Unicode property probe incomplete");return this.output!;}
 }
 export class UnicodeMappingCursor{
  private low=0;private high:number;private done=false;private found=-1;
- constructor(private data:UnicodeData,private kind:"decomposition"|"composition"|"mirror"|"bracket",private first:number,private second=0){this.high=kind==="decomposition"?data.layout.decompositions:kind==="composition"?data.layout.compositions:kind==="mirror"?data.layout.mirrors:data.layout.brackets;}
+ private data:UnicodeData;private kind:"decomposition"|"composition"|"mirror"|"bracket";private first:number;private second: number;
+ constructor(data:UnicodeData,kind:"decomposition"|"composition"|"mirror"|"bracket",first:number,second=0){this.data=data;this.kind=kind;this.first=first;this.second=second;this.high=kind==="decomposition"?data.layout.decompositions:kind==="composition"?data.layout.compositions:kind==="mirror"?data.layout.mirrors:data.layout.brackets;}
  step(work:RetainedWorkLedger):boolean{if(!work.canStep())return false;if(this.done)return true;if(this.low===this.high){this.done=true;return true;}const l=this.data.layout,r=new FontReader(this.data.bytes),index=Math.floor((this.low+this.high)/2),offset=this.kind==="decomposition"?l.decompositionAt:this.kind==="composition"?l.compositionAt:this.kind==="mirror"?l.mirrorAt:l.bracketAt,width=this.kind==="decomposition"?16:this.kind==="mirror"?8:12,at=offset+index*width,a=r.u32(at),b=this.kind==="composition"?r.u32(at+4):0;if(this.first<a||this.first===a&&this.second<b)this.high=index;else if(this.first>a||this.first===a&&this.second>b)this.low=index+1;else{this.found=at;this.done=true;}return this.done;}
  result():number|null{if(!this.done)throw Error("Unicode mapping probe incomplete");return this.found<0?null:this.found;}
 }

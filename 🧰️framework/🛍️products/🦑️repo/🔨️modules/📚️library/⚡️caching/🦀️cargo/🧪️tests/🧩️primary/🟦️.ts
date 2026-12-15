@@ -3,8 +3,9 @@ import{spawnSync}from"node:child_process";
 import{fileURLToPath}from"node:url";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
-import fixture from"./🔣️.json"with{type:"json"};
+import rawFixture from"./🔣️.json"with{type:"json"};
 import{componentPassPlanV1}from"../../🟦️.ts";
+const fixture={...rawFixture,groups:rawFixture.groups as readonly Readonly<{workspace:string;mode:"prototype"|"release";lean:boolean;members:readonly string[]}>[]};
 const root=join(tmpdir(),"group-test"),workspaces=fixture.workspaces.map(w=>({...w,manifest:join(root,w.manifest),manifests:Object.fromEntries(Object.entries(w.manifests).map(([k,v])=>[k,join(root,v)]))}));
 test("authored primary grouping partitions selected members and preserves the default",()=>{
  const run=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:JSON.stringify(fixture),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);

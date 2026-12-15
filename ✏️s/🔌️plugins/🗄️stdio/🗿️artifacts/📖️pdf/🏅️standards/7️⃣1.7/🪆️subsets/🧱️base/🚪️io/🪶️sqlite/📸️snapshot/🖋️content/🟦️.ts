@@ -9,7 +9,7 @@ import { writePdfColorSpace, readPdfColorSpace, pdfColorNumberColumns } from "..
 import { artifactSqliteInteger, artifactSqliteText } from "@semio-tech/framework/io/sqlite-snapshot/artifact";
 import type { Ieee754Column } from "@semio-tech/framework/io/sqlite-snapshot/ieee754";
 
-enum O { LineWidth, LineCap, LineJoin, MiterLimit, DashPhase, RenderingIntent, Flatness, ExtGState, X1, Y1, X2, Y2, X3, Y3, Width, Height, CharSpacing, WordSpacing, HorizontalScale, Leading, FontName, FontSize, TextRenderingMode, TextRise, Tx, Ty, TextKind, TextValue, TextCodeCount, GlyphWx, GlyphWy, BboxLlx, BboxLly, BboxUrx, BboxUry, ColorSpaceName, PatternName, Gray, Red, Green, Blue, Cyan, Magenta, Yellow, Black, ShadingName, XobjectName, MarkedTag, PropertyKind, PropertyName, PropertyDictionary, InlineImage, UnknownOperator }
+const O={LineWidth:0,LineCap:1,LineJoin:2,MiterLimit:3,DashPhase:4,RenderingIntent:5,Flatness:6,ExtGState:7,X1:8,Y1:9,X2:10,Y2:11,X3:12,Y3:13,Width:14,Height:15,CharSpacing:16,WordSpacing:17,HorizontalScale:18,Leading:19,FontName:20,FontSize:21,TextRenderingMode:22,TextRise:23,Tx:24,Ty:25,TextKind:26,TextValue:27,TextCodeCount:28,GlyphWx:29,GlyphWy:30,BboxLlx:31,BboxLly:32,BboxUrx:33,BboxUry:34,ColorSpaceName:35,PatternName:36,Gray:37,Red:38,Green:39,Blue:40,Cyan:41,Magenta:42,Yellow:43,Black:44,ShadingName:45,XobjectName:46,MarkedTag:47,PropertyKind:48,PropertyName:49,PropertyDictionary:50,InlineImage:51,UnknownOperator:52} as const;type O=(typeof O)[keyof typeof O];
 const width = O.UnknownOperator + 1;
 const column = (value: O): number => value + 4;
 

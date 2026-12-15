@@ -67,7 +67,6 @@ mod subject {
             ("relPath".to_string(), Json::String(outcome.rel_path.clone())),
             ("status".to_string(), Json::String(outcome.status.clone())),
             ("document".to_string(), Json::String(outcome.document.clone())),
-            ("journal".to_string(), strings(outcome.journal.trace())),
             ("warnings".to_string(), strings(outcome.warnings.clone())),
         ])
     }
@@ -84,8 +83,8 @@ mod subject {
         Ok(Outcome::projection(Json::Object(vec![("outcome".to_string(), outcome_json(&outcome)), ("paths".to_string(), strings(world.store.paths())), ("events".to_string(), events(&world))])))
     }
 
-    /// 📪️ A close consumes the important document.
-    pub fn a_close_consumes_the_important_document(ctx: &Context) -> Result<Outcome, String> {
+    /// 📪️ A close records the summary and files.
+    pub fn a_close_records_the_summary_and_files(ctx: &Context) -> Result<Outcome, String> {
         let vectors = ctx.input_json(VECTORS)?;
         let world = world(&vectors);
         opened(&world, &vectors)?;
@@ -93,8 +92,8 @@ mod subject {
         Ok(Outcome::projection(Json::Object(vec![("outcome".to_string(), outcome_json(&outcome)), ("paths".to_string(), strings(world.store.paths())), ("events".to_string(), events(&world))])))
     }
 
-    /// 🔓️ A reopen restores the important document.
-    pub fn a_reopen_restores_the_important_document(ctx: &Context) -> Result<Outcome, String> {
+    /// 🔓️ A reopen appends a reopen interaction.
+    pub fn a_reopen_appends_a_reopen_interaction(ctx: &Context) -> Result<Outcome, String> {
         let vectors = ctx.input_json(VECTORS)?;
         let world = world(&vectors);
         opened(&world, &vectors)?;
@@ -151,8 +150,8 @@ pub fn adapter() -> Adapter {
     #[cfg(feature = "sut")]
     let registered = registered
         .subject("an-open-materialises-the-folder-and-emits", subject::an_open_materialises_the_folder_and_emits)
-        .subject("a-close-consumes-the-important-document", subject::a_close_consumes_the_important_document)
-        .subject("a-reopen-restores-the-important-document", subject::a_reopen_restores_the_important_document)
+        .subject("a-close-records-the-summary-and-files", subject::a_close_records_the_summary_and_files)
+        .subject("a-reopen-appends-a-reopen-interaction", subject::a_reopen_appends_a_reopen_interaction)
         .subject("a-change-renames-the-folder", subject::a_change_renames_the_folder)
         .subject("a-close-refuses-a-ticket-that-is-not-open", subject::a_close_refuses_a_ticket_that_is_not_open)
         .subject("file-inputs-are-normalised-before-they-are-recorded", subject::file_inputs_are_normalised_before_they_are_recorded);

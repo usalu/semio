@@ -1,7 +1,7 @@
 //! 📄️ WFC 3D slot-graph artifact panel — the artifact tree: slots, edges, tiles, rules.
 
 use crate::protocol::{DomainTopology, InteractionTopology};
-use crate::schema::snapshot::{GraphRule, Slot3d, SlotEdge, Tile};
+use crate::schema::snapshot::{GraphRule, Slot3d, SlotEdge, Tile, Wfc3dHeuristic, Wfc3dRestartKind, Wfc3dSolver};
 use crate::Wfc3dSnapshot;
 use semio_plugin::GranularityDefinition;
 use semio_plugin::HierarchyProvider;
@@ -40,6 +40,8 @@ pub const WFC_3D_GRANULARITY_TILE: &str = "tile";
 pub const WFC_3D_TREE_TILES: &str = "wfc-wfc3d-artifact.tiles";
 pub const WFC_3D_GRANULARITY_RULE: &str = "rule";
 pub const WFC_3D_TREE_RULES: &str = "wfc-wfc3d-artifact.rules";
+pub const WFC_3D_TREE_SOLVER: &str = "wfc-wfc3d-artifact.solver";
+pub const WFC_3D_SOLVER_COMMAND: &str = "change-solver";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -106,6 +108,44 @@ pub fn interaction_topology(snapshot: &Wfc3dSnapshot) -> InteractionTopology {
 }
 //#endregion 🔖️Targets
 
+//#region ⚙️Solver
+fn heuristic_label(locale: Locale, heuristic: Wfc3dHeuristic) -> &'static str {
+    match heuristic {
+        Wfc3dHeuristic::WeightedEntropy => text(locale, "Weighted entropy", "Gewichtete Entropie"),
+        Wfc3dHeuristic::Mrv => text(locale, "Fewest options first", "Wenigste Optionen zuerst"),
+        Wfc3dHeuristic::Scanline => text(locale, "Scanline", "Zeilenweise"),
+    }
+}
+
+fn restart_label(locale: Locale, kind: Wfc3dRestartKind) -> &'static str {
+    match kind {
+        Wfc3dRestartKind::Never => text(locale, "Never", "Nie"),
+        Wfc3dRestartKind::Fixed => text(locale, "Fixed", "Fest"),
+        Wfc3dRestartKind::Geometric => text(locale, "Geometric", "Geometrisch"),
+        Wfc3dRestartKind::Luby => text(locale, "Luby", "Luby"),
+    }
+}
+
+/// ⚙️ The read-only solver settings plus one button row that opens the `change-solver` command form; the settings are authored only through that command.
+pub fn solver_rows(solver: &Wfc3dSolver, locale: Locale) -> UiAssemblyResult<semio_plugin::UiFixedList<semio_plugin::BuiltNode>> {
+    let row = |key: &str, en: &'static str, de: &'static str, value: String| semio_plugin::tree_item_desc(format!("{WFC_3D_TREE_SOLVER}.{key}"), ui_label(text(locale, en, de))?, Some(value));
+    let unlimited = text(locale, "unlimited", "unbegrenzt");
+    let restart = match (solver.restart.base, solver.restart.factor) {
+        (Some(base), Some(factor)) => format!("{} ({base}, ×{factor})", restart_label(locale, solver.restart.kind)),
+        (Some(base), None) => format!("{} ({base})", restart_label(locale, solver.restart.kind)),
+        _ => restart_label(locale, solver.restart.kind).to_owned(),
+    };
+    let open = semio_plugin::tree_item_with_action(format!("{WFC_3D_TREE_SOLVER}.change"), ui_label(text(locale, "Change solver…", "Solver ändern …"))?, None, semio_plugin::ActionFactory::new(WFC_3D_CONTROLLER_ID).action(WFC_3D_SOLVER_COMMAND, None)?);
+    semio_plugin::ui_node_list(vec![
+        row("heuristic", "Heuristic", "Heuristik", heuristic_label(locale, solver.heuristic).to_owned()),
+        row("max-backtracks", "Max backtracks", "Max. Rückschritte", solver.max_backtracks.map_or_else(|| unlimited.to_owned(), |budget| budget.to_string())),
+        row("restart", "Restart", "Neustart", restart),
+        row("max-attempts", "Max attempts", "Max. Versuche", solver.max_attempts.to_string()),
+        open,
+    ])
+}
+//#endregion ⚙️Solver
+
 //#region 🔖️Render
 fn ui_label(value: impl AsRef<str>) -> UiAssemblyResult<Label> {
     Label::try_from(value.as_ref().to_string()).map_err(|error| PluginAssemblyError::new("ui.document", error))
@@ -133,6 +173,7 @@ pub fn render(snapshot: &Wfc3dSnapshot, view: &ViewModel) -> UiAssemblyResult<se
         .window_section(&windows, WFC_3D_TREE_EDGES, Some(ui_label(text(locale, "Edges", "Kanten"))?), true, &snapshot.edges, |e| pick_item(edge_target_id(e), format!("{} → {}", e.from_slot_id, e.to_slot_id), Some(e.relation.clone()), "spline", WFC_3D_GRANULARITY_EDGE))?
         .window_section(&windows, WFC_3D_TREE_TILES, Some(ui_label(text(locale, "Tiles", "Kacheln"))?), true, &snapshot.tiles, |e| pick_item(tile_target_id(e), e.label.clone().unwrap_or_else(|| e.id.clone()), Some(format!("{} {}", text(locale, "Weight", "Gewicht"), e.weight)), "box", WFC_3D_GRANULARITY_TILE))?
         .window_section(&windows, WFC_3D_TREE_RULES, Some(ui_label(text(locale, "Rules", "Regeln"))?), true, &snapshot.rules, |e| pick_item(rule_target_id(e), format!("{} → {}", e.tile_a_id, e.tile_b_id), Some(format!("{} · {}", e.relation.clone().unwrap_or_default(), if e.allowed { text(locale, "Allowed", "Erlaubt") } else { text(locale, "Forbidden", "Verboten") })), "link", WFC_3D_GRANULARITY_RULE))?
+        .section(WFC_3D_TREE_SOLVER, Some(ui_label(text(locale, "Solver", "Solver"))?), false, solver_rows(&snapshot.solver, locale)?)?
         .interaction_domain(WFC_3D_CONTROLLER_ID, WFC_3D_INTERACTION_ARTIFACT)?
         .build()
 }

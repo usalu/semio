@@ -141,11 +141,15 @@ export interface WebCodecsSessionV1 {
 
 /** 🚨️ Why a render stopped short of a file. */
 export class VideoRenderExportErrorV1 extends Error {
+  readonly code: "cancelled" | "encoder";
+  readonly detail: string;
   constructor(
-    readonly code: "cancelled" | "encoder",
-    readonly detail: string,
+    code: "cancelled" | "encoder",
+    detail: string,
   ) {
     super(`${code}: ${detail}`);
+    this.code = code;
+    this.detail = detail;
   }
 }
 

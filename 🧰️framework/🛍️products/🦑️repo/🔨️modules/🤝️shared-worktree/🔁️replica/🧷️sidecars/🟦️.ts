@@ -11,7 +11,13 @@ import {machinePathV1} from "../../../../../../🔨️modules/🏃️process/�
 import {rotateLogV1} from "../../🛡️resilience/🟦️.ts";
 
 /** 🧷️ One child the replica daemon supervises, as the topology declares it: a script below `root` (`worktree`: the replicated checkout, `code`: the tree of the code this daemon runs, see `sidecarCodeRootV1`) with its arguments, the machines it runs on (`member`: every machine, `server`: the group server only) and what it needs (`platform-peer`: at least one other machine of the same platform has attested). */
-export type SidecarChildV1=Readonly<{name:string;script:string;arguments:readonly string[];roles:readonly ("member"|"server")[];requires:"none"|"platform-peer";enabled:boolean;root:"worktree"|"code";onRetired:"stop"|"run"}>;
+export type SidecarChildV1=Readonly<{name:string;script:string;arguments:readonly string[];roles:readonly ("member"|"server")[];requires:"none"|"platform-peer";enabled:boolean;root:"worktree"|"code";onRetired:"stop"|"run"|"execute-only";outlives:boolean}>;
+
+/** 🚦️ The retirement of the origin as the supervisor sees it: `none`, `record` (retired.json in force while the checkout follows the fleet) or `held` (sync switched off or the retirement not read yet, so the checkout may be stale). The modes that start in each are the `Retirement` table of the schema. */
+export type SidecarRetirementV1="none"|"record"|"held";
+
+/** 🚀️ Whether a child of `onRetired` mode `mode` starts under `retirement`: always without retirement, otherwise when the `Retirement` table of the schema lists the retirement for the mode. */
+export const sidecarStartsWhileV1=(mode:SidecarChildV1["onRetired"],retirement:SidecarRetirementV1):boolean=>retirement==="none"||(schema.definitions.Retirement.const.starts[mode] as readonly string[]).includes(retirement);
 
 /** 🌳️ The root of the code this daemon runs: the worktree, or the `files` tree of the sealed snapshot it was started from, so a `code` child runs the same generation as the daemon even while the worktree lags. */
 export const sidecarCodeRootV1=resolve(dirname(fileURLToPath(import.meta.url)),"..","..","..","..","..","..","..");
@@ -32,7 +38,7 @@ export const sidecarGateOpenV1=(attesterReady:boolean,startedMs:number,nowMs:num
 /** 🩺️ What the daemon publishes as `origins/<origin>/sidecars.json` (see `Health` of the schema). */
 export type SidecarHealthV1=Readonly<{version:1;originId:string;wallMs:number;tickMs:number|null;ticks:number;gate:Readonly<{healthy:boolean;attesterReady:boolean;admitted:boolean;parked:boolean;store:string}>;roles:readonly Readonly<{name:string;state:SidecarStateV1["state"];pid:number|null;startedMs:number|null;recordAgeMs:number|null;lastExit:string|null;restarts:number;tail:readonly string[]}>[]}>;
 
-export type SidecarsV1=Readonly<{tick:(healthy:boolean,retired:boolean)=>void;health:(gate:Readonly<{attesterReady:boolean;admitted:boolean;parked:boolean;store:string}>)=>SidecarHealthV1;report:()=>readonly SidecarStateV1[];stop:()=>Promise<void>;release:()=>void}>;
+export type SidecarsV1=Readonly<{tick:(healthy:boolean,retirement:SidecarRetirementV1)=>void;health:(gate:Readonly<{attesterReady:boolean;admitted:boolean;parked:boolean;store:string}>)=>SidecarHealthV1;report:()=>readonly SidecarStateV1[];stop:()=>Promise<void>;release:()=>void}>;
 
 /** 🪪️ What the launcher of a sidecar keeps fresh in `.cache/f/sidecars/<name>.json` (see `🧬️schema/🔣️.json`): who runs, since when, when it last wrote, and the hash of the entry script it runs. */
 export type SidecarRecordV1=Readonly<{version:1;name:string;pid:number;startMs:number;startedMs:number;wallMs:number;entrySha256:string}>;
@@ -267,6 +273,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
   slot.nextStartMs=at+250;
   return "waiting";
  };
+ const letGo=(slot:Slot):void=>{if(slot.adopted!==undefined){clearInterval(slot.adopted);delete slot.adopted;}slot.proc?.unref();};
  const end=(slot:Slot):Promise<void>=>{
   const proc=slot.proc,done=slot.ending;
   if(done===undefined)return Promise.resolve();
@@ -278,7 +285,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
   return done.finally(()=>{clearTimeout(timer);});
  };
  return Object.freeze({
-  tick:(healthy:boolean,retired:boolean):void=>{
+  tick:(healthy:boolean,retirement:SidecarRetirementV1):void=>{
    try{
     const at=now();
     if(stopping||at-lastTick<200)return;
@@ -296,7 +303,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
        slot.checkedMs=at;
        const own=readSidecarRecordV1(sidecarFilesV1(options.facts.worktree,name).record),young=at-slot.startedMs<protocol.staleMilliseconds;
        const beat=readSidecarBeatV1(options.facts.worktree,name)??null,heartbeat=sidecarHeartbeatAgeV1(options.facts.storeRoot,options.facts.originId,name,at)??null;
-       const beatMs=Math.max(...[heartbeat===null?-Infinity:at-heartbeat.ageMs,beat!==null?beat.atMs:-Infinity]);
+       const beatMs=Math.max(...[heartbeat===null?-Infinity:at-heartbeat.ageMs,beat!==null?beat.atMs:-Infinity,own===undefined?-Infinity:own.wallMs]);
        const never=sidecarStartStalledNoteV1({startedMs:slot.startedMs,nowMs:at,deadlineMs:protocol.startDeadlineMilliseconds,beatMs:Number.isFinite(beatMs)?beatMs:null});
        if(never!==undefined)slot.stalled=true;
        const note=never??(young||slot.pid===null?undefined:sidecarStaleNoteV1({pid:slot.pid,startedMs:slot.startedMs,nowMs:at,staleMs:protocol.staleMilliseconds,recordSilentMs:own===undefined?null:Date.now()-own.wallMs,beat,heartbeat}));
@@ -309,7 +316,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
      if(slot.nextStartMs!==null&&at<slot.nextStartMs)continue;
      if(slot.state==="off")set(slot,"waiting");
      if(claim(slot,at)!=="free")continue;
-     if(!ready||retired&&slot.spec.onRetired!=="run")continue;
+     if(!ready||!sidecarStartsWhileV1(slot.spec.onRetired,retirement))continue;
      begin(slot);
     }
    }catch{}
@@ -322,7 +329,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
    requireShape("Health",value);return value;
   },
   report:():readonly SidecarStateV1[]=>slots.map(slot=>({name:slot.spec.name,state:slot.state,pid:slot.pid,restarts:slot.restarts,sinceMs:slot.sinceMs,lastExit:slot.lastExit,nextStartMs:slot.nextStartMs})),
-  stop:async():Promise<void>=>{stopping=true;await Promise.all(slots.map(slot=>end(slot).catch(()=>{})));},
-  release:():void=>{stopping=true;for(const slot of slots){if(slot.adopted!==undefined){clearInterval(slot.adopted);delete slot.adopted;}slot.proc?.unref();}},
+  stop:async():Promise<void>=>{stopping=true;await Promise.all(slots.map(slot=>slot.spec.outlives?Promise.resolve(letGo(slot)):end(slot).catch(()=>{})));},
+  release:():void=>{stopping=true;for(const slot of slots)letGo(slot);},
  });
 }

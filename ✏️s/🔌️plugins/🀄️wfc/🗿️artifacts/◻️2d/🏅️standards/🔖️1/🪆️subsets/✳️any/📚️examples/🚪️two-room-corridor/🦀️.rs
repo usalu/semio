@@ -48,6 +48,7 @@ pub fn document() -> Wfc2dSnapshot {
     Wfc2dSnapshot {
         schema: WFC_2D_DOCUMENT_SCHEMA.into(),
         seed: SEED,
+        solver: Default::default(),
         slots: vec![slot("corridor", 2.0), slot("room-a", 0.0), slot("room-b", 4.0)],
         edges: vec![edge("edge-a-corridor", "room-a", "corridor"), edge("edge-corridor-b", "corridor", "room-b")],
         tiles: vec![

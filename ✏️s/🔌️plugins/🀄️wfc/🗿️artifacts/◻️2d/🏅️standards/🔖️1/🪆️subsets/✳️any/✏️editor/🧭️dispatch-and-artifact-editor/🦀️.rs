@@ -39,9 +39,19 @@ pub fn dispatch(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: 
             return Ok(Emit::effect(wfc2d_load_document_effect(&next)));
         }
         Wfc2dEditorCommand::ChangeSeed { seed } => change_seed(*seed),
+        Wfc2dEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => {
+            let (base, factor) = match restart.as_str() {
+                "never" => (None, None),
+                "fixed" | "luby" => (*restart_base, None),
+                _ => (*restart_base, *restart_factor),
+            };
+            let solver = Wfc2dSolver::from_parts(heuristic, *max_backtracks, restart, base, factor, *max_attempts).map_err(|reason| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.solver.invalid"), reason.to_string()))?;
+            change_solver(solver)
+        }
         Wfc2dEditorCommand::CreateSlot { id, x, y, width, height } => {
-            require_fresh(document.slots.iter().any(|slot| &slot.id == id), "slot", id)?;
-            create_slot(Wfc2dSlot { id: id.clone(), x: *x, y: *y, width: *width, height: *height, pinned_tile_id: None })
+            let id = if id.is_empty() { wfc2d_fresh_id("slot", |candidate| document.slots.iter().any(|slot| slot.id == candidate))? } else { id.clone() };
+            require_fresh(document.slots.iter().any(|slot| slot.id == id), "slot", &id)?;
+            create_slot(Wfc2dSlot { id, x: *x, y: *y, width: *width, height: *height, pinned_tile_id: None })
         }
         Wfc2dEditorCommand::DeleteSlot { id } => {
             require_slot(document, id)?;
@@ -58,9 +68,10 @@ pub fn dispatch(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: 
         Wfc2dEditorCommand::ConnectSlots { id, from_slot_id, to_slot_id, relation } => {
             require_slot(document, from_slot_id)?;
             require_slot(document, to_slot_id)?;
-            require_fresh(document.edges.iter().any(|edge| &edge.id == id), "adjacency", id)?;
+            let id = if id.is_empty() { wfc2d_fresh_edge_id(document, from_slot_id, to_slot_id) } else { id.clone() };
+            require_fresh(document.edges.iter().any(|edge| edge.id == id), "adjacency", &id)?;
             connect_slots(Wfc2dSlotEdge {
-                id: id.clone(),
+                id,
                 from_slot_id: from_slot_id.clone(),
                 to_slot_id: to_slot_id.clone(),
                 relation: if relation.is_empty() { crate::schema::snapshot::WFC_2D_DEFAULT_RELATION.into() } else { relation.clone() },
@@ -83,9 +94,10 @@ pub fn dispatch(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: 
             require_slot(document, id)?;
             unpin_slot(id.clone())
         }
-        Wfc2dEditorCommand::CreateTile { id, label, weight } => {
-            require_fresh(document.tiles.iter().any(|tile| &tile.id == id), "tile", id)?;
-            create_tile(Wfc2dTile { id: id.clone(), label: label.clone(), weight: *weight, media: Wfc2dTileMedia::default() })
+        Wfc2dEditorCommand::CreateTile { id, label, weight, shape, color } => {
+            let id = if id.is_empty() { wfc2d_fresh_id("tile", |candidate| document.tiles.iter().any(|tile| tile.id == candidate))? } else { id.clone() };
+            require_fresh(document.tiles.iter().any(|tile| tile.id == id), "tile", &id)?;
+            create_tile(Wfc2dTile { id, label: label.clone(), weight: *weight, media: wfc2d_authored_media(shape, color)? })
         }
         Wfc2dEditorCommand::DeleteTile { id } => {
             require_tile(document, id)?;
@@ -95,22 +107,95 @@ pub fn dispatch(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: 
             require_tile(document, tile_id)?;
             change_tile_weight(tile_id.clone(), *weight)
         }
-        Wfc2dEditorCommand::ChangeTileMedia { tile_id } => {
+        Wfc2dEditorCommand::ChangeTileLabel { tile_id, label } => {
             require_tile(document, tile_id)?;
-            change_tile_media(tile_id.clone(), Wfc2dTileMedia::default())
+            change_tile_label(tile_id.clone(), label.clone())
+        }
+        Wfc2dEditorCommand::ChangeTileMedia { tile_id, shape, color } => {
+            require_tile(document, tile_id)?;
+            change_tile_media(tile_id.clone(), wfc2d_authored_media(shape, color)?)
         }
         Wfc2dEditorCommand::CreateRule { id, tile_a_id, tile_b_id, relation, allowed } => {
             require_tile(document, tile_a_id)?;
             require_tile(document, tile_b_id)?;
-            require_fresh(document.rules.iter().any(|rule| &rule.id == id), "rule", id)?;
-            create_rule(Wfc2dRule { id: id.clone(), tile_a_id: tile_a_id.clone(), tile_b_id: tile_b_id.clone(), relation: relation.clone(), allowed: *allowed })
+            let id = if id.is_empty() { wfc2d_fresh_id("rule", |candidate| document.rules.iter().any(|rule| rule.id == candidate))? } else { id.clone() };
+            require_fresh(document.rules.iter().any(|rule| rule.id == id), "rule", &id)?;
+            create_rule(Wfc2dRule { id, tile_a_id: tile_a_id.clone(), tile_b_id: tile_b_id.clone(), relation: relation.clone(), allowed: *allowed })
+        }
+        Wfc2dEditorCommand::ChangeRule { id, tile_a_id, tile_b_id, relation, allowed } => {
+            require_rule(document, id)?;
+            require_tile(document, tile_a_id)?;
+            require_tile(document, tile_b_id)?;
+            change_rule(id.clone(), tile_a_id.clone(), tile_b_id.clone(), relation.clone(), *allowed)
         }
         Wfc2dEditorCommand::DeleteRule { id } => {
             require_rule(document, id)?;
             delete_rule(id.clone())
         }
+        Wfc2dEditorCommand::ChangeEdgeRelation { id, relation } => {
+            require_edge(document, id)?;
+            change_edge_relation(id.clone(), relation.clone())
+        }
     };
     Ok(Emit::mutations(vec![mutation]))
+}
+
+/// 🎯️ The ids one interaction domain currently selects, empty when the domain was never selected.
+pub fn wfc2d_selection(interaction: &protocol::InteractionState, domain: &str) -> Vec<String> {
+    interaction.selection.get(domain).map(|selection| selection.ids.clone()).unwrap_or_default()
+}
+
+/// 🎯️ The first id of `ids` carrying `prefix` (the `artifact` domain tags every row `kind:id`), or the bare id when `prefix` is empty.
+fn wfc2d_pick(ids: &[String], prefix: &str, nth: usize) -> Option<String> {
+    ids.iter().filter_map(|id| id.strip_prefix(prefix)).nth(nth).map(str::to_string)
+}
+
+fn wfc2d_fill(target: &mut String, found: Option<String>) {
+    if target.is_empty() {
+        if let Some(found) = found {
+            *target = found;
+        }
+    }
+}
+
+/// 🎯️ Names the entity a verb left blank from what the human selected: the canvas `slot` selection and the
+/// `artifact` tree rows. A verb that already names its entity is untouched, so an agent addressing ids
+/// explicitly never reads the selection. The first two selected slots are an adjacency's ends, the first two
+/// selected tiles a rule's pair.
+fn wfc2d_with_selection(mut command: Wfc2dEditorCommand, canvas: &[String], panel: &[String]) -> Wfc2dEditorCommand {
+    let slot = |nth: usize| wfc2d_pick(panel, "slot:", nth).or_else(|| wfc2d_pick(canvas, "", nth));
+    let tile = |nth: usize| wfc2d_pick(panel, "tile:", nth);
+    match &mut command {
+        Wfc2dEditorCommand::DeleteSlot { id } | Wfc2dEditorCommand::MoveSlot { id, .. } | Wfc2dEditorCommand::ResizeSlot { id, .. } | Wfc2dEditorCommand::UnpinSlot { id } => wfc2d_fill(id, slot(0)),
+        Wfc2dEditorCommand::PinSlot { id, tile_id } => {
+            wfc2d_fill(id, slot(0));
+            wfc2d_fill(tile_id, tile(0));
+        }
+        Wfc2dEditorCommand::ConnectSlots { from_slot_id, to_slot_id, .. } => {
+            wfc2d_fill(from_slot_id, slot(0));
+            wfc2d_fill(to_slot_id, slot(1));
+        }
+        Wfc2dEditorCommand::DisconnectSlots { id } | Wfc2dEditorCommand::ChangeEdgeRelation { id, .. } => wfc2d_fill(id, wfc2d_pick(panel, "edge:", 0)),
+        Wfc2dEditorCommand::DeleteTile { id } => wfc2d_fill(id, tile(0)),
+        Wfc2dEditorCommand::ChangeTileWeight { tile_id, .. } | Wfc2dEditorCommand::ChangeTileLabel { tile_id, .. } | Wfc2dEditorCommand::ChangeTileMedia { tile_id, .. } | Wfc2dEditorCommand::ChangeActiveTile { tile_id } => wfc2d_fill(tile_id, tile(0)),
+        Wfc2dEditorCommand::CreateRule { tile_a_id, tile_b_id, .. } => {
+            wfc2d_fill(tile_a_id, tile(0));
+            wfc2d_fill(tile_b_id, tile(1));
+        }
+        Wfc2dEditorCommand::ChangeRule { id, tile_a_id, tile_b_id, .. } => {
+            wfc2d_fill(id, wfc2d_pick(panel, "rule:", 0));
+            wfc2d_fill(tile_a_id, tile(0));
+            wfc2d_fill(tile_b_id, tile(1));
+        }
+        Wfc2dEditorCommand::DeleteRule { id } => wfc2d_fill(id, wfc2d_pick(panel, "rule:", 0)),
+        _ => {}
+    }
+    command
+}
+
+/// ✏️ [`dispatch`] after naming the blanks of `command` from the canvas and tree selection.
+pub fn dispatch_selected(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: &Wfc2dConfig, authoring_seed: &str, canvas: &[String], panel: &[String]) -> Result<Emit<Wfc2dMutation, Wfc2dConfigMutation>, Fault> {
+    dispatch(&wfc2d_with_selection(command.clone(), canvas, panel), document, config, authoring_seed)
 }
 
 /// 🖼️ The whole render rule set, likewise free of the framework's view bundle so a test can call it.
@@ -119,22 +204,46 @@ pub fn render_body(
     document: &Wfc2dSnapshot,
     config: &Wfc2dConfig,
     transient: &Wfc2dTransient,
-    tool_run: Option<&semio_plugin::ToolRunView>,
+    tool_run: Option<semio_plugin::OriginalToolRunView<'_>>,
     revision: Option<[u8;32]>,
     view: &semio_plugin::ViewModel,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    render_body_selected(body_key, document, config, transient, tool_run, revision, view, &[])
+}
+
+/// 🖼️ [`render_body`] with the canvas selection the `wfc-graph` window highlights.
+#[allow(clippy::too_many_arguments)]
+pub fn render_body_selected(
+    body_key: &str,
+    document: &Wfc2dSnapshot,
+    config: &Wfc2dConfig,
+    transient: &Wfc2dTransient,
+    tool_run: Option<semio_plugin::OriginalToolRunView<'_>>,
+    revision: Option<[u8;32]>,
+    view: &semio_plugin::ViewModel,
+    selected: &[String],
+) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    let fill = preview::live_fill_payload(tool_run.filter(|run| revision.is_some_and(|revision| run.identity.base_revision == revision)));
+    render_body_with_selection(body_key, document, config, transient, fill, revision, view, selected)
+}
+
+pub fn render_body_with_payload(body_key:&str,document:&Wfc2dSnapshot,config:&Wfc2dConfig,transient:&Wfc2dTransient,fill:Option<crate::editor::wfc2d::modes::edit::tools::fill::Wfc2dFillTickPayload>,revision:Option<[u8;32]>,view:&semio_plugin::ViewModel)->semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>{
+    render_body_with_selection(body_key, document, config, transient, fill, revision, view, &[])
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_body_with_selection(body_key:&str,document:&Wfc2dSnapshot,config:&Wfc2dConfig,transient:&Wfc2dTransient,fill:Option<crate::editor::wfc2d::modes::edit::tools::fill::Wfc2dFillTickPayload>,revision:Option<[u8;32]>,view:&semio_plugin::ViewModel,selected:&[String])->semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>{
     let locale = view.locale;
     let empty = Wfc2dTransient::default();
     let transient = if crate::editor::wfc2d::transient::source_matches(&transient.source_revision, revision.as_ref()) { transient } else { &empty };
-    let tool_run = tool_run.filter(|run| revision.is_some_and(|revision| run.identity.base_revision == revision));
     match body_key {
         artifact_panel::WFC_2D_BODY_ARTIFACT => artifact_panel::render(document, view).map(semio_plugin::built_to_component_tree),
         graph::WFC_GRAPH_BODY => {
             let camera = graph::GraphCamera { x: config.camera_x, y: config.camera_y, zoom: config.camera_zoom };
-            graph::render(&Wfc2dGraphView(document), camera, &[], locale).map(semio_plugin::built_to_component_tree)
+            graph::render(&Wfc2dGraphView(document), camera, selected, locale).map(semio_plugin::built_to_component_tree)
         }
-        preview::WFC_2D_PREVIEW_BODY => preview::render(document, transient, tool_run, config.camera_x, config.camera_y, config.camera_zoom, locale).map(semio_plugin::built_to_component_tree),
-        _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+        preview::WFC_2D_PREVIEW_BODY => preview::render_with_payload(document, transient, fill.as_ref(), config.camera_x, config.camera_y, config.camera_zoom, locale).map(semio_plugin::built_to_component_tree),
+        _ => semio_plugin::built_text_to_component_tree(Label::data(wfc2d_unknown_body(body_key, locale))),
     }
 }
 
@@ -142,7 +251,7 @@ impl ArtifactEditor for Wfc2dEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 8]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 17]> = std::sync::LazyLock::new(|| {
             [
             ("wfc2d.tile.unknown-tile", LocalizedLabel::native("This tile does not exist.", "Diese Kachel existiert nicht.")),
             ("wfc2d.tile.unknown-pin", LocalizedLabel::native("This pin does not exist.", "Diese Fixierung existiert nicht.")),
@@ -151,7 +260,16 @@ impl ArtifactEditor for Wfc2dEditor {
             ("wfc2d.edge.unknown-edge", LocalizedLabel::native("This edge does not exist.", "Diese Kante existiert nicht.")),
             ("wfc2d.id.taken", LocalizedLabel::native("This id is already in use.", "Diese Kennung ist bereits vergeben.")),
             ("wfc2d.example.unknown", LocalizedLabel::native("This example does not exist.", "Dieses Beispiel existiert nicht.")),
-            ("wfc2d.retained.extent", LocalizedLabel::native("The document is too large for this action.", "Das Dokument ist für diese Aktion zu groß.")),
+            ("wfc2d.retained.extent", LocalizedLabel::native("This action is not available for this document.", "Diese Aktion ist für dieses Dokument nicht verfügbar.")),
+            ("wfc2d.media.invalid", LocalizedLabel::native("The tile look needs a shape (square, diamond, triangle, bitmap) and a colour like #rrggbb.", "Das Kachelaussehen braucht eine Form (Quadrat, Raute, Dreieck, Bitmap) und eine Farbe wie #rrggbb.")),
+            ("wfc2d.node-graph.row", LocalizedLabel::native("The graph edit could not be applied.", "Die Graphbearbeitung konnte nicht angewendet werden.")),
+            ("wfc2d.action.unknown", LocalizedLabel::native("This action is not known to the 2D editor.", "Diese Aktion kennt der 2D-Editor nicht.")),
+            ("wfc2d.fill.args", LocalizedLabel::native("The fill result is missing.", "Das Füllergebnis fehlt.")),
+            ("wfc2d.fill.payload", LocalizedLabel::native("The fill result could not be read.", "Das Füllergebnis konnte nicht gelesen werden.")),
+            ("mutation.no-op", LocalizedLabel::native("Nothing changed: the document already looks like this.", "Nichts geändert: Das Dokument sieht bereits so aus.")),
+            ("mutation.partial", LocalizedLabel::native("Some of the named items are not in this document and were skipped.", "Einige der genannten Elemente fehlen in diesem Dokument und wurden übersprungen.")),
+            ("mutation.duplicate-id", LocalizedLabel::native("This id is already in use.", "Diese Kennung ist bereits vergeben.")),
+            ("mutation.cascade", LocalizedLabel::native("Related items were removed along with it.", "Zugehörige Elemente wurden mit entfernt.")),
             ]
         });
         &*NOTICES
@@ -286,6 +404,14 @@ impl ArtifactEditor for Wfc2dEditor {
         let args = args.as_ref();
         Ok(match action {
             "change-seed" => Wfc2dEditorCommand::ChangeSeed { seed: arg_u64(args, "seed", 0) },
+            "change-solver" => Wfc2dEditorCommand::ChangeSolver {
+                heuristic: arg_optional_string(args, "heuristic").unwrap_or_else(|| "weighted-entropy".into()),
+                max_backtracks: arg_optional_u64(args, "maxBacktracks"),
+                restart: arg_optional_string(args, "restart").unwrap_or_else(|| "never".into()),
+                restart_base: arg_optional_u64(args, "restartBase"),
+                restart_factor: arg_optional_f64(args, "restartFactor"),
+                max_attempts: arg_u64(args, "maxAttempts", 1),
+            },
             "create-slot" => Wfc2dEditorCommand::CreateSlot {
                 id: arg_string(args, "id"),
                 x: arg_f64(args, "x", 0.0),
@@ -305,10 +431,11 @@ impl ArtifactEditor for Wfc2dEditor {
             "disconnect-slots" => Wfc2dEditorCommand::DisconnectSlots { id: arg_string(args, "id") },
             "pin-slot" => Wfc2dEditorCommand::PinSlot { id: arg_string(args, "id"), tile_id: arg_string(args, "tileId") },
             "unpin-slot" => Wfc2dEditorCommand::UnpinSlot { id: arg_string(args, "id") },
-            "create-tile" => Wfc2dEditorCommand::CreateTile { id: arg_string(args, "id"), label: arg_optional_string(args, "label"), weight: arg_f64(args, "weight", 1.0) },
+            "create-tile" => Wfc2dEditorCommand::CreateTile { id: arg_string(args, "id"), label: arg_optional_string(args, "label"), weight: arg_f64(args, "weight", 1.0), shape: arg_string(args, "shape"), color: arg_string(args, "color") },
             "delete-tile" => Wfc2dEditorCommand::DeleteTile { id: arg_string(args, "id") },
             "change-tile-weight" => Wfc2dEditorCommand::ChangeTileWeight { tile_id: arg_string(args, "tileId"), weight: arg_f64(args, "weight", 1.0) },
-            "change-tile-media" => Wfc2dEditorCommand::ChangeTileMedia { tile_id: arg_string(args, "tileId") },
+            "change-tile-label" => Wfc2dEditorCommand::ChangeTileLabel { tile_id: arg_string(args, "tileId"), label: arg_optional_string(args, "label") },
+            "change-tile-media" => Wfc2dEditorCommand::ChangeTileMedia { tile_id: arg_string(args, "tileId"), shape: arg_string(args, "shape"), color: arg_string(args, "color") },
             "create-rule" => Wfc2dEditorCommand::CreateRule {
                 id: arg_string(args, "id"),
                 tile_a_id: arg_string(args, "tileAId"),
@@ -316,7 +443,15 @@ impl ArtifactEditor for Wfc2dEditor {
                 relation: arg_optional_string(args, "relation"),
                 allowed: arg_bool(args, "allowed", true),
             },
+            "change-rule" => Wfc2dEditorCommand::ChangeRule {
+                id: arg_string(args, "id"),
+                tile_a_id: arg_string(args, "tileAId"),
+                tile_b_id: arg_string(args, "tileBId"),
+                relation: arg_optional_string(args, "relation"),
+                allowed: arg_bool(args, "allowed", true),
+            },
             "delete-rule" => Wfc2dEditorCommand::DeleteRule { id: arg_string(args, "id") },
+            "change-edge-relation" => Wfc2dEditorCommand::ChangeEdgeRelation { id: arg_string(args, "id"), relation: arg_string(args, "relation") },
             "change-camera" => Wfc2dEditorCommand::ChangeCamera { x: arg_f64(args, "x", 0.0), y: arg_f64(args, "y", 0.0), zoom: arg_f64(args, "zoom", 1.0) },
             "change-active-tile" => Wfc2dEditorCommand::ChangeActiveTile { tile_id: arg_string(args, "tileId") },
             "solve" => Wfc2dEditorCommand::Solve,
@@ -335,17 +470,13 @@ impl ArtifactEditor for Wfc2dEditor {
                     }
                 };
                 if payload_json.is_empty() {
-                    return Err(Fault::from("wfc2d-commit-fill-args"));
+                    return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.fill.args"), "the fill commit carries no payload"));
                 }
                 Wfc2dEditorCommand::CommitFill { payload_json }
             },
             WFC_2D_NODE_GRAPH_EDIT => Wfc2dEditorCommand::NodeGraphEdit { operations_json: arg_string(args, "operations") },
-            WFC_2D_SET_ACTIVE_EXAMPLE => {
-                let requested = arg_string(args, "exampleId");
-                let example_id = if requested.is_empty() { crate::examples::two_room_corridor::ID.to_string() } else { requested };
-                Wfc2dEditorCommand::SetActiveExample { example_id }
-            }
-            other => return Err(Fault::from(format!("wfc2d-unknown-action:{other}"))),
+            WFC_2D_SET_ACTIVE_EXAMPLE => Wfc2dEditorCommand::SetActiveExample { example_id: arg_string(args, "exampleId") },
+            other => return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.action.unknown"), format!("the wfc2d editor has no action {other}"))),
         })
     }
 
@@ -364,7 +495,7 @@ impl ArtifactEditor for Wfc2dEditor {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "WFC 2D command does not match its exact registered tool").into());
         }
         if wfc2d_retained_extent(&original.command, &original.snapshot).is_none() {
-            return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "WFC 2D bounded route exceeded its declared work extent").into());
+            return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.retained.extent"), "wfc2d.retained.extent").into());
         }
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, wfc2d_command_id, WFC_2D_RETAINED_RAW_BYTES, WFC_2D_RETAINED_WORK_ITEMS, false, |request| Wfc2dCommandWork::new(tool_id))
     }
@@ -378,8 +509,8 @@ impl ArtifactEditor for Wfc2dEditor {
         factory_type: Wfc2dRetainedCommandJobFactory,
         contract: ToolExecutionContract::bounded_first_step(WFC_2D_RETAINED_RAW_BYTES, WFC_2D_RETAINED_WORK_ITEMS, 1, WFC_2D_RETAINED_OUTPUT_BYTES, 7_500),
         tools: [
-            "change-seed", "create-slot", "delete-slot", "move-slot", "resize-slot", "connect-slots", "disconnect-slots", "pin-slot", "unpin-slot",
-            "create-tile", "delete-tile", "change-tile-weight", "change-tile-media", "create-rule", "delete-rule",
+            "change-seed", "change-solver", "create-slot", "delete-slot", "move-slot", "resize-slot", "connect-slots", "disconnect-slots", "pin-slot", "unpin-slot",
+            "create-tile", "delete-tile", "change-tile-weight", "change-tile-label", "change-tile-media", "create-rule", "change-rule", "delete-rule", "change-edge-relation",
             "change-camera", "change-active-tile", "solve", "commit-fill", "setActiveExample", "nodeGraphEdit"
         ]
     }
@@ -388,12 +519,12 @@ impl ArtifactEditor for Wfc2dEditor {
         command: &Self::Command,
         doc: &ArtifactView<'_, Self::Snapshot>,
         cfg: &ConfigView<'_, Self::Config>,
-        _interaction: &semio_plugin::app::InteractionView<'_>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
         _view_state: Option<&semio_plugin::ViewModel>,
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Self::Mutation, Self::ConfigMutation>, Fault> {
-        dispatch(command, doc.snapshot, cfg.snapshot, doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default())
+        dispatch_selected(command, doc.snapshot, cfg.snapshot, doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default(), &interaction.selection("slot").ids, &interaction.selection(artifact_panel::WFC_2D_INTERACTION_ARTIFACT).ids)
     }
 
     /// 🫧️ The bare `render` is the trait's transient-LESS entry point: its signature carries no
@@ -415,11 +546,11 @@ impl ArtifactEditor for Wfc2dEditor {
         cfg: &ConfigView<'_, Self::Config>,
         view_state: &semio_plugin::ViewModel,
         transient: &semio_plugin::TransientView<'_, Self::Transient>,
-        _interaction: &semio_plugin::app::InteractionView<'_>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
-        render_with_transient(body_key, doc, cfg, transient, view_state)
+        render_with_selection(body_key, doc, cfg, transient, view_state, &interaction.selection("slot").ids)
 
         })();
         rendered.map(Some).map_err(Into::into)
@@ -437,6 +568,18 @@ pub fn render_with_transient(
     transient: &semio_plugin::TransientView<'_, Wfc2dTransient>,
     view: &semio_plugin::ViewModel,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    render_body(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view)
+    render_with_selection(body_key, doc, cfg, transient, view, &[])
+}
+
+/// 🫧️ [`render_with_transient`] with the canvas selection the graph window highlights.
+pub fn render_with_selection(
+    body_key: &str,
+    doc: &ArtifactView<'_, Wfc2dSnapshot>,
+    cfg: &ConfigView<'_, Wfc2dConfig>,
+    transient: &semio_plugin::TransientView<'_, Wfc2dTransient>,
+    view: &semio_plugin::ViewModel,
+    selected: &[String],
+) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    render_body_selected(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.original_tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view, selected)
 }
 //#endregion 🔖️Editor

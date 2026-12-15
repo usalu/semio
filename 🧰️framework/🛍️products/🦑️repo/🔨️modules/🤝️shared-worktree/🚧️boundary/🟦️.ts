@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {createReadStream,type Stats} from "node:fs";
-import {lstat,open,opendir,readlink,stat} from "node:fs/promises";
+import {lstat,open,opendir,readlink,rm,stat} from "node:fs/promises";
 import {join,sep} from "node:path";
 import foldTable from "./🔤️fold/🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -269,6 +269,48 @@ export function localOnlyPathV1(path:string):boolean{
  return path.split("/").some(part=>LOCAL_ONLY_NAMES.has(plainName(part)));
 }
 
+/** 🧹️ Operating-system litter that is never shared, never materialised and swept from the worktree (schema `LitterPolicy`): macOS `._<name>` AppleDouble files and `.DS_Store`. */
+export const LITTER_POLICY_V1=schema.definitions.LitterPolicy.const;
+
+/** 🧹️ Tells whether a worktree-relative path is litter: a component equals a litter name or starts with a litter prefix.
+ * @see ./🧬️schema/🔣️.json */
+export function litterPathV1(path:string):boolean{
+ return path.split("/").some(part=>LITTER_POLICY_V1.names.includes(part)||LITTER_POLICY_V1.prefixes.some(prefix=>part.startsWith(prefix)));
+}
+
+/** 🩺️ The bilingual warning for a worktree on a file system that makes macOS write `._` files, `undefined` when the file system is one of the schema `volumes` or unknown (empty). */
+export function litterVolumeWarningV1(path:string,volume:string,language:"en"|"de"|"both"="both"):string|undefined{
+ const name=volume.toLowerCase();
+ if(name===""||LITTER_POLICY_V1.volumes.includes(name))return undefined;
+ const fill=(text:string):string=>text.replaceAll("{path}",path).replaceAll("{volume}",name),texts=LITTER_POLICY_V1.texts.volume;
+ return language==="both"?fill(texts.en)+" / "+fill(texts.de):fill(texts[language]);
+}
+
+/** 🧹️ Lists the litter files and directories below a worktree, depth first, never entering `.git`, a nested repository's `.git` or a litter directory; the caller removes them. */
+export async function litterFilesV1(worktree:string,signal?:AbortSignal):Promise<readonly string[]>{
+ const found:string[]=[],pending=[""];
+ while(pending.length>0){
+  signal?.throwIfAborted();
+  const directory=pending.pop() as string;
+  let items;
+  try{items=await opendir(directory===""?worktree:join(worktree,directory));}catch{continue;}
+  for await(const item of items){
+   if(item.name===".git")continue;
+   const relative=directory===""?item.name:`${directory}/${item.name}`;
+   if(litterPathV1(relative)){found.push(relative);continue;}
+   if(item.isDirectory())pending.push(relative);
+  }
+ }
+ return found.sort(compare);
+}
+
+/** 🧹️ Removes the litter the policy names from the worktree and returns the removed worktree-relative paths; a path that vanished meanwhile counts as removed. */
+export async function sweepLitterV1(worktree:string,signal?:AbortSignal):Promise<readonly string[]>{
+ const found=await litterFilesV1(worktree,signal);
+ for(const relative of found){signal?.throwIfAborted();await rm(join(worktree,...relative.split("/")),{recursive:true,force:true});}
+ return found;
+}
+
 /** 🚫️ The bilingual refusal line for a deletion of a local-only path by a component that is not the owner; the caller logs it. */
 export function localOnlyRefusalV1(actor:string,path:string,language:"en"|"de"|"both"="both"):string{
  const fill=(text:string):string=>text.replaceAll("{actor}",actor).replaceAll("{path}",path).replaceAll("{owner}",LOCAL_ONLY_POLICY_V1.owner),texts=LOCAL_ONLY_POLICY_V1.texts.refused;
@@ -277,7 +319,7 @@ export function localOnlyRefusalV1(actor:string,path:string,language:"en"|"de"|"
 
 /** 🤝 Tells whether a worktree-relative path is shared. The root `.git` replicates regardless of the gitignore, but only the allow-list of `gitSharedV1`. A nested `.git`, an ignored path, a local-only path and a path the policy refuses stay local. */
 export function sharedV1(path:string,isDirectory:boolean,ignore:FleetIgnoreV1):boolean{
- if(localOnlyPathV1(path))return false;
+ if(localOnlyPathV1(path)||litterPathV1(path))return false;
  if(path===".git"||path.startsWith(".git/"))return gitSharedV1(path)&&refusePathV1(path)===undefined&&ignore.local?.(path)!==true;
  return !path.split("/").includes(".git")&&!ignore.ignores(path,isDirectory)&&refusePathV1(path)===undefined;
 }
@@ -301,7 +343,7 @@ async function scanDirectory(worktree:string,directory:string,ignore:FleetIgnore
     const info=await lstat(within(item.name));
     kind=info.isDirectory()?"directory":info.isSymbolicLink()?"link":info.isFile()?"file":undefined;
    }
-   if(kind!==undefined&&!localOnlyPathV1(relative)&&(rootGit||!(ignore.child??ignore.ignores)(relative,kind==="directory")))candidates.push({name:item.name,relative,kind});
+   if(kind!==undefined&&!localOnlyPathV1(relative)&&!litterPathV1(relative)&&(rootGit||!(ignore.child??ignore.ignores)(relative,kind==="directory")))candidates.push({name:item.name,relative,kind});
   }
  }catch(error){
   if(directory!==""&&overlong(error)){refused.push({path:directory,reason:"too-long"});return [];}

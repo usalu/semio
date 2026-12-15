@@ -25,7 +25,8 @@ export interface XlsxDiff { opc?: XlsxOpcDiff; xmlParts?: XlsxXmlPartsDiff }
 
 /** 🚪️ A precise position and reason for refusing a malformed XLSX diff. */
 export class stdioXlsxEcma376BaseDiffGuardRefusal extends Error {
-  constructor(readonly at: string, readonly why: string) { super(`${at}: ${why}`); }
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) { super(`${at}: ${why}`);this.at=at;this.why=why; }
 }
 const reject = (at: string, why: string): never => { throw new stdioXlsxEcma376BaseDiffGuardRefusal(at, why); };
 const object = (value: unknown, at: string): Readonly<Record<string, unknown>> => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : reject(at, 'value is not an object');

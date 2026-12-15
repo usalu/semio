@@ -68,6 +68,7 @@
     thread_local!{static ISSUED_EVENT_STOCKS:std::cell::RefCell<Vec<(u64,RetainedCloneGrant)>>=const{std::cell::RefCell::new(Vec::new())};}
     /// 🎫️ Issues the context one fresh initiating-event stock as the host does per native event: the previous event must have stayed within its own, and the stock now issued is recorded under the context's clock binding.
     pub fn issue_initiating_event(cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<(),ValueError>{
+        crate::register_law_reset("issued-event-stocks",||{ISSUED_EVENT_STOCKS.with(|stocks|stocks.borrow_mut().clear());0});
         let current=retained_delta(*cx.retained_progress,cx.reserved_return_progress);
         let spent=retained_delta(current,cx.issued_start);
         if !spent.fits(cx.issued_ceiling.0){

@@ -19,7 +19,7 @@ import{formatHostWardenCancelLineV1,HOST_WARDEN_POLICY_V1,hostWardenHoldsV1,host
 import{processCommandsV1,releaseBuildRunningV1}from"../⏸️release-yield/🟦️.ts";
 import{gateConsentBlockedV1,type ConsentBlockedFaultV1}from"../../../🏡️resident/🔐️consent/🚧️blocked/🟨️.mjs";
 import{createHash}from"node:crypto";
-import{execFile,spawn}from"node:child_process";
+import{execFile,execFileSync,spawn}from"node:child_process";
 import{closeSync,constants,existsSync,fstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,realpathSync,renameSync,rmSync,statSync,writeFileSync,writeSync,type BigIntStats}from"node:fs";
 import{availableParallelism,homedir,hostname,tmpdir,totalmem}from"node:os";
 import{delimiter,dirname,isAbsolute,join,relative,sep}from"node:path";
@@ -106,14 +106,16 @@ export function readyForegroundBusyOfStoreV1(store:string|undefined,origin:strin
 }
 const P=READY_POLICY_V1,ZERO="0".repeat(64),sha=(text:string|Uint8Array):string=>createHash("sha256").update(text).digest("hex");
 
-export type ReadyStageV1=Readonly<{name:string;kind:"bootstrap"|"repo";arguments:readonly string[];timeoutMilliseconds:number;inputs:readonly string[];bootstrapInput:boolean;dependencyInputs?:true;nativeSourceInputs?:true;installsBinary?:true}>;
+export type ReadyStageV1=Readonly<{name:string;kind:"bootstrap"|"repo";arguments:readonly string[];timeoutMilliseconds:number;inputs:readonly string[];bootstrapInput:boolean;dependencyInputs?:true;nativeSourceInputs?:true;installsBinary?:true;greenSource?:true;capacityPriority?:"speculative"}>;
 export type ReadyPlatformV1="linux"|"macos"|"windows";
 export type ReadyCodeV1="human-running"|"lease-held"|"memory-low"|"stage-failed"|"provider-missing"|"tooling-compiler"|"stage-timeout"|"stage-stalled"|"stage-stall-exhausted"|"stage-code-changed"|"stage-code-stale"|"stage-code-stale-waiting"|"stage-step-overdue"|"stage-holder-silent"|"store-full"|"source-transient"|"disk-short"|"disk-unmeasured"|"disk-collecting"|"disk-consumers"|"disk-unfit"|"loop-failed"|"status-invalid"|"spawn-failed"|"interrupted"|"memory-cancelled"|"disk-guard"|"image-full"|"image-short"|"image-small"|"server"|"release-build-running"|"fleet-building"|"plan-grant-wait"|"plan-fleet-wait"|"plan-fleet-unfundable"|"stale-launcher"|"plan-busy"|"replica-catching-up"|"replica-stalled"|"consent-blocked";
 export type ReadyReasonCodeV1="first-run"|"inputs-changed"|"previous-failed"|"stalled"|"code-changed"|"code-stale"|"code-stale-waiting"|"step-overdue"|"holder-silent"|"adopted"|"binary-missing"|"refreshing"|"refresh-exhausted";
 export type ReadyReasonV1=Readonly<{code:ReadyReasonCodeV1;en:string;de:string}>;
 export type ReadyRefusalV1=Readonly<{code:ReadyCodeV1;en:string;de:string}>;
 export type ReadyStateNameV1="ready"|"running"|"waiting"|"backoff"|"observing"|"server";
-export type ReadyStatusV1={version:1;origin:string;host:string;platform:ReadyPlatformV1;pid:number;state:ReadyStateNameV1;digest:string;ready:boolean;stage:string|null;stageIndex:number;stageCount:number;attempts:number;exit:number|null;refusal:ReadyRefusalV1|null;reason:ReadyReasonV1|null;containment?:ReadyContainmentV1|null;consentBlocked?:ConsentBlockedFaultV1|null;peakMegabytes:number|null;tail:string[];fault?:string|null;nextAttemptMs:number|null;readyMs:number|null;refreshing?:boolean;startedMs:number;updatedMs:number};
+/** 🧯️ The failed attempt that a running attempt follows, as the record keeps it (`lastFailure` of the status schema). */
+export type ReadyLastFailureV1=Readonly<{stage:string;atMs:number;exit:number|null;code:string;fault:string|null}>;
+export type ReadyStatusV1={version:1;origin:string;host:string;platform:ReadyPlatformV1;pid:number;state:ReadyStateNameV1;digest:string;ready:boolean;stage:string|null;stageIndex:number;stageCount:number;attempts:number;exit:number|null;refusal:ReadyRefusalV1|null;reason:ReadyReasonV1|null;containment?:ReadyContainmentV1|null;consentBlocked?:ConsentBlockedFaultV1|null;peakMegabytes:number|null;tail:string[];fault?:string|null;lastFailure?:ReadyLastFailureV1|null;nextAttemptMs:number|null;readyMs:number|null;refreshing?:boolean;startedMs:number;updatedMs:number};
 type ReadyOwnedActivityV1=Readonly<{resource:string;counter:number}>;
 type ReadyDeadlineStopV1="hard-cap"|"soft-cap-idle";
 type ReadyStepOverdueEvidenceV1=Readonly<{seconds:number;bound:number;limit:number;quietMs:number}>;
@@ -978,7 +980,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
     const startTree=ports.tree?.()??null,inflightStage=ports.inflight?.();
     let physicalStage=inflightStage??row.name,adopted=inflightStage!==undefined;
     const reason=adopted?readyReasonV1("adopted",physicalStage):requestedReason;
-    status.update({...base,state:"running",ready:false,stage:physicalStage,stageIndex:names.indexOf(physicalStage)+1,exit:null,tail:[],refusal:null,reason,containment:null,nextAttemptMs:null});
+    status.update({...base,state:"running",ready:false,stage:physicalStage,stageIndex:names.indexOf(physicalStage)+1,exit:null,tail:[],refusal:null,reason,containment:null,fault:null,lastFailure:state.failure===null?null:{stage:state.failure.stage,atMs:state.failure.atMs,exit:state.failure.exit,code:state.failure.code,fault:state.failure.fault??null},nextAttemptMs:null});
     const announceStart=(name:string)=>ports.say(`stage ${name} starts with ${jobs} job(s) / Stufe ${name} startet mit ${jobs} Job(s)`);
     if(adopted)ports.say(`${reason.en} / ${reason.de}`);else announceStart(physicalStage);
     if(adopted&&ports.supersede?.(physicalStage)===true)ports.say(`stage ${physicalStage} in flight is cancelled: a newer green generation is installed instead of compiling / Stufe ${physicalStage} in Ausführung wird abgebrochen: stattdessen wird eine neuere grüne Generation installiert`);
@@ -1118,7 +1120,7 @@ const launcherVerdictMemoV1=new Map<string,boolean>();
 function currentLauncherBinaryV1(path:string,environment:Readonly<Record<string,string|undefined>>,probe:(program:string)=>string|undefined):boolean{
  const stat=statSync(path),key=`${path}\0${stat.size}\0${stat.mtimeMs}`,known=launcherVerdictMemoV1.get(key);
  if(known!==undefined)return known;
- const current=launcherVerdictV1(probe(path)??"").current;
+ const verdict=launcherVerdictV1(probe(path)??""),current=verdict.current&&!verdict.seed;
  launcherVerdictMemoV1.set(key,current);
  return current;
 }
@@ -1137,18 +1139,19 @@ type ReadyStageCompletionV1=Readonly<{capture(stage:ReadyStageV1,recipe:string):
 /** 🧊️ Sends the required-only scope to the tools readiness command alone. */
 export function readyToolWarmEnvironmentV1(stage:ReadyStageV1,environment:Readonly<Record<string,string|undefined>>):NodeJS.ProcessEnv{const policy=toolSetupSchema.definitions.WarmScope.const,env={...environment};delete env[policy.environment];if(stage.name==="tools"&&stage.kind==="repo"&&readyToolsStageArgumentsV1(stage.arguments))env[policy.environment]=policy.required;return env;}
 
-/** 🟢️ The environment that makes the stage which installs the binary take the newest green generation of the fleet before it compiles anything (`repo run repo-mcp:install` reads it), nothing for every other stage.
+/** 🟢️ The environment that makes every stage that runs the install (`greenSource`: the bootstrap stage `native` through its own `repo run repo-mcp:install`, and the stage `repo-mcp`) take the newest green generation of the fleet before it compiles anything, nothing for every other stage. A machine therefore compiles only when the fleet holds no receipt that matches the contract files of its checkout.
  * @see ../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts */
-export const readyStageSourceEnvironmentV1=(stage:Pick<ReadyStageV1,"installsBinary">):Record<string,string>=>{const green=greenSchema.definitions.Policy.const;return stage.installsBinary===true?{[green.sourceEnvironment]:green.sourceGreen}:{};};
+export const readyStageSourceEnvironmentV1=(stage:Pick<ReadyStageV1,"greenSource">):Record<string,string>=>{const green=greenSchema.definitions.Policy.const;return stage.greenSource===true?{[green.sourceEnvironment]:green.sourceGreen}:{};};
 
 /** 🧰️ The command, arguments and environment of one stage: a stage of kind `bootstrap` runs the bootstrap script in install-only mode (`REPO_BOOTSTRAP_INSTALL_ONLY=1`: toolchains, then the verified native `repo`, rebuilt from the checkout when the installed one cannot run, and nothing of the stages that follow), a `repo` stage runs the installed binary. */
 export function readyStageCommandV1(stage:ReadyStageV1,root:string,home:string,environment:Readonly<Record<string,string|undefined>>):ReadyStageCommandV1|undefined{
  const env=readyToolWarmEnvironmentV1(stage,stagePathV1(environment,root,home)),windows=process.platform==="win32";
  delete env[snapshotProgressProtocolV1.environment];
  if(stage.name==="workspace"&&stage.kind==="repo")env[snapshotProgressProtocolV1.environment]=snapshotProgressProtocolV1.enabled;
+ Object.assign(env,readyStageSourceEnvironmentV1(stage));
+ if(stage.capacityPriority!==undefined)env[P.capacityPriorityEnvironment]=stage.capacityPriority;
  if(stage.kind==="repo"){
   const command=readyRepoBinaryV1(home,environment);
-  Object.assign(env,readyStageSourceEnvironmentV1(stage));
   return command===undefined?undefined:{command,args:stage.arguments,env};
  }
  const script=join(root,...(windows?P.bootstrap.windows:P.bootstrap.unix));
@@ -1861,11 +1864,45 @@ async function runOwnedReadyStageV1(input:ReadyStageInputV1,directory:string,wat
  return wait(started,true);
 }
 
-/** 🧮️ The free memory a stage needs to start on a host of `hostMegabytes`: the declared floor, never more than `memoryFloorShareBasisPoints` of the machine (a small worker must not wait for an absolute number it can hardly reach), never below `memoryFloorMinimumMegabytes`. A host of unknown size (0) keeps the declared floor. */
-export function readyMemoryFloorMegabytesV1(hostMegabytes:number):number{
+/** 🌡️ The pressure signals a host shows right now: the kernel pressure level, a swap-out rate above zero, a growing compressor. Each raises the floor of `readyMemoryFloorMegabytesV1`; none shows on a calm machine. */
+export type ReadyMemorySignalsV1=Readonly<{pressure?:"normal"|"warn"|"critical";swapOut?:boolean;compressorGrowth?:boolean}>;
+
+/** 🧮️ The free memory a stage needs to start on a host of `hostMegabytes`: a small measured reserve, `memoryFloorShareBasisPoints` of the machine but never below `memoryFloorMinimumMegabytes` nor above `memoryFloorMegabytes`, raised only while real pressure signals show (`memoryFloorPressure`: the warn or critical level, a swap-out rate above zero, compressor growth), so file cache and compressible memory, which the sampler already counts as available, are never reserved up front. A host of unknown size (0) keeps the declared cap.
+ * @see ./🧪️tests/🧮️early-admission/🟦️.ts */
+export function readyMemoryFloorMegabytesV1(hostMegabytes:number,signals:ReadyMemorySignalsV1={}):number{
  if(!Number.isFinite(hostMegabytes)||hostMegabytes<=0)return P.memoryFloorMegabytes;
- return Math.min(P.memoryFloorMegabytes,Math.max(P.memoryFloorMinimumMegabytes,Math.floor(hostMegabytes*P.memoryFloorShareBasisPoints/10000)));
+ const base=Math.min(P.memoryFloorMegabytes,Math.max(P.memoryFloorMinimumMegabytes,Math.floor(hostMegabytes*P.memoryFloorShareBasisPoints/10000))),raise=P.memoryFloorPressure,points=(signals.pressure==="critical"?raise.criticalBasisPoints:signals.pressure==="warn"?raise.warnBasisPoints:0)+(signals.swapOut===true?raise.swapOutBasisPoints:0)+(signals.compressorGrowth===true?raise.compressorBasisPoints:0);
+ return base+Math.floor(hostMegabytes*points/10000);
 }
+
+/** 🌡️ The counters of a macOS `vm_stat` text that show pressure: the cumulative swap-outs and the pages the compressor occupies, with the page size; `undefined` for a text without them. */
+export function readyVmCountersV1(text:string):Readonly<{swapouts:number;compressorMegabytes:number}>|undefined{
+ const page=/page size of (\d+) bytes/u.exec(text),swapouts=/^Swapouts:\s+(\d+)\./mu.exec(text),compressor=/^Pages occupied by compressor:\s+(\d+)\./mu.exec(text);
+ if(page===null||swapouts===null||compressor===null)return undefined;
+ return{swapouts:Number(swapouts[1]),compressorMegabytes:Math.floor(Number(compressor[1])*Number(page[1])/1048576)};
+}
+
+/** 🌡️ The signals two `vm_stat` samples show: swap-out when the cumulative swap-outs grew, compressor growth when the compressor holds at least `memoryFloorPressure.compressorGrowthMegabytes` more than before. The first sample (no earlier one) shows none. A pure function that every language ports as written.
+ * @see ./🧪️tests/🧮️early-admission/🟦️.ts */
+export function readyVmSignalsV1(before:ReturnType<typeof readyVmCountersV1>,after:ReturnType<typeof readyVmCountersV1>):ReadyMemorySignalsV1{
+ if(before===undefined||after===undefined)return{};
+ return{...after.swapouts>before.swapouts?{swapOut:true}:{},...after.compressorMegabytes-before.compressorMegabytes>=P.memoryFloorPressure.compressorGrowthMegabytes?{compressorGrowth:true}:{}};
+}
+
+/** 🌡️ The pressure signals of this machine now: on macOS the kernel pressure level (`kern.memorystatus_vm_pressure_level`: 1 normal, 2 warn, 4 critical) and the swap-out and compressor deltas of `vm_stat` since the last read, read at most every `memoryMirrorMilliseconds`; `{}` where nothing can be read. */
+export function readyMemorySignalsNowV1(read:(command:string,args:readonly string[])=>string=(command,args)=>execFileSync(command,[...args],{encoding:"utf8",timeout:P.memoryMirrorPollMilliseconds})):ReadyMemorySignalsV1{
+ if(process.platform!=="darwin")return{};
+ const at=Date.now();
+ if(signalsCache===undefined||at-signalsCache.at>=P.memoryMirrorMilliseconds){
+  let level="",counters:ReturnType<typeof readyVmCountersV1>;
+  try{level=read("sysctl",["-n","kern.memorystatus_vm_pressure_level"]).trim();}catch{}
+  try{counters=readyVmCountersV1(read("vm_stat",[]));}catch{}
+  const vm=readyVmSignalsV1(signalsCache?.counters,counters);
+  signalsCache={at,counters,signals:{...level==="4"?{pressure:"critical" as const}:level==="2"?{pressure:"warn" as const}:{},...vm}};
+ }
+ return signalsCache.signals;
+}
+let signalsCache:{at:number;counters:ReturnType<typeof readyVmCountersV1>;signals:ReadyMemorySignalsV1}|undefined;
 
 /** 🧮️ The memory the whole tree of a stage is expected to hold, measured and not declared: the entitlement of the stage claim (the percentile of the peaks of its completed earlier runs, with the largest peak hint the Cargo brokers of the machine left (`hintMegabytes`, see `cargoLargestPeakHintV1`) counted as one more completed run, plus the margin, never above `maximumShareBasisPoints` of the machine), `0` while no run of the stage completed, so a first run waits for the floor only. The start gate of the loop needs this much free beside the floor (`readyMemoryFloorMegabytesV1`), so the warden is not the only guard of a build tree that grows to several times its first grant.
  * @see ./🧪️tests/🧮️stage-need/🟦️.ts, ../../🌡️load/🪑️stage-claim/🟦️.ts */
@@ -1875,7 +1912,7 @@ export function readyStageNeedLearnedMegabytesV1(input:Readonly<{totalMegabytes:
  return readyStageEntitlementV1({totalMegabytes:input.totalMegabytes,stage:input.stage,runs});
 }
 
-/** 🧮️ The need a host admits: the learned need, never more than `stageNeedShareBasisPoints` of the machine together with the floor (`readyMemoryFloorMegabytesV1`), so a small worker is not asked for the peak that a bigger machine measured. */
+/** 🧮️ The need a host admits: the learned need, never more than `stageNeedShareBasisPoints` of the machine together with the unraised floor, so a small worker is not asked for the peak that a bigger machine measured, and a stage that peaked high does not keep a worker out that backing off under pressure protects better than a reservation up front. */
 export function readyStageNeedClampV1(learnedMegabytes:number,totalMegabytes:number):number{
  return Math.min(learnedMegabytes,Math.max(0,Math.floor(totalMegabytes*P.stageNeedShareBasisPoints/10000)-readyMemoryFloorMegabytesV1(totalMegabytes)));
 }
@@ -2047,7 +2084,7 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
    },
    discardDependencies:()=>{const directory=machinePathV1(input.root,...cachePolicy.partitions.dependencies.directory.split("/"));return withNativeImageSharedReadV1({leaseDirectory:machinePathV1(input.root,".cache/b/l/m/data"),imageDirectory:directory,signal:AbortSignal.timeout(NATIVE_IMAGE_SHARED_READ_POLICY_V1.sampleWaitMilliseconds*2),timeoutMs:NATIVE_IMAGE_SHARED_READ_POLICY_V1.sampleWaitMilliseconds},()=>discardDependencyGenerationsV1(join(directory,"m")));},
  plan:{ceilingMegabytes:planCeilingMegabytesV1(Math.floor(totalmem()/1048576)),self:input.origin,peers:()=>{const store=openStore(),now=Date.now();return store===undefined?[]:[...readPlanPeersV1({store,now}),...readServerPlanPeersV1({store,now})];},want:row=>{const store=input.environment.SEMIO_FLEET_STORE_ROOT;if(store!==undefined&&store!=="")put(join(store,"v1","origins",input.origin,PLAN_PRODUCER_POLICY_V1.wantedName),JSON.stringify(planWantV1({origin:input.origin,now:Date.now(),...row})));},offer:request=>{const repo=readyRepoBinaryV1(input.home??homedir(),input.environment);return repo===undefined?Promise.reject(refuseBuildV1("failed","remote-execution.repo-binary-missing")):realPlanProduceV1({repo,root:input.root,environment:input.environment})({arguments:request.arguments,neededMegabytes:0,pass:1,signal:request.signal});}},
- memory:stage=>{const reading=fleetHostReadingV1({environment:input.environment}),free=reading.availableMegabytes,floor=readyMemoryFloorMegabytesV1(reading.hostMegabytes),learned=stage===undefined||reading.hostMegabytes<=0?0:readyStageNeedLearnedMegabytesV1({totalMegabytes:reading.hostMegabytes,stage,runs:recentRuns(),hintMegabytes:cargoLargestPeakHintV1(hostCapacityDirectoryV1(input.environment))}),need=readyStageNeedClampV1(learned,reading.hostMegabytes),held=(()=>{try{const state=readHostWardenStateV1(undefined,Date.now());return state!==null&&hostWardenHoldsV1(HOST_WARDEN_POLICY_V1,state,floor,Date.now(),"run");}catch{return false;}})();return{availableMegabytes:free,ok:(free===null||free>=floor+need)&&!held,floorMegabytes:floor+need,needMegabytes:need,learnedNeedMegabytes:learned,heldByWarden:held};},
+ memory:stage=>{const reading=fleetHostReadingV1({environment:input.environment}),free=reading.availableMegabytes,floor=readyMemoryFloorMegabytesV1(reading.hostMegabytes,readyMemorySignalsNowV1()),learned=stage===undefined||reading.hostMegabytes<=0?0:readyStageNeedLearnedMegabytesV1({totalMegabytes:reading.hostMegabytes,stage,runs:recentRuns(),hintMegabytes:cargoLargestPeakHintV1(hostCapacityDirectoryV1(input.environment))}),need=readyStageNeedClampV1(learned,reading.hostMegabytes),held=(()=>{try{const state=readHostWardenStateV1(undefined,Date.now());return state!==null&&hostWardenHoldsV1(HOST_WARDEN_POLICY_V1,state,floor,Date.now(),"run");}catch{return false;}})();return{availableMegabytes:free,ok:(free===null||free>=floor+need)&&!held,floorMegabytes:floor+need,needMegabytes:need,learnedNeedMegabytes:learned,heldByWarden:held};},
   run:(stage,options)=>runReadyStageV1({completion,origin:input.origin,root:input.root,environment:input.environment,stage,...input.home===undefined?{}:{home:input.home},...input.facts===undefined?{}:{facts:input.facts},orphans:{registryRoot:readyRegistryRootV1(input.environment,process.platform,input.home??homedir()),windows:()=>{try{return readyStoppedWindowsV1(recentRuns().filter(run=>run.attempts!==null));}catch{return[];}},human:()=>{try{return readyHumanRecordV1(readFileSync(join(directory,P.humanName),"utf8"));}catch{return null;}}},...options}),
   status,say:input.say,
    mirror:(stage,lines,owner)=>{
@@ -2098,7 +2135,9 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
     if(triple===undefined||contracts===undefined)return false;
     const decision=greenSelectV1({receipts:greenReceiptsV1(openStore(),triple),triple,need:{contracts},...installed===undefined?{}:{installedBinary:installed.binary},nowMs:Date.now()});
     if(decision.action!=="adopt")return false;
-    superseded.add(stage);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,P.cancelName),"green\n");return true;
+    const marker=join(directory,P.supersededName),flight=readInflightV1(join(directory,P.inflightName));
+    try{const past=JSON.parse(readFileSync(marker,"utf8")) as {stage?:string;atMs?:number};if(past.stage===stage&&Number.isFinite(past.atMs)&&flight!==undefined&&flight.startedMs>=past.atMs!)return false;}catch{}
+    superseded.add(stage);mkdirSync(directory,{recursive:true});writeFileSync(marker,JSON.stringify({stage,atMs:Date.now()}));writeFileSync(join(directory,P.cancelName),"green\n");return true;
    }catch{return false;}
   },
   draining:()=>input.drain?.aborted===true,

@@ -37,7 +37,7 @@ fn the_gis_map_preview_refuses_each_substitution_by_kind() {
 
 #[test]
 fn the_default_gis_map_owns_exactly_the_fixed_three_commit_members() {
-    let pack = semio_s_artifact_gis_gismap::schema::default_document().encode_pack();
+    let pack = semio_s_artifact_gis_gismap::standards::v1::subsets::any::io::text::snapshot::default_document().encode_pack();
     let members = GisMapInferenceBindingV1.composed_children(&pack).expect("default Map members");
     assert_eq!(members.as_slice(), GisMapInferenceBindingV1.commit_members());
     assert_eq!(GisMapInferenceBindingV1.commit_members(), <GisMapInferenceBindingV1 as ComposedMapCommitBindingV1>::COMMIT_MEMBERS);
@@ -50,7 +50,7 @@ fn the_default_gis_map_owns_exactly_the_fixed_three_commit_members() {
 
 #[test]
 fn the_gis_map_inference_runs_on_its_work_budget_and_cancels_through_its_checkpoint() {
-    let pack = semio_s_artifact_gis_gismap::schema::default_document().encode_pack();
+    let pack = semio_s_artifact_gis_gismap::standards::v1::subsets::any::io::text::snapshot::default_document().encode_pack();
     let budget = WireArtifactInferenceBudget { allocation_bytes: 1 << 20, work_units: 1 << 12, recursion_depth: 64 };
     assert!(deterministic_map_inference(&pack, "job-bounded", &budget).is_ok(), "an ample budget completes");
     let cancelled = run_controlled(&pack, "job-cancelled", &budget, &mut |_| Err(ArtifactInferenceExecutionError::new("gis.gismap.inference.cancelled", "cancelled by the hub job")));

@@ -1,6 +1,8 @@
 //! 🧭️ Protocol and determinism: the preview and checkpoint limits, the fault, stage, preview and commit types, the sampler, search pulse and job config and the job random number generator. See [`super`].
 
 //#region 🧭️Protocol
+use super::{ObserveHeuristic, RestartSchedule, ValueSampler};
+
 pub(super) const PREVIEW_ITEM_LIMIT: usize = 256;
 
 pub(super) const PREVIEW_UNIT_INTERVAL: u64 = 16;
@@ -9,7 +11,7 @@ pub(super) const PREVIEW_TIME_INTERVAL_MS: u64 = 16;
 
 pub(super) const CHECKPOINT_INTERVAL: u64 = 64;
 
-pub(super) const CHECKPOINT_MAGIC: &[u8; 8] = b"SWFCJ002";
+pub(super) const CHECKPOINT_MAGIC: &[u8; 8] = b"SWFCJ003";
 
 pub const MAX_CHECKPOINT_BYTES: usize = 1 << 20;
 
@@ -17,7 +19,7 @@ const CHECKPOINT_HEADER_IDENTITY_U64_FIELDS: usize = 8;
 
 const CHECKPOINT_HEADER_RNG_U64_FIELDS: usize = 4;
 
-const CHECKPOINT_HEADER_PROGRESS_U64_FIELDS: usize = 3;
+const CHECKPOINT_HEADER_PROGRESS_U64_FIELDS: usize = 5;
 
 const CHECKPOINT_HEADER_COUNT_U64_FIELDS: usize = 5;
 
@@ -105,13 +107,6 @@ pub struct WfcCommit {
     pub backtracks: u64,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum WfcSampler {
-    #[default]
-    WeightedRoulette,
-    Uniform,
-}
-
 /// 👁️ What one headless [`WfcJob::advance_one`] unit did. `Collapsed` and `Discarded` are the
 /// events a fill preview paints, including choices the search later undoes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -131,9 +126,54 @@ pub struct VisibleCell {
     pub discarded: bool,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+/// ⚙️ Solver settings of one job; the default is the unbounded single-attempt min-entropy weighted-roulette search. Schema: `🔣️.json`.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WfcJobConfig {
-    pub sampler: WfcSampler,
+    pub sampler: ValueSampler,
+    pub heuristic: ObserveHeuristic,
+    pub max_backtracks: Option<u64>,
+    pub restart: RestartSchedule,
+    pub max_attempts: u32,
+}
+
+impl Default for WfcJobConfig {
+    fn default() -> Self {
+        Self { sampler: ValueSampler::WeightedRoulette, heuristic: ObserveHeuristic::WeightedEntropy, max_backtracks: None, restart: RestartSchedule::Never, max_attempts: 1 }
+    }
+}
+
+/// 🧯️ Why a job ended without a solution; hosts localize by [`WfcFailureKind`] and place the failure at [`WfcFailure::node`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
+pub enum WfcFailureKind {
+    Unsatisfiable,
+    BacktrackBudgetExhausted,
+    AttemptsExhausted,
+}
+
+impl WfcFailureKind {
+    /// 🧯️ The stable fault detail published for this kind.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Unsatisfiable => "wfc-unsatisfiable",
+            Self::BacktrackBudgetExhausted => "wfc-backtrack-budget-exhausted",
+            Self::AttemptsExhausted => "wfc-attempts-exhausted",
+        }
+    }
+
+    /// 🧯️ The kind a published fault detail names, `None` for any other fault.
+    pub fn from_code(detail: &[u8]) -> Option<Self> {
+        [Self::Unsatisfiable, Self::BacktrackBudgetExhausted, Self::AttemptsExhausted].into_iter().find(|kind| kind.code().as_bytes() == detail)
+    }
+}
+
+/// 🧯️ A typed solve failure: the kind, the cell whose domain wiped out last, the attempts used and the work spent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
+pub struct WfcFailure {
+    pub kind: WfcFailureKind,
+    pub node: Option<u32>,
+    pub attempts: u32,
+    pub backtracks: u64,
+    pub observations: u64,
 }
 //#endregion 🧭️Protocol
 
@@ -143,7 +183,7 @@ pub(super) struct JobRng {
     pub(super) state: [u64; 4],
 }
 
-semio_framework_value::artifact_retire_leaf!(WfcStage, VisibleCell, JobRng);
+semio_framework_value::artifact_retire_leaf!(WfcStage, VisibleCell, JobRng, WfcFailure);
 
 impl JobRng {
     pub(super) fn from_seed(seed: u64) -> Self {
@@ -157,6 +197,10 @@ impl JobRng {
             *word = z ^ (z >> 31);
         }
         Self { state }
+    }
+
+    pub(super) fn for_attempt(seed: u64, attempt: u32) -> Self {
+        Self::from_seed(seed.wrapping_add(u64::from(attempt).wrapping_mul(0xd1b5_4a32_d192_ed03)))
     }
 
     pub(super) fn next_u64(&mut self) -> u64 {

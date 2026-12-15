@@ -46,7 +46,27 @@ fn is_target(text: &str) -> bool { !text.is_empty() && text.chars().count() <= 4
 
 fn base(value: &Value) -> Option<Option<String>> { match value { Value::Null => Some(None), Value::String(text) if is_sha(text) => Some(Some(text.clone())), _ => None } }
 
+/// 🧳️ Whether `value` is a change-set mark `{id, size}`: an hlc and a member count of 2 to 256 (twin of `isSetMarkV1`).
+pub fn is_set_mark(value: &Value) -> bool {
+    value.as_object().is_some_and(|mark| mark.len() == 2 && mark.get("id").and_then(Value::as_str).is_some_and(hlc::is_hlc) && mark.get("size").and_then(Value::as_u64).is_some_and(|size| (2..=256).contains(&size)))
+}
+
+/// 🧳️ The change-set mark `(id, size)` of a raw event line, `None` when the event carries none or an invalid one (twin of `isSetMarkV1` on `event.set`).
+pub fn set_mark_of(value: &Value) -> Option<(String, u64)> {
+    let mark = value.get("set").filter(|mark| is_set_mark(mark))?;
+    Some((mark.get("id")?.as_str()?.to_owned(), mark.get("size")?.as_u64()?))
+}
+
+/// 🧳️ The shape of an event whose optional `set` mark is valid and read past: the mark is set aside before the count-based shape check, so a marked event is an event of the same shape (the atomic apply of a set is the `🧳️engine-sets` gate, not the journal).
 fn event_shape(object: &serde_json::Map<String, Value>) -> Option<(Operation, Option<Kind>)> {
+    match object.get("set") {
+        None => event_shape_unmarked(object),
+        Some(mark) if is_set_mark(mark) => { let mut plain = object.clone(); plain.remove("set"); event_shape_unmarked(&plain) }
+        Some(_) => None,
+    }
+}
+
+fn event_shape_unmarked(object: &serde_json::Map<String, Value>) -> Option<(Operation, Option<Kind>)> {
     let kind = || object.get("kind").and_then(Value::as_str);
     match (object.get("operation")?.as_str()?, object.len()) {
         ("put", 8) => Some((shape(object, false)?, None)),

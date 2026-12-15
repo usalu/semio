@@ -34,6 +34,6 @@ for(const row of fixture.cases)
 
 test("the headroom gate tags a shortfall with the observed headroom so the writer can grow the image",async()=>{
  const pressure={retainedOptionalBytes:274337269,availableBytes:1027203072,requiredAvailableBytes:1073741824,retiredBytes:0,retiredFiles:0},image={recheck:async()=>{},withExclusiveMaintenance:async(_request:unknown,body:Function)=>({acquired:true,value:await body({},{kind:"kernel-ex",control:{}})})},ports={repositoryCachePartitionNativeImageV1:()=>image,quotaSchema:componentSchema.definitions.OptionalQuota,schema:componentSchema,validateJsonSchemaSubset:()=>[],retireOptionalGraphHeadroomV1:async()=>pressure,requireNativePlatformImageWriterV1:()=>{}},
-  run=(await loadProductFunctionsV1(new URL("../../🟨️.mjs",import.meta.url),["prepareBuildGraphOptionalHeadroomV1"],ports)).prepareBuildGraphOptionalHeadroomV1 as (...args:unknown[])=>Promise<boolean>,failure=await run(image,{},{minimumAvailableBytes:1073741824}).catch(error=>error as Error&{code?:string;headroom?:unknown});
+  run=(await loadProductFunctionsV1(new URL("../../🟨️.mjs",import.meta.url),["prepareBuildGraphOptionalHeadroomV1"],ports)).prepareBuildGraphOptionalHeadroomV1 as (...args:unknown[])=>Promise<boolean>,failure=(await run(image,{},{minimumAvailableBytes:1073741824}).catch(error=>error)) as Error&{code?:string;headroom?:unknown};
  expect(failure.message).toContain("Graph cache cannot admit original required publication headroom:");expect(failure.code).toBe("graph-headroom-shortfall");expect(failure.headroom).toEqual(pressure);
 });

@@ -853,6 +853,8 @@ fn page_window_declares_object_selection() {
     let inspector = definition.window_kinds.iter().find(|window| window.id == INSPECTOR_WINDOW_KIND_ID).expect("object window");
     assert_eq!(inspector.body_key, INSPECTOR_BODY_KEY);
     assert_eq!(inspector.interactions[0].as_str(), OBJECT_DOMAIN);
+    let strip = definition.window_kinds.iter().find(|window| window.id == THUMBNAILS_WINDOW_KIND_ID).expect("thumbnail strip");
+    assert_eq!(strip.interactions[0].as_str(), OBJECT_DOMAIN);
 }
 
 /// 🧾️ Every action id a pane's bindings name, collected from the rendered tree.

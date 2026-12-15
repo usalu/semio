@@ -2,6 +2,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { isBuiltin } from "node:module";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { transformWithEsbuild, type Plugin } from "vite";
 //#endregion 🔌️Adapters
@@ -36,11 +37,14 @@ export type OwnedBuildHtmlContext = { readonly path: string; readonly filename: 
 export type OwnedBuildHtmlResult = void | string | readonly OwnedBuildHtmlTag[] | { readonly html?: string; readonly tags: readonly OwnedBuildHtmlTag[] };
 export type OwnedBuildHtmlHook = (html: string, context: OwnedBuildHtmlContext) => OwnedBuildHtmlResult | Promise<OwnedBuildHtmlResult>;
 
+export type OwnedBuildResolver = { resolve(id: string, importer?: string, options?: Readonly<{ skipSelf?: boolean }>): Promise<Readonly<{ id: string }> | null> };
+
 export type OwnedBuildPlugin = {
   readonly name: string;
   readonly enforce?: "pre" | "post";
   readonly apply?: "build" | "serve";
-  resolveId?(id: string, importer?: string): string | Readonly<{id:string;external:true}> | undefined | null | Promise<string | Readonly<{id:string;external:true}> | undefined | null>;
+  resolveId?(this: OwnedBuildResolver, id: string, importer?: string): string | Readonly<{id:string;external:true}> | undefined | null | Promise<string | Readonly<{id:string;external:true}> | undefined | null>;
+  buildEnd?(error?: Error): void | Promise<void>;
   load?(id: string): string | undefined | null | Promise<string | undefined | null>;
   config?(config: OwnedBuildConfig, environment: OwnedBuildEnvironment): void | OwnedBuildConfig | Promise<void | OwnedBuildConfig>;
   configureServer?(server: OwnedBuildServer): OwnedBuildServerHookResult | Promise<OwnedBuildServerHookResult>;
@@ -146,6 +150,28 @@ export function uiMinifyBuildPlugin(isData: (moduleId: string) => boolean, concu
         running--;
         waiting.shift()?.();
       }
+    },
+  };
+}
+
+/** 🚫️ Fails a build at its end when browser code reaches a Node built-in module: Vite answers such an import with an empty stand-in and a warning, and the page throws when it first uses the stand-in. The failure names every module with the file that imports it, one `  <module> imported by <file>` line each, also when Rollup stops first at a named import the stand-in lacks (the original error is the cause).
+ * @see https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility */
+export function uiNoBrowserExternalBuildPlugin(): OwnedBuildPlugin {
+  const reached = new Map<string, { readonly module: string; readonly importer: string }>();
+  return {
+    name: "semio:no-browser-external",
+    enforce: "pre",
+    apply: "build",
+    async resolveId(id, importer) {
+      if (importer === undefined || !isBuiltin(id)) return null;
+      const resolved = await this.resolve(id, importer, { skipSelf: true });
+      if (resolved?.id.startsWith("__vite-browser-external") === true) reached.set(`${id}\0${importer}`, { module: id, importer: importer.split("?")[0]! });
+      return null;
+    },
+    buildEnd(error) {
+      if (reached.size === 0) return;
+      const lines = [...reached.values()].sort((left, right) => left.module.localeCompare(right.module) || left.importer.localeCompare(right.importer)).map(({ module, importer }) => `  ${module} imported by ${importer}`);
+      throw new Error(`Browser code reaches Node built-in modules:\n${lines.join("\n")}`, error === undefined ? undefined : { cause: error });
     },
   };
 }

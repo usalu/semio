@@ -1,8 +1,7 @@
 # 🎫️ Tickets
 
 The ticket lifecycle — open, close, reopen, change, search, purge — the ticket document codec, the
-important-document transaction that keeps a ticket folder consistent, the GitHub issue, milestone and
-label shapes, and the file resolution behind `ComputeTicketFiles`.
+GitHub issue, milestone and label shapes, and the file resolution behind `ComputeTicketFiles`.
 
 ## 📦️ Packages
 
@@ -15,4 +14,4 @@ One `🥒️.feature` per case under `🧪️tests/` with an adapter per impleme
 `🧪️test` harness; the third-party references are registered in `🔮️oracles/🔣️.json`.
 
 `🪪️ticket-id-scheme`, `🎫️ticket-document-codec`, `🔓️open-close-reopen-lifecycle`,
-`💾️important-document-transaction`, `🐙️issue-sync-transcripts`.
+`🐙️issue-sync-transcripts`.

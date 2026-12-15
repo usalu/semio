@@ -20,7 +20,9 @@ export function refusalCooldownMillisecondsV1(policy:Pick<RefusalCooldownPolicyV
 export class RefusalCooldownsV1{
  private readonly rows=new Map<string,Map<RemoteExecutionRefusalV1,Entry>>();
  private readonly counted=new Map<string,Map<RemoteExecutionRefusalV1,number>>();
- constructor(readonly policy:RefusalCooldownPolicyV1,private readonly clock:()=>number){}
+ readonly policy: RefusalCooldownPolicyV1;
+ private readonly clock: ()=>number;
+ constructor(policy:RefusalCooldownPolicyV1,clock:()=>number){ this.policy=policy;this.clock=clock;}
 
  /** 🧊️ Records a refusal; returns the cool-down it started or extended, `undefined` for a cause that only names the request and for a `momentary` refusal (a gate action refused for the momentary memory state of the machine: counted, never cooled down, its next report says whether the state is over). */
  refuse(worker:string,cause:RemoteExecutionRefusalV1,peakMegabytes:number,momentary:boolean=false):RefusalCooldownRowV1|undefined{

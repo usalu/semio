@@ -82,6 +82,86 @@
    ]
   },
   {
+   "name": "a head whose blob was reclaimed is replaced by the newer entry even when the replica holds that content as an older version of the path, because no stale verdict may keep a path unappliable for ever",
+   "events": [
+    {
+     "origin": "m02",
+     "path": "x.txt",
+     "text": "v1",
+     "atMs": -4000
+    },
+    {
+     "origin": "m02",
+     "path": "x.txt",
+     "text": "v2",
+     "atMs": -3000
+    },
+    {
+     "origin": "m11",
+     "path": "x.txt",
+     "text": "v1",
+     "atMs": -2000
+    }
+   ],
+   "retired": [],
+   "reclaim": [
+    "v2"
+   ],
+   "steps": [
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {},
+     "stuck": {
+      "x.txt": "blob-missing"
+     },
+     "wants": [
+      "x.txt"
+     ]
+    },
+    {
+     "do": "advance",
+     "ms": 599000
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {},
+     "stuck": {
+      "x.txt": "blob-missing"
+     },
+     "wants": [
+      "x.txt"
+     ]
+    },
+    {
+     "do": "advance",
+     "ms": 22000
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "x.txt": "v1"
+     },
+     "stuck": {},
+     "wants": []
+    }
+   ]
+  },
+  {
    "name": "the newest entry without a blob is skipped for the newest one that has it",
    "events": [
     {

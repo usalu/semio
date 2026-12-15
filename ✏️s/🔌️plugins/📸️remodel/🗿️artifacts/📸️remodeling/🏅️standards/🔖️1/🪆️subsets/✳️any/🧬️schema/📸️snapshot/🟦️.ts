@@ -740,11 +740,13 @@ export function defaultRemodelingScene(): RemodelingSnapshot {
 //#region 🔖️Codec
 /** 🚫 A codec refusal carrying the JSON pointer of the value that caused it. */
 export class RemodelingCodecError extends Error {
+  readonly path: string;
   constructor(
-    readonly path: string,
+    path: string,
     message: string,
   ) {
     super(`${path || "$"}: ${message}`);
+    this.path = path;
     this.name = "RemodelingCodecError";
   }
 }

@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -10,7 +11,7 @@ import schema from "./🧬️.json";
 
 test("selected component libraries share one Cargo type identity", () => {
   expect(new Ajv({ strict: true }).validate(schema, fixture)).toBe(true);
-  const root = mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!), "features-"));
+  const root = mkdtempSync(join(resolve(hermeticScratchRootV1("native-build")!), "features-"));
   const workspace = resolve(import.meta.dirname, "../../../../../../../..");
   const repo = registeredToolExecutableV1("repo", workspace);
   const cargo = registeredToolExecutableV1("cargo", workspace);

@@ -9,8 +9,8 @@ use super::*;
 pub const WFC_3D_EXAMPLE_IDS: [&str; 3] = [crate::examples::two_room_corridor::ID, crate::examples::wall_roof_facade_strip::ID, crate::examples::tower_stack::ID];
 
 /// 📚️ The document one example id names. An EMPTY id is the shell's own "the app's default document"
-/// (the picker's `No example` row and the boot announcement both send it), so it resolves to the boot
-/// example rather than faulting; an id this artifact never registered faults instead of silently
+/// (the picker's `No example` row and the boot announcement both send it), so it names the boot
+/// example rather than faulting — but `setActiveExample` treats it as "change nothing", never as a reload; an id this artifact never registered faults instead of silently
 /// opening a blank document.
 pub fn example_snapshot(example_id: &str) -> Result<Wfc3dSnapshot, Fault> {
     match example_id {
@@ -22,13 +22,32 @@ pub fn example_snapshot(example_id: &str) -> Result<Wfc3dSnapshot, Fault> {
     }
 }
 
-/// 🌱️ Swaps the live document for `document` OUTSIDE the undo ledger — an example switch is a
-/// different document, not an edit to this one, so it must never mint a history row (the "phantom
-/// boot edit" the sibling artifacts hit when they replayed a whole example as mutations).
-pub fn load_document_effect(document: &Wfc3dSnapshot) -> semio_framework::kernel::Effect {
-    let pack = <Wfc3dSnapshot as pack::snapshot::ArtifactPack>::encode_pack(document);
-    let spr = ::semio_framework_async::poll::resolve_ready(store::os_store::text_format::empty_document_spr("wfc", WFC3D_DOCUMENT_SCHEMA));
-    semio_framework::kernel::Effect::LoadDocument { pack, spr }
+/// 🔁️ The leaves that turn `current` into `next`, as ONE undoable edit: the seed, then every wire, rule, slot and tile
+/// `current` holds is removed (wires first so no slot cascades, rules before the tiles they name), then `next`'s tiles,
+/// rules, slots and wires are created at their canonical positions. Nothing when the two are already equal, so re-picking
+/// the document the pane holds leaves no history row, and an example switch can always be undone.
+pub fn replace_document_mutations(current: &Wfc3dSnapshot, next: &Wfc3dSnapshot) -> Vec<Wfc3dMutation> {
+    if current == next {
+        return Vec::new();
+    }
+    fn by_id<T: Clone>(rows: &[T], id: impl Fn(&T) -> &str) -> Vec<T> {
+        let mut rows = rows.to_vec();
+        rows.sort_by(|left, right| id(left).cmp(id(right)));
+        rows
+    }
+    let mut leaves = Vec::new();
+    if current.seed != next.seed {
+        leaves.push(change_seed(next.seed));
+    }
+    leaves.extend(current.edges.iter().map(|edge| disconnect_slots(edge.id.clone())));
+    leaves.extend(current.rules.iter().map(|rule| delete_rule(rule.id.clone())));
+    leaves.extend(current.slots.iter().map(|slot| delete_slot(slot.id.clone())));
+    leaves.extend(current.tiles.iter().map(|tile| delete_tile(tile.id.clone())));
+    leaves.extend(by_id(&next.tiles, |tile| &tile.id).into_iter().enumerate().map(|(index, tile)| create_tile(index, tile)));
+    leaves.extend(by_id(&next.rules, |rule| &rule.id).into_iter().enumerate().map(|(index, rule)| create_rule(index, rule)));
+    leaves.extend(by_id(&next.slots, |slot| &slot.id).into_iter().enumerate().map(|(index, slot)| create_slot(index, slot)));
+    leaves.extend(by_id(&next.edges, |edge| &edge.id).into_iter().enumerate().map(|(index, edge)| connect_slots(index, edge)));
+    leaves
 }
 //#endregion 🔖️Examples
 

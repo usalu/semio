@@ -1,3 +1,5 @@
+import {realHostScheduleV1} from "../⏱️schedule/🟦️.ts";
+import type {HostScheduleV1} from "../📋️contract/🟦️.ts";
 import {spawn,type ChildProcessWithoutNullStreams} from "node:child_process";
 import {createInterface} from "node:readline";
 import {join} from "node:path";
@@ -14,7 +16,7 @@ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
 
 type Environment = Readonly<Record<string,string|undefined>>;
-type Request = Readonly<{environment:Environment;directory:string;id:string;megabytes:number;floorMegabytes:number;session?:Readonly<{address:string;weight:number}>;signal:AbortSignal;waitMilliseconds:number;write:(line:string)=>void}>;
+type Request = Readonly<{environment:Environment;directory:string;id:string;megabytes:number;floorMegabytes:number;session?:Readonly<{address:string;weight:number}>;signal:AbortSignal;waitMilliseconds:number;write:(line:string)=>void;schedule?:HostScheduleV1}>;
 type Held = Readonly<{granted:true;megabytes:number;release:()=>void;revoked:AbortSignal}>;
 type Refusal = Readonly<{granted:false;reason:"cancelled"|"timeout"|"contract-mismatch"}>;
 type Launch = (program:string,args:readonly string[],env:Environment)=>ChildProcessWithoutNullStreams;
@@ -70,6 +72,7 @@ const invalidFrame = () => refuseProcessV1("invalid","build.invalid-native-capac
 
 /** 🌱️ Books physical supplemental capacity until the owning compiler scope sends EOF. */
 export async function holdPhysicalGrowthV1(input:Request,launch:Launch=launchWorker,attest:Attest=attestBooking):Promise<Held|Refusal>{
+  const schedule=input.schedule??realHostScheduleV1;
   if(input.signal.aborted)return refusal("cancelled");
   if(input.waitMilliseconds<=0)return refusal("timeout");
   if(!new RegExp(schema.definitions.Grant.properties.id.pattern,"u").test(input.id))throw invalidFrame();
@@ -87,17 +90,15 @@ export async function holdPhysicalGrowthV1(input:Request,launch:Launch=launchWor
   stderr.on("line",report);
   return new Promise((resolve,reject)=>{
     let ready=false,ending=false,closed=false,stop:Refusal["reason"]|undefined,failure:unknown;
-    let reap:ReturnType<typeof setTimeout>|undefined;
+    let reap:(()=>void)|undefined;
     const finish=()=>{
       if(ending||closed)return;
       ending=true;
-      reap=setTimeout(()=>{if(!closed)child.kill("SIGKILL");},schema.definitions.Limits.const.commandTimeoutMilliseconds);
-      reap.unref?.();
+      reap=schedule.after(()=>{if(!closed)child.kill("SIGKILL");},schema.definitions.Limits.const.commandTimeoutMilliseconds);
       child.stdin.end();
     };
     const cancel=()=>{stop="cancelled";finish();};
-    const deadline=setTimeout(()=>{stop="timeout";finish();},input.waitMilliseconds);
-    deadline.unref?.();
+    const deadline=schedule.after(()=>{stop="timeout";finish();},input.waitMilliseconds);
     input.signal.addEventListener("abort",cancel,{once:true});
     const fail=(error:unknown)=>{
       if(ready){if(!ending){revoked.abort(error);finish();}return;}
@@ -109,8 +110,8 @@ export async function holdPhysicalGrowthV1(input:Request,launch:Launch=launchWor
     child.once("error",fail);
     child.once("close",(status,signal)=>{
       closed=true;
-      clearTimeout(reap);
-      clearTimeout(deadline);
+      reap?.();
+      deadline();
       input.signal.removeEventListener("abort",cancel);
       stderr.close();
       const terminal=status??signal;
@@ -140,7 +141,7 @@ export async function holdPhysicalGrowthV1(input:Request,launch:Launch=launchWor
         if(ending||closed)continue;
         if(child.exitCode!==null||child.signalCode!==null)throw invalidFrame();
         ready=true;
-        clearTimeout(deadline);
+        deadline();
         input.signal.removeEventListener("abort",cancel);
         resolve(Object.freeze({granted:true,megabytes:booking.megabytes,release:finish,revoked:revoked.signal}));
       }

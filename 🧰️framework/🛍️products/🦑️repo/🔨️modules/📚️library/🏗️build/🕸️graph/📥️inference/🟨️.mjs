@@ -2,7 +2,7 @@
 import { createBoundedCacheV1 } from "../../🧊️bounded/🟨️.mjs";
 import managersV1 from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🟨️.cjs";
 const javascriptManagerV1 = managersV1.selectedManagerV1("javascript");
-import { registerSourceAnalysisV1, registerLoadedImplementationRowsV1 } from "../../../🏗️build/👁️observation/🟨️.mjs";
+import { registerSourceAnalysisV1, registerLoadedImplementationRowsV1, prepareGlobalFactsV1 } from "../../../🏗️build/👁️observation/🟨️.mjs";
 import { implementationPinnedV1 } from "../../📥️inputs/🔏️revision/🟨️.mjs";
 import { fileURLToPath } from "node:url";
 import { createRevisionIdentity, createRevisionLoader, readComponentRoster, wireRevisionedComponents } from "./🪢️revision-graph/🟨️.mjs";
@@ -96,6 +96,15 @@ const { invokeCurrentImplementation } = current.modules.invocation;
 /** 🧬️ Binds structural parsers to their evaluated implementation and compiler bytes. */
 export const prepareSourceAnalysesV1 = current.modules["source-analyses"].prepareSourceAnalysesV1;
 
+const preparedOwnerScriptsV1 = new WeakSet();
+/** 🔓️ Readies the stored rows of an owner for the check that follows: a `closure-graph` row whose modules moved is judged against the closure as it stands now (an edit its view leaves out keeps the row), which needs a script input cache bound for the workspace; a fresh one is bound here unless an inference round has bound its own (the answers of a cache are those of the moment it was made), so a body edit of a command module keeps the facts of the owner instead of discarding them.
+ * @see ./🔎️owner-discovery/🧪️tests/🪶️body-edits */
+export async function prepareOwnerRowsV1(workspaceRoot, rows) {
+  const inputs = current.modules["script-inputs"], bound = inputs.closureScriptsOfV1(workspaceRoot);
+  if (bound === undefined || preparedOwnerScriptsV1.has(bound)) { const fresh = inputs.createScriptInputCache({ workspaceRoot }); preparedOwnerScriptsV1.add(fresh); inputs.bindClosureScriptsV1(workspaceRoot, fresh); }
+  await prepareGlobalFactsV1(rows);
+}
+
 /** 🗂️ Shares source reads and command closures only within one graph construction. */
 export const createScriptInputCache = current.modules["script-inputs"].createScriptInputCache;
 
@@ -124,6 +133,12 @@ export const mergeOwnerAdmissionFactsV1 = current.modules["owner-discovery"].mer
 
 /** 🚪️ The effects of no requested input set. */
 export const EMPTY_OWNER_INPUT_EFFECTS_V1 = current.modules["owner-discovery"].EMPTY_OWNER_INPUT_EFFECTS_V1;
+
+/** 🚪️ The command resources of no target. */
+export const EMPTY_COMMAND_RESOURCES_V1 = current.modules["owner-discovery"].EMPTY_COMMAND_RESOURCES_V1;
+
+/** 🧮️ What the target half needs of the command halves of an owner. */
+export const commandResourcesOfV1 = current.modules["owner-discovery"].commandResourcesOfV1;
 export { discoverOwnerOrderedV1, ownerFactsFarmV1, ownerFactsHeavyV1, ownerHeavyStateV1, OWNER_FARM_V1 } from "./🔎️owner-discovery/🏭️farm/🟨️.mjs";
 
 /** 📜️ Reads the workspace's canonical owner declaration through original physical Source ancestry. */
@@ -186,3 +201,7 @@ export async function discoverBuildProjectsV1(files, options, context) {
 export async function discoverBuildDependenciesV1(options, context) {
   return invokeCurrentImplementation("dependencies",[options,context]);
 }
+export {adoptHalfV1,storeHalfV1} from "../💽️persist/🟨️.mjs";
+export {fetchFleetHalfV1,publishAfterReadV1} from "../💽️persist/📤️publish/🟦️.ts";
+export {fleetFetchContextV1} from "../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
+export {flushClosureGraphsV1} from "./🧭️script-inputs/🟨️.mjs";

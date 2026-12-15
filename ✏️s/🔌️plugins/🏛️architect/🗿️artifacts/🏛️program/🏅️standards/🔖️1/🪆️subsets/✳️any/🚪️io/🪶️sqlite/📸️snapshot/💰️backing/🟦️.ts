@@ -12,7 +12,8 @@ export class Reader{
  private readonly bodies=new Map<string,Map<bigint,SqliteRow>>();
  private readonly groups=new Map<string,Map<bigint,SqliteRow[]>>();
  private headers:Map<string,SqliteRow[]>|undefined;
- constructor(private readonly tables:ReadonlyMap<string,readonly SqliteRow[]>,readonly control:NativeDecodeControl){}
+ private readonly tables:ReadonlyMap<string,readonly SqliteRow[]>;readonly control:NativeDecodeControl;
+ constructor(tables:ReadonlyMap<string,readonly SqliteRow[]>,control:NativeDecodeControl){this.tables=tables;this.control=control;}
  rows(table:string):readonly SqliteRow[]{return this.tables.get(table)??fail("table is absent")}
  private shape(row:SqliteRow,width:number):void{if(row.rowid<=0n||row.values.length!==width||row.values[0]!==row.rowid)fail("row shape or identity differs")}
  async use(row:SqliteRow):Promise<void>{await this.control.charge(96);await this.control.step();if(this.used.has(row))fail("entity is multiply owned");this.used.add(row)}

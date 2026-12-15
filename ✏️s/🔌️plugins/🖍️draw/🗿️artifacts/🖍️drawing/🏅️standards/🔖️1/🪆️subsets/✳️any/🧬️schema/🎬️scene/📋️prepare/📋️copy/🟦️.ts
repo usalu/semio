@@ -29,7 +29,8 @@ function ownedNode(n:DocumentSceneNode,segments:PathSegment[]|null):DocumentScen
 /** 🧺️ Copies one group, paint stop, dash, segment or reference per step. */
 export class SceneNodeCopyJob{
  private node:DocumentSceneNode|null;private part=0;private at=0;private done=false;
- constructor(private readonly source:DocumentSceneNode,segments:PathSegment[]|null=null){this.node=ownedNode(source,segments);}
+ private readonly source:DocumentSceneNode;
+ constructor(source:DocumentSceneNode,segments:PathSegment[]|null=null){this.source=source;this.node=ownedNode(source,segments);}
  advanceOne():boolean{
   if(!this.node)invalid("Scene copy ownership already transferred");if(this.done)return true;const node=this.node!,c=this.source.content,d=node.content,at=this.at;
   switch(this.part){

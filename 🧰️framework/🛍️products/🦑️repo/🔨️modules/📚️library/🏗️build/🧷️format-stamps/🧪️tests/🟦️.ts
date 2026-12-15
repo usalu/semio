@@ -82,13 +82,13 @@ test("the live table resolves every declared stamp exactly as the independent or
  expect(()=>formatStampsV1.live("no.such-stamp")).toThrow("No stamp");
 });
 
-test("every declared stamp has a declaring producer and every bound resource name occurs in the sources",()=>{
- const sources:string[]=[],walk=(directory:string)=>{for(const entry of readdirSync(directory,{withFileTypes:true})){if(entry.name==="node_modules"||entry.name.startsWith(".")||entry.name==="🧪️tests")continue;const path=join(directory,entry.name);if(entry.isDirectory())walk(path);else if(/\.(?:ts|mjs|json)$/u.test(entry.name))sources.push(path);}};
+test("every declared stamp has a declaring producer and every bound resource name occurs in the sources",async()=>{
+ const sources:string[]=[],walk=(directory:string)=>{for(const entry of readdirSync(directory,{withFileTypes:true})){if(entry.name==="node_modules"||entry.name.startsWith(".")||entry.name==="🧪️tests")continue;const path=join(directory,entry.name);if(entry.isDirectory())walk(path);else if(/\.(?:ts|mjs)$/u.test(entry.name)||entry.name==="🔣️.json"&&directory.endsWith("🧬️schema"))sources.push(path);}};
  walk(library);
- const declared=new Set<string>(),text=sources.map(path=>readFileSync(path,"utf8"));
- for(const body of text)for(const match of body.matchAll(/declareFormatStampV1\(\s*"([a-z][a-z0-9.-]*)"/gu))declared.add(match[1]!);
+ const declared=new Set<string>(),prefixes=protocol.resources.map(row=>row.prefix),found=new Set<string>();
+ await Promise.all(sources.map(async path=>{const body=await Bun.file(path).text();for(const match of body.matchAll(/declareFormatStampV1\(\s*"([a-z][a-z0-9.-]*)"/gu))declared.add(match[1]!);for(const prefix of prefixes)if(!found.has(prefix)&&body.includes(prefix))found.add(prefix);}));
  expect([...declared].sort()).toEqual(protocol.stamps.map(row=>row.id).sort());
- for(const row of protocol.resources)expect(text.some(body=>body.includes(row.prefix)),row.prefix).toBe(true);
+ for(const prefix of prefixes)expect(found.has(prefix),prefix).toBe(true);
  for(const row of protocol.stamps)expect(existsSync(join(library,...row.schema.split("/"))),row.schema).toBe(true);
 });
 
@@ -106,7 +106,7 @@ test("the wiring stays in place: lease admission and wait hook, owner declaratio
  const format=text("⚡️caching","💾️storage","🔒️enforcement","📦️budget","📥️opening","🏪️store","📇️format","🟦️.ts");
 const opening=text("⚡️caching","💾️storage","🔒️enforcement","📦️budget","📥️opening","🟦️.ts");expect(opening).toContain('declareFormatStampV1("native.publication",nativeStorageSchema)');expect(opening).toContain('export async function openRepositoryCachePartitionAttemptV1(');const recovering=text("⚡️caching","💾️storage","🔒️enforcement","📦️budget","📥️opening","♻️reset","🟦️.ts");expect(recovering).toContain('openRepositoryCachePartitionAttemptV1(workspace,id,control,()=>openRepositoryCachePartitionV1(workspace,"leases",control))');
  expect(format).toContain('declareFormatStampV1("cache.graph-image",schema)');expect(format).toContain('requireCurrentFormatStampsV1(["cache.graph-image"],"graph cache image","refuse")');
- expect(text("🏗️build","⌨️command","📥️entry","🟦️.ts")).toContain("exitIfStaleImplementationV1(error);const{reportBoundaryErrorV1}");
+ {const entry=text("🏗️build","⌨️command","📥️entry","🪪️original","🟦️.ts");expect(entry).toContain("exitIfStaleImplementationV1(error);");expect(entry.lastIndexOf("exitIfStaleImplementationV1(error);")).toBeLessThan(entry.indexOf("reportBoundaryErrorV1(error)"));}
  const script=text("🏗️build","📜️script.ts");
  expect(text("🏗️build","🚪️door","🔄️restart","🟦️.ts")).toContain("outermost=environment[invocationEnvironmentV1]===undefined");expect(script).toContain("if(isMainModuleV1(import.meta.url)){");expect(script).toContain("runBuildMainV1(findWorkspaceRoot(import.meta.dirname)");
  expect(text("🏗️build","🕸️graph","📥️inference","🔖️stamps","🧬️schema","🔣️.json")).toContain('"🏗️build/🧷️format-stamps/"');
@@ -261,7 +261,7 @@ test("a restart that finds the stamps moved to other values than before followed
  const calls:{environment:Record<string,string|undefined>}[]=[];
  const launch=async(row:{environment:Record<string,string|undefined>})=>{calls.push(row);return 0;};
  let environment:Record<string,string|undefined>={SEMIO_LANGUAGE:"en"};let clock=1000;
- const step=async(live:string)=>{const result=await runWithStaleReexecV1(async()=>{throw stale(live);},{environment,argv:["bun","/repo/script.ts","repo","show"],execPath:"bun",execArgv:[],launch,write:()=>undefined,outermost:true,now:()=>clock});environment=calls.at(-1)?.environment??environment;clock+=1000;return result;};
+ const step=async(live:string)=>{const result=await runWithStaleReexecV1(async()=>{throw stale(live);},{environment,argv:["bun","/repo/script.ts","repo","show"],execPath:"bun",execArgv:[],launch,write:()=>undefined,outermost:true,sleep:async()=>undefined,now:()=>clock});environment=calls.at(-1)?.environment??environment;clock+=1000;return result;};
  for(let at=0;at<protocol.maximumReexecutions*3;at++)expect((await step("v"+at)).status).toBe("reexecuted");
  expect(Number(environment.SEMIO_STALE_REEXEC)).toBeLessThanOrEqual(2);
  let status="reexecuted";for(let at=0;at<protocol.maximumReexecutions+3&&status==="reexecuted";at++)status=(await step("same")).status;
@@ -276,7 +276,7 @@ test("a restart is bounded: identical moved values count even after a long run, 
  const calls:{environment:Record<string,string|undefined>}[]=[];
  const launch=async(row:{environment:Record<string,string|undefined>})=>{calls.push(row);return 0;};
  const make=(ran:number)=>{let environment:Record<string,string|undefined>={SEMIO_LANGUAGE:"en"};let clock=1000;
-  return async(live:string)=>{const result=await runWithStaleReexecV1(async()=>{throw stale(live);},{environment,argv:["bun","/repo/script.ts","repo","show"],execPath:"bun",execArgv:[],launch,write:()=>undefined,outermost:true,now:()=>clock,ranMilliseconds:ran});environment=calls.at(-1)?.environment??environment;clock+=1000;return result;};};
+  return async(live:string)=>{const result=await runWithStaleReexecV1(async()=>{throw stale(live);},{environment,argv:["bun","/repo/script.ts","repo","show"],execPath:"bun",execArgv:[],launch,write:()=>undefined,outermost:true,sleep:async()=>undefined,now:()=>clock,ranMilliseconds:ran});environment=calls.at(-1)?.environment??environment;clock+=1000;return result;};};
  const long=make(protocol.progressMilliseconds+1);let status="reexecuted",count=0;
  while(status==="reexecuted"&&count<protocol.maximumReexecutions*4){status=(await long("same")).status;count++;}
  expect(status,"identical values after 10 minute runs").toBe("exhausted");expect(count).toBeLessThanOrEqual(protocol.maximumReexecutions+2);

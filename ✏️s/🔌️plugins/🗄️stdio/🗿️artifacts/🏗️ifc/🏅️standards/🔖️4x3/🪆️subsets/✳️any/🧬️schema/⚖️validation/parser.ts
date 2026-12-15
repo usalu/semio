@@ -3,7 +3,8 @@ import type {ExpressExpression as Expr,ExpressFunction,ExpressGlobalRule,Express
 interface Token {text:string;kind:"word"|"number"|"string"|"symbol"|"end";offset:number}
 /** 🚫 A source-positioned EXPRESS syntax refusal. */
 export class ExpressSyntaxError extends Error {
-  constructor(message:string,readonly offset:number){super(`${message} at ${offset}`);this.name="ExpressSyntaxError";}
+  readonly offset:number;
+  constructor(message:string,offset:number){super(`${message} at ${offset}`);this.offset=offset;this.name="ExpressSyntaxError";}
 }
 
 function lex(source:string,maximum=2_000_000):Token[]{
@@ -48,7 +49,8 @@ export class ExpressParser {
   readonly tokens:Token[];
   at=0;
   depth=0;
-  constructor(readonly source:string,readonly maximumDepth=256){this.tokens=lex(source);}
+  readonly source:string;readonly maximumDepth: number;
+  constructor(source:string,maximumDepth=256){this.source=source;this.maximumDepth=maximumDepth;this.tokens=lex(source);}
   peek():Token{return this.tokens[this.at]!;}
   take():Token{return this.tokens[this.at++]!;}
   accept(text:string):boolean{if(this.peek().text!==text)return false;this.at++;return true;}

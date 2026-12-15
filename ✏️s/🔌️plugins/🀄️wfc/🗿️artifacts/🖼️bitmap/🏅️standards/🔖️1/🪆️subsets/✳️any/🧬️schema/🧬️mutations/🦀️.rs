@@ -28,6 +28,7 @@ pub enum BitmapMutation {
     PaintInputStroke(crate::standards::v1::subsets::any::schema::mutations::paint_input_stroke::PaintInputStroke),
     PinSolution(crate::standards::v1::subsets::any::schema::mutations::pin_solution::PinSolution),
     RestorePins(crate::standards::v1::subsets::any::schema::mutations::restore_pins::RestorePins),
+    ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
 }
 #[path = "🎯️history-target/🦀️.rs"]
 mod history_target;
@@ -37,7 +38,7 @@ mod history_target;
 /// vocabulary the `wfc-bitmap-1-any` mutation catalog (`../../🔮️oracles/🔣️.json`) declares and the
 /// `🧩️mutate-bitmap-1` exhaustive case measures itself against. The framework never parses Rust, so
 /// the unit test beside this file is what keeps the list honest against both.
-pub const KINDS: &[&str] = &["change-seed", "resize-input", "set-input-pixels", "add-palette-color", "change-palette-color", "remove-palette-color", "resize-output", "change-model", "pin-pixel", "unpin-pixel", "paint-input-stroke", "pin-solution", "restore-pins"];
+pub const KINDS: &[&str] = &["change-seed", "resize-input", "set-input-pixels", "add-palette-color", "change-palette-color", "remove-palette-color", "resize-output", "change-model", "pin-pixel", "unpin-pixel", "paint-input-stroke", "pin-solution", "restore-pins", "change-solver"];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
 
@@ -72,6 +73,11 @@ pub fn inverse_bitmap_mutation(projection: &BitmapSnapshot, mutation: &BitmapMut
 /// 🏗️ Builder of the `change_model` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn change_model(pattern_size: u32, symmetry: u32, periodic_input: bool, ground: Option<u32>) -> BitmapMutation {
     crate::standards::v1::subsets::any::schema::mutations::change_model::change_model::<BitmapMutation>(pattern_size, symmetry, periodic_input, ground)
+}
+
+/// 🏗️ Builder of the `change_solver` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn change_solver(solver: crate::schema::snapshot::BitmapSolver) -> BitmapMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_solver::change_solver::<BitmapMutation>(solver)
 }
 
 /// 🏗️ Builder of the `change_seed` leaf for this aggregate; the leaf builder stays generic over its aggregate.

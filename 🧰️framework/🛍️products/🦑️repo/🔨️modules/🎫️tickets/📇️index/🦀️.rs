@@ -121,7 +121,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             year: date[0], month: date[1], day: date[2], slug: summary.slug.clone(), title: summary.title.clone(), emoji: summary.emoji.clone(), status: summary.status,
             description: summary.prompt.clone(), summary: String::new(), management: None, goal: summary.goal.clone(), parent: summary.parent.clone(), plan: None,
             sessions: Vec::new(), interactions: if detailed { summary.interactions.as_ref().and_then(|raw| serde_json::from_str::<Vec<Interaction>>(raw.get()).ok()).unwrap_or_default() } else { Vec::new() }, agents: Vec::new(),
-            json_path: TicketLayout::document_path_in(&folder), important_path: TicketLayout::important_path_in(&folder), folder_path: folder,
+            json_path: TicketLayout::document_path_in(&folder), folder_path: folder,
         }
     }
 

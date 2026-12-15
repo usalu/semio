@@ -9,3 +9,7 @@ No schema, generated type or mirror changed.
 
 Result: `inference_quick::` 36 pass, 0 fail.
 Backup: `🗑️generated/flight67-backup/inference-drift/quick.rs`.
+
+## Gateway verification
+
+The 12 gateway tests were verified earlier: 10/10 (gwc9) plus the 2 inference ones (36/36 `inference_quick::`). Reruns gwc10 to gwc13 were NOT RUN (compiler-admission livelock, memory), so no code was judged wrong. A combined rerun is pending the livelock fix.

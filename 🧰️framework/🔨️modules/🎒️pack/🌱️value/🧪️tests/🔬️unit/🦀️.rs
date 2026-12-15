@@ -529,3 +529,35 @@ fn schema_map_keys_are_canonical_and_intrinsic_objects_preserve_occurrences() {
 }
 //#endregion 🔖️SchemaMapAndLiteralOrder
 
+
+//#region 🔖️DocumentFromSource
+struct FragmentedPack { pages: Vec<Vec<u8>>, page: usize, length: usize }
+impl FragmentedPack {
+    fn new(bytes: &[u8], page: usize) -> Self { Self { pages: bytes.chunks(page).map(<[u8]>::to_vec).collect(), page, length: bytes.len() } }
+}
+impl semio_framework_value::ByteReadSource for FragmentedPack {
+    fn byte_len(&self) -> usize { self.length }
+    fn byte_at(&self, index: usize) -> Option<u8> { self.pages.get(index / self.page)?.get(index % self.page).copied() }
+}
+
+/// 🧪️ A pack read through a fragmented source decodes to the record the contiguous slice decodes to, and a truncated source is refused.
+#[test]
+fn document_from_fragmented_source_equals_document_from_slice() {
+    use semio_framework_value::ByteReadSource as _;
+    let spec = RecordSpec::new(None, RecordLayout::Lines, vec![FieldSpec::new(1, "value", Shape::Value)]);
+    let payload: Vec<u8> = (0..20_000u32).map(|index| (index % 251) as u8).collect();
+    let mut fields = semio_framework_dsl_record::RecordFields::default();
+    fields.insert(1, FieldValue::Value(DslValue::Bytes(payload)));
+    let bytes = encode_document(&spec, &RecordValue { fields }, &EncodeOptions::default()).unwrap();
+    let (expected, _) = decode_document(&bytes, &spec, &DecodeOptions::default()).unwrap();
+    for page in [1usize, 7, 4096] {
+        let source = FragmentedPack::new(&bytes, page);
+        assert!(source.contiguous_bytes().is_none());
+        let (actual, report) = decode_document_from_source(&source, &spec, &DecodeOptions::default()).unwrap();
+        assert_eq!(actual, expected, "page {page}");
+        assert!(!report.schema_drift);
+    }
+    let truncated = FragmentedPack::new(&bytes[..bytes.len() - 1], 7);
+    assert!(decode_document_from_source(&truncated, &spec, &DecodeOptions::default()).is_err());
+}
+//#endregion 🔖️DocumentFromSource

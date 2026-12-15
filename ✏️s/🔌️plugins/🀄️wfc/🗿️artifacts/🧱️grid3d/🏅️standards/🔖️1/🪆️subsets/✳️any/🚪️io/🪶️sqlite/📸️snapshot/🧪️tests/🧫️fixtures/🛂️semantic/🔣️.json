@@ -1,8 +1,8 @@
 {
   "schema": "s.wfc.grid3d.sqlite.semantic-admission/v1",
   "rows": 21,
-  "columns": 9,
-  "valueBytes": 984,
+  "columns": 15,
+  "valueBytes": 1068,
   "tableRows": {
     "wfc_grid3d_document": 1,
     "wfc_grid3d_cell_size": 5,

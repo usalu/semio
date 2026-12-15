@@ -41,7 +41,7 @@ for(const seed of[0,1,2,3,4])test(`seeded world ${seed} of 5: edges, metadata an
   expect(canonical(lightMetadata),"metadata").toBe(canonical(fullMetadata));
   for(const name of world.names)spill.spill(name,nodes[name]);
   const eagerProjects=Object.fromEntries(world.names.map(name=>[name,structuredClone(nodes[name])])),eager=assembleTailEagerV1(eagerProjects,structuredClone(lightMetadata),neutralize);
-  const metadata=structuredClone(lightMetadata),streamed:[string,unknown][]=[];
+  const metadata=structuredClone(lightMetadata),streamed:(readonly [string,unknown])[]=[];
   for await(const batch of streamTailV1({names:world.names,read:name=>spill.take(name),metadata,neutralize,estimate:node=>JSON.stringify(node).length,budgetBytes:600}))streamed.push(...batch);
   expect(streamed.map(([name])=>name)).toEqual(Object.keys(eager));
   expect(canonical(Object.fromEntries(streamed))).toBe(canonical(eager));

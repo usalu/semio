@@ -12,7 +12,8 @@ const validate=new Ajv({strict:true}).compile(contract);
 class DelayedChild extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;shutdown=false;
  runs=0;
- constructor(readonly rss:number,readonly outcome="result",readonly warm=0){super();queueMicrotask(()=>this.answer({type:"ready",pid:1,identity:"law"}));}
+ readonly rss:number;readonly outcome:string;readonly warm:number;
+ constructor(rss:number,outcome="result",warm=0){super();this.rss=rss;this.outcome=outcome;this.warm=warm;queueMicrotask(()=>this.answer({type:"ready",pid:1,identity:"law"}));}
  reading(){return this.runs++<this.warm?1:this.rss;}
  answer(message:unknown){expect(validate(message),JSON.stringify(validate.errors)).toBe(true);this.emit("message",message);}
  send(message:{type:string;id?:number}){

@@ -139,7 +139,8 @@ export class TurnClock {
   private charged = 0;
   private clockLost = false;
 
-  constructor(private readonly now: () => number) {}
+  private readonly now: () => number;
+  constructor(now: () => number) {this.now=now;}
 
   /** ▶️ Opens a turn (or a nested span of the open turn). */
   enter(): void {
@@ -218,10 +219,12 @@ export class TurnLedger {
   private worstSite = "";
   private degradedUntilAdmitted = false;
 
+  private readonly budgetMs: number;
+  private readonly scope: string;
   constructor(
-    private readonly budgetMs: number = UI_TURN_BUDGET_MS,
-    private readonly scope: string = "ui-turn",
-  ) {}
+    budgetMs: number = UI_TURN_BUDGET_MS,
+    scope: string = "ui-turn",
+  ) {this.budgetMs = budgetMs;this.scope = scope;}
 
   admit(site: string, executingMs: number | undefined): TurnOutcome {
     if (executingMs === undefined || !Number.isFinite(executingMs) || executingMs < 0) {

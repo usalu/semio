@@ -175,6 +175,10 @@ pub fn findings(facts: &Json, language: &str, images: &[Json], sealed: &[Json], 
         if refused >= policy(&["workerCacheRefusedMinimum"]) {
             out.say("worker-cache-refused", "warn", origin, obj! {"origin" => origin, "refused" => n(refused), "window" => duration(language, facts.at("rates").at("windowsSeconds").list().first().map_or(0.0, Q::num))});
         }
+        for crash in worker.at("crashLoops").list() {
+            let refusal = crash.at("refusal").text();
+            out.say("worker-sidecar-crash-loop", "warn", origin, obj! {"origin" => origin, "role" => crash.at("role").clone(), "crashes" => n(crash.at("crashes").num()), "code" => n(crash.at("code").num()), "wait" => duration(language, crash.at("seconds").num()), "refusal" => Json::from(if refusal.is_empty() { "-" } else { refusal })});
+        }
         let host_name = worker.at("hostName");
         if worker.has("hostName") && matches!(host_name.at("state").text(), "duplicate" | "named-as") {
             let others: Vec<&str> = host_name.at("others").list().iter().map(Q::text).collect();

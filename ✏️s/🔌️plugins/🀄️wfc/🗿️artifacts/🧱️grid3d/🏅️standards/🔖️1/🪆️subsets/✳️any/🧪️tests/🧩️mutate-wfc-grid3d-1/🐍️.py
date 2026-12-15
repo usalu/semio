@@ -15,7 +15,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUBSET = os.path.abspath(os.path.join(HERE, "..", ".."))
-FIXTURES = os.path.join(SUBSET, "🧫️fixtures", "🧬️mutations")
+TESTS = os.path.abspath(os.path.join(HERE, ".."))
+FIXTURES = os.path.join(TESTS, "🧫️fixtures", "🧬️mutations")
 
 KINDS = [
     "change-seed",
@@ -32,6 +33,10 @@ KINDS = [
     "unpin-cell",
     "mask-cell",
     "unmask-cell",
+    "change-rule",
+    "change-tile-label",
+    "rename-tile",
+    "change-solver",
 ]
 
 DIRECTORIES = {
@@ -49,6 +54,10 @@ DIRECTORIES = {
     "unpin-cell": "📍️unpin-cell",
     "mask-cell": "🚫️mask-cell",
     "unmask-cell": "🔓️unmask-cell",
+    "change-rule": "🔀️change-rule",
+    "change-tile-label": "📛️change-tile-label",
+    "rename-tile": "🏷️rename-tile",
+    "change-solver": "🎛️change-solver",
 }
 
 VARIANTS = {
@@ -66,6 +75,10 @@ VARIANTS = {
     "UnpinCell": "unpin-cell",
     "MaskCell": "mask-cell",
     "UnmaskCell": "unmask-cell",
+    "ChangeRule": "change-rule",
+    "ChangeTileLabel": "change-tile-label",
+    "RenameTile": "rename-tile",
+    "ChangeSolver": "change-solver",
 }
 
 
@@ -136,6 +149,7 @@ def empty_diff():
         "rules": rows(),
         "pinned": rows(),
         "masked": rows(),
+        "solver": None,
     }
 
 
@@ -187,6 +201,21 @@ def legacy_diff_for(kind, payload, base):
         diff["masked"] = rows(added=[payload["cell"]])
     elif kind == "unmask-cell":
         diff["masked"] = rows(removed=[cell_key(payload)])
+    elif kind == "change-rule":
+        index, rule = find(base["rules"], lambda item: item["id"] == payload["id"])
+        changed = {name: payload[name] for name in ("tileAId", "tileBId", "direction", "allowed") if payload[name] != rule[name]}
+        diff["rules"] = rows(patched=[patch("rules", rule["id"], **changed)])
+    elif kind == "change-tile-label":
+        index, tile = find(base["tiles"], lambda item: item["id"] == payload["id"])
+        diff["tiles"] = rows(patched=[patch("tiles", tile["id"], label=payload.get("label"))])
+    elif kind == "rename-tile":
+        index, tile = find(base["tiles"], lambda item: item["id"] == payload["id"])
+        renamed = dict(tile, id=payload["newId"])
+        diff["tiles"] = rows(removed=[tile["id"]], added=[renamed])
+        diff["rules"] = rows(patched=[patch("rules", rule["id"], **{name: payload["newId"] for name in ("tileAId", "tileBId") if rule[name] == tile["id"]}) for rule in base["rules"] if tile["id"] in (rule["tileAId"], rule["tileBId"])])
+        diff["pinned"] = rows(patched=[patch("pinned", cell_key(cell), tileId=payload["newId"]) for cell in base["pinned"] if cell["tileId"] == tile["id"]])
+    elif kind == "change-solver":
+        diff["solver"] = copy.deepcopy(payload)
     else:
         raise AssertionError("unknown kind " + kind)
     return diff
@@ -278,6 +307,8 @@ def apply_diff(base, diff):
     out["rules"] = apply_collection(out["rules"], diff["rules"], "rules", lambda item: item["id"])
     out["pinned"] = apply_collection(out["pinned"], diff["pinned"], "pinned", cell_key)
     out["masked"] = apply_collection(out["masked"], diff["masked"], "masked", cell_key)
+    if diff["solver"] is not None:
+        out["solver"] = copy.deepcopy(diff["solver"])
     return out
 
 
@@ -320,6 +351,16 @@ def inverse(base, kind, payload):
         return [] if any(cell_key(cell) == key for cell in base["masked"]) else [{"UnmaskCell": {"x": payload["cell"]["x"], "y": payload["cell"]["y"], "z": payload["cell"]["z"]}}]
     if kind == "unmask-cell":
         return [{"MaskCell": {"cell": cell}} for cell in base["masked"] if cell_key(cell) == cell_key(payload)]
+    if kind == "change-rule":
+        _, rule = find(base["rules"], lambda item: item["id"] == payload["id"])
+        return [{"ChangeRule": {"id": rule["id"], "tileAId": rule["tileAId"], "tileBId": rule["tileBId"], "direction": rule["direction"], "allowed": rule["allowed"]}}]
+    if kind == "change-tile-label":
+        _, tile = find(base["tiles"], lambda item: item["id"] == payload["id"])
+        return [{"ChangeTileLabel": {"id": tile["id"], **({"label": tile["label"]} if tile.get("label") is not None else {})}}]
+    if kind == "rename-tile":
+        return [{"RenameTile": {"id": payload["newId"], "newId": payload["id"]}}]
+    if kind == "change-solver":
+        return [{"ChangeSolver": copy.deepcopy(base["solver"])}]
     raise AssertionError("unknown kind " + kind)
 
 
@@ -387,6 +428,53 @@ def read(path):
         return json.load(handle)
 
 
+SOLVER_HEURISTICS = ("weighted-entropy", "mrv", "scanline")
+SOLVER_RESTARTS = ("never", "fixed", "geometric", "luby")
+
+
+def solver_refusal(solver):
+    """🛡️ The reference's OWN admissibility rule for `solver`, restated from the schema: maxAttempts >= 1; `never` carries
+    neither base nor factor; `fixed` and `luby` carry a base >= 1 and no factor; `geometric` carries a base >= 1 and a
+    finite factor > 1; maxBacktracks is any unsigned 64-bit integer (0 is a real budget). Returns a reason or None."""
+    if solver["heuristic"] not in SOLVER_HEURISTICS:
+        return "unknown heuristic"
+    if not 1 <= solver["maxAttempts"] <= 4294967295:
+        return "maxAttempts out of range"
+    budget = solver.get("maxBacktracks")
+    if budget is not None and not 0 <= budget <= 18446744073709551615:
+        return "maxBacktracks out of range"
+    restart = solver["restart"]
+    kind, base, factor = restart["kind"], restart.get("base"), restart.get("factor")
+    if kind not in SOLVER_RESTARTS:
+        return "unknown restart kind"
+    if kind == "never":
+        return None if base is None and factor is None else "never takes no parameters"
+    if base is None or base < 1:
+        return "base must be at least 1"
+    if kind in ("fixed", "luby"):
+        return None if factor is None else "factor only belongs to geometric"
+    return None if factor is not None and factor > 1 and factor < float("inf") else "geometric needs a finite factor above 1"
+
+
+def replay_solver_refusals():
+    """🚫️ Replays the committed admissibility table `🧫️fixtures/🎛️solver-settings/🔣️.json` through the reference rule, and, when the
+    third-party `jsonschema` package is importable, through the normative payload schema as an independent cross-check."""
+    problems = []
+    table = read(os.path.join(TESTS, "🧫️fixtures", "🎛️solver-settings", "🔣️.json"))
+    schema = read(os.path.join(SUBSET, "🧬️schema", "🧬️mutations", "🎛️change-solver", "🧬️schema", "🔣️.json"))
+    try:
+        import jsonschema
+    except ImportError:
+        jsonschema = None
+    for case in table["cases"]:
+        refused = solver_refusal(case["solver"]) is not None
+        if refused != case["refused"]:
+            problems.append("solver-settings/{}: reference says refused={}, table says {}".format(case["name"], refused, case["refused"]))
+        if jsonschema is not None and (not jsonschema.Draft7Validator(schema).is_valid(case["solver"])) != case["refused"]:
+            problems.append("solver-settings/{}: the normative schema disagrees with the table".format(case["name"]))
+    return problems
+
+
 def replay():
     problems = []
     replayed = 0
@@ -417,6 +505,7 @@ def replay():
             if outcome.get("status") != "applied":
                 problems.append("{}/{}: every committed vector declares the applied status".format(kind, case))
             replayed += 1
+    problems.extend(replay_solver_refusals())
     return replayed, problems
 
 

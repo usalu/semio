@@ -7,7 +7,7 @@ import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/
 export type TestFileRemoteOutcomeV1=Readonly<{kind:"ran";origin:string;seconds:number;result:TestFileResultV1;output:string}>|Readonly<{kind:"local";reason:string;detail:string;attempted:boolean}>|Readonly<{kind:"cancelled"}>;
 
 /** 📥️ What one remote attempt is given: the language of its notices, where progress lines go (`notice`), where the output of the remote run goes while it runs (`output`, every line already prefixed with `[<tag><origin>]`) and the tag naming this file among many (`2/3 `, empty for a single file). */
-export type TestFileRemoteInputV1=Readonly<{language:TestFileLanguageV1;notice:(line:string)=>void;output?:(text:string)=>void;tag?:string}>;
+export type TestFileRemoteInputV1=Readonly<{language:TestFileLanguageV1;notice:(line:string)=>void;output?:(text:string)=>void;tag?:string;signal?:AbortSignal}>;
 
 /** 🌐️ The remote port of a run: asks whether one file leaves this machine, hands it to an idle Ready machine of the same platform and revision, and answers; progress lines go through `notice`, the live output through `output`. `parallel` is how many files the run may have out at once; `measure` records how long a file took here, so the next verdict knows the local and the remote duration. */
 export type TestFileRemoteV1=((file:string,budgetMs:number,input:TestFileRemoteInputV1)=>Promise<TestFileRemoteOutcomeV1>)&Readonly<{parallel?:number;measure?:(file:string,seconds:number)=>Promise<void>}>;
@@ -44,7 +44,7 @@ export async function createTestFileRemoteV1(root:string,environment:Readonly<Re
   if(!gate.offload)return{kind:"local",reason:gate.reason,detail:"",attempted:false};
   const refusal=await import("../../🌐️remote-execution/🚀️offload/🈵️store-refusal/🟦️.ts");
   const offload=ports.offload??(await import("../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts")).offloadCheckoutTestV1,controller=new AbortController(),abort=():void=>{controller.abort();},prefixer=prefixerV1(input.tag??"");
-  process.once("SIGINT",abort);process.once("SIGTERM",abort);
+  process.once("SIGINT",abort);process.once("SIGTERM",abort);input.signal?.addEventListener("abort",abort,{once:true});if(input.signal?.aborted)abort();
   const declared=testFileNeedV1(file),needs=declared===undefined?undefined:{...declared.managed===undefined?{}:{managed:declared.managed},...declared.system===undefined?{}:{system:declared.system},...declared.conditions===undefined?{}:{conditions:declared.conditions}};
   const table=await import("../../../../../../../🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🟦️.ts"),need=table.testFileNeedMegabytesV1(table.readTestFileBudgetsV1(),[file]);
   let outcome,placed=false,expired=false;
@@ -53,7 +53,7 @@ export async function createTestFileRemoteV1(root:string,environment:Readonly<Re
   const bound=setTimeout(()=>{if(!placed){expired=true;controller.abort();}},wait.placementMilliseconds);
   try{
    outcome=await offload({root,memoRoot,environment:snapshot,file,...need===undefined?{}:{needMegabytes:need},budgetSeconds:Math.max(1,Math.ceil(budgetMs/1000)),language:input.language,stretchBasisPoints:(await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts")).launchStretchBasisPointsV1(),signal:controller.signal,claim,...needs===undefined?{}:{needs},...input.output===undefined?{}:{onOutput:(text:string,origin:string)=>{const lines=prefixer.push(origin,text);if(lines!=="")input.output!(lines);}},onStage:stage=>{if(stage==="EXECUTING"){placed=true;clearTimeout(bound);}if(stage==="QUEUED"||stage==="EXECUTING")input.notice(checkoutTestTextV1(input.language,stage==="QUEUED"?"stage.queued":"stage.executing",{file}));}});
-  }finally{clearInterval(report);clearTimeout(bound);process.off("SIGINT",abort);process.off("SIGTERM",abort);}
+  }finally{clearInterval(report);clearTimeout(bound);process.off("SIGINT",abort);process.off("SIGTERM",abort);input.signal?.removeEventListener("abort",abort);}
   if(expired&&!placed){input.notice(checkoutTestTextV1(input.language,"wait.local",{file,seconds:limit}));return{kind:"local",reason:"queue-timeout",detail:"",attempted:true};}
   if(outcome.kind==="local"&&outcome.reason==="infrastructure"&&refusal.fleetStoreRefusalV1(outcome.detail))return{kind:"local",reason:refusal.FLEET_STORE_FULL_REASON_V1,detail:"",attempted:true};
   if(outcome.kind==="unmet")return{kind:"local",reason:"no-capable-worker",detail:outcome.detail,attempted:true};

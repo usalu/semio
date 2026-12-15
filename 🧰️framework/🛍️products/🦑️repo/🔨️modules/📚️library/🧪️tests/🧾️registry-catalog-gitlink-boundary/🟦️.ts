@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { closeSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, writeSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { transformSync } from "esbuild";
 import picomatch from "picomatch";
@@ -49,7 +50,7 @@ function virtualFilesystem(root: string, files: Record<string, string>) {
 }
 
 test("registry catalog gitlink boundaries parses only stage-zero 160000 index rows, NFC-normalized and cached", () => {
-  const code = declaration("registryCatalogGitlinkBoundaries").getText().replace(/^export /u, "");
+  const code = ["gitlinkRowsV1", "registryCatalogGitlinkBoundaries"].map((name) => declaration(name).getText().replace(/^export /u, "")).join("\n");
   const decomposedPath = "\u267b\ufe0fmit-bestand/re\u0301sistance";
   const rows = [
     "100644 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 0\t🔣️top-level.json",
@@ -60,9 +61,9 @@ test("registry catalog gitlink boundaries parses only stage-zero 160000 index ro
   ].join("\0") + "\0";
   for (const compiled of compilers(code)) {
     const calls: { command: string; args: string[]; cwd?: string }[] = [];
-    const execFileSyncStub = (command: string, args: string[], options: { cwd?: string }) => { calls.push({ command, args, cwd: options.cwd }); return { stdout: rows }; };
+    const execFileSyncStub = (command: string, args: string[], options: { cwd?: string; stdio: [string, number, string] }) => { calls.push({ command, args, cwd: options.cwd }); writeSync(options.stdio[1], rows); return { stdout: "" }; };
     const cache = new Map<string, ReadonlySet<string>>();
-    const implementation = new Function("runToolSyncV1", "gitlinkBoundaryCache", `${compiled}\nreturn registryCatalogGitlinkBoundaries;`)(execFileSyncStub, cache);
+    const implementation = new Function("runToolSyncV1", "gitlinkBoundaryCache", "openSync", "closeSync", "readSync", "mkdtempSync", "rmSync", "tmpdir", "join", `${compiled}\nreturn registryCatalogGitlinkBoundaries;`)(execFileSyncStub, cache, openSync, closeSync, readSync, mkdtempSync, rmSync, tmpdir, join);
     const boundaries = implementation(repoRoot);
     expect([...boundaries].sort()).toEqual([vector.boundary, decomposedPath.normalize("NFC")].sort());
     expect(decomposedPath.normalize("NFC")).not.toBe(decomposedPath);
@@ -70,6 +71,20 @@ test("registry catalog gitlink boundaries parses only stage-zero 160000 index ro
     expect(calls).toEqual([{ command: "git", args: ["-c", "core.fsmonitor=false", "ls-files", "--stage", "-z"], cwd: repoRoot }]);
     expect(implementation(repoRoot)).toBe(boundaries);
     expect(calls).toHaveLength(1);
+  }
+});
+
+test("registry catalog gitlink boundaries scans a listing larger than one chunk without holding it, finding rows that straddle chunk edges", () => {
+  const code = ["gitlinkRowsV1", "registryCatalogGitlinkBoundaries"].map((name) => declaration(name).getText().replace(/^export /u, "")).join("\n");
+  const filler = (count: number, from: number) => Array.from({ length: count }, (_, index) => `100644 ${"a".repeat(40)} 0\t♻️filler/${"🧬".repeat(8)}/file-${from + index}.rs`);
+  const gitlinks = Array.from({ length: 40 }, (_, index) => `160000 ${"c".repeat(40)} 0\tnested/repository-${index}`);
+  const rows = gitlinks.flatMap((row, index) => [...filler(1500, index * 1500), row]);
+  const listing = rows.join("\0") + "\0";
+  expect(Buffer.byteLength(listing)).toBeGreaterThan(3 * (1 << 20));
+  for (const compiled of compilers(code)) {
+    const stub = (_command: string, _args: string[], options: { stdio: [string, number, string] }) => { writeSync(options.stdio[1], listing); return { stdout: "" }; };
+    const implementation = new Function("runToolSyncV1", "gitlinkBoundaryCache", "openSync", "closeSync", "readSync", "mkdtempSync", "rmSync", "tmpdir", "join", `${compiled}\nreturn registryCatalogGitlinkBoundaries;`)(stub, new Map(), openSync, closeSync, readSync, mkdtempSync, rmSync, tmpdir, join);
+    expect([...implementation(repoRoot)].sort()).toEqual(Array.from({ length: 40 }, (_, index) => `nested/repository-${index}`).sort());
   }
 });
 

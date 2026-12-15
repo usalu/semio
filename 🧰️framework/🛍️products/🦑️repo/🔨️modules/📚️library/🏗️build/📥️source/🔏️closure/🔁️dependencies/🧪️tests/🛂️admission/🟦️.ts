@@ -85,3 +85,37 @@ test("the handoff of the Nx step to a fresh process says why in both languages",
  await expect(withDependencyReadmissionV1(async()=>{throw failure;},{})).rejects.toThrow(/fresh process admission[\s\S]*frische Prozess-Zulassung/u);
  await expect(withDependencyReadmissionV1(async()=>{throw failure;},{SEMIO_LANGUAGE:"de"})).rejects.not.toThrow(/fresh process admission/u);
 });
+
+const sealedFake=(options:{live:string[][];afterProbe?:string[][]})=>{
+ const calls={live:0,from:0,probe:0,identity:0,sealedChanges:0},live=[...options.live],after=[...(options.afterProbe??[])];
+ const api={
+  nxBuildDependencySealedV1:()=>true,
+  nxBuildDependencyImplementationChangesV1:()=>{calls.sealedChanges++;return[];},
+  nxBuildDependencyImplementationV1:()=>{calls.identity++;return"1".repeat(64);},
+  nxBuildDependencyImplementationRevisionsV1:()=>revisions("loaded.mjs"),
+  nxBuildDependencyImplementationChangesFromV1:()=>{calls.from++;return[];},
+  nxBuildDependencyImplementationLiveChangesFromV1:()=>{calls.live++;return calls.probe===0?live.shift()??[]:after.shift()??[];},
+  nxBuildDependencyImplementationProbeV1:()=>{calls.probe++;return{identity:"2".repeat(64),revisions:revisions("p.mjs")};},
+ };
+ return{api,calls};
+};
+
+test("a sealed Original compares with the disk the Nx plugin reads and adopts that identity, even when a contract file moved, because a restart onto the same seal could never fix it",()=>{
+ const{api,calls}=sealedFake({live:[["x/🔣️policy.json"]]}),{gate,said}=run(api as never);
+ gate.admit();
+ expect(calls.probe).toBe(1);expect(calls.sealedChanges).toBe(0);expect(gate.adopted()).toBe(true);
+ expect(gate.identity()).toBe("2".repeat(64));expect(calls.identity).toBe(0);
+ expect(said[0]).toContain("x/🔣️policy.json");
+});
+
+test("a sealed Original whose seal equals the disk keeps the loaded identity without a fresh process",()=>{
+ const{api,calls}=sealedFake({live:[[],[]]}),{gate}=run(api as never);
+ gate.admit();expect(gate.identity()).toBe("1".repeat(64));gate.admit();
+ expect(calls.probe).toBe(0);expect(calls.live).toBe(2);
+});
+
+test("a sealed Original ends the command when the disk moves again right after the fresh process reported",()=>{
+ const{api}=sealedFake({live:[["x/🟨️.mjs"]],afterProbe:[["y/🟨️.mjs"]]}),{gate}=run(api as never);
+ let thrown:unknown;try{gate.admit();}catch(error){thrown=error;}
+ expect(dependencyReadmissionCodeV1(thrown)).toBe(76);expect((thrown as Error).message).toContain("y/🟨️.mjs");
+});

@@ -4,30 +4,43 @@ Lane `sonnet-moment`, 13 December 2026. S = `🎓️teaching/🏛️architecture
 
 ## 1. The defect, restated with the numbers
 
-The check CLI tested forces only. The structure solver balances forces first and leaves what the supports cannot carry as a residual moment (`StructuralResult.residual`, `mxNm myNm mzNm`, about the origin). A resultant that leaves every active patch shows up there, never in the forces. Measured over the whole catalog (390 assets, 1036 clips, `T/📝️sonnet-moment.md` for the table): **163 clips of 90 assets fail**, 46 of the 77 humans. No asset has a sideways channel (`sideways channel no` on every row).
+The check CLI tested forces only. The structure solver balances forces first and leaves what the supports cannot carry as a residual moment (`StructuralResult.residual`, `mxNm myNm mzNm`, about the origin). A resultant that leaves every active patch shows up there, never in the forces. Measured with the first (solver-residual) version over the whole catalog (390 assets, 1036 clips): 163 clips of 90 assets failed, 46 of the 77 humans; the numbers under the wrench-cone rule are in `T/📝️sonnet-moment.md`. No asset has a sideways channel (`sideways channel no` on every row).
 
-## 2. Physics of the rule
+## 2. Physics of the rule (revised 14 December: the wrench cone of the contacts)
 
-Quasi-static (and inertial, the inertial forces are in the residual) balance of a body on contact patches: the resultant of weight and inertia must pass through the support polygon. The solver lets every contact carry a moment up to N·l/2 about its lateral axis and N·b/2 about its tangent axis (centre of pressure inside the patch) and balances forces first. What cannot be carried stays as a moment. Taken about the centre of mass `c` with the force residual zero:
+The first version of the rule (the residual moment of the structure solver within the weight times 1 mm) was wrong physics, as the coordinator found after the sideways keyer: it asked every moment component to vanish, but a foot cannot be asked for that. What a flat foot contact transmits is a **wrench cone**:
 
-`M_c = M_0 − c × R`, `|M_c| = N · d`
+1. a **normal force** `N ≥ 0` whose centre of pressure (CoP) lies anywhere inside the patch. Roll and pitch moments are transmitted *only* by moving the CoP (`M = (p − c) × N n`), never freely;
+2. a **tangential force** inside the friction cone, `|F_t| ≤ μ N`;
+3. a **free moment about the contact normal** (yaw for a flat foot), the torsional friction, `|τ| ≤ μ N r`, where `r` is the lever of the friction on the patch (below).
 
-where `d` is the distance by which the resultant lies outside the patches. This is the quantity of the zero-moment-point criterion (the ZMP must lie inside the support polygon), expressed as a torque.
+Several loaded patches share the load: the resultant CoP may lie anywhere in the **convex hull** of the loaded patches, not within each patch (a heel and a ball patch with the centre of mass in the gap between them are fine) and not within a bounding box either.
+
+The body is in balance at an instant iff the ground wrench that cancels weight, inertia and applied loads (`R = −Σf`, `M_c = −Σ((r−c)×f + couple)` about the centre of mass `c`) is in the sum of these cones. A numeric tolerance only absorbs quantisation. This is not a weakening: it is what a contact can do; the solver's own note ("a contact transmits no torque about its normal") is a modelling gap of the solver, not a law of contact.
+
+### Formulation (exact, linear)
+
+* Corner loads: the normal force of patch `i` is `Σ_k N_ik`, `N_ik ≥ 0`, at its four corners `p_ik`. Every CoP in the rectangle is a convex combination of the corners and conversely, so the set of (force, roll/pitch moment) is exact.
+* Tangential force: every loaded contact carries the same slip ratio `α = |R − (R·n) n| / (R·n)` of the whole ground force (applied at its CoP, so `F_ik = N_ik (n + α̂ α)`), required `α ≤ μ_i` for every contact that carries load (a contact with smaller `μ` is excluded). Force balance is then `Σ N_ik = R·n` exactly.
+* Free moments `τ_i ∈ [−μ_i r_i Σ_k N_ik, μ_i r_i Σ_k N_ik]`; the torsional lever of a uniformly pressed rectangle `a × b` is the mean distance of its points from the centre (closed form `r = (2pq·d + p³ ln((q+d)/p) + q³ ln((p+d)/q)) / (6pq)`, `p = a/2`, `q = b/2`, `d = √(p²+q²)`; 0.0707 m for a foot patch 0.25 × 0.1). It is the uniform-pressure limit; pressure concentrated at the corners would allow more, so the rule is on the cautious side for yaw.
+* Shortfall: the smallest `s` such that every component of `M_c − Σ(p_ik − c) × F_ik − Σ τ_i n_i` is within `s·W`: a linear programme (two phase simplex in `S/🔨️modules/🗂️catalog/🩺️check/⚖️moment/🧮️cone/🟦️.ts`, no dependency). `s·W` is the exact shortfall in N·m: the amount of moment no contact can give. A second tiny term in the objective makes the unmet moment unique, so the largest component names the cause: `lateral` (CoP would leave the hull sideways, about the tangent), `along` (pitch, about the second tangent), `yaw` (free moment beyond `μ N r`), `friction` (no non-slip force: `α` above every `μ`, or the contacts would pull).
+* Not judged (the instant is skipped and counted): no loaded contact (a flight phase has no support to balance), an active support that is not a contact (pin, roller, fixed transmit any moment), contacts with different normals.
 
 ### Tolerance (documented, derived)
 
-`toleranceNm = max(1e-6, m·g · 1 mm)`, `MOMENT_TOLERANCE_M = 1e-3` in `S/🔨️modules/🗂️catalog/🩺️check/⚖️moment/🟦️.ts`.
+`toleranceNm = max(1e-6, m·g · 1 mm)`, `MOMENT_TOLERANCE_M = 1e-3`.
 
-* The unit is the weight times a length because `|M| = N·d`: the rule says "the resultant may lie at most 1 mm outside the patches". A fixed N·m would mean 0.3 mm for a bicycle and 20 mm for a toddler.
-* 1 mm is the precision to which rigs, anchors and footprints are authored (coordinates carry three decimals in metres). A smaller tolerance would be numerical noise of the authoring, a larger one would pass a foot that visibly tips.
-* It is far above the numerical noise of the solver (force tolerance is a millionth of the weight; the residual of a balanced state is about 1e-13 N·m in the test) and far below the 20 to 130 mm the walkers show.
-* 75 kg person: 0.74 N·m. The measurement lists the tolerance of each asset next to the residual.
+* The shortfall `s·W` is the weight times a length: the distance by which the CoP would have to lie outside the hull, or the yaw excess over `μ N r` as a length of the same weight. 1 mm is the precision to which rigs, anchors and footprints are authored; it only absorbs quantisation, never a tipping foot.
+* It is far above the numerical noise (the simplex of the test lands within 1e-12 of the closed form) and far below the 20 to 130 mm that the walkers showed.
+* One number for every asset; nothing is relaxed per asset.
 
-The tolerance is not relaxed per asset. The rule stays one number.
+### Sampling at discontinuities
 
-### Causes
+The check judges the clip at the `balanceInstants` (even samples, every key, contact, phase and event time and their midpoints). At a *discontinuity* (a key, a contact span edge, a phase edge, the seam of a loop) the instant itself is not a state: the acceleration of the evaluation is a central second difference over `± KINEMATIC_STEP_S`, and across a velocity kink that difference is a numerical impulse `Δv / h` that is not a force; the contact set switches at the same instant. `momentInstants` therefore replaces each such instant by two, `3·KINEMATIC_STEP_S` before and after it (a fine scan of walking-commuter showed the impulse decaying over about 2.5 steps, so 2 steps was still inside it), which judges the limit state on each side (old contacts with old acceleration, new contacts with new). Midpoints and the evenly spaced samples are unchanged. The force rule still runs at the exact marks, unchanged.
 
-Each failing instant is classified by where the centre of mass lies against the box of the active patches (`MomentCause`): `lateral` (beyond them sideways: needs the sideways channel and a keyed shift), `along` (beyond them ahead or behind: pitch, the keyer must steer the resultant along the foot; heel strike and late single support), `polygon` (inside the box, but the equal-stiffness load sharing of the patches leaves a moment: shared load, the support polygon).
+### Causes (see section 1 of the report for the catalog)
+
+`lateral`, `along`, `yaw`, `friction` replace the earlier `lateral`, `along`, `polygon`; the old `polygon` cases were instants where the solver's equal-stiffness load sharing, not the physics, left a moment: inside the hull they are feasible.
 
 ## 3. Schema (`semio.staffage/v2`, handcrafted, no migration)
 
@@ -38,11 +51,11 @@ Each failing instant is classified by where the centre of mass lies against the 
 
 ## 4. The rule in the check CLI
 
-* `S/🔨️modules/🗂️catalog/🩺️check/⚖️moment/🟦️.ts`: `momentResidual`, `momentTolerance`, `momentBalanceOf`, `momentBalances`, `momentProblems`, `measureClips`, `hasSidewaysChannel`, and the measurement CLI (`--asset`, `--category`, `--samples`, `--json`): per clip the failing instants out of the `balanceInstants`, the worst residual with its components, the causes.
+* `S/🔨️modules/🗂️catalog/🩺️check/⚖️moment/🟦️.ts`: `momentResidual`, `momentTolerance`, `momentInstants`, `momentBalanceOf(asset, t, state, structure)`, `momentBalances`, `momentProblems`, `measureClips`, `hasSidewaysChannel`, and the measurement CLI (`--asset`, `--category`, `--samples`, `--json`): per clip the failing instants out of the `balanceInstants`, the worst residual with its components, the causes.
 * `S/🔨️modules/🗂️catalog/🩺️check/🟦️.ts`: `--moments report` lists the failing instants as `moment (not gated)` lines; `--moments gate` fails the asset. Off by default. **The rule is not a gate yet**: 90 assets fail. Nothing else of the check changed; no rule, tolerance or assertion was weakened.
 * Gate switch (when the assets pass): make `moments: "gate"` the default of `CheckOptions` and drop the flag; one line.
 
-## 5. The keyer (design, prototype in `T/🧰️sonnet-moment/sway.ts`)
+## 5. The keyer (design; implemented by lane sonnet-keyer in `S/🔨️modules/🗂️catalog/🩺️check/⚖️moment/🎹️keyer/`, see `T/📝️sonnet-keyer.md`; the prototype `T/🧰️sonnet-moment/sway.ts` is superseded and its zero-moment-point and fore-aft gaps are open: the lateral part is solved, the pitch part (`along`) needs fore-aft pelvis steering)
 
 Per clip key (and per pose that is a clip key):
 

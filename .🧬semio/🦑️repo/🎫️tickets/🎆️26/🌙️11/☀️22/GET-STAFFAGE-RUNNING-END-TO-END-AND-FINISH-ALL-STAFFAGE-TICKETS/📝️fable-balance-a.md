@@ -78,3 +78,34 @@ No clip line (force residual) is left for any of the six. Four assets are `✓`.
 - `e-scooter-rider` and `person-pushing-bicycle` stay `✗` because of the three print-suitability findings above, which were in the committed files before this lane and are not caused by a clip (finding 2). They need the 2D refit of the multiview/silhouette lanes to be restored or redone; I did not touch drawings.
 - `walking-commuter` `walk-cycle` (and probably the other walkers of the gait lane) is red again in the live tree (finding 1); not one of my assets.
 - The bicycle loop is now 1.92 s instead of 18.9 s; nothing in `S` besides the asset refers to the old duration (searched the modules, tests and fixtures for the asset id).
+
+## Follow-up: moment balance (coordinator request, 13 December evening)
+
+Not achieved, nothing landed for it. What I measured with `T/🧰️fable-balance-c/moments.ts` (the solver's own note "Unbalanced", forces or moments) and with `L/kin.ts … residual` (all six residuals, full reactions):
+
+| File | States | Unbalanced |
+|---|---|---|
+| person-pushing-bicycle, before-version (25 times) | 94 | 15 |
+| person-pushing-bicycle, live with my clip (49 times) | 166 | 47 |
+| e-scooter-rider, before-version (25 times) | 83 | 3 |
+| e-scooter-rider, live with my clip (49 times) | 155 | 5 |
+| worker-carrying-box, live (49 times) | 162 | 62 |
+| elderly-with-cane, live (49 times) | 107 | 36 |
+| hiker-with-trekking-poles, live (49 times) | 101 | 32 |
+| person-in-winter-coat, live (49 times) | 157 | 73 |
+| parent-with-stroller (gait lane, 25 times) | 90 | 25 |
+| office-worker-carrying-laptop (gait lane, 25 times) | 57 | 25 |
+| jogger (25 times) | 77 | 49 |
+| walking-commuter (25 times) | 83 | 25 |
+
+The unbalanced moments are not specific to my clips or to these two assets: every walking or running person of the catalog has them, the walks the gait lane proved included, and so do key poses and standing poses nobody touched in this lane (`loading-right`, `passing-right` of the cane walker, `passing-left`, `stamping-feet` of the winter coat, `uphill-stride` of the hiker). The check CLI tests forces only, which is why they never showed. Three causes:
+
+1. **Sideways (about the walking direction), 30 to 130 N·m in every single support.** A foot stands 7 to 11 cm beside the line of the centre of mass and its contact patch is 5 cm wide to either side, and the rigs have no sideways translation (offsets are angle, abduction, twist, dx, dy), so the body cannot sway over the standing foot. For the bicycle the centre of mass also includes the 15 kg of the bicycle beside the person, and the tyres are not contacts of the clip.
+2. **Pitch, 20 to 200 N·m around heel strike and late in single support.** The resultant leaves the heel or ball patch: the body would have to fall onto the next foot exactly as an inverted pendulum does; the keyers place feet and a smooth pelvis and do not steer that resultant.
+3. **Scooter.** The tyres take N · 0.02 m each (about 17 N·m together). `L/lean.ts` leans the trunk so the centre of mass is over the tyre line whenever the kicking foot is in the air (up to 7.6° of lean for 14 mm). That is not enough: the sideways acceleration of trunk and leg asks for up to 46 N·m while the lean comes in, and the first push at 0.8 s (already in the committed clip) leaves 76 N·m about the vertical axis. 41 of 491 states stay unbalanced, so I did not land it.
+
+What it takes, as I see it: a modelling decision for all walkers, then a keyer that steers the resultant, not a touch-up of two clips. Concretely (a) a sideways channel in the walking rigs (a prismatic bone across the walking direction, as `walk-shift` is along it) or a step width under 5 cm to either side, (b) a walk keyer that plans the centre of mass from the support patches (resultant inside the patch at every key, sideways and along) and solves the legs to it as `walk.ts` does now, (c) a rule in the check CLI so it stays proven. That is a lane of its own across about twenty people; I recommend opening it instead of forcing these two files.
+
+State of the six files from this lane: unchanged since the landing above (force balance clean). I did not edit the two files `fable-print-refit` is working on, so there is nothing to merge; the live check CLI of scooter and bicycle depends on that lane's suitability fixes alone.
+
+Added in `L`: `lean.ts` (the attempt, documented as not landed), `kin.ts` gained `residual`.

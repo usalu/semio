@@ -2,24 +2,36 @@
 use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError};
 use semio_plugin::retained_command::__job::{receive_original_retained_work, OriginalTurnFailure, StepContext};
 use std::mem::size_of;
-pub use semio_s_artifact_stdio_xlsx_base_workbook_source::workbook_source;
-#[path = "../🧮️reference-work/sheet-target.rs"]
+pub use semio_s_artifact_stdio_xlsx_base_workbook_source::{workbook_source, OriginalWorksheetRead};
+#[path = "scope-owner.rs"]
+mod scope_owner;
+#[path = "sheet-target.rs"]
 pub mod sheet_target;
-#[path = "../🧮️reference-work/sheet-groups.rs"]
+#[path = "sheet-groups.rs"]
 pub mod sheet_groups;
-#[path = "../🧮️reference-work/workbook-continuation.rs"]
+#[path = "workbook-continuation.rs"]
 pub mod workbook_continuation;
-#[path = "../🧮️reference-work/group-inventory.rs"]
+#[path = "group-inventory.rs"]
 pub mod group_inventory;
-#[path = "../🧮️reference-work/workbook-inventory.rs"]
+#[path = "workbook-inventory.rs"]
 pub mod workbook_inventory;
-#[path = "../🧮️reference-work/sheet-cells.rs"]
+#[path = "sheet-cells.rs"]
 pub mod sheet_cells;
-#[path = "../🧮️reference-work/formula-cell.rs"]
+#[path = "formula-cell.rs"]
 pub mod formula_cell;
-#[path = "../🧮️reference-work/shared-master.rs"]
+#[path = "shared-master.rs"]
 pub mod shared_master;
-#[path = "../🧮️reference-work/shared-reference.rs"]
+#[path = "shared-reference.rs"]
 pub mod shared_reference;
-#[path = "../🧮️reference-work/shared-preview.rs"]
+#[path = "shared-preview.rs"]
 pub mod shared_preview;
+#[path = "formula-observation.rs"]
+pub mod formula_observation;
+#[path = "owned-workbook.rs"]
+pub mod owned_workbook;
+#[path = "owned-worksheet.rs"]
+pub mod owned_worksheet;
+#[path = "owned-cells.rs"]
+pub mod owned_cells;
+#[path = "owned-formula-presence.rs"]
+pub mod owned_formula_presence;

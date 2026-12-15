@@ -3,7 +3,7 @@ import {hostClassBoundV1,type HostEstimateStoreV1} from "../../../../../../../�
 import table from "./🔣️.json" with {type:"json"};
 
 /** 📋️ The authored table of resident servers: the argument prefixes (and optional flag) of root commands that serve interactively for a long time. */
-export type ResidentServerTableV1=Readonly<{version:1;rows:readonly Readonly<{segments:readonly string[];flag?:string;retainReservation?:boolean;serviceMegabytes?:number}>[];messages:Readonly<Record<"en"|"de",Readonly<{background:string}>>>}>;
+export type ResidentServerTableV1=Readonly<{version:1;rows:readonly Readonly<{segments:readonly string[];flag?:string;retainReservation?:boolean;grantMegabytes?:number;serviceMegabytes?:number}>[];messages:Readonly<Record<"en"|"de",Readonly<{background:string}>>>}>;
 
 /** 🛰️ Whether a root command is a resident interactive server (`dev mcp stdio …`, `dev hub`, `dev playground`, `dev storybook`, `os run … --watch`): its handshake or first answer must never wait for the capacity gate, so its own grant is requested in the background. Pure.
  * @see ./🧬️schema/🔣️.json
@@ -23,6 +23,13 @@ export function residentBuildReservationV1(args:readonly string[],rows:ResidentS
 export function residentServiceMegabytesV1(args:readonly string[],rows:ResidentServerTableV1=table as ResidentServerTableV1):number|undefined{
  const head=args.slice(0,args.indexOf("--")<0?undefined:args.indexOf("--"));
  return rows.rows.find(row=>row.serviceMegabytes!==undefined&&row.segments.every((segment,index)=>head[index]===segment)&&(row.flag===undefined||head.includes(row.flag)))?.serviceMegabytes;
+}
+
+/** 🧮️ What the root of a resident build server books for itself (`grantMegabytes` of its row: root, its bootstrap and its Vite worker, not the stages it starts), or undefined for a command that books the flat command grant.
+ * @see ./🧬️schema/🔣️.json */
+export function residentGrantMegabytesV1(args:readonly string[],rows:ResidentServerTableV1=table as ResidentServerTableV1):number|undefined{
+ const head=args.slice(0,args.indexOf("--")<0?undefined:args.indexOf("--"));
+ return rows.rows.find(row=>row.grantMegabytes!==undefined&&row.segments.every((segment,index)=>head[index]===segment)&&(row.flag===undefined||head.includes(row.flag)))?.grantMegabytes;
 }
 
 /** 🗣️ The notice that a resident server answers before its grant: the message of the chosen language with the label filled in. */

@@ -268,6 +268,7 @@
    "jobs": 1,
    "label": "bun -e console.log('http://localhost:5301/');setInterval(()=>{},1000)",
    "observedMegabytes": 4,
+   "priority": "interactive",
    "operation": "unadmitted-run",
    "pid": 91917,
    "rebuildScope": "9v2uEjSBOHvvV6Ttvt2BYQ",

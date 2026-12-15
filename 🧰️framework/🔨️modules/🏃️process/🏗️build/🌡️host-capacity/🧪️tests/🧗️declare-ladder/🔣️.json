@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"name": "a batch request declares nothing", "request": {"priority": "batch"}, "rowPriority": "batch", "ladder": {}},
+    {"name": "an interactive request declares nothing", "request": {"priority": "interactive"}, "rowPriority": "interactive", "ladder": {}},
+    {"name": "a speculative request keeps batch in its row and the class beside it", "request": {"priority": "speculative"}, "rowPriority": "batch", "ladder": {"priority": "speculative"}},
+    {"name": "a pausable batch request declares the pause", "request": {"priority": "batch", "pausable": true}, "rowPriority": "batch", "ladder": {"pausable": true}},
+    {"name": "a pausable speculative request declares both", "request": {"priority": "speculative", "pausable": true}, "rowPriority": "batch", "ladder": {"priority": "speculative", "pausable": true}},
+    {"name": "a lent request keeps its class in the row", "request": {"priority": "lent"}, "rowPriority": "lent", "ladder": {}}
+  ]
+}

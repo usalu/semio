@@ -1,3 +1,4 @@
+import{detachTestMountV1}from"../../../../../../💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 /** 🧩️ Tests for the sharded images of a cache partition: selection against an independent oracle, aggregation, the ledger, per-image reclaim with lease isolation, the path budget and, on macOS, two real scratch shards whose freed blocks return one by one. */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
@@ -151,7 +152,7 @@ test("a macOS shard is seeded for silent first mount, grown sparsely, and releas
     expect(JSON.parse(oracle("markers",seed))).toEqual([true,true]);
    }
    return"";
-  }});
+  },backingHeld:async()=>false});
   const layout=nativeImageShardLayoutV1(directory,{id:"lanexx",key:"lanexx",path:"u/l/lanexx"});
   await lifecycle.create(layout,16*GiB);
   expect(calls.map(call=>[call[1],call[call.indexOf("-size")+1]])).toEqual([["create","64m"],["resize","16384m"]]);
@@ -161,9 +162,17 @@ test("a macOS shard is seeded for silent first mount, grown sparsely, and releas
    seed=args[args.indexOf("-srcfolder")+1]!;
    expect(JSON.parse(oracle("markers",seed))).toEqual([true,true]);
    throw Error("cancelled");
-  }});
+  },backingHeld:async()=>false});
   await expect(failed.create(layout,16*GiB)).rejects.toThrow("cancelled");
   expect(existsSync(seed)).toBe(false);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+test("a shard is stretched only once its backing is free: held twice, then free, on an injected probe and clock",async()=>{
+ const log:string[]=[],directory=mkdtempSync(join(testScratchRootV1("shard"),"held-")),states=[true,true,false];
+ try{
+  const lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(_program,args)=>{log.push(args[0]!);return"";},sleep:async milliseconds=>{log.push("sleep "+milliseconds);},backingHeld:async()=>{log.push("probe");return states.shift()??false;}});
+  await lifecycle.create(nativeImageShardLayoutV1(directory,{id:"lanexx",key:"lanexx",path:"u/l/lanexx"}),16*GiB);
+  expect(log).toEqual(["create","probe","sleep 250","probe","sleep 250","probe","resize"]);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 test("leaked shards are reclaimed: an unmounted unheld shard is retired and logged, a directory without a live ledger line is removed, a held one stays",async()=>{
@@ -228,7 +237,7 @@ test("a rule with overlapping roots or an unanchored pattern is refused",()=>{
  expect(requireNativeImageShardRuleV1(make([root("u/l"),root("j")])).roots.length).toBe(2);
 });
 test("the layout mounts every shard at the logical path of its key, so no path below it changes or grows, and every image has its own lease",()=>{
- const directory="/ws/.cache/b/r",layouts=nativeImageShardLayoutsV1(directory,stateOf([{id:"pcab777",key:"pcab777",root:0,capacityBytes:GiB},{id:"x1bd8fd47297",key:"0123456789abcdef0123",root:1,capacityBytes:GiB}]),"posix");
+ const directory="/ws/store/b/r",layouts=nativeImageShardLayoutsV1(directory,stateOf([{id:"pcab777",key:"pcab777",root:0,capacityBytes:GiB},{id:"x1bd8fd47297",key:"0123456789abcdef0123",root:1,capacityBytes:GiB}]),"posix");
  expect(layouts.map(row=>row.id)).toEqual(["home","pcab777","x1bd8fd47297"]);
  const logical=(path:string)=>posix.join(directory,"m",path);
  expect(layouts[1]!.mountPoint).toBe(logical("u/l/pcab777"));expect(layouts[2]!.mountPoint).toBe(logical("j/0123456789abcdef0123"));expect(layouts[0]!.mountPoint).toBe(logical(""));
@@ -304,7 +313,7 @@ const reclaimRule={reclaimFloorBytes:GiB,reclaimRatioPercent:150,reclaimTightHos
 const leaseTable=()=>{const exclusive=new Set<string>(),shared=new Map<string,number>();return{exclusive,shared,lease:async(layout:NativeImageShardLayoutV1)=>{if(exclusive.has(layout.leaseResource))return undefined;shared.set(layout.leaseResource,(shared.get(layout.leaseResource)??0)+1);return()=>shared.set(layout.leaseResource,shared.get(layout.leaseResource)!-1);}};};
 const fakePort=(log:string[],id:string,before:number,after:number,effective=true):NativeImageKickPortV1=>{let size=before;return{async ensure(){log.push("ensure "+id);},async kick(){log.push("kick "+id);size=after;},allocatedBytes:()=>size,async dispose(){log.push("dispose "+id);},canary:()=>effective?{bytes:256*MiB,allocatedAfterWrite:before+256*MiB}:undefined};};
 const dueFacts={allocatedBytes:10*GiB,usedBytes:2*GiB,hostFreeBytes:50*GiB,sinceLastKickMilliseconds:10**9};
-const layouts=nativeImageShardLayoutsV1("/ws/.cache/b/r",stateOf([{id:"aaa",key:"aaa",root:0,capacityBytes:GiB},{id:"bbb",key:"bbb",root:0,capacityBytes:GiB},{id:"ccc",key:"ccc",root:0,capacityBytes:GiB}]),"posix");
+const layouts=nativeImageShardLayoutsV1("/ws/store/b/r",stateOf([{id:"aaa",key:"aaa",root:0,capacityBytes:GiB},{id:"bbb",key:"bbb",root:0,capacityBytes:GiB},{id:"ccc",key:"ccc",root:0,capacityBytes:GiB}]),"posix");
 test("a pass kicks each due image under its own lease: a held lease, a failure and an undue image never stop the others, and the totals add up over the kicked ones",async()=>{
  const log:string[]=[],table=leaseTable();table.exclusive.add(layouts[2]!.leaseResource);
  const facts:Record<string,typeof dueFacts|undefined>={home:{...dueFacts,allocatedBytes:GiB,usedBytes:GiB},aaa:dueFacts,bbb:dueFacts,ccc:dueFacts};
@@ -357,7 +366,7 @@ test("a live shard is recognised by its logical mount point and its own backing 
   expect(nativeImageShardRowV1(mkdtempSync(join(directory,"none-")),rows[0]!)).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
-const run=(program:string,args:readonly string[])=>{const row=spawnSync(program,[...args],{encoding:"utf8",env});if(row.status!==0)throw Error(program+" "+args.join(" ")+": "+row.stderr+row.stdout);return row.stdout;};
+const run=(program:string,args:readonly string[])=>{const row=spawnSync(program,[...args],{encoding:"utf8",env});if(row.status!==0)throw Error(program+" "+args.join(" ")+" exited with status "+row.status+" signal null\n"+row.stderr+row.stdout);return row.stdout;};
 const serial=()=>{let tail=Promise.resolve();return<T>(body:()=>Promise<T>):Promise<T>=>{const next=tail.then(body);tail=next.then(()=>undefined,()=>undefined);return next;};};
 const mountTable=()=>run("/sbin/mount",[]);
 const backing=(layout:NativeImageShardLayoutV1)=>lstatSync(layout.image).blocks*512;
@@ -413,7 +422,7 @@ test.skipIf(process.platform!=="darwin")("two real shards are born lazily at the
   run("/usr/bin/hdiutil",["detach",a.layout.mountPoint]);rmSync(a.layout.image);
   expect(await repairNativeImageShardsV1({directory,now:()=>Date.now(),lifecycle,lock})).toEqual({laneaaa:"retired"});expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).size).toBe(0);expect(readdirSync(join(directory,"s"))).toEqual([]);
   const refused=await ensureNativeImageShardV1({directory,rule:{...small,volumeBytes:100*GiB},platform:"darwin",path:"u/l/lanecc/x",hostFreeBytes:()=>GiB,now:()=>1,lifecycle,lock});expect(refused).toEqual({kind:"refused",reason:"host-free",key:"lanecc"});
- }finally{for(const path of[join(home.mountPoint,"u/l/lanebbb"),join(home.mountPoint,"u/l/laneaaa"),home.mountPoint])spawnSync("/usr/bin/hdiutil",["detach",path,"-force"],{env});rmSync(directory,{recursive:true,force:true});}
+ }finally{for(const path of[join(home.mountPoint,"u/l/lanebbb"),join(home.mountPoint,"u/l/laneaaa"),home.mountPoint])detachTestMountV1(path);rmSync(directory,{recursive:true,force:true});}
 },600000);
 test.skipIf(process.platform!=="darwin")("a real shard grows in place: its volume takes the larger size, its files and its mount survive, and the growth is logged",async()=>{
  const directory=realpathSync(mkdtempSync(join(testScratchRootV1("shard"),"grow-real-"))),home=nativeImageShardHomeLayoutV1(directory),lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(program,args)=>run(program,args)}),lock=serial();
@@ -431,5 +440,5 @@ test.skipIf(process.platform!=="darwin")("a real shard grows in place: its volum
   const after=statfsSync(born.layout.mountPoint).blocks*statfsSync(born.layout.mountPoint).bsize;expect(after).toBeGreaterThan(before+512*MiB);
   expect(readFileSync(join(born.layout.mountPoint,"stay")).equals(Buffer.alloc(MiB,3))).toBe(true);
   expect(JSON.parse(readFileSync(born.layout.receipt,"utf8")).capacityBytes).toBe(2*GiB);expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).get("lanegg")?.capacityBytes).toBe(2*GiB);
- }finally{for(const path of[join(home.mountPoint,"u/l/lanegg"),home.mountPoint])spawnSync("/usr/bin/hdiutil",["detach",path,"-force"],{env});rmSync(directory,{recursive:true,force:true});}
+ }finally{for(const path of[join(home.mountPoint,"u/l/lanegg"),home.mountPoint])detachTestMountV1(path);rmSync(directory,{recursive:true,force:true});}
 },300000);

@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "valid",
+      "json": "{\"pixels\":\"AA==\",\"decided\":\"AQ==\",\"width\":1,\"height\":1,\"contradiction\":false,\"done\":false,\"trace\":[]}",
+      "accepted": true
+    },
+    {
+      "id": "unknown",
+      "json": "{\"pixels\":\"AA==\",\"decided\":\"AQ==\",\"width\":1,\"height\":1,\"contradiction\":false,\"done\":false,\"extra\":{\"x\":1}}",
+      "accepted": true
+    },
+    {
+      "id": "bad-trace",
+      "json": "{\"pixels\":\"AA==\",\"decided\":\"AQ==\",\"width\":1,\"height\":1,\"contradiction\":false,\"done\":false,\"trace\":[{},3]}",
+      "accepted": true
+    },
+    {
+      "id": "duplicate",
+      "json": "{\"pixels\":\"AA==\",\"pixels\":\"AA==\",\"decided\":\"AQ==\",\"width\":1,\"height\":1,\"contradiction\":false,\"done\":false}",
+      "accepted": false
+    },
+    {
+      "id": "invalid",
+      "json": "{\"pixels\":",
+      "accepted": false
+    }
+  ]
+}

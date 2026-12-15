@@ -298,3 +298,15 @@ fn one_real_plugin_builds_through_the_rust_pass_and_its_component_is_digested() 
     eprintln!("E2E {id} {} sha256 {digest}", built[0].component);
     if let Ok(out) = std::env::var("SEMIO_E2E_OUT") { std::fs::write(out, format!("{}\n{digest}\n", built[0].component)).expect("digest file"); }
 }
+
+const TEMPFAIL_VECTORS: &str = include_str!("../../🧪️tests/component-tempfail.json");
+
+#[test]
+fn a_component_build_is_tempfail_only_by_the_shared_vectors() {
+    let vectors = Json::parse(TEMPFAIL_VECTORS).expect("vectors");
+    for row in rows(&vectors, "cases") {
+        let others = TempfailOthers { cancelled: flag(row, "cancelled"), driver_failed: flag(row, "driverFailed"), stage_failed: flag(row, "stageFailed"), job_failed: flag(row, "jobFailed") };
+        let failed: Vec<bool> = field(row, "failed").as_array().iter().map(|item| item.as_bool().unwrap_or(false)).collect();
+        assert_eq!(component_pass_tempfail_only(&failed, &others), flag(row, "tempfailOnly"), "{}", row.compact());
+    }
+}

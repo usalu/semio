@@ -5,7 +5,7 @@
 //! pixel-by-pixel rather than as a flat swatch. Compatibility is symmetric, so a rule is authored
 //! for BOTH ordered pairs of every compatible tile pair, in the two canonical directions.
 
-use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcColor, WfcDirection2d, WfcPinnedCell2d, WfcTile2d, WfcTileMedia2d, WFC_GRID2D_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{WfcSolver2d, Grid2dSnapshot, WfcAdjacencyRule2d, WfcColor, WfcDirection2d, WfcPinnedCell2d, WfcTile2d, WfcTileMedia2d, WFC_GRID2D_DOCUMENT_SCHEMA};
 use crate::standards::v1::subsets::any::io::binary::snapshot::{encode_palette_indices};
 use semio_plugin::ExampleSource;
 use semio_ui_locale::LocalizedLabel;
@@ -69,6 +69,7 @@ pub fn document() -> Grid2dSnapshot {
     Grid2dSnapshot {
         schema: WFC_GRID2D_DOCUMENT_SCHEMA.into(),
         seed: SEED,
+        solver: WfcSolver2d::default(),
         width: 8,
         height: 8,
         cell_width: 24.0,

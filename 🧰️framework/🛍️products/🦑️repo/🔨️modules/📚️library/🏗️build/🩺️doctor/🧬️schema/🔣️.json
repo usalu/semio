@@ -562,6 +562,7 @@
           "additionalProperties": false,
           "required": [
             "essential",
+            "nativeVolumes",
             "pathShadowed"
           ],
           "properties": {
@@ -570,6 +571,14 @@
               "items": {
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9-]*$"
+              }
+            },
+            "nativeVolumes": {
+              "description": "File systems a worktree may live on without macOS leaving ._ AppleDouble files; equal to `volumes` of the boundary `LitterPolicy` (a test holds both lists equal).",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+$"
               }
             },
             "pathShadowed": {
@@ -1154,6 +1163,26 @@
           "items": {
             "$ref": "#/definitions/PathShadowFacts"
           }
+        },
+        "worktreeVolume": {
+          "$ref": "#/definitions/WorktreeVolumeFacts"
+        }
+      }
+    },
+    "WorktreeVolumeFacts": {
+      "description": "The worktree root and the lower-case file system type of the volume that holds it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "volume"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "volume": {
+          "type": "string"
         }
       }
     },

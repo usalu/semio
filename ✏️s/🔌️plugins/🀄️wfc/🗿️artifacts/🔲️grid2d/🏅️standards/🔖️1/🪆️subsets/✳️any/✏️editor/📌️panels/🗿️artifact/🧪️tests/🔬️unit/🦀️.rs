@@ -70,6 +70,7 @@ fn the_tree_lists_every_entity_kind_under_one_select_binding() {
     assert_eq!(extent(find(&tree, WFC_GRID2D_TREE_RULES)).0 as usize, snapshot.rules.len());
     assert_eq!(extent(find(&tree, WFC_GRID2D_TREE_PINS)).0 as usize, snapshot.pinned.len());
     assert_eq!(extent(find(&tree, WFC_GRID2D_TREE_MASKS)).0 as usize, snapshot.masked.len());
+    assert_eq!(extent(find(&tree, WFC_GRID2D_TREE_SOLVER)).0, 4);
     assert_eq!(tree.bindings.len(), 1);
     assert_eq!(tree.bindings.iter().next().expect("the tree binding").action.name.as_str(), INTERACTION_SELECT_ACTION_ID);
     assert_rows_carry_no_bindings(&tree);
@@ -91,6 +92,7 @@ fn an_empty_first_section_shows_exactly_one_hint_and_no_other_section_does() {
     assert_eq!(find(&tree, WFC_GRID2D_TREE_RULES).children.len(), 0);
     assert_eq!(find(&tree, WFC_GRID2D_TREE_PINS).children.len(), 0);
     assert_eq!(find(&tree, WFC_GRID2D_TREE_MASKS).children.len(), 0);
+    assert_eq!(find(&tree, WFC_GRID2D_TREE_SOLVER).children.len(), 4);
 }
 
 #[test]

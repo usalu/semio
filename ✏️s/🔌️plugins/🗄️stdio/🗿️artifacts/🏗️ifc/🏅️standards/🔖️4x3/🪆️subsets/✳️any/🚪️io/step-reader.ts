@@ -10,7 +10,8 @@ const digit=(char:string|undefined):boolean=>char!==undefined&&char>="0"&&char<=
 export class IfcStepReader {
  at=0;values=0;#last=0;readonly batch:number;readonly depth:number;readonly numeric:number;readonly valueLimit:number;
  readonly text:string;
- constructor(readonly source:IfcStepSource,readonly control:IfcIoControl){this.text=source.text;this.batch=ifcIoLimit(control.batchSize,256,"batchSize");this.depth=ifcIoLimit(control.maxDepth,256,"maxDepth");this.numeric=ifcIoLimit(control.maxNumericCodeUnits,4096,"maxNumericCodeUnits");this.valueLimit=ifcIoLimit(control.maxValues,10_000_000,"maxValues");}
+ readonly source:IfcStepSource;readonly control:IfcIoControl;
+ constructor(source:IfcStepSource,control:IfcIoControl){this.source=source;this.control=control;this.text=source.text;this.batch=ifcIoLimit(control.batchSize,256,"batchSize");this.depth=ifcIoLimit(control.maxDepth,256,"maxDepth");this.numeric=ifcIoLimit(control.maxNumericCodeUnits,4096,"maxNumericCodeUnits");this.valueLimit=ifcIoLimit(control.maxValues,10_000_000,"maxValues");}
  origin():number{return this.source.offset(this.at);}
  fail(code:string,message:string):never{throw new IfcStepError(code,message,this.origin());}
  async checkpoint(phase:string):Promise<void>{if(this.at-this.#last>=4096){this.#last=this.at;await ifcCheckpoint(this.control,phase,this.origin(),this.source.originalLength);}}

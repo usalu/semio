@@ -48,6 +48,22 @@ fn a_failed_install_is_observed_by_every_caller_and_not_retried_while_the_snapsh
 }
 
 #[test]
+fn a_waiter_on_newer_sources_runs_its_own_install_after_the_holder_failed_on_older_ones() {
+    let directory = scratch("newer");
+    let installs = AtomicUsize::new(0);
+    let target = PathBuf::from("/store/g/new/repo");
+    let (older, newer) = std::thread::scope(|scope| {
+        let first = scope.spawn(|| call(&directory, "old", &installs, Err("background failed")));
+        std::thread::sleep(Duration::from_millis(100));
+        let second = scope.spawn(|| call(&directory, "new", &installs, Ok(())));
+        (first.join().unwrap(), second.join().unwrap())
+    });
+    assert_eq!(older, Outcome::Failed("background failed".to_owned()));
+    assert_eq!(newer, Outcome::Installed(target));
+    assert_eq!(installs.load(Ordering::SeqCst), 2, "the failure of the older snapshot is not inherited");
+}
+
+#[test]
 fn a_waiter_follows_a_generation_that_another_process_activated_and_a_cancelled_waiter_leaves() {
     let directory = scratch("waiter");
     let holder = super::open(&directory).unwrap();

@@ -1,6 +1,6 @@
 /** 🔺️ wfc3d field-sparse structural delta. Every list is a positional `protocol::list_delta`: removed ids at their base index, inserted rows at their after index, moved ids
  * and per-row field patches — never a whole row or list copy. */
-import type { GraphRule, Slot3d, SlotEdge, Tile } from "../📸️snapshot/🟦️";
+import type { GraphRule, Slot3d, SlotEdge, Tile, Wfc3dSolver } from "../📸️snapshot/🟦️";
 
 /** 🎚️ An optional field set to a value or cleared — the wire shape `{ "value": … }`. */
 export interface Wfc3dOptional<T> {
@@ -57,6 +57,7 @@ export interface Wfc3dRulePatch {
 export interface Wfc3dDiff {
   schema: string | null;
   seed: bigint | null;
+  solver: Wfc3dSolver | null;
   slots: Wfc3dRows<Slot3d, Wfc3dSlotPatch>;
   edges: Wfc3dRows<SlotEdge, Wfc3dEdgePatch>;
   tiles: Wfc3dRows<Tile, Wfc3dTilePatch>;

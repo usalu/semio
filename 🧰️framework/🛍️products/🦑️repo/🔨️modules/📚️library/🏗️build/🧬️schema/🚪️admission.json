@@ -97,6 +97,42 @@
         "entries": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
       }
     },
+    "commandResources": {
+      "description": "What the target half of an owner takes of its command halves: for each target the closure entries its command reads as resources and the generated tasks it imports. A module that joins the closure of a command changes none of it, so the target half is derived again only when a resource or a generated task of a command moves.",
+      "type": "object",
+      "required": [
+        "resources",
+        "generated",
+        "closures"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "closures": {
+          "description": "The answers of the closure questions its normalization asks (the command inputs of a cached target, tool closures, source substring tests), by the sha256 of the question; the target half takes the answer instead of reading the closure, so a module that joins the closure of a command stales the command half alone. A question without an answer is asked live.",
+          "type": "object"
+        },
+        "generated": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
     "ownerFacts": {
       "type": "object",
       "required": [
@@ -162,6 +198,56 @@
         "inputEffects": {
           "description": "Only the facts of an input half carry the effects of the input sets it answers; the facts of an owner never do.",
           "$ref": "#/$defs/ownerInputEffects"
+        },
+        "commandEffects": {
+          "description": "Only the facts of a command half carry them; the facts of an owner never do. `resources` names for the target of the half the closure entries its command reads that are no compiled module (they select the compile modules of the target half), `generated` the generated tasks its command imports (the tasks its target depends on), `declarations` the [importer, specifier] pairs where a runtime command source imports a declaration, refused by the join unless the target half reads the importer as a compile module.",
+          "type": "object",
+          "required": [
+            "resources",
+            "generated",
+            "closures",
+            "declarations"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "resources": {
+              "$ref": "#/$defs/commandResources/properties/resources"
+            },
+            "generated": {
+              "$ref": "#/$defs/commandResources/properties/generated"
+            },
+            "closures": {
+              "$ref": "#/$defs/commandResources/properties/closures"
+            },
+            "declarations": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "crossing": {
+          "description": "Only the facts of a target half carry it; the facts of an owner never do. `carets` are the inputs the targets take from every dependency, which the join also applies to the dependencies of the command halves.",
+          "type": "object",
+          "required": [
+            "carets"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "carets": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },

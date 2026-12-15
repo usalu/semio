@@ -3,15 +3,9 @@
  "crate": "semio-plugin-tests-16",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261213T0000",
+ "status": "ok",
+ "revision": "tree-20261214T1200",
  "origin": "g1-server",
- "atMs": 1797141720835,
- "digest": "f74f15bd705868b5",
- "firstError": {
-  "target": "lib:semio_plugin_tests_16",
-  "message": "queries overflow the depth limit!",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥝️tests-16/📦️packages/🦀️rust/../../🦀️.rs",
-  "line": 1
- }
+ "atMs": 1797274233038,
+ "digest": ""
 }

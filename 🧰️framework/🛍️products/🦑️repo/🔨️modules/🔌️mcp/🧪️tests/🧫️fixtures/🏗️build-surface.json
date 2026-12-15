@@ -28,6 +28,7 @@
     "exec",
     "fleet_collect",
     "fleet_run_cache_gc_plan",
+    "fleet_run_cargo_check",
     "fleet_run_doctor",
     "fleet_run_graph",
     "fleet_run_leases_status",
@@ -46,6 +47,7 @@
     "land",
     "leases_status",
     "preflight",
+    "prelaunch",
     "remote_cache_evidence",
     "remote_cache_status",
     "remote_execution_status",
@@ -104,6 +106,9 @@
     {"id": "fleet status identifies published sections", "tool": "fleet_status", "arguments": {"section": "not-a-section"}, "valid": false},
     {"id": "fleet test preserves literal checkout paths and effective target", "tool": "fleet_run_test_file", "arguments": {"worker": "any", "platform": "linux-x64", "headroom_megabytes": 4096, "paths": ["src/a file.ts", "🧪️test/🟦️.ts"], "json": true, "language": "de"}, "valid": true, "argv": ["fleet", "run", "test-file", "--on=any", "--platform=linux-x64", "--headroom=4096", "--json", "--", "src/a file.ts", "🧪️test/🟦️.ts"], "environment": {"SEMIO_FLEET_RUN_WIRE": "1", "SEMIO_LANGUAGE": "de"}},
     {"id": "fleet typecheck applies the selected worker and declared budgets", "tool": "fleet_run_typecheck", "arguments": {"worker": "g1-m07", "seconds": 10, "memory_megabytes": 3072, "paths": ["src/a.ts"], "noImporters": true}, "valid": true, "argv": ["fleet", "run", "typecheck", "--on=g1-m07", "--memory=3072", "--seconds=10", "--no-importers", "--", "src/a.ts"], "environment": {"SEMIO_FLEET_RUN_WIRE": "1"}},
+    {"id": "fleet cargo check runs one workspace on a worker with the declared switches", "tool": "fleet_run_cargo_check", "arguments": {"worker": "any", "configuration": "release", "lib": true, "tests": true, "workspace": ["✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d"]}, "valid": true, "argv": ["fleet", "run", "cargo", "check", "--on=any", "--configuration=release", "--lib", "--tests", "--", "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d"], "environment": {"SEMIO_FLEET_RUN_WIRE": "1"}},
+    {"id": "fleet cargo check refuses a second workspace", "tool": "fleet_run_cargo_check", "arguments": {"worker": "any", "workspace": ["a", "b"]}, "valid": false, "argv": []},
+    {"id": "fleet cargo check refuses a workspace outside the checkout", "tool": "fleet_run_cargo_check", "arguments": {"worker": "any", "workspace": ["../outside"]}, "valid": false, "argv": []},
     {"id": "fleet cache preview always binds dry-run", "tool": "fleet_run_cache_gc_plan", "arguments": {"worker": "any", "area": "repo", "budget": "1GB", "reclaim": "20.5MB"}, "valid": true, "argv": ["fleet", "run", "cache", "gc", "--dry-run", "--on=any", "--area=repo", "--budget=1GB", "--reclaim=20.5MB"], "environment": {"SEMIO_FLEET_RUN_WIRE": "1"}},
     {"id": "fleet tools verify validates typed targets", "tool": "fleet_run_tools_verify", "arguments": {"worker": "any", "targets": ["rust", "@semio/compiler"]}, "valid": false, "argv": []},
     {"id": "fleet tools verify accepts an empty optional target sequence", "tool": "fleet_run_tools_verify", "arguments": {"worker": "any", "targets": []}, "valid": true, "argv": ["fleet", "run", "tools", "verify", "--on=any"], "environment": {"SEMIO_FLEET_RUN_WIRE": "1"}},
@@ -745,6 +750,33 @@
       "arguments": {
         "target": "a:b",
         "agent": "bad name!"
+      },
+      "valid": false
+    },
+    {
+      "id": "prelaunch",
+      "tool": "prelaunch",
+      "arguments": {
+        "configuration": "release",
+        "projects": ["@semio-tech/a", "b"]
+      },
+      "valid": true,
+      "argv": [
+        "prelaunch",
+        "--configuration=release",
+        "--",
+        "@semio-tech/a",
+        "b"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "prelaunch-bad-configuration",
+      "tool": "prelaunch",
+      "arguments": {
+        "configuration": "x",
+        "projects": ["a"]
       },
       "valid": false
     },

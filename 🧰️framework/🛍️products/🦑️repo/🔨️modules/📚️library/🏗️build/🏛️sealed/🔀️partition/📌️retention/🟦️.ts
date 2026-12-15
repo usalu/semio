@@ -1,6 +1,6 @@
 import {randomUUID} from "node:crypto";
 import {processPidExistsV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
-import {mkdirSync,renameSync,rmSync} from "node:fs";
+import {existsSync,mkdirSync,renameSync,rmSync} from "node:fs";
 import {isAbsolute,join,resolve} from "node:path";
 import {isSqliteBusyV1,openSqliteSharedV1,retrySqliteBusyV1,withSqliteWriteV1,type SqliteBusyOptionsV1,type SqliteDatabaseV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import {readSealedLoaderV1,readSealedReceiptV1,readSealedSnapshotV1,sealedEntryOfV1,sealedHashV1,sealedPointerOfV1,sealedPolicyV1,type SealedPointerV1,type SealedPolicyV1,type SealedTreeV1} from "../../🟦️.ts";
@@ -67,8 +67,13 @@ function heldPin(db:SqliteDatabaseV1,token:string):PartitionGroupV1|undefined{
  if(!Number.isSafeInteger(row.pid)||row.pid<=0||!processPidExistsV1(row.pid)){db.run("DELETE FROM pins WHERE token=?",token);return undefined;}
  return parse(row.value);
 }
-/** 📖️ Resolves a reader's exact pinned group, never an independently moving entry pointer. */
-export function readPartitionPinV1(root:string,token:string,policy:SealedPolicyV1=sealedPolicyV1):PartitionGroupV1|undefined{return withPartitionStoreV1(root,policy,db=>heldPin(db,token));}
+/** 📖️ Resolves a reader's exact pinned group, never an independently moving entry pointer. A pure read of the write-ahead log (no write transaction, no schema statement, no cleanup), so a writer that holds the store never delays or fails it; a pin whose owner ended reads as gone and its row is removed by the next writer (`livePins`, `heldPin`). */
+export function readPartitionPinV1(root:string,token:string,policy:SealedPolicyV1=sealedPolicyV1):PartitionGroupV1|undefined{
+ const file=join(resolve(root),...policy.cacheDirectory.split("/"),"partition.sqlite");
+ if(!existsSync(file))return undefined;
+ let db:SqliteDatabaseV1;try{db=openSqliteSharedV1(file,{readonly:true});}catch(error){if(isSqliteBusyV1(error)||/unable to open|no such table|malformed|not a database/iu.test(String((error as Error).message)))return undefined;throw error;}
+ try{const row=db.query<{pid:number;value:string},[string]>("SELECT pid,value FROM pins WHERE token=?").get(token);return row&&Number.isSafeInteger(row.pid)&&row.pid>0&&processPidExistsV1(row.pid)?parse(row.value):undefined;}catch(error){if(/no such table/iu.test(String((error as Error).message)))return undefined;throw error;}finally{db.close();}
+}
 /** 🏷️ The environment variable that names the exact group a pin was taken from, so a command whose pin is gone can restore the same group instead of any moving one. */
 export const partitionDigestVariableV1="SEMIO_SEALED_PARTITION_DIGEST";
 /** 🗺️ The variable that names the checkout whose store holds the pin a process inherited: the pin and its store are one fact, so a process that runs for another checkout (a source snapshot of the original) still resolves the pin where it was taken. */

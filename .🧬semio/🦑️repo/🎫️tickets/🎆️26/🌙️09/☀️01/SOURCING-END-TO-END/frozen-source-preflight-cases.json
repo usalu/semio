@@ -1,0 +1,10 @@
+[
+  {"check":"actor_receipt","file":"actor","old":"pub mod host_receipt;","new":"mod host_receipt;"},
+  {"check":"world3d","file":"plugin","old":"world3d_grid_selection_json,","new":"world3d_selection_json_with_hovered_ids,"},
+  {"check":"carrier","file":"plugin","old":"pub use semio_plugin_window_transient::PAGED_TEXT_CARRIER_LEAF_BYTES;","new":""},
+  {"check":"python","file":"python","old":"repositoryCachePartitionRootV1(workspace,\"dependencies\")","new":"repositoryCachePartitionRootV1(root,\"dependencies\")"},
+  {"check":"descriptor","file":"driver","old":"withOrdinaryDescriptorLaneV1(repoRoot,sourceRoot,options.snapshotDigest,options.invocation,options.control,ensure)","new":"ensure()"},
+  {"check":"compact_instance","file":"instance_schema","old":"\"directory\": \"i\"","new":"\"directory\": \"instances\"","optional":"compact"},
+  {"check":"persistent_state","file":"reset","old":"process.platform!==\"darwin\"||id===\"state\"","new":"process.platform!==\"darwin\"","optional":"persistent"},
+  {"check":"persistent_quota","file":"state_owner","old":"(parentPolicy.maximumPersistentBytes??0)<policy.chargeBytes","new":"parentPolicy.maximumArtifactBytes<policy.chargeBytes","optional":"quota"}
+]

@@ -34,7 +34,7 @@ fn close_original_recipient(native:&mut NativeDecodeControl<'_>){
     let fixture:serde_json::Value=crate::fixture_json(file!(), "🧫️fixtures/🔣️.json");
     for _ in 0..fixture["maximumCloseTurns"].as_u64().unwrap(){
         if !native.has_retirement_owner(){return}
-        let step=native.close_original(caller_grant()).result.unwrap();
+        let step=semio_framework_value_testing_admission::Authorities::new().lend(native,caller_grant(),|native|Ok(native.close_original(caller_grant()).result.unwrap())).unwrap();
         assert!(step.progress()!=Default::default()||!native.has_retirement_owner(),"original authored close turn must advance actual custody");
     }
     assert!(!native.has_retirement_owner(),"original bounded close supervisor did not finish");
@@ -71,12 +71,13 @@ fn sqlite_snapshot_erased_export_dispatches_only_the_declared_controlled_native_
     let mut callback=|_|true;
     let mut native=NativeDecodeControl::new(fixture["nativeMaximumBytes"].as_u64().unwrap()as usize,&mut callback);
     native.install_retirement_recipient(&mut recipient).unwrap();
-    let outcome = crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes.clone()), &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()),&mut NativeSnapshotDecodeOwner::new(&mut native,caller_grant())).unwrap();
+    let outcome = semio_framework_value_testing_admission::Authorities::new().lend(&mut native,caller_grant(),|native|Ok(crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes.clone()), &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()),&mut NativeSnapshotDecodeOwner::new(native,caller_grant())))).unwrap().unwrap();
     assert_eq!(outcome.value.table("decoded_buffer").unwrap().single_row().unwrap().blob(1).unwrap(), snapshot.buffers[0].to_vec_owner().as_slice());
     ORDINARY_DECODER_CALLS.with(|count| assert_eq!(count.get() as u64, case["ordinaryCalls"].as_u64().unwrap()));
     CONTROLLED_DECODER_CALLS.with(|count| assert_eq!(count.get() as u64, case["controlledCalls"].as_u64().unwrap()));
+    close_original_recipient(&mut native);
     let mut reached = false;
-    let result = crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),
+    let result = semio_framework_value_testing_admission::Authorities::new().lend(&mut native,caller_grant(),|native|Ok(crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),
         "fixture.buffers/v1",
         &dialect,
         &semio_framework_io_schema::IoPayload::Binary(bytes),
@@ -91,10 +92,10 @@ fn sqlite_snapshot_erased_export_dispatches_only_the_declared_controlled_native_
             },
             SqliteDatabaseLimits::default(),
         ),
-        &mut NativeSnapshotDecodeOwner::new(&mut native,caller_grant()),
-    );
+        &mut NativeSnapshotDecodeOwner::new(native,caller_grant()),
+    ))).unwrap();
     assert!(result.is_err());
-    assert!(reached);
+    assert!(reached,"cancelling export ended before the DecodeNative checkpoint: {result:?}");
     close_original_recipient(&mut native);
     drop(native);
     assert!(!recipient.has_owner());
@@ -141,6 +142,7 @@ impl ArtifactPack for DecodedBuffers {
         COMPLETED_DECODERS.with(|count| count.set(count.get() + 1));
         Ok(Self { buffers })
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &PackDecodeOptions) -> Result<Self, PackError> { Self::decode_pack_from_source_owned(source, options) }
 }
 impl semio_os_store_text_io::ArtifactStoreSnapshot for DecodedBuffers {
     fn reference_snapshot_codec()->Option<semio_os_store_text_io::ArtifactReferenceSnapshotCodec<Self>>{Some(semio_os_store_text_io::reference_snapshot_codec::<Self>())}
@@ -249,7 +251,7 @@ fn sqlite_snapshot_binding_moves_original_octet_allocations_with_exact_structura
     result.unwrap();
     assert_eq!((allocated, released), (2 * std::mem::size_of::<Buffer>(), 0));
     assert_eq!(wallet.progress().retained_capacity_bytes, allocated);
-    assert_eq!(wallet.progress().copied_bytes, std::mem::size_of::<Option<DecodedBuffers>>() + 5 * std::mem::size_of::<Buffer>());
+    assert_eq!(wallet.progress().copied_bytes, std::mem::size_of::<Option<DecodedBuffers>>() + std::mem::size_of::<Vec<Buffer>>() + 4 * std::mem::size_of::<Buffer>());
     let buffers = &output.as_ref().unwrap().buffers;
     assert_eq!([buffers[0].retained_bytes().backing_ptr(0), buffers[1].retained_bytes().backing_ptr(0)], original);
     assert!(buffers[0].iter().all(|byte| byte == 7) && buffers[1].iter().all(|byte| byte == 9));
@@ -303,13 +305,13 @@ fn sqlite_snapshot_native_decoding_admits_compressed_aggregate_before_projection
         let mut callback=|_|true;
         let mut native=NativeDecodeControl::new(fixture["nativeMaximumBytes"].as_u64().unwrap()as usize,&mut callback);
         native.install_retirement_recipient(&mut recipient).unwrap();
-        let result = crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes.clone()), &mut SqliteSnapshotControl::new(&mut |_| true, limits),&mut NativeSnapshotDecodeOwner::new(&mut native,caller_grant()));
+        let result = semio_framework_value_testing_admission::Authorities::new().lend(&mut native,caller_grant(),|native|Ok(crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes.clone()), &mut SqliteSnapshotControl::new(&mut |_| true, limits),&mut NativeSnapshotDecodeOwner::new(native,caller_grant())))).unwrap();
         let decoded = case["decoded"].as_bool().unwrap();
         assert_eq!(result.is_ok(), decoded, "{}: {result:?}", case["id"]);
         COMPLETED_DECODERS.with(|count| assert_eq!(count.get(), usize::from(decoded), "{}", case["id"]));
         close_original_recipient(&mut native);
         COMPLETED_DECODERS.with(|count| count.set(0));
-        let result = crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes), &mut SqliteSnapshotControl::new(&mut |event| event.phase != SqliteSnapshotPhase::DecodeNative, limits),&mut NativeSnapshotDecodeOwner::new(&mut native,caller_grant()));
+        let result = semio_framework_value_testing_admission::Authorities::new().lend(&mut native,caller_grant(),|native|Ok(crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes), &mut SqliteSnapshotControl::new(&mut |event| event.phase != SqliteSnapshotPhase::DecodeNative, limits),&mut NativeSnapshotDecodeOwner::new(native,caller_grant())))).unwrap();
         assert!(result.is_err());
         COMPLETED_DECODERS.with(|count| assert_eq!(count.get(), 0));
         close_original_recipient(&mut native);
@@ -368,4 +370,41 @@ fn sqlite_snapshot_metadata_admits_final_file_before_mutating_domain_database() 
     let result = child.wait_with_output().unwrap();
     assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
     assert_eq!(String::from_utf8(result.stdout).unwrap(), file_rows.to_string());
+}
+
+
+/// 📏️ Smallest copy-byte grant under which one native export of a buffers snapshot, with its retirement, is admitted.
+fn measured_copy_bytes_for(buffer_bytes: usize) -> usize {
+    let fixture: serde_json::Value = crate::fixture_json(file!(), "🧫️fixtures/🔣️.json");
+    let snapshot = DecodedBuffers { buffers: vec![buffer(&vec![1; buffer_bytes])] };
+    let bytes = snapshot.encode_pack();
+    let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "fixture.buffers".into(), standard: "1".into(), subset: "*".into() };
+    let admitted = |copy: usize| {
+        let grant = RetainedCloneGrant { maximum_copy_bytes: copy, ..caller_grant() };
+        let mut recipient = semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();
+        let mut callback = |_| true;
+        let mut native = NativeDecodeControl::new(fixture["nativeMaximumBytes"].as_u64().unwrap() as usize, &mut callback);
+        native.install_retirement_recipient(&mut recipient).unwrap();
+        let outcome = semio_framework_value_testing_admission::Authorities::new().lend(&mut native, grant, |native| Ok(crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(), "fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes.clone()), &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), &mut NativeSnapshotDecodeOwner::new(native, grant)))).unwrap();
+        close_original_recipient(&mut native);
+        drop(native);
+        assert!(!recipient.has_owner());
+        outcome.is_ok()
+    };
+    let (mut refused, mut admitted_at) = (0usize, 1usize << 26);
+    assert!(admitted(admitted_at), "a generous grant must admit the export");
+    while admitted_at - refused > 1 {
+        let middle = refused + (admitted_at - refused) / 2;
+        if admitted(middle) { admitted_at = middle } else { refused = middle }
+    }
+    admitted_at
+}
+
+#[test]
+fn sqlite_snapshot_caller_grant_covers_the_measured_retirement_need_with_the_documented_margin() {
+    let fixture: serde_json::Value = crate::fixture_json(file!(), "🧫️fixtures/🔣️.json");
+    let margin = fixture["callerGrantMarginPercent"].as_u64().unwrap() as usize;
+    let grant = caller_grant().maximum_copy_bytes;
+    let need = [fixture["erasedDispatch"]["bufferBytes"].as_u64().unwrap() as usize, 16384].into_iter().map(measured_copy_bytes_for).max().unwrap();
+    assert_eq!(grant, need + need * margin / 100, "callerGrant.maximumCopyBytes must equal the measured need {need} plus {margin}%");
 }

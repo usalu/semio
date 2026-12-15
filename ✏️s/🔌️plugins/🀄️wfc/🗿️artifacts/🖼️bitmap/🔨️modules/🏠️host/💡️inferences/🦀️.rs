@@ -230,7 +230,7 @@ impl BitmapInferenceJob {
             || (!snapshot.model.periodic_input && pattern > input_min)
             || checkpoint.is_some_and(|checkpoint| checkpoint.len() > engine::job::MAX_CHECKPOINT_BYTES)
         {
-            return Err("bitmap-inference-admission-exceeded");
+            return Err("wfc.bitmap.inference.admission-exceeded");
         }
         Ok(())
     }
@@ -370,10 +370,10 @@ impl BitmapInferenceJob {
                 let input = &self.snapshot().input;
                 let indices = &input.pixels;
                 if indices.len() != (input.width as usize) * (input.height as usize) {
-                    return Err("bitmap-inference-malformed-input".into());
+                    return Err("wfc.bitmap.inference.malformed-input".into());
                 }
                 if indices.iter().any(|index| usize::from(*index) >= input.palette.len()) {
-                    return Err("bitmap-inference-unknown-palette-index".into());
+                    return Err("wfc.bitmap.inference.unknown-palette-index".into());
                 }
                 let tiles = indices.iter().map(|index| engine::ids::TileId(u32::from(*index))).collect();
                 self.sample = Some(engine::extract::Sample2d::new(input.width as usize, input.height as usize, tiles));
@@ -385,7 +385,7 @@ impl BitmapInferenceJob {
                 let config = engine::extract::Extract2dConfig { window: model.pattern_size.max(1) as usize, periodic_input: model.periodic_input, symmetry: symmetry_group(model.symmetry) };
                 let extracted = engine::extract::extract_2d(std::slice::from_ref(sample), &config).map_err(|error| format!("{error:?}"))?;
                 if extracted.model.pattern_count() > MAX_BITMAP_PATTERNS {
-                    return Err("bitmap-inference-pattern-universe-exceeded".into());
+                    return Err("wfc.bitmap.inference.pattern-universe-exceeded".into());
                 }
                 self.extracted = Some(extracted);
                 self.stage = BitmapInferenceStage::Topology;
@@ -402,24 +402,25 @@ impl BitmapInferenceJob {
                 if let Some(pin) = self.snapshot().pinned.get(self.cursor).copied() {
                     let output = &self.snapshot().output;
                     if pin.x >= output.width || pin.y >= output.height {
-                        return Err("bitmap-inference-pin-outside-output".into());
+                        return Err("wfc.bitmap.inference.pin-outside-output".into());
                     }
-                    let pattern = self.pattern_for_color(pin.color).ok_or("bitmap-inference-unreachable-pin")?;
+                    let pattern = self.pattern_for_color(pin.color).ok_or("wfc.bitmap.inference.unreachable-pin")?;
                     let node = engine::ids::NodeId::from_index((pin.y as usize) * (output.width as usize) + pin.x as usize);
                     self.fixed.push((node, pattern));
                     self.cursor += 1;
                 } else {
-                    self.push_ground_pins();
+                    self.push_ground_pins()?;
                     let topology = self.topology.take().ok_or("bitmap-inference-topology-missing")?;
                     let engine::extract::ExtractedModel2d { model, decoder } = self.extracted.take().ok_or("bitmap-inference-model-missing")?;
                     self.decoder = Some(decoder);
                     self.entropy = self.prior_entropy(&model);
                     let fixed = std::mem::take(&mut self.fixed);
+                    let config = self.snapshot().solver.job_config();
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology, engine::job::WfcJobConfig::default(), None, fixed, checkpoint)?);
+                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology, config, None, fixed, checkpoint)?);
                         self.stage = BitmapInferenceStage::Restore;
                     } else {
-                        let child = engine::job::WfcJob::new(self.operation, model, topology, engine::job::WfcJobConfig::default(), None, fixed);
+                        let child = engine::job::WfcJob::new(self.operation, model, topology, config, None, fixed);
                         self.child = Some(if self.publish_intermediate { child } else { child.with_terminal_publications() });
                         self.stage = BitmapInferenceStage::Solve;
                     }
@@ -434,18 +435,22 @@ impl BitmapInferenceJob {
     /// 🌱 The ground colour, when set, fixes every cell of the OUTPUT's bottom row — the classic
     /// overlapping-model "ground" constraint, expressed as ordinary pins so it shares one code path
     /// with the authored ones.
-    pub(crate) fn push_ground_pins(&mut self) {
-        let Some(ground) = self.snapshot().model.ground else { return };
-        let Some(pattern) = self.pattern_for_color(ground) else { return };
+    pub(crate) fn push_ground_pins(&mut self) -> Result<(), String> {
+        let Some(ground) = self.snapshot().model.ground else { return Ok(()) };
+        let pattern = self.pattern_for_color(ground).ok_or("wfc.bitmap.inference.unreachable-ground")?;
         let output = &self.snapshot().output;
         let width = output.width as usize;
         let row = (output.height as usize).saturating_sub(1);
-        for x in 0..width {
-            let node = engine::ids::NodeId::from_index(row * width + x);
-            if !self.fixed.iter().any(|(fixed, _)| *fixed == node) {
-                self.fixed.push((node, pattern));
+        let mut taken = vec![false; width];
+        for (node, _) in &self.fixed {
+            if let Some(column) = node.index().checked_sub(row * width).filter(|column| *column < width) {
+                taken[column] = true;
             }
         }
+        for (x, _) in taken.iter().enumerate().filter(|(_, taken)| !**taken) {
+            self.fixed.push((engine::ids::NodeId::from_index(row * width + x), pattern));
+        }
+        Ok(())
     }
 
     /// 🎲 Per-cell PRIOR Shannon entropy over the extracted pattern weights: `0.0` for a fixed cell
@@ -456,7 +461,13 @@ impl BitmapInferenceJob {
         let universe = compiled_pattern_entropy(model);
         let output = &self.snapshot().output;
         let cells = (output.width as usize) * (output.height as usize);
-        (0..cells).map(|cell| if self.fixed.iter().any(|(node, _)| node.index() == cell) { 0.0 } else { universe }).collect()
+        let mut fixed = vec![false; cells];
+        for (node, _) in &self.fixed {
+            if let Some(slot) = fixed.get_mut(node.index()) {
+                *slot = true;
+            }
+        }
+        fixed.into_iter().map(|fixed| if fixed { 0.0 } else { universe }).collect()
     }
 
     /// 🖼️ Turns the collapsed pattern assignment back into palette indices through the extraction
@@ -919,7 +930,7 @@ pub fn solve_with_clock(snapshot: &BitmapSnapshot, now_us: fn() -> Option<u64>) 
             let output = match outcome {
                 semio_s_plugin_wfc_engine::job::HeadlessOutcome::Complete(bytes) => bytes,
                 semio_s_plugin_wfc_engine::job::HeadlessOutcome::Fault(bytes) => return Err(String::from_utf8_lossy(bytes).into_owned()),
-                semio_s_plugin_wfc_engine::job::HeadlessOutcome::Cancelled => return Err("bitmap-inference-cancelled".into()),
+                semio_s_plugin_wfc_engine::job::HeadlessOutcome::Cancelled => return Err("wfc.bitmap.inference.cancelled".into()),
             };
             std::str::from_utf8(output)
                 .map_err(|error| format!("bitmap-invalid-commit:{error}"))

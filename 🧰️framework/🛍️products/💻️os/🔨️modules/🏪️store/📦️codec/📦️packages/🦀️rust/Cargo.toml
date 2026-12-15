@@ -61,5 +61,9 @@ semio-framework-trace = { workspace = true }
 semio-framework-value-retirement = { path = "../../../../../../../🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust" }
 
 [[test]]
+name = "original-pair-identity"
+path = "../../📸️native-snapshot/🫴️receiving/📜️pair/🧩️job/🧪️tests.rs"
+
+[[test]]
 name = "original-artifact-pair-projection"
 path = "../../📸️native-snapshot/🫴️receiving/📜️pair/🫴️failure/🧪️tests.rs"

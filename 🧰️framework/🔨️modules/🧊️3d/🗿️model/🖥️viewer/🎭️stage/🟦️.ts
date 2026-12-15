@@ -126,7 +126,9 @@ export class Stage {
   private matrixCursor = 0;
   private readonly matrixLimit: number;
 
-  constructor(library: Scene, readonly options: StageOptions) {
+  readonly options: StageOptions;
+  constructor(library: Scene, options: StageOptions) {
+    this.options = options;
     this.scene = { ...library, jointCount: Math.max(options.paletteRows, 1) };
     this.matrixLimit = options.maxMatrices;
     this.pools = [Array.from({ length: options.maxDraws }, newDraw), Array.from({ length: options.maxDraws }, newDraw), Array.from({ length: options.maxDraws }, newDraw)];

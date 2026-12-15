@@ -1,0 +1,1 @@
+[{"id":"state","mounted":true,"platform":"darwin","route":"open"},{"id":"products","mounted":true,"platform":"darwin","route":"recover"},{"id":"rust","mounted":false,"platform":"darwin","route":"open"},{"id":"state","mounted":true,"platform":"linux","route":"open"},{"id":"foreign","mounted":true,"platform":"darwin","route":"refuse"}]

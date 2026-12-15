@@ -111,7 +111,7 @@ test("the node file port reports the bytes of a file and the volume of a directo
 });
 
 test("the collection texts exist in both languages and agree with the schema table",()=>{
- const table=schema.definitions.Messages.const as Record<"en"|"de",Record<string,string>>;
+ const table:Record<"en"|"de",Record<string,unknown>>=schema.definitions.Messages.const;
  for(const language of["en","de"] as const)for(const name of["journalsCollected","journalsWouldCollect"]){
   expect(table[language][name],language+" "+name).toContain("{groups}");
   expect((GENERATION_MESSAGES_V1 as Record<string,Record<string,string>>)[language]![name]).toBe(table[language][name]);

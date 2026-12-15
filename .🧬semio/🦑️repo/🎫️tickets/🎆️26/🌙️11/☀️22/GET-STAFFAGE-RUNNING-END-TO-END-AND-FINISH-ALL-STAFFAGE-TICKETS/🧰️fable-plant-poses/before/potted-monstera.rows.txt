@@ -1,0 +1,12 @@
+BEFORE potted-monstera 1:200 still-air | elevation iou 0.999 h 0.0189 | front iou 1.000 h 0.0000 | plan iou 1.000 h 0.0049 PASS
+BEFORE potted-monstera 1:200 ventilation-draught | elevation iou 0.999 h 0.0189 | front iou 0.999 h 0.0063 | plan iou 1.000 h 0.0000 PASS
+BEFORE potted-monstera 1:200 freshly-watered | elevation iou 0.999 h 0.0189 | front iou 0.997 h 0.0063 | plan iou 1.000 h 0.0000 PASS
+BEFORE potted-monstera 1:200 drought-wilted | elevation iou 0.999 h 0.0248 | front iou 0.984 h 0.0278 | plan iou 0.992 h 0.0188 PASS
+BEFORE potted-monstera 1:100 still-air | elevation iou 0.997 h 0.0262 | front iou 0.998 h 0.0037 | plan iou 0.999 h 0.0037 PASS
+BEFORE potted-monstera 1:100 ventilation-draught | elevation iou 0.997 h 0.0112 | front iou 0.998 h 0.0037 | plan iou 0.999 h 0.0037 PASS
+BEFORE potted-monstera 1:100 freshly-watered | elevation iou 0.996 h 0.0225 | front iou 0.994 h 0.0053 | plan iou 0.999 h 0.0037 PASS
+BEFORE potted-monstera 1:100 drought-wilted | elevation iou 0.997 h 0.0262 | front iou 0.983 h 0.0262 | plan iou 0.989 h 0.0293 PASS
+BEFORE potted-monstera 1:50 still-air | elevation iou 0.992 h 0.0056 | front iou 0.990 h 0.0056 | plan iou 0.999 h 0.0019 PASS
+BEFORE potted-monstera 1:50 ventilation-draught | elevation iou 0.992 h 0.0056 | front iou 0.990 h 0.0084 | plan iou 0.999 h 0.0019 PASS
+BEFORE potted-monstera 1:50 freshly-watered | elevation iou 0.992 h 0.0075 | front iou 0.990 h 0.0094 | plan iou 0.999 h 0.0019 PASS
+BEFORE potted-monstera 1:50 drought-wilted | elevation iou 0.992 h 0.0056 | front iou 0.989 h 0.0611 MISS | plan iou 0.994 h 0.0109 FAIL

@@ -9,6 +9,10 @@ pub type SourceScope = Option<(semio_framework_job::OriginalSourceBinding, (semi
 /// 🪪️ Births the caller's actual decoder receipt through one funded empty native receive, so a lane that has not received yet claims under its real decoder identity instead of none; `Ok(())` while the receive is still being admitted.
 fn bind_decoder(cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{let mut outcome=None;if !cx.with_native_receiving(&mut outcome,|_,_|Ok(()))?{return Ok(())}let outcome=outcome.ok_or_else(||semio_framework_value::ValueError::invariant("original command scope decoder binding left no result"))?;if outcome.source_refusal.is_some()||outcome.call.is_err(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original command scope decoder binding refused").with_retained_progress(outcome.retained_progress()).into())}semio_framework_job::receive_original_receiving_work(cx,semio_framework_value::RetainedWorkOutcome{result:Ok::<_,semio_framework_value::ValueError>(semio_framework_value::RetainedCloneStep::Progress(Default::default())),work:0}).map(drop)}
 fn claim_scope(scope:&mut SourceScope,pending:bool,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if (*scope).is_some_and(|(scope,decoder)|scope.matches(cx)&&cx.native_receiving_identity()==Some(decoder)){return Ok(true)}if pending{return Ok(false)}if cx.native_receiving_identity().is_none(){bind_decoder(cx)?;return Ok(false)}let binding=semio_framework_job::OriginalSourceBinding::borrow(cx);let bytes=2*std::mem::size_of::<Option<(semio_framework_job::OriginalSourceBinding,(semio_framework_value::retained_clone::NativeAllocationIdentity,u64))>>();let p=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};if !cx.is_cancelled()&&!cx.should_yield()&&cx.fuel_remaining()>=1&&p.fits(cx.retained_grant()){cx.consume_retained(p)?;cx.consume_fuel(1);let decoder=cx.native_receiving_identity().ok_or_else(||semio_framework_value::ValueError::invariant("original command scope requires its actual decoder recipient"))?;*scope=Some((binding,decoder));}Ok(false)}
+/// 🪢️ Who blocks a lane of the command scope, printable without allocating: `holder=self|other|none queued=<position>|none waiting=<count> source_pending=<bool>`.
+#[derive(Clone,Copy)]
+pub struct OwnerChain{holder:&'static str,position:Option<usize>,waiting:usize,pending:bool}
+impl std::fmt::Display for OwnerChain{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{write!(f,"holder={} queued=",self.holder)?;match self.position{Some(at)=>write!(f,"{at}")?,None=>f.write_str("none")?}write!(f," waiting={} source_pending={}",self.waiting,self.pending)}}
 /// 🔐️ The number of lanes that may queue for the command scope: one per claiming lane.
 pub const COMMAND_LEASE_WAITERS:usize=8;
 /// 🪪️ The original caller binding with its decoder and retirement recipient identities: one lane of the reactor.
@@ -36,6 +40,11 @@ impl<K:Copy+PartialEq> Lease<K>{
  pub fn clear(&mut self){*self=Self::default()}
  /// 🧭️ Names why `key` does not hold the lease yet, for the silent-gate trace of a parked command.
  pub fn wait_reason(&self,key:K,pending:bool)->&'static str{if self.holds(key){"lease-held"}else if self.holder.is_some(){if self.queued(key){"lease-other-holder-queued"}else{"lease-other-holder"}}else if pending{"lease-source-pending"}else if self.waiters[0].is_some_and(|head|head!=key){"lease-behind-queue-head"}else{"lease-unpaid"}}
+ /// 🪢️ Names the owner chain blocking `key` for a silent-gate report: who holds the lease, the position of `key` in the queue, how many lanes wait and whether the command source is pending.
+ pub fn owner_chain(&self,key:K,pending:bool)->OwnerChain{
+  let holder=if self.holds(key){"self"}else if self.holder.is_some(){"other"}else{"none"};
+  OwnerChain{holder,position:self.waiters.iter().position(|waiter|*waiter==Some(key)),waiting:self.waiters.iter().flatten().count(),pending}
+ }
  /// 🎟️ True once this key holds the lease. A free lease is granted to the head of the queue only; every other key queues once. A grant or a queueing is committed only when `pay` affords it, and the granting turn itself answers false.
  pub fn arbitrate<E>(&mut self,key:K,pending:bool,pay:impl FnOnce()->Result<bool,E>)->Result<bool,E>{
   if self.holds(key){self.armed=false;return Ok(true)}
@@ -84,7 +93,7 @@ impl<A: ArtifactApp> HostEventRoutingCtx<'_, A> {
  /// 🔓️ Releases the command scope held or awaited by this lane; a lane calls it on every completion, error and close.
  pub fn release_original_command_scope(&mut self,cx:&semio_framework_job::StepContext<'_>)->bool{self.original_command_scope.release(cx)}
  pub fn capture_original_host_event_route(&mut self,meta:Option<&ActionMeta>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-  if !self.claim_original_command_scope(cx)?{let reason=match CommandLease::key(cx){Some(key)=>self.original_command_scope.wait_reason(key,self.shared_pending),None=>"lease-decoder-unbound"};if reason!="lease-source-pending"{cx.note_silent_gate(reason,None)}return Ok(false)}
+  if !self.claim_original_command_scope(cx)?{let reason=match CommandLease::key(cx){Some(key)=>self.original_command_scope.wait_reason(key,self.shared_pending),None=>"lease-decoder-unbound"};cx.note_silent_gate(reason,None);if let Some(key)=CommandLease::key(cx){semio_framework_job::StepContext::note_silent_gate_owners(format_args!("{}",self.original_command_scope.owner_chain(key,self.shared_pending)))}return Ok(false)}
   if self.host_events.routes.delivering{return Ok(true)}let Some(meta)=meta.filter(|meta|meta.view_state.is_some())else{return Ok(true)};if self.tools.live_runtime_instance_id!=Some(meta.instance_id)||meta.actor.as_str()!=self.stores.store.local_actor_id().0.as_str(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"host event routing requires its actual mounted actor and instance").into())}let captured=self.host_events.routes.capture(meta,cx)?;if !captured{cx.note_silent_gate("host-route#capture-pending",None)}Ok(captured)
  }
 }

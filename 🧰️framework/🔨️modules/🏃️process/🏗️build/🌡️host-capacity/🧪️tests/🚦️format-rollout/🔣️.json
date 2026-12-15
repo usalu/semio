@@ -1,0 +1,15 @@
+{
+  "source": 10,
+  "cases": [
+    { "name": "the installed reader reads the source format", "manifest": { "grantFormat": 10 }, "write": 10 },
+    { "name": "the installed reader is one format behind the source", "manifest": { "grantFormat": 9 }, "write": 9 },
+    { "name": "a reader newer than the source never raises the write format above the source", "manifest": { "grantFormat": 11 }, "write": 10 },
+    { "name": "a manifest without the field means the oldest supported format", "manifest": {}, "write": 9 },
+    { "name": "a manifest that is not an object means the oldest supported format", "manifest": "garbage", "write": 9 },
+    { "name": "no manifest means the oldest supported format", "manifest": null, "write": 9 },
+    { "name": "a format older than the oldest supported one means the oldest supported format", "manifest": { "grantFormat": 3 }, "write": 9 },
+    { "name": "a fractional format is no format", "manifest": { "grantFormat": 9.5 }, "write": 9 },
+    { "name": "a format given as text is no format", "manifest": { "grantFormat": "10" }, "write": 9 }
+  ],
+  "oldest": 9
+}

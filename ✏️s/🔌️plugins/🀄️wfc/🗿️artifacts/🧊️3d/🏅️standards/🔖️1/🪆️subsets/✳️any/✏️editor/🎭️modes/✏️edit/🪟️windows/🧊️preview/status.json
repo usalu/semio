@@ -1,0 +1,34 @@
+[
+  {
+    "cells": 0,
+    "assignments": 0,
+    "contradiction": false,
+    "solved": 0,
+    "en": "No slots authored yet.",
+    "de": "Noch keine Slots angelegt."
+  },
+  {
+    "cells": 3,
+    "assignments": 0,
+    "contradiction": false,
+    "solved": 0,
+    "en": "Not solved yet.",
+    "de": "Noch nicht gelöst."
+  },
+  {
+    "cells": 3,
+    "assignments": 2,
+    "contradiction": true,
+    "solved": 0,
+    "en": "Contradiction: no assignment satisfies these rules.",
+    "de": "Widerspruch: Keine Belegung erfüllt diese Regeln."
+  },
+  {
+    "cells": 3,
+    "assignments": 2,
+    "contradiction": false,
+    "solved": 2,
+    "en": "Solved 2 of 3 slots.",
+    "de": "2 von 3 Slots gelöst."
+  }
+]

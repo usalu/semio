@@ -46,7 +46,8 @@ export type HeldCargoPreparationV1=Readonly<{readonly [heldPreparationBrand]:tru
 type HeldPreparationScopeV1=Readonly<{control:ResourceLeaseControl;root:string;retainedSourceRoot?:string;manifest:string;packages:readonly string[];recipes:readonly CargoPreparationObservationV1[];lock:CargoPreparationInputV1;inputs:readonly CargoPreparationInputV1[];observations:readonly CargoPhysicalObservationV1[]}>;
 const heldPreparationsV1=new WeakMap<object,HeldPreparationScopeV1>();
 const heldPreparationChecksV1=new WeakMap<object,()=>Promise<void>>();
-class CargoBatchInvalidatedV1 extends Error{constructor(readonly change:CargoPreparationManifestChangedV1){super(change.message);}}
+class CargoBatchInvalidatedV1 extends Error{readonly change: CargoPreparationManifestChangedV1;
+constructor(change:CargoPreparationManifestChangedV1){super(change.message); this.change=change;}}
 /** 🪪️ Requires the exact live preparation lease and its issued control refinement. */
 export function requireHeldCargoPreparationV1(value:unknown,control:ResourceLeaseControl):Omit<HeldPreparationScopeV1,"control">{
  if(!value||typeof value!=="object")throw Error("Live held Cargo preparation required");const scope=heldPreparationsV1.get(value);if(!scope)throw Error("Live held Cargo preparation required");requireIssuedResourceControlRefinementV1(scope.control,control);return structuredClone({root:scope.root,...scope.retainedSourceRoot?{retainedSourceRoot:scope.retainedSourceRoot}:{},manifest:scope.manifest,packages:scope.packages,recipes:scope.recipes,lock:scope.lock,inputs:scope.inputs,observations:scope.observations});

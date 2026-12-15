@@ -13,7 +13,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,maximumQuiet:4}});
 const sample=(available:number,over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:1_000_000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
 const floor=evaluateHostCapacityV1(policy,sample(20000),[],[],0).floorMegabytes;
-const running:HostGrantV1={id:"runningaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:3584,admittedAtMs:0,observedMegabytes:3000,pid:5,startMs:1,bootAtMs:1};
+const running:HostGrantV1={id:"runningaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:3584,admittedAtMs:0,observedMegabytes:3000,priority:"interactive",pid:5,startMs:1,bootAtMs:1};
 const growth:HostRequestV1={id:"runningaaa1",operation:"run",priority:"batch",minimumJobs:2,preferredJobs:8,fixedMegabytes:1536,perJobMegabytes:2048,cpuPerJob:1};
 const grow:HostWaiterV1={request:growth,arrivedAtMs:0,pid:5,startMs:1,upgrade:true,grow:true};
 const fresh=(id:string,fixed:number,arrivedAtMs=900_000):HostWaiterV1=>({request:{id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs,pid:6,startMs:1});
@@ -55,7 +55,7 @@ function grow3(){
 }
 
 function grow4(){
- const hold=(observed:number):HostGrantV1=>({id:"holderaaaa1",operation:"command",jobs:1,cpu:1,reservedMegabytes:15620,admittedAtMs:0,observedMegabytes:observed,pid:7,startMs:1,bootAtMs:1});
+ const hold=(observed:number):HostGrantV1=>({id:"holderaaaa1",operation:"command",jobs:1,cpu:1,reservedMegabytes:15620,admittedAtMs:0,observedMegabytes:observed,priority:"batch",pid:7,startMs:1,bootAtMs:1});
  const course:HostWaiterV1={request:{id:"courseaaaa1",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1740,perJobMegabytes:0,cpuPerJob:1,quiet:true},arrivedAtMs:15_000,pid:8,startMs:1};
  const at=(nowMs:number,observed:number)=>evaluateHostCapacityV1(policy,sample(21095-(observed-20),{atMs:nowMs}),[hold(observed)],[course],nowMs).decisions[0]!;
  const ramp=policy.memory.rampMilliseconds;

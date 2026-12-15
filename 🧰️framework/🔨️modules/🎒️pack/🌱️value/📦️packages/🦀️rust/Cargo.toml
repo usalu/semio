@@ -35,5 +35,6 @@ semio-framework-value-native-owned = { path = "../../../../🌱️value/🛬️d
 
 [dev-dependencies]
 semio-framework-dsl = { path = "../../../../🗣️dsl/📦️packages/🦀️rust" }
+semio-framework-dsl-record-derive = { path = "../../../../🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.140", features = ["float_roundtrip"] }

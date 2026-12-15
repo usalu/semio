@@ -21,7 +21,8 @@ fn declared_verb_lane_name(lane: TypedOperationResultLane) -> &'static str {
         TypedOperationResultLane::Download => "download",
         TypedOperationResultLane::Terminal => "terminal",
         TypedOperationResultLane::Fault => "fault",
-    TypedOperationResultLane::Diagnostic => "diagnostic",
+        TypedOperationResultLane::Diagnostic => "diagnostic",
+        TypedOperationResultLane::CommitWitness => "commitWitness",
         }
 }
 

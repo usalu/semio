@@ -1,11 +1,12 @@
 import {Database} from "bun:sqlite";
 import phaseBudget from "./phase-budget.json" with {type:"json"};
+import refreshOutcomeRows from "./refresh-outcomes.json" with {type:"json"};
 import {expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {dirname,join,relative,sep} from "node:path";
 import {readUsedRecordV1,USED_RECORD_ENVIRONMENT_V1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
 import {nativeLocalTypecheckV1} from "../🟦️.ts";
-import {resolveTypecheckPathsV1,runTypecheckV1,typecheckArgumentsV1,typecheckCacheDirectoryV1} from "../../🟦️.ts";
+import {resolveTypecheckPathsV1,runTypecheckV1,typecheckStatusV1,typecheckArgumentsV1,typecheckCacheDirectoryV1} from "../../🟦️.ts";
 import policy from "../../🔣️.json" with {type:"json"};
 import compiler from "../../⚙️compiler/🔣️.json" with {type:"json"};
 import contract from "../🔣️.json" with {type:"json"};
@@ -116,4 +117,23 @@ test("local planning time excludes host admission and compiler service time",()=
   const expired=db.query("SELECT max(0,?1-?2)>=?3 AS expired");
   for(const row of phaseBudget)expect(Boolean((expired.get(row.wall,row.service,row.limit) as {expired:number}).expired)).toBe(row.expired);
  }finally{db.close();}
+});
+
+type RefreshOutcomeV1={name:string;answers:{unrefreshed:string[]}[];errors:number;drift:number;unrefreshed:string[];status:"passed"|"failed"};
+/** 🧪️ Reads the shared vectors into their type; a row that does not have the shape fails here, at the loader, not in an assertion. */
+const readRefreshOutcomesV1=(rows:unknown):RefreshOutcomeV1[]=>{
+ if(!Array.isArray(rows))throw new TypeError("refresh outcome vectors must be an array");
+ return rows.map((row:unknown,index)=>{
+  const value=row as Partial<Record<keyof RefreshOutcomeV1,unknown>>,strings=(item:unknown):item is string[]=>Array.isArray(item)&&item.every(entry=>typeof entry==="string");
+  if(typeof value.name!=="string"||!Array.isArray(value.answers)||value.answers.some(answer=>!strings((answer as {unrefreshed?:unknown}).unrefreshed))||!Number.isInteger(value.errors)||!Number.isInteger(value.drift)||!strings(value.unrefreshed)||(value.status!=="passed"&&value.status!=="failed"))throw new TypeError("refresh outcome vector "+index+" has the wrong shape");
+  return value as unknown as RefreshOutcomeV1;
+ });
+};
+test("a refresh outcome is judged by the vectors shared with the Rust twin",()=>{
+  const refreshOutcomes=readRefreshOutcomesV1(refreshOutcomeRows);
+  for(const row of refreshOutcomes){
+    const unrefreshed=row.answers.flatMap(answer=>answer.unrefreshed);
+    expect(unrefreshed,row.name).toEqual(row.unrefreshed);
+    expect(typecheckStatusV1(row.errors,row.drift,unrefreshed),row.name).toBe(row.status);
+  }
 });

@@ -52,6 +52,33 @@ pub fn render(document: &BitmapSnapshot, locale: semio_ui_locale::Locale) -> UiA
     let layers = crate::bitmap_layers_json("out", document.output.width, document.output.height, &document.input.palette, &[], &document.pinned);
     scene_surface(SURFACE_ID, ContractSurfaceKind::Canvas2d, &Canvas2dScene::base(0.0, 0.0, VIEW_ZOOM, layers), semio_plugin::surface_name(locale, "Output", "Ausgabe"), None)
 }
+
+struct PagedViewerOutput {
+    document: BitmapSnapshot,
+    pages: std::rc::Rc<semio_plugin::PreparedScenePages<Canvas2dScene>>,
+}
+
+thread_local! {
+    static PAGED_VIEWER_OUTPUT: std::cell::RefCell<Option<PagedViewerOutput>> = const { std::cell::RefCell::new(None) };
+}
+
+/// 🚚️ Publishes the complete authored pin scene through the addressed resource lane.
+pub fn render_with_resources(document: &BitmapSnapshot, locale: semio_ui_locale::Locale, requests: &semio_plugin::WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+    let cached = PAGED_VIEWER_OUTPUT.with(|slot| slot.borrow().as_ref().filter(|memo| memo.pages.window_id() == requests.window_id && memo.document == *document).map(|memo| memo.pages.clone()));
+    let pages = match cached {
+        Some(pages) => pages,
+        None => {
+            let layers = crate::bitmap_layers_json("out", document.output.width, document.output.height, &document.input.palette, &[], &document.pinned);
+            let scene = Canvas2dScene::base(0.0, 0.0, VIEW_ZOOM, layers);
+            let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(SURFACE_ID, &scene, requests.window_id)?);
+            let memo = (pages.payload_bytes() >= 512 * 1024).then(|| PagedViewerOutput { document: document.clone(), pages: pages.clone() });
+            PAGED_VIEWER_OUTPUT.with(|slot| *slot.borrow_mut() = memo);
+            pages
+        }
+    };
+    semio_plugin::scene_surface_from_pages(SURFACE_ID, ContractSurfaceKind::Canvas2d, &pages, semio_plugin::surface_name(locale, "Output", "Ausgabe"), None, requests)
+}
+
 //#endregion 🔖️Render
 
 //#region 🧪️Tests

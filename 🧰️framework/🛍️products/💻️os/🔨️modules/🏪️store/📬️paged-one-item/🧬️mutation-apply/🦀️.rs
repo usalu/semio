@@ -39,6 +39,7 @@ enum Action<'t,S:SnapshotProjection,M:RetainedMutation<S>>{
  CloseSemantics{owner:&'t mut RetainedMutationOwner<S,M>,context:RetainedMutationCloseContext<'t,M>},
  ClosePlan{plan:&'t mut RetainedDiffOwner<S,M::Diff>},
  ClosePlanOriginal{plan:&'t mut RetainedDiffOwner<S,M::Diff>},
+ CloseSource{source:&'t mut RetainedCloneSource<M::Diff>},
  CommitOriginalClose{plan:&'t mut RetainedDiffOwner<S,M::Diff>,diff:RetainedCloneRef<'t,M::Diff>,before:RetainedCloneRef<'t,S>,post:&'t mut S,handback:Option<OriginalPostHandback<'t>>},
 }
 /// 🛰️ Lends one turn's request to the resident producer; its results stay in the edit's own slots.
@@ -87,6 +88,12 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> ApplyProducer<S,M>{
     drop(plan.commit_handback_into(*diff,*before,post,*handback,Some(original),body,maximum,effect,inner,true)?);
     Ok(recorded(stash.take(),reply,|step|step.progress()))
    }
+   Action::CloseSource{source}=>match (original,recover){
+    (Some(loan),false)=>source.close_original_into(loan,body,effect,reply),
+    (Some(loan),true)=>source.recover_close_original_into(loan,body,effect,reply),
+    (None,false)=>source.close_into(body,effect,reply),
+    (None,true)=>source.recover_close_into(body,effect,reply),
+   },
    Action::ClosePlanOriginal{plan}=>{
     let original=original.ok_or_else(||fault("closing plan requires its original loan"))?;
     let mut stash=None;let inner=OriginalEffectReply::borrow(&mut stash)?;
@@ -189,6 +196,7 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> MutationApplyEdit<S,M>{
     Action::CloseSemantics{owner,context}=>Action::CloseSemantics{owner,context},
     Action::ClosePlan{plan}=>Action::ClosePlan{plan},
     Action::ClosePlanOriginal{..}|Action::CommitOriginalClose{..}=>return Err(fault("original close action requires its own retirement loan")),
+    Action::CloseSource{..}=>return Err(fault("diff source close requires its original receiving frame")),
     Action::AcknowledgePost{..}|Action::CancelUnstartedCommit=>return Err(fault("tracked Post action requires its resident receiving frame")),
    };
    let maximum=if matches!(&action,Action::Preflight{..}){EDIT_TURN_WORK}else{work};
@@ -272,25 +280,43 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
   if self.semantic_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{if let Some(owner)=self.semantics.as_mut(){owner.begin_close()}if let Some(plan)=self.plan.as_mut(){plan.begin_close()}if let Some(join)=self.join.as_mut(){join.begin_close()}}
   Some(RetainedWorkOutcome{result,work:u128::from(work)})
  }
- fn original_close_receiving_demand(&self,_:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize)->Result<Option<RetirementDemand>,ValueError>{
+ fn original_close_receiving_demand(&self,_:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,_:usize)->Result<Option<RetirementDemand>,ValueError>{
   if !self.closing||self.birth_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.semantic_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.decision_result.is_some()||self.preflight_result.is_some()||self.inverse_result.is_some()||self.semantics.is_some(){return Ok(None)}
-  if self.original_close_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{return self.original_close_effect.pending_demand().map(Some).ok_or_else(||fault("original plan close lost its receiving demand"))}
-  let Some(plan)=self.plan.as_ref()else{return Ok(None)};
-  if plan.terminal_is_empty()||!(plan.requires_original_birth()||plan.requires_original_control()){return Ok(None)}
-  if self.original_close_body.is_none(){return Ok(Some(scalar(size_of::<Option<usize>>())))}
-  let selected_body=self.original_close_body.unwrap_or(body);
-  Ok(Some(if plan.requires_original_birth(){plan.close_original_birth_demand(selected_body)?}else{plan.close_demand(selected_body)?}))
+  if self.original_close_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{return self.original_close_effect.pending_demand().map(Some).ok_or_else(||fault("original retained edit close lost its receiving demand"))}
+  if let Some(plan)=self.plan.as_ref(){
+   if plan.terminal_is_empty()||!(plan.requires_original_birth()||plan.requires_original_control()){return Ok(None)}
+   let Some(body)=self.original_close_body else{return Ok(Some(scalar(size_of::<Option<usize>>())))};
+   return Ok(Some(if plan.requires_original_birth(){plan.close_original_birth_demand(body)?}else{plan.close_demand(body)?}))
+  }
+  let Some(source)=self.source.as_ref().filter(|source|self.admission.is_none()&&!source.terminal_is_empty())else{return Ok(None)};
+  let Some(body)=self.original_close_body else{return Ok(Some(scalar(size_of::<Option<usize>>())))};
+  source.next_close_demand(body).map(Some)
  }
  fn original_close_pending_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{self.original_close_effect.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Retirement)}
  fn original_close_receiving_step(&mut self,mutations:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
   let mut work=0u64;let result=(||{
-   let demand=self.original_close_receiving_demand(mutations,body)?.ok_or_else(||fault("original plan close is not selected"))?;
+   let demand=self.original_close_receiving_demand(mutations,body)?.ok_or_else(||fault("original retained edit close is not selected"))?;
    if self.original_close_body.is_none(){
     let body_slot=&mut self.original_close_body;
     let turn=control.with_original_effect(demand,1,|effect|{let result=(||{if !effect.performed(1)?{return Ok::<_,ValueError>(RetainedCloneProgress::default())}*body_slot=Some(body);Ok(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<usize>>(),..Default::default()})})();(result,effect.performed_work())})?;
     return match turn{Some((result,used))=>{work=u64::try_from(used).unwrap_or(u64::MAX);result.map_err(Into::into)},None=>Ok(Default::default())};
    }
-   let body=self.original_close_body.ok_or_else(||fault("original plan close body is absent"))?;
+   let body=self.original_close_body.ok_or_else(||fault("original retained edit close body is absent"))?;
+   if self.plan.is_none(){
+    let source=self.source.as_mut().ok_or_else(||fault("original diff source close is absent"))?;
+    if self.original_close_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&source.requires_original_birth(){
+     let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+     return match control.with_original_close(|loan|Ok::<_,ValueError>(source.close_original_birth_step(loan,grant)))?{RetainedWorkPoll::Pending{work:used}=>{work=u64::try_from(used).unwrap_or(u64::MAX);Ok(Default::default())},RetainedWorkPoll::Complete(turn)=>{work=u64::try_from(turn.work).unwrap_or(u64::MAX);turn.result.map(|step|step.progress()).map_err(Into::into)}};
+    }
+    let quote=if self.original_close_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{source.next_close_work_demand(body)?}else{self.original_close_effect.pending_request().ok_or_else(||fault("original diff source close lost its receiving work"))?.1};
+    let authority=self.authority.as_mut().ok_or_else(||fault("retained edit authority is absent"))?;
+    let poll=control.receive_original_effect(demand,quote,&mut self.original_close_effect,authority,|control,effect,authority,slot|{
+     let turn=effect.work_source_turn();
+     if source.requires_original_control(){control.with_original_close(|loan|authority.drive(&mut Call{body,maximum:quote,turn,control:None,original:Some(loan),action:Action::CloseSource{source}},effect,slot))}
+     else{authority.drive(&mut Call{body,maximum:quote,turn,control:None,original:None,action:Action::CloseSource{source}},effect,slot)}
+    })?;
+    return framed(&mut work,poll,|failure|{let mut receiving=failure.receiving;receiving.retirement_failure=failure.child;receiving.work_refusal=failure.work_refusal;receiving})
+   }
    let plan=self.plan.as_mut().ok_or_else(||fault("original plan close is absent"))?;
    if self.original_close_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&plan.requires_original_birth(){
     let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
@@ -500,7 +526,8 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> MutationApplyEdit<S,M>{
    }
    Stage::Done=>unreachable!(),
   };
-  if self.stage==previous&&p==RetainedCloneProgress::default()&&self.last_work==0&&self.semantic_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&self.birth_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&self.projection_action.is_none(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"retained mutation edit stage was funded but neither advanced nor spent work: its work quote is below what the stage costs").into())}
+  if self.stage==previous&&p==RetainedCloneProgress::default()&&self.last_work==0&&self.semantic_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&self.birth_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&self.projection_action.is_none(){
+   return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"retained mutation edit stage was funded but neither advanced nor spent work: its work quote is below what the stage costs").into())}
   if self.stage!=previous&&p==RetainedCloneProgress::default(){p.copied_items=1;}
   Ok(PagedOneItemEditStep::Progress(Self::progress(grant,p)?))
  }
@@ -544,14 +571,19 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> MutationApplyEdit<S,M>{
    return Ok(moved())
   }
   if let Some(o)=self.semantics.as_mut(){if o.terminal_is_empty(){drop(self.semantics.take());return Ok(moved());}let step=Self::close_child(&mut self.authority,&mut self.close_action,effect,grant.maximum_copy_bytes,Action::CloseSemantics{owner:o,context:Self::context(mutations)})?;return Ok(RetainedCloneStep::Progress(step));}
-  if let Some(o)=self.plan.as_mut(){if o.terminal_is_empty(){drop(self.plan.take());return Ok(moved());}let step=Self::close_child(&mut self.authority,&mut self.close_action,effect,grant.maximum_copy_bytes,Action::ClosePlan{plan:o})?;return Ok(RetainedCloneStep::Progress(step));}
+  if let Some(o)=self.plan.as_mut(){if o.terminal_is_empty(){drop(self.plan.take());self.original_close_body=None;return Ok(moved());}let step=Self::close_child(&mut self.authority,&mut self.close_action,effect,grant.maximum_copy_bytes,Action::ClosePlan{plan:o})?;return Ok(RetainedCloneStep::Progress(step));}
   if let Some(a)=self.admission.as_mut(){
    if let Some(frame)=self.projection.as_mut(){if frame.phase()?==semio_framework_value::retained_clone::OriginalProjectionFramePhase::ReturnOwner{return Ok(RetainedCloneStep::Progress(a.return_projection_owner(frame,effect).result?.progress()))}let stage=a.projection_stage(&self.projection)?.ok_or_else(||fault("retained mutation projection stage is absent"))?;return match a.project_staged(&mut self.projection,&mut self.projection_action,stage,effect){RetainedWorkPoll::Pending{work}=>Err(RetirementPollExit::Pending(work)),RetainedWorkPoll::Complete(turn)=>turn.result.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(Into::into)};}
    if let Some(success)=a.projection_result(){if success{return Ok(RetainedCloneStep::Progress(a.discard_projection(effect).result?.progress()))}let mut failure=None;let step=a.take_projection_failure(&mut failure,effect).result?;if let Some(error)=failure{return Err(error.into())}return Ok(RetainedCloneStep::Progress(step.progress()))}
    if a.phase()=="ready"{let step=a.take_output(&mut self.source,&mut effect.nested(grant)).result?;if a.terminal_is_empty(){self.admission.take();}return Ok(RetainedCloneStep::Progress(step.progress()));}
    let mut back=None;let step=a.return_inputs(&mut back,&mut effect.nested(grant)).result?;if let Some((diff,()))=back{*self.diff=Some(diff);self.admission.take();}return Ok(RetainedCloneStep::Progress(step.progress()));
   }
-  if let Some(o)=self.source.as_mut(){if o.terminal_is_empty(){drop(self.source.take());return Ok(moved());}let step=RetirementPollExit::resume(o.close_step(grant.maximum_copy_bytes,&mut effect.nested(grant)))?;return Ok(RetainedCloneStep::Progress(step.progress()));}
+  if let Some(source)=self.source.as_mut(){
+   if source.terminal_is_empty(){drop(self.source.take());self.original_close_body=None;return Ok(moved());}
+   if source.requires_original_birth()||source.requires_original_control(){return Err(fault("retained diff source close requires its original receiving frame").into());}
+   let step=Self::close_child(&mut self.authority,&mut self.close_action,effect,grant.maximum_copy_bytes,Action::CloseSource{source})?;
+   return Ok(RetainedCloneStep::Progress(step));
+  }
   if !self.retirement.is_empty(){let step=RetirementPollExit::resume(self.retirement.step_granted(grant.maximum_copy_bytes,&mut effect.nested(grant)))?;return Ok(RetainedCloneStep::Progress(step.progress()));}
   if let Some(s)=self.retirement.begin_granted(&mut self.diff,&mut effect.nested(grant)).result?{return Ok(RetainedCloneStep::Progress(s.progress()));}
   if let Some(o)=self.inverse_close.as_mut(){if o.terminal_is_empty(){self.inverse_close=None;return Ok(moved());}let step=RetirementPollExit::resume(o.close_step(mutations,grant.maximum_copy_bytes,&mut effect.nested(grant)))?;return Ok(RetainedCloneStep::Progress(step.progress()));}

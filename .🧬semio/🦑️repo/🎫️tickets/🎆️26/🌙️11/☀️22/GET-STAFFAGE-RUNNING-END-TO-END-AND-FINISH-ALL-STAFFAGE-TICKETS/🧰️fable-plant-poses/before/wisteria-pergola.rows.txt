@@ -1,0 +1,16 @@
+BEFORE wisteria-pergola 1:500 flowering-calm | elevation iou 0.995 h 0.0563 | front iou 0.988 h 0.0493 | plan iou 0.992 h 0.0281 PASS
+BEFORE wisteria-pergola 1:500 breezy | elevation iou 0.996 h 0.0563 | front iou 0.993 h 0.0494 | plan iou 0.992 h 0.0281 PASS
+BEFORE wisteria-pergola 1:500 storm | elevation iou 0.984 h 0.0580 | front iou 0.993 h 0.0496 | plan iou 0.993 h 0.0281 PASS
+BEFORE wisteria-pergola 1:500 flowering-night | elevation iou 0.995 h 0.0563 | front iou 0.988 h 0.0493 | plan iou 0.992 h 0.0281 PASS
+BEFORE wisteria-pergola 1:200 flowering-calm | elevation iou 0.996 h 0.0525 | front iou 0.994 h 0.0525 | plan iou 0.995 h 0.0150 PASS
+BEFORE wisteria-pergola 1:200 breezy | elevation iou 0.996 h 0.0525 | front iou 0.994 h 0.0525 | plan iou 0.995 h 0.0150 PASS
+BEFORE wisteria-pergola 1:200 storm | elevation iou 0.985 h 0.0530 | front iou 0.992 h 0.0525 | plan iou 0.995 h 0.0106 PASS
+BEFORE wisteria-pergola 1:200 flowering-night | elevation iou 0.996 h 0.0525 | front iou 0.994 h 0.0525 | plan iou 0.995 h 0.0150 PASS
+BEFORE wisteria-pergola 1:100 flowering-calm | elevation iou 0.998 h 0.0075 | front iou 0.998 h 0.0075 | plan iou 0.997 h 0.0075 PASS
+BEFORE wisteria-pergola 1:100 breezy | elevation iou 0.998 h 0.0075 | front iou 0.999 h 0.0075 | plan iou 0.997 h 0.0075 PASS
+BEFORE wisteria-pergola 1:100 storm | elevation iou 0.998 h 0.0075 | front iou 0.995 h 0.0084 | plan iou 0.997 h 0.0075 PASS
+BEFORE wisteria-pergola 1:100 flowering-night | elevation iou 0.998 h 0.0075 | front iou 0.998 h 0.0075 | plan iou 0.997 h 0.0075 PASS
+BEFORE wisteria-pergola 1:50 flowering-calm | elevation iou 0.998 h 0.0053 | front iou 0.998 h 0.0037 | plan iou 0.997 h 0.0094 PASS
+BEFORE wisteria-pergola 1:50 breezy | elevation iou 0.998 h 0.0056 | front iou 0.998 h 0.0037 | plan iou 0.997 h 0.0096 PASS
+BEFORE wisteria-pergola 1:50 storm | elevation iou 0.998 h 0.0053 | front iou 0.995 h 0.0101 | plan iou 0.997 h 0.0096 PASS
+BEFORE wisteria-pergola 1:50 flowering-night | elevation iou 0.998 h 0.0053 | front iou 0.998 h 0.0037 | plan iou 0.997 h 0.0094 PASS

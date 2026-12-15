@@ -6,4 +6,4 @@ S="🎓️teaching/🏛️architecture/🧍️staffage"
 cd "$R" || exit 1
 id="$1"; shift
 mkdir -p "$L/../🗑️generated/sonnet-keyer"
-repo capacity run --memory=1200 --language=en -- repo tools exec bun -- "$S/🔨️modules/🗂️catalog/🩺️check/⚖️moment/🎹️keyer/🟦️.ts" --asset "$id" "$@" 2>&1 | grep -v '^Run 2026\|^\[capacity\]\|^\[tools\]\|^Waiting\|^Queued' > "$L/../🗑️generated/sonnet-keyer/$id.txt"
+repo capacity run --memory=1000 --language=en -- repo tools exec bun -- "$S/🔨️modules/🗂️catalog/🩺️check/⚖️moment/🎹️keyer/🟦️.ts" --asset "$id" "$@" 2>&1 | grep -v '^Run 2026\|^\[capacity\]\|^\[tools\]\|^Waiting\|^Queued' > "$L/../🗑️generated/sonnet-keyer/$id.txt"

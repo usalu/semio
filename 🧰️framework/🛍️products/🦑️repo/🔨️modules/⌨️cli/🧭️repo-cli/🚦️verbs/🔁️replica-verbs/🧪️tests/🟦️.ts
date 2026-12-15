@@ -8,7 +8,6 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
-import {classifyV1,reasonV1} from "../../../../../🤝️shared-worktree/🔁️replica/🧲️adopt/🟦️.ts";
 import {runReplicaCommandV1} from "../../../../../🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts";
 
 type Case=(typeof fixture.cases)[number];
@@ -45,14 +44,6 @@ for(const row of fixture.cases.filter(item=>item.engines.includes("typescript"))
   expect(contained(after.json,JSON.parse(readFileSync(file,"utf8")))).toBe(true);
  }
 },60_000);
-
-test("every row of the classification table is decided as declared",()=>{
- for(const row of fixture.classes){
-  const evidence=row.evidence??undefined,remote=row.remote??undefined,category=classifyV1((row.local??undefined) as never,remote as never,evidence as never);
-  expect(category??null,row.name).toBe(row.category as never);
-  expect(reasonV1(category,remote as never,evidence as never)??null,row.name).toBe(row.reason as never);
- }
-});
 
 test("every time vector reads as the runtime's Date.parse reads it",()=>{
  for(const row of fixture.times){

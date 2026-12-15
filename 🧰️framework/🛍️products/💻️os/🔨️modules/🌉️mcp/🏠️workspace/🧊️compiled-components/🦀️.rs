@@ -403,7 +403,7 @@ struct CompileFlight {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) struct CompileFlightState {
+pub(crate) struct CompileFlightState {
     pub requesters: usize,
     waiters: Vec<semio_framework_async_sync::oneshot::Sender<Result<(), GatewayError>>>,
     worker: Option<std::process::Child>,

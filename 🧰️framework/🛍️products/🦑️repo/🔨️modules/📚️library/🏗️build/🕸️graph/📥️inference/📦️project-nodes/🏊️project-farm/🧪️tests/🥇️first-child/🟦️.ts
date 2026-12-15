@@ -16,7 +16,8 @@ const roots:string[]=[];
 afterEach(async()=>{await closeProjectFarmsV1();for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});});
 class Scripted extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;
- constructor(readonly log:string[]){super();setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));}
+ readonly log: string[];
+ constructor(log:string[]){super(); this.log=log;setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));}
  send(message:{type:string;id?:number}){
   if(message.type==="run"){this.log.push("run");setImmediate(()=>this.emit("message",{type:"result",id:message.id,reply:{names:[],cpuMilliseconds:1},rssMegabytes:1}));}
   else if(message.type==="shutdown"){this.exitCode=0;setImmediate(()=>this.emit("exit"));}

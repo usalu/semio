@@ -22544,6 +22544,82 @@
    "expect": []
   }
  ],
+ "retirementAuthorities": [
+  {
+   "name": "a breach of probation written by a receiver that is not retired is honoured",
+   "record": {
+    "version": 1,
+    "originId": "m03",
+    "by": "m14",
+    "hlc": "0000001700000-000000-m14",
+    "wallMs": 1700000,
+    "reason": "probation: a put of a.ts differs from the head of its path",
+    "retired": true
+   },
+   "authorRetired": false,
+   "honored": true
+  },
+  {
+   "name": "a breach of probation written by a retired receiver is not honoured",
+   "record": {
+    "version": 1,
+    "originId": "m03",
+    "by": "m06",
+    "hlc": "0000001700000-000000-m06",
+    "wallMs": 1700000,
+    "reason": "probation: a put of a.ts differs from the head of its path",
+    "retired": true,
+    "autoLift": true
+   },
+   "authorRetired": true,
+   "honored": false
+  },
+  {
+   "name": "a retirement of the coordinator is honoured whoever it is",
+   "record": {
+    "version": 1,
+    "originId": "m03",
+    "by": "g1-server",
+    "hlc": "0000001700000-000000-g1-server",
+    "wallMs": 1700000,
+    "reason": "stale-base-write",
+    "retired": true
+   },
+   "authorRetired": true,
+   "honored": true
+  },
+  {
+   "name": "a retirement that the origin wrote about itself is honoured",
+   "record": {
+    "version": 1,
+    "originId": "m03",
+    "by": "m03",
+    "hlc": "0000001700000-000000-m03",
+    "wallMs": 1700000,
+    "reason": "probation: a put of a.ts differs from the head of its path",
+    "retired": true
+   },
+   "authorRetired": true,
+   "honored": true
+  },
+  {
+   "name": "a lift by a retired author is honoured because it frees the origin",
+   "record": {
+    "version": 1,
+    "originId": "m03",
+    "by": "m06",
+    "hlc": "0000001700000-000000-m06",
+    "wallMs": 1700000,
+    "reason": "",
+    "retired": false,
+    "probation": {
+     "untilMs": 5000000
+    }
+   },
+   "authorRetired": true,
+   "honored": true
+  }
+ ],
  "retirementAudits": [
   {
    "name": "a retirement in force without autoLift",

@@ -3,7 +3,7 @@
 use super::{array, tool_resolver, trusted_registry, Host};
 use crate::repo_cli::{capacity_observation, run_record::Run, script_runtime::{self, namespace}, version};
 use semio_framework_repo_library_build_unit_exec::tool_admission::declared_request;
-use semio_framework_repo_tool_report::{self as report, native_probe, Observation, Placement, Report, Verification, VersionProbe};
+use semio_framework_repo_tool_report::{self as report, complete as completeness, complete::{Answer, Answers}, native_probe, Observation, Placement, Report, Verification, VersionProbe};
 use serde_json::Value;
 use std::io::{self, Write};
 use std::path::Path;
@@ -97,6 +97,20 @@ impl Workspace<'_> {
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
+    fn complete(&self, probe: &VersionProbe, spec: &Value, manifest: &[u8], pin: &str, path: &str, build: &dyn Fn(&[String]) -> Command, prepare: &dyn Fn(&mut Command) -> bool, cancelled: &(dyn Fn() -> bool + Sync), observed: Report) -> Report {
+        let queries = completeness::queries(spec, pin);
+        let ask = |arguments: &Vec<String>| {
+            let mut command = build(arguments);
+            if cancelled() || !prepare(&mut command) { return Answer::default(); }
+            native_probe::ask(command, cancelled)
+        };
+        let answers = Answers { programs: queries.programs.iter().map(ask).collect(), components: ask(&queries.components), targets: ask(&queries.targets) };
+        let missing = completeness::missing(spec, &String::from_utf8_lossy(manifest), &answers);
+        if missing.is_empty() { return observed; }
+        probe.observe(Observation::Incomplete { pin, path, missing: &missing.join(", "), language: Some(self.language) })
+    }
+
     fn verify(&self, plan: Plan<'_>, record: Option<&Run>) -> Result<Report, i32> {
         if (self.cancelled)() { return Err(130); }
         if plan.probe.placement() == Placement::NodeAddon { return Ok(self.verify_node_addon(&plan.probe)); }
@@ -123,23 +137,34 @@ impl Workspace<'_> {
         if location.archive_binding().is_some_and(|(directory, binding)| {
             self.resolver.provisioned_directory(plan.entry, version, &binding).as_deref() != Some(directory)
         }) || !location.program().exists() { return Ok(missing()); }
-        let mut command = Command::new(location.program());
-        command.current_dir(self.root).env("SEMIO_LANGUAGE", self.language).args(&plan.arguments);
-        plan.probe.configure_child(&mut command);
         let toolchains = match plan.probe.placement() {
             Placement::Archive | Placement::Interpreter => None,
             _ => report::native_version()["toolchainsFile"].as_str().and_then(|path| read_document(&self.root.join(path))),
         };
-        native_probe::configure_path(&mut command, toolchains.as_ref().unwrap_or(&pin.document), self.tools, self.host, &self.runtimes);
-        if let Some(record) = record { record.command_environment(&mut command); }
-        plan.admission.run_scoped_with_cancellation(command, self.cancelled, |mut child, scope| {
+        let build = |arguments: &[String]| {
+            let mut command = Command::new(location.program());
+            command.current_dir(self.root).env("SEMIO_LANGUAGE", self.language).args(arguments);
+            plan.probe.configure_child(&mut command);
+            native_probe::configure_path(&mut command, toolchains.as_ref().unwrap_or(&pin.document), self.tools, self.host, &self.runtimes);
+            if let Some(record) = record { record.command_environment(&mut command); }
+            command
+        };
+        let command = build(&plan.arguments);
+        plan.admission.run_scoped_with_cancellation(command, self.cancelled, |mut command, scope| {
             let cancelled = || scope.stop().is_some();
             let observed = if !location.installed(self.tools, read_document, &cancelled) {
                 Ok(missing())
             } else {
-                scope.prepare(&mut child).map(|_| {
+                scope.prepare(&mut command).map(|_| {
                     semio_framework_repo_profile::mark("tools.verify.native-version.probe", Some(plan.id));
-                    native_probe::observe(&plan.probe, child, &plan.arguments, version, location.program(), &cancelled)
+                    let observed = native_probe::observe(&plan.probe, command, &plan.arguments, version, location.program(), &cancelled);
+                    match plan.probe.completeness().filter(|_| observed.passed()) {
+                        Some(spec) => {
+                            semio_framework_repo_profile::mark("tools.verify.native-complete.probe", Some(plan.id));
+                            self.complete(&plan.probe, spec, source.as_deref().unwrap_or_default(), version, &location.program().to_string_lossy(), &build, &|command| scope.prepare(command).is_ok(), &cancelled, observed)
+                        }
+                        None => observed,
+                    }
                 }).map_err(|error| { eprintln!("{error:?}"); 2 })
             };
             if cancelled() { return (Err(130), 130); }
@@ -222,6 +247,7 @@ pub(crate) fn serve(root: &Path, args: &[String], launcher: &Value, env: version
         let row = probe.row();
         let entry = array(&registry["tools"]).iter().find(|row| row["id"] == probe.registry_owner())?;
         let arguments = array(&row["probe"]["arguments"]).iter().map(|arg| arg.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()?;
+        if probe.placement() == Placement::Rustup && !probe.read_only_verification(entry, &arguments) { return None; }
         let (operation, kind) = probe.verification_admission(entry).or_else(||
             declared_request(registry, entry, row["locate"][0]["executable"].as_str()?, &arguments, false))?;
         let admission = capacity_observation::tool_admission(root, operation, kind, language, None, false)?;

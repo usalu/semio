@@ -2,7 +2,7 @@
 //! single-pixel cells; palette insert/remove/recolour), pins carry id-keyed row deltas. `absorb` composes the op lists in order and cancels or merges adjacent pairs that compose
 //! exactly; `inverse` replays the ops over the base to restore every overwritten value.
 
-use crate::schema::snapshot::{pin_key, read_region, resized_buffer, BitmapColor, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapSnapshot};
+use crate::schema::snapshot::{pin_key, read_region, resized_buffer, BitmapColor, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapSnapshot, BitmapSolver};
 use crate::standards::v1::subsets::any::schema::snapshot::write_region;
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -320,6 +320,8 @@ pub struct BitmapDiff {
     #[state(artifact)]
     pub seed: Option<u64>,
     #[state(artifact)]
+    pub solver: Option<BitmapSolver>,
+    #[state(artifact)]
     pub input: BitmapInputPatch,
     #[state(artifact)]
     pub palette: BitmapPaletteDelta,
@@ -343,6 +345,9 @@ impl protocol::ColdMutationDiff<BitmapSnapshot> for BitmapDiff {
         if later.seed.is_some() {
             self.seed = later.seed;
         }
+        if later.solver.is_some() {
+            self.solver = later.solver;
+        }
         self.input = composed_input(&self.input, later.input);
         self.palette = self.palette.composed(&later.palette);
         if later.output.is_some() {
@@ -362,6 +367,9 @@ impl protocol::ColdMutationDiff<BitmapSnapshot> for BitmapDiff {
         }
         if let Some(seed) = self.seed {
             next.seed = seed;
+        }
+        if let Some(solver) = self.solver {
+            next.solver = solver;
         }
         let base_buffer = base.input.indices().ok_or_else(|| protocol::MutationApplyError::new("mutation.apply.malformed-pixels", "the base input pixel buffer does not decode").at(["input", "pixels"]))?;
         let (width, height) = self.input.size.map_or((base.input.width, base.input.height), |size| (size.width, size.height));
@@ -408,7 +416,7 @@ impl protocol::ColdMutationDiff<BitmapSnapshot> for BitmapDiff {
 
 impl protocol::DiffAlgebra<BitmapSnapshot> for BitmapDiff {
     fn is_empty(&self) -> bool {
-        self.schema.is_none() && self.seed.is_none() && self.input.size.is_none() && self.input.writes.is_empty() && self.palette.is_empty() && self.output.is_none() && self.model.is_none() && self.pinned.is_empty()
+        self.schema.is_none() && self.seed.is_none() && self.solver.is_none() && self.input.size.is_none() && self.input.writes.is_empty() && self.palette.is_empty() && self.output.is_none() && self.model.is_none() && self.pinned.is_empty()
     }
 }
 
@@ -417,6 +425,7 @@ impl protocol::ColdDiffAlgebra<BitmapSnapshot> for BitmapDiff {
         Self {
             schema: self.schema.as_ref().map(|_| base.schema.clone()),
             seed: self.seed.map(|_| base.seed),
+            solver: self.solver.map(|_| base.solver),
             input: inverse_input_patch(&self.input, &base.input),
             palette: self.palette.inverse(&base.input.palette),
             output: self.output.map(|_| base.output),

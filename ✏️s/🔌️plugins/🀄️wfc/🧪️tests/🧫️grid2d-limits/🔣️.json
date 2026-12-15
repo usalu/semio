@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "maxExtent": 128,
+  "cases": [
+    {
+      "id": "largest-square",
+      "width": 128,
+      "height": 128,
+      "accepted": true
+    },
+    {
+      "id": "wide-strip",
+      "width": 128,
+      "height": 1,
+      "accepted": true
+    },
+    {
+      "id": "one-too-wide",
+      "width": 129,
+      "height": 8,
+      "accepted": false
+    },
+    {
+      "id": "one-too-tall",
+      "width": 8,
+      "height": 129,
+      "accepted": false
+    },
+    {
+      "id": "empty",
+      "width": 0,
+      "height": 4,
+      "accepted": false
+    }
+  ]
+}

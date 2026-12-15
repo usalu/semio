@@ -5,6 +5,7 @@ import {expect,test} from "bun:test";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {classifyWardenSubjectsV1,hostWardenMatchEvaluationsV1,HOST_WARDEN_TABLES_V1,shortenWardenBunRuntimeV1,unadmittedWardenRootsV1,wardenOwnerLabelV1,wardenTreeV1,type HostWardenRowV1} from "../../🟦️.ts";
+import {TEST_WARDEN_DOORS_V1} from "../🎛️policy/🟦️.ts";
 import sample from "./🔣️.json";
 
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url)),schema=fileURLToPath(new URL("../../🧬️schema/🔣️.json",import.meta.url));
@@ -97,6 +98,6 @@ test("the incident tree of 2026-12-10: an agent's direct script below the reposi
  const subjects=classifyWardenSubjectsV1(rows,HOST_WARDEN_TABLES_V1,{workspaces:[sample.workspace]});
  expect(subjects.map(subject=>[subject.pid,subject.kind,subject.admission,subject.canSuspend,subject.signal])).toEqual([[12,"script",512,false,"SIGTERM"]]);
  expect(subjects[0]!.megabytes,"the reaper below the script is counted in its tree").toBe(1010);
- expect(unadmittedWardenRootsV1(rows,subjects,[],undefined).map(subject=>subject.pid)).toEqual([12]);
- expect(unadmittedWardenRootsV1(rows,subjects,[{pid:11}],undefined).map(subject=>subject.pid),"a script below a granted ancestor is covered by its grant").toEqual([]);
+ expect(unadmittedWardenRootsV1(rows,subjects,[],undefined,TEST_WARDEN_DOORS_V1).map(subject=>subject.pid)).toEqual([12]);
+ expect(unadmittedWardenRootsV1(rows,subjects,[{pid:11}],undefined,TEST_WARDEN_DOORS_V1).map(subject=>subject.pid),"a script below a granted ancestor is covered by its grant").toEqual([]);
 });

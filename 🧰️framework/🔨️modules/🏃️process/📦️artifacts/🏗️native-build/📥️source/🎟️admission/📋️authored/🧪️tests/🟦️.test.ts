@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {test} from "bun:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
@@ -16,7 +17,7 @@ for(const row of fixture.cases)test("authored Cargo observation "+row.id,async()
 });
 
 test("physical manifest, lock and selected config changes invalidate their captured observations",async()=>{
- const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Ticket test artifact directory required");mkdirSync(base,{recursive:true});const workspace=mkdtempSync(join(base,"authored-")),manifest=join(workspace,"Cargo.toml"),config=join(workspace,".cargo/config.toml"),lock=join(workspace,"Cargo.lock");
+ const base=hermeticScratchRootV1("native-build");if(!base)throw Error("Ticket test artifact directory required");mkdirSync(base,{recursive:true});const workspace=mkdtempSync(join(base,"authored-")),manifest=join(workspace,"Cargo.toml"),config=join(workspace,".cargo/config.toml"),lock=join(workspace,"Cargo.lock");
  try{
   mkdirSync(join(workspace,".cargo"));writeFileSync(manifest,"manifest");writeFileSync(config,"config");
   const actual=await captureCargoAuthoredObservationsV1({root:workspace,workspace,cwd:workspace,manifests:[manifest],args:["build","--config",config]},control,(path,maximumBytes)=>readPhysicalCargoSourceV1(path,{version:1,root:workspace,maximumBytes,remainingFiles:1,expectedBytes:null},control));

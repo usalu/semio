@@ -652,9 +652,10 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
           <Textarea
             className="relative min-h-0 flex-1 resize-none bg-transparent font-mono text-xs text-transparent caret-foreground"
             id={`${node.surfaceId}.editor`}
-            lazy
+            lazy={!explicitDraft}
             rows={24}
             value={draft}
+            onChange={explicitDraft ? (event) => { if (!readOnly) changeDraft(event.target.value); } : undefined}
             placeholder={scene.language ? languageDocumentLabel : documentPlaceholderLabel}
             aria-label={valueSource?.label ?? (scene.language ? languageDocumentLabel : documentPlaceholderLabel)}
             readOnly={readOnly}

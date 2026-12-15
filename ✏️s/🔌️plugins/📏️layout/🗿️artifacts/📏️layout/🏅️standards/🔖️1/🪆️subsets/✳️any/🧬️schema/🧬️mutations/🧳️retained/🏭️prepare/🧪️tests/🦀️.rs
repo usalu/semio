@@ -8,6 +8,10 @@ use semio_framework_value_clone_source_testing::{FixtureSource,drive::drive};
 use std::sync::Arc;
 
 const EDIT_WORK:u64=1<<17;
+/// 🌱️ Quotes one edit turn at the larger of the fixed ceiling and the actual preparation birth work, which no later stage outweighs.
+fn edit_work()->u64{
+    EDIT_WORK.max(semio_os_command::retained::retained_mutation_birth_work::<LayoutSnapshot,LayoutMutation>().unwrap())
+}
 fn caller_grant()->RetainedCloneGrant{
     RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<25,maximum_release_bytes:1<<25,maximum_depth:256}
 }
@@ -44,13 +48,13 @@ impl LayoutEditFixture{
         }
         let before=before.borrow();
         let event=event.borrow();
-        let required=edit.advance_demands(before,event,post.read_mode(mode).unwrap(),body,EDIT_WORK).unwrap();
+        let required=edit.advance_demands(before,event,post.read_mode(mode).unwrap(),body,edit_work()).unwrap();
         let grant=grant(required);
         for _ in 0..128{
             let mut produced=None;
             let result=caller.turn_with_decoder(caller_grant(),decoder,|cx|{
                 let mut source_refusal=None;
-                let opened=cx.with_native_receiving_quoted(&mut source_refusal,(grant,EDIT_WORK),|receiving,_|{
+                let opened=cx.with_native_receiving_quoted(&mut source_refusal,(grant,edit_work()),|receiving,_|{
                     let access=post.access(mode)?;
                     let (denied,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||edit.advance(before,event,access,body,Default::default(),receiving));
                     assert_eq!(progress(&denied.unwrap()),Default::default());
@@ -66,7 +70,7 @@ impl LayoutEditFixture{
                     Ok(())
                 })?;
                 if !opened{return Ok(None)}
-                if let Some(source)=source_refusal{
+                if let Some(source)=source_refusal.filter(|source|source.source_refusal.is_some()||source.call.is_err()){
                     return Err(OriginalTurnFailure{effects:Default::default(),primary:OriginalTurnPrimary::NativeSource(source),receipt_refusal:None,context_refusal:None,work_refusal:None})
                 }
                 match produced.take().expect("native receiving selected one Layout edit turn"){
@@ -157,11 +161,12 @@ fn genuine_generic_issuer_decides_preflights_inverts_commits_and_executes_issued
    assert_eq!(post,expected,"{}",row["name"]);
    assert!(!row["accepted"].as_bool().unwrap()||accepted,"{}: accepted original retained command",row["name"]);
    assert_eq!(inverse.is_empty(),!row["accepted"].as_bool().unwrap());
-   if row.get("inverseKinds").is_some(){
-    if row["mutation"].get("CreateLayer").is_some(){assert!(matches!(&inverse[0],LayoutMutation::UpdateLayer(_)));assert!(matches!(&inverse[1],LayoutMutation::CreateLayer(_)));}
-    else{assert!(matches!(&inverse[0],LayoutMutation::UpdateCharacterStyle(_)));assert!(matches!(&inverse[1],LayoutMutation::CreateCharacterStyle(_)));}
+   if let Some(kinds)=row.get("inverseKinds"){
+    let actual:Vec<String>=inverse.iter().map(|inverse|format!("{inverse:?}").split('(').next().unwrap().to_owned()).collect();
+    let expected:Vec<&str>=kinds.as_array().unwrap().iter().map(|kind|kind.as_str().unwrap()).collect();
+    assert_eq!(actual,expected,"{}: exact issued inverse kinds",row["name"]);
    }
-   if let Some(expected)=row.get("messages"){assert_eq!(messages.len(),expected.as_array().unwrap().len(),"{}: exact retained diagnostic count",row["name"]);for(actual,expected)in messages.iter().zip(expected.as_array().unwrap()){let level=match actual.level{semio_framework_diagnostic::Severity::Warning=>"warning",semio_framework_diagnostic::Severity::Error=>"error",semio_framework_diagnostic::Severity::Fatal=>"fatal",_=>panic!("unexpected retained severity")};assert_eq!(level,expected["level"].as_str().unwrap());assert_eq!(actual.code.0,expected["code"].as_str().unwrap());assert_eq!(actual.message,expected["message"].as_str().unwrap());assert_eq!(actual.target,decode::<Vec<String>>(&expected["target"]));assert_eq!(actual.op_index,None)}}
+   if let Some(expected)=row.get("messages"){assert_eq!(messages.len(),expected.as_array().unwrap().len(),"{}: exact retained diagnostic count",row["name"]);for(actual,expected)in messages.iter().zip(expected.as_array().unwrap()){let level=match actual.level{semio_framework_diagnostic::Severity::Warning=>"warning",semio_framework_diagnostic::Severity::Error=>"error",semio_framework_diagnostic::Severity::Fatal=>"fatal",_=>panic!("unexpected retained severity")};assert_eq!(level,expected["level"].as_str().unwrap());assert_eq!(actual.code.0,expected["code"].as_str().unwrap());assert_eq!(actual.message,expected["message"].as_str().unwrap());assert_eq!(actual.target,decode::<Vec<String>>(&expected["target"]));assert_eq!(actual.op_index,Some(0),"{}: the accumulated message carries its operation index",row["name"])}}
    let mut restored=post;
    for back in inverse.iter().rev(){
     let(next,issued_back,back_messages,back_accepted)=execute(back,restored.clone(),restored,body);
@@ -184,7 +189,7 @@ fn genuine_generic_issuer_decides_preflights_inverts_commits_and_executes_issued
 fn ordinary_layout_cancellation_closes_real_semantic_diff_and_inverse_frontiers(){
  let corpus:serde_json::Value=serde_json::from_str(&crate::test_fixture_text("../../../../🧪️tests/🧫️fixtures/⚙️semantic/🔣️.json")).unwrap();
  let extra:serde_json::Value=serde_json::from_str(&crate::test_fixture_text("../../🧳️retained/🎚️simple/🧪️tests/🔣️.json")).unwrap();
- for row in corpus["cases"].as_array().unwrap().iter().take(1).chain(extra["commands"].as_array().unwrap().iter().filter(|row|(["SetPageGuides","SetStoryRuns","DeleteLink","DeleteStory","DeleteParagraphStyle","DeleteCharacterStyle","DeleteSpread","CreateLayer","CreateFrame","DeleteFrame","ChangeDataFields","SetPageParent","UpdateTextFrame","DeleteParentPage","SetPageBackgroundDrawing","CreateParentPage","SetPageSpread","DragFrames","RotateFrames","ScaleFrames","SetPageOverrides","ReplaceDocument"].iter().any(|kind|row["mutation"].get(*kind).is_some()))&&row["accepted"]==true)){
+ for row in corpus["cases"].as_array().unwrap().iter().take(1).chain(extra["commands"].as_array().unwrap().iter().filter(|row|(["ChangeLinkPath","SetPageGuides","SetStoryRuns","DeleteLink","DeleteStory","DeleteParagraphStyle","DeleteCharacterStyle","DeleteSpread","CreateLayer","CreateFrame","DeleteFrame","ChangeDataFields","SetPageParent","UpdateTextFrame","DeleteParentPage","SetPageBackgroundDrawing","CreateParentPage","SetPageSpread","DragFrames","RotateFrames","ScaleFrames","SetPageOverrides","ReplaceDocument"].iter().any(|kind|row["mutation"].get(*kind).is_some()))&&row["accepted"]==true)){
     for cut in[0,1,5,50,100,250,1000]{
         let original:LayoutSnapshot=decode(row.get("before").unwrap_or(&extra["base"]));
         let event:LayoutMutation=decode(&row["mutation"]);
@@ -351,4 +356,21 @@ fn parent_content_compares_original_frame_words_and_retires_interrupted_owners()
         let mut owner = FixtureSource::from_owner(edit.finish());
         while !owner.terminal_is_empty() { owner.close_once().unwrap(); }
     }
+}
+
+#[test]
+fn birth_is_quoted_at_the_whole_preparation_work_and_leaves_the_birth_stage() {
+    let birth=semio_os_command::retained::retained_mutation_birth_work::<LayoutSnapshot,LayoutMutation>().unwrap();
+    assert!(edit_work()>=birth,"the turn work quote covers the whole preparation birth");
+    let extra:serde_json::Value=serde_json::from_str(&crate::test_fixture_text("../../🧳️retained/🎚️simple/🧪️tests/🔣️.json")).unwrap();
+    let command:LayoutMutation=decode(&extra["commands"][0]["mutation"]);
+    let base:LayoutSnapshot=decode(&extra["base"]);
+    let mut edit=fixture(&command,base.clone(),base);
+    assert_eq!(edit.edit.stage() as u8,0,"a fresh edit starts at its birth stage");
+    for _ in 0..1_000_000{
+        if edit.edit.stage() as u8!=0{break}
+        edit.advance(4096);
+    }
+    assert_ne!(edit.edit.stage() as u8,0,"a funded birth turn advances out of the birth stage");
+    edit.finish();
 }

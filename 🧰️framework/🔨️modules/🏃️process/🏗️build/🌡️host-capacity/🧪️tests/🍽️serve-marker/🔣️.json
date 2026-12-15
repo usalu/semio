@@ -1,0 +1,9 @@
+{
+ "cases": [
+  {"name": "a resident service that only built so far may serve", "grant": {"operation": "interactive-service"}, "serves": true},
+  {"name": "a service that serves already keeps its first mark", "grant": {"operation": "interactive-service", "servingSinceMs": 5}, "serves": false},
+  {"name": "a lent service is not marked", "grant": {"operation": "interactive-service", "lentSinceMs": 7}, "serves": false},
+  {"name": "an ordinary command never serves", "grant": {"operation": "command"}, "serves": false},
+  {"name": "a cargo build never serves", "grant": {"operation": "cargo"}, "serves": false}
+ ]
+}

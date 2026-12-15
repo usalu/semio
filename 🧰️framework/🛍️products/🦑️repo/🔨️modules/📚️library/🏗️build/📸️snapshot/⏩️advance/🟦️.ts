@@ -8,7 +8,8 @@ import {snapshotSealedDigestV1} from "../🧮️digest/🟦️.ts";
 import digestSchema from "../🧮️digest/🧬️schema/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import {journalReadV1,type JournalCursorV1} from "../../📜️change-journal/🟦️.ts";
-import {snapshotCaptureV1,snapshotCopyConvergedV1,snapshotRemoveFileV1,snapshotEffectiveLimitsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotExcludedV1,snapshotLaneNameV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPolicyV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
+import {snapshotCaptureV1,snapshotCopyConvergedV1,snapshotRemoveFileV1,snapshotEffectiveLimitsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotObservedFilesV1,snapshotExcludedV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
+import {snapshotLaneNameV1,type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 import {snapshotLeaseGuardV1,snapshotLeaseTakeV1} from "../🔒️lease/🟦️.ts";
 import {snapshotEntryMaterializedV1,snapshotUnmaterializedEntriesV1} from "../📋️inventory/🟦️.ts";
 import {NEVER_INPUT_V1} from "../../🕸️graph/🧭️roster/🟨️.mjs";
@@ -18,15 +19,15 @@ const rules=policy as SnapshotPolicyV1;
 
 /** 🧱️ The persistent snapshot of a machine: one tree advanced from the replica journal, its state (generation, digest, journal cursor, moment of the last full verification) and the generation log the lane roots refresh from. */
 export type SnapshotBaseStateV1=Readonly<{version:1;generation:number;digest:string;files:number;cursor:JournalCursorV1;verifiedAtMs:number;advancedAtMs?:number;changelogFrom:number;updating?:true;closure?:string;workspaceRoots?:readonly string[];pending?:Readonly<Record<string,Readonly<{operation:string;sha256?:string}>>>}>;
-/** 📸️ What advancing the persistent snapshot did. */
-export type SnapshotAdvanceV1=Readonly<{generation:number;digest:string;files:number;via:"journal"|"listing";changed:number;rounds:number;consistent:boolean;moved?:readonly string[];seconds:number;lagSeconds:number;pending:number}>;
+/** 📸️ What advancing the persistent snapshot did: `witnessed` says a stat scan of the live closure checked the journal, `missed` counts the live changes it named that the journal had not. */
+export type SnapshotAdvanceV1=Readonly<{generation:number;digest:string;files:number;via:"journal"|"listing";changed:number;rounds:number;consistent:boolean;moved?:readonly string[];seconds:number;lagSeconds:number;pending:number;witnessed:boolean;missed:number}>;
 /** 🤝️ The shared generation: the generation a peer advanced while the caller waited for the lease is the caller's own advance when that advance began reading the journal after the caller arrived (strictly: within one millisecond the order is unknown) (every change made before the arrival was in the journal before the peer's first read, so the generation holds it, with exactly the lag of a solo advance), ended consistent (`advancedAtMs` is written only then), is not mid-update, belongs to the same closure rule and the caller names no paths of its own and did not ask for a fresh verification. Anything else returns undefined and the caller advances itself (the full walk when the journal cannot prove the cut).
  * @see ../🧪️tests/🤝️shared-generation/🟦️.ts */
 export function snapshotSharedAdvanceV1(state:SnapshotBaseStateV1|undefined,arrivedMs:number,request:Readonly<{heavy:readonly string[];fresh?:boolean;named?:boolean}>,limits:SnapshotPolicyV1=rules,now:()=>number=Date.now):SnapshotAdvanceV1|undefined{
  if(state===undefined||state.updating===true||request.fresh===true||request.named===true||state.advancedAtMs===undefined||state.advancedAtMs<=arrivedMs||state.workspaceRoots===undefined||state.closure===undefined)return undefined;
  const effective={...limits,roots:[...new Set([...limits.roots,...state.workspaceRoots])]} as SnapshotPolicyV1;
  if(closureKey(effective,request.heavy)!==state.closure||now()-state.verifiedAtMs>limits.incremental.fullVerifySeconds*1000)return undefined;
- return {generation:state.generation,digest:state.digest,files:state.files,via:"journal",changed:0,rounds:0,consistent:true,seconds:0,lagSeconds:0,pending:Object.keys(state.pending??{}).length};
+ return {generation:state.generation,digest:state.digest,files:state.files,via:"journal",changed:0,rounds:0,consistent:true,seconds:0,lagSeconds:0,pending:Object.keys(state.pending??{}).length,witnessed:true,missed:0};
 }
 /** 🎯️ Whether every path the caller names that belongs to the closure is exactly what the persistent snapshot holds (same identity as the manifest row, or absent on both sides): the files the caller just edited are then verified against the live tree, so a peer's generation that began after the caller arrived stays the caller's own and the caller does not advance the snapshot again behind the queue of the base lease.
  * @see ../🧪️tests/🤝️shared-generation/🟦️.ts */
@@ -284,9 +285,9 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
   const unresolved=Object.entries(state?.pending??{}).filter(([path,row])=>!pendingSettledV1(root,path,row)),generation=(state?.generation??0)+1,from=appendChangelog(paths,generation,changedPaths,state===undefined||state.updating===true,state,limits);
   snapshotWriteAtomicV1(paths.state,JSON.stringify({version:1,generation,digest:receipt.digest,files:receipt.files,cursor:state?.cursor??start?.cursor??{},verifiedAtMs:now(),...receipt.consistent?{advancedAtMs:began}:{},changelogFrom:from,closure:closureKey(limits,heavy),workspaceRoots,...unresolved.length?{pending:Object.fromEntries(unresolved)}:{}} satisfies SnapshotBaseStateV1));
   settle();
-  return {generation,digest:receipt.digest,files:receipt.files,via:"listing",changed:receipt.copied+receipt.removed,rounds:receipt.rounds,consistent:receipt.consistent,...receipt.moved===undefined?{}:{moved:receipt.moved},seconds:Math.round((now()-began)/10)/100,lagSeconds:0,pending:unresolved.length};
+  return {generation,digest:receipt.digest,files:receipt.files,via:"listing",changed:receipt.copied+receipt.removed,rounds:receipt.rounds,consistent:receipt.consistent,...receipt.moved===undefined?{}:{moved:receipt.moved},seconds:Math.round((now()-began)/10)/100,lagSeconds:0,pending:unresolved.length,witnessed:true,missed:0};
  }
- let intentStarted=false,cursor=state.cursor,rounds=0,consistent=false,newest=0,relist=false,loaded:ManifestV1|undefined;
+ let missed=0,intentStarted=false,cursor=state.cursor,rounds=0,consistent=false,newest=0,relist=false,loaded:ManifestV1|undefined;
  const changed=new Set<string>(),removed=new Set<string>(),extra=new Set((ports.extraPaths??[]).filter(path=>snapshotInClosureV1(path,heavy,limits))),unstable=new Set<string>();
  const belongs=(path:string)=>snapshotInClosureV1(path,heavy,limits);
  for(const explicit of ports.extraDirectories??[]){
@@ -313,6 +314,11 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
   const journal=read(ports.store!,cursor);cursor=journal.cursor;
   const batch=new Set<string>(round===1?[...extra,...pending.keys(),...redo]:unstable);
   for(const event of journal.events)if(snapshotInClosureV1(event.path,heavy,limits)||cargoRoster(event.path)){batch.add(event.path);newest=Math.max(newest,event.atMs);pending.set(event.path,{operation:event.operation,...event.sha256===undefined?{}:{sha256:event.sha256}});}
+  if(round===1){
+   const observed=await snapshotObservedFilesV1(root,heavy,limits,ports.signal),known=manifest().entries;
+   for(const [path,seen] of observed){if(batch.has(path)||!belongs(path))continue;const row=known[path];if(row===undefined||row[0]!==(typeof seen==="string"?seen:snapshotFingerprintV1(seen))){batch.add(path);missed++;}}
+   for(const path of Object.keys(known))if(!observed.has(path)&&!batch.has(path)&&belongs(path)){batch.add(path);missed++;}
+  }
   if(!batch.size){consistent=unstable.size===0;break;}
   (intentStarted?appendFileSync:writeFileSync)(paths.intent,JSON.stringify({g:state.generation,paths:[...batch]})+"\n");
   intentStarted=true;
@@ -374,7 +380,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
  }
  settle();
  if(relist&&closureKey(snapshotEffectiveLimitsV1(root,declared),heavy)!==state.closure)return snapshotAdvanceV1(request,{...ports,fresh:true},declared);
- return {generation,digest,files,via:"journal",changed:total,rounds,consistent,...consistent?{}:{moved:[...unstable].slice(0,limits.capture.movedExamples)},seconds:Math.round((now()-began)/10)/100,lagSeconds:newest===0?0:Math.max(0,Math.round((now()-newest)/1000)),pending:pending.size};
+ return {generation,digest,files,via:"journal",changed:total,rounds,consistent,...consistent?{}:{moved:[...unstable].slice(0,limits.capture.movedExamples)},seconds:Math.round((now()-began)/10)/100,lagSeconds:newest===0?0:Math.max(0,Math.round((now()-newest)/1000)),pending:pending.size,witnessed:true,missed};
 }
 
 const cloneDirectory=async(source:string,target:string,signal?:AbortSignal):Promise<void>=>{
@@ -395,8 +401,9 @@ const pinLaneManifestV1=(source:string,target:string):void=>{
 
 /** 🧩️ Carries the paths the lane cannot restore from its persistent base. */
 class SnapshotBaseCopyIncomplete extends Error{
- constructor(readonly paths:readonly string[]){
-  super("Source snapshot copy incomplete / Kopie der Quellmomentaufnahme unvollständig");
+ readonly paths: readonly string[];
+ constructor(paths:readonly string[]){
+  super("Source snapshot copy incomplete / Kopie der Quellmomentaufnahme unvollständig"); this.paths=paths;
  }
 }
 
@@ -542,7 +549,7 @@ export async function snapshotAcquireV1(request:Readonly<{root:string;lane:strin
    held.leave();held=await claim({...ports,fresh:false,extraPaths:[...ports.extraPaths??[],...error.paths]},false);
    advance=held.advance;lane=await refresh(advance.generation);
   }
-  const receipt:SnapshotReceiptV1={version:1,digest:advance.digest,files:advance.files,copied:lane.copied,removed:lane.removed,rounds:advance.rounds,consistent:advance.consistent,...advance.moved===undefined?{}:{moved:advance.moved},seconds:Math.round((now()-began)/10)/100,liveRoot:root,snapshotRoot:lane.directory,mode:request.mode,generation:advance.generation,via:advance.via,lagSeconds:advance.lagSeconds,pending:advance.pending};
+  const receipt:SnapshotReceiptV1={version:1,digest:advance.digest,files:advance.files,copied:lane.copied,removed:lane.removed,rounds:advance.rounds,consistent:advance.consistent,...advance.moved===undefined?{}:{moved:advance.moved},seconds:Math.round((now()-began)/10)/100,liveRoot:root,snapshotRoot:lane.directory,mode:request.mode,generation:advance.generation,via:advance.via,lagSeconds:advance.lagSeconds,pending:advance.pending,witnessed:advance.witnessed,missed:advance.missed};
   return Object.freeze(receipt);
  }finally{held.leave();}
 }

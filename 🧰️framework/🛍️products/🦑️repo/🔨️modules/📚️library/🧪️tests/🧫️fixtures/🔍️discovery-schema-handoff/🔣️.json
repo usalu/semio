@@ -7,8 +7,6 @@
     "renderArtifactPathProjectionRoot",
     "semanticArtifactEmptyFacetProjectionAuthority",
     "semanticExactOwnedFileCatalog",
-    "semanticOwnedFileHistoryProjectionAuthority",
-    "semanticOwnedFileProjectionAuthority",
     "semanticOwnedPrimaryFileProjectionAuthority",
     "semanticPackageProjectionAuthority",
     "semanticPackageProjectionCatalog",

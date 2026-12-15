@@ -4,7 +4,8 @@ import{closeSync,fstatSync,lstatSync,openSync,readFileSync,readSync,readdirSync,
 import{join,relative,sep}from"node:path";
 import{rmdirSync}from"node:fs";
 import{selectionRole}from"../../🏷️names/🟦️.ts";
-import{planBuildGraphSelectionRetirementV1}from"../../🪟️policy/🟦️.ts";
+import{planBuildGraphSelectionRetirementV1,planSupersededProgressRetirementV1}from"../../🪟️policy/🟦️.ts";
+import{scopeHeldV1}from"../../../../../../../../../🏗️build/🕸️graph/📥️load/💾️owner-checkpoint/🟦️.ts";
 import{createHash}from"node:crypto";
 import{fileURLToPath}from"node:url";
 import{runClosureReadCohortsV1}from"../../📡️session/🟦️.ts";
@@ -614,5 +615,66 @@ export async function retireBuildGraphSelectionsLruV1(root:string,port:Selection
   retired.add(next);remaining-=unit.bytes;
  }
  return report({remainingBytes:Math.max(0,remaining),retiredUnits:retired.size,retiredFiles,retiredBytes,busy:busy.size,referenced:inventory.filter(unit=>!retired.has(unit.identity)&&(unit.references.length>0||idle.has(unit.identity))).length,cancelled});
+}
+/** 📉️ What one pass over the owner checkpoint generations did: the generations found, retired (their bytes and files, a dry run counts no files), busy (their writer is taken) and kept (current, held, recently written, busy or empty). */
+export type SupersededProgressReportV1=Readonly<{scopes:number;retiredScopes:number;retiredFiles:number;retiredBytes:number;busy:number;kept:number;cancelled:boolean}>;
+type ProgressScopeV1=Readonly<{identity:string;directory:string;bytes:number;newestMs:number;holder:"live"|"dead"|"unknown"|"none";files:readonly string[];directories:readonly string[]}>;
+
+/** 📝️ Whether the holder record of a generation parses as the holder list, so a record that holds nobody alive is `dead` and a torn one `unknown`. */
+function recordedHoldersV1(directory:string):boolean{try{return Array.isArray((JSON.parse(readFileSync(join(directory,"holder.json"),"utf8"))as{holders?:unknown}).holders);}catch{return false;}}
+
+/** 🧺️ Inventories one owner checkpoint generation: every file with its bytes, the newest write and whether a living process holds it (`dead` a record without a living holder, `none` no record). */
+async function progressScopeV1(directory:string,identity:string,control:MemberScanControlV1):Promise<ProgressScopeV1|undefined>{
+ const files:string[]=[],directories:string[]=[],pending=[directory];let bytes=0,newest=0,scanned=0;
+ while(pending.length){
+  if(control.cancelled())return undefined;
+  const at=pending.pop()!;let entries;try{entries=readdirSync(at,{withFileTypes:true});}catch(error){if(absent(error))continue;throw error;}
+  directories.push(at);
+  for(const entry of entries){
+   if(++scanned%256===0){await turn();if(control.cancelled())return undefined;}
+   const path=join(at,entry.name);
+   if(entry.isDirectory()){pending.push(path);continue;}
+   let row;try{row=lstatSync(path);}catch(error){if(absent(error))continue;throw error;}
+   files.push(path);bytes+=row.size;newest=Math.max(newest,row.mtimeMs);
+  }
+ }
+ const holder=scopeHeldV1(directory)?"live":!files.includes(join(directory,"holder.json"))?"none":recordedHoldersV1(directory)?"dead":"unknown";
+ return Object.freeze({identity,directory,bytes,newestMs:Math.floor(newest),holder,files,directories});
+}
+
+/** ♻️ Retires the superseded owner checkpoint generations (`inference/progress/<identity>`) whatever the quota, the pins and the retirement plans: the generation a living holder or the caller (`exclude`) names stays, or the newest written when none lives; a busy writer is skipped, never waited for, and a generation written within the protected idle time stays. Selections are never touched. A dry run only plans.
+ * @see ./🧪️tests/♻️superseded-progress/🟦️.ts */
+export async function retireSupersededBuildGraphProgressV1(root:string,port:SelectionHoldPortV1,control:MemberScanControlV1,{dryRun=false,exclude=[],protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now()}:Readonly<{dryRun?:boolean;exclude?:readonly string[];protectedMilliseconds?:number;now?:number}>={}):Promise<SupersededProgressReportV1>{
+ const base=join(root,...S.progress.split("/")),scopes:ProgressScopeV1[]=[];let names:string[]=[];
+ try{names=readdirSync(base).filter(name=>selectionIdentityV1.test(name)).sort();}catch(error){if(!absent(error))throw error;}
+ if(names.length>S.maximumUnits)throw refuseCachingV1("invalid","storage.bounded-selection-retirement-units-required");
+ const report=(more:Partial<Mutable<SupersededProgressReportV1>>):SupersededProgressReportV1=>Object.freeze({scopes:scopes.length,retiredScopes:0,retiredFiles:0,retiredBytes:0,busy:0,kept:scopes.length,cancelled:false,...more});
+ for(const name of names){const scope=await progressScopeV1(join(base,name),name,control);if(!scope)return report({cancelled:true});scopes.push(scope);}
+ const named=(scope:ProgressScopeV1)=>scope.holder==="live"||exclude.includes("selections/"+scope.identity),
+  plan=planSupersededProgressRetirementV1({nowMs:now,protectedMs:protectedMilliseconds,scopes:scopes.map(scope=>({identity:scope.identity,bytes:scope.bytes,newestMs:scope.newestMs,holder:named(scope)?"live":scope.holder}))});
+ let retired=0,retiredFiles=0,retiredBytes=0,busy=0;
+ for(const identity of plan){
+  if(control.cancelled())return report({retiredScopes:retired,retiredFiles,retiredBytes,busy,kept:scopes.length-retired,cancelled:true});
+  const scope=scopes.find(row=>row.identity===identity)!;await control.progress(identity,retired,plan.length);await turn();
+  if(dryRun){retired++;retiredBytes+=scope.bytes;continue;}
+  const held=await port.hold("selection",identity,async()=>{
+   const fresh=await progressScopeV1(scope.directory,identity,control);
+   if(!fresh)return{state:"cancelled"as const,files:0,bytes:0};
+   if(fresh.holder==="live"||memberGroupProtectedV1(fresh.newestMs,now,protectedMilliseconds))return{state:"kept"as const,files:0,bytes:0};
+   let files=0,bytes=0;
+   for(const path of fresh.files){
+    if(files%256===255){await turn();if(control.cancelled())return{state:"cancelled"as const,files,bytes};}
+    let size;try{size=lstatSync(path).size;unlinkSync(path);}catch(error){if(absent(error))continue;throw error;}
+    files++;bytes+=size;
+   }
+   for(const directory of[...fresh.directories].sort((left,right)=>right.length-left.length))try{rmdirSync(directory);}catch(error){const code=(error as NodeJS.ErrnoException)?.code;if(code!=="ENOENT"&&code!=="ENOTEMPTY")throw error;}
+   return{state:"retired"as const,files,bytes};
+  });
+  if(!held.held){busy++;continue;}
+  retiredFiles+=held.value.files;retiredBytes+=held.value.bytes;
+  if(held.value.state==="cancelled")return report({retiredScopes:retired,retiredFiles,retiredBytes,busy,kept:scopes.length-retired,cancelled:true});
+  if(held.value.state==="retired")retired++;
+ }
+ return report({retiredScopes:retired,retiredFiles,retiredBytes,busy,kept:scopes.length-retired});
 }
 type Mutable<T>={-readonly[K in keyof T]:T[K]};

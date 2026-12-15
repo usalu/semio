@@ -1,0 +1,59 @@
+{
+ "policy": {
+  "headroomBasisPoints": 2000,
+  "minimumBytes": 2684354560,
+  "maximumBytes": 549755813888
+ },
+ "cases": [
+  {
+   "name": "roomy host fits the retained window",
+   "facts": {
+    "usedBytes": 0,
+    "volumeFreeBytes": 900000000000,
+    "hostFreeBytes": 800000000000,
+    "hostFloorBytes": 100000000000
+   },
+   "bytes": 549755813888
+  },
+  {
+   "name": "room above the floor less headroom",
+   "facts": {
+    "usedBytes": 10000000000,
+    "volumeFreeBytes": 400000000000,
+    "hostFreeBytes": 300000000000,
+    "hostFloorBytes": 100000000000
+   },
+   "bytes": 170000000000
+  },
+  {
+   "name": "volume smaller than host room decides",
+   "facts": {
+    "usedBytes": 0,
+    "volumeFreeBytes": 50000000000,
+    "hostFreeBytes": 800000000000,
+    "hostFloorBytes": 100000000000
+   },
+   "bytes": 40000000000
+  },
+  {
+   "name": "disk pressure shrinks to what it holds plus nothing",
+   "facts": {
+    "usedBytes": 60000000000,
+    "volumeFreeBytes": 5000000000,
+    "hostFreeBytes": 90000000000,
+    "hostFloorBytes": 100000000000
+   },
+   "bytes": 60000000000
+  },
+  {
+   "name": "never below the minimum",
+   "facts": {
+    "usedBytes": 1000,
+    "volumeFreeBytes": 0,
+    "hostFreeBytes": 0,
+    "hostFloorBytes": 100000000000
+   },
+   "bytes": 2684354560
+  }
+ ]
+}

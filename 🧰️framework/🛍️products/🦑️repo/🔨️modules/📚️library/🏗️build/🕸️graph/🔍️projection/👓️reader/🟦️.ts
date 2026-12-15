@@ -27,6 +27,14 @@ export function projectionRefusalV1(code:string,cause?:unknown):Error{
  return Error(`${message} [${code}]: ${row.en} / ${row.de}${typeof head==="string"&&head!==""?` — ${head}`:""}`,{cause});
 }
 
+/** ⚖️ Judges one captured worker result: exit 0 is an answer (a notice on stderr is no failure), the agreed decline status with no answer is a decline that takes the fallback, and anything else (another status, a signal, a decline with an answer) is a refusal named `code` that carries the stderr head.
+ * @see ./🧪️tests/🟦️.ts */
+export function judgeWorkerResultV1(result:Readonly<{status:number|null;signal:string|null;stdout:string;stderr:string}>,decline:number,code:"worker-status"|"current-status"="worker-status"):Readonly<{kind:"answer";stdout:string}|{kind:"decline"}>{
+ if(result.status===decline&&result.signal===null&&result.stdout==="")return{kind:"decline"};
+ if(result.status!==0||result.signal!==null)throw projectionRefusalV1(code,{status:result.status,signal:result.signal,stdoutBytes:Buffer.byteLength(result.stdout),stderrBytes:Buffer.byteLength(result.stderr),head:result.stderr.slice(0,400)});
+ return{kind:"answer",stdout:result.stdout};
+}
+
 /** 🔒️ Resolves the exact graph worker bound by the native launcher. */
 export async function projectionExecutableV1(root:string):Promise<string|undefined>{
  if(process.env[worker.environment]!=="1")return undefined;
@@ -55,10 +63,9 @@ export async function sendProjection(root:string,executable:string,argument:stri
  });
  checkResourceLeaseControl(control);
  requireIssuedResourceControlInvocationV1(control, original);
- if (result.status === worker.unavailable && result.signal === null) return undefined;
- if (result.status !== 0 || result.signal !== null) throw projectionRefusalV1("worker-status", {status:result.status,signal:result.signal});
- if (result.stderr !== "") throw projectionRefusalV1("worker-stderr", {stderrBytes:Buffer.byteLength(result.stderr),head:result.stderr.slice(0,400)});
- const answer = JSON.parse(result.stdout);
+ const verdict = judgeWorkerResultV1(result, worker.unavailable);
+ if (verdict.kind === "decline") return undefined;
+ const answer = JSON.parse(verdict.stdout);
  if (!answer || answer.version !== 1 || Object.keys(answer).length !== 2) throw projectionRefusalV1("worker-answer");
  return answer;
 }
@@ -202,12 +209,12 @@ async function bindCurrentProjectionV1(root:string,original:ScriptInvocation,con
    });
    requireIssuedResourceControlInvocationV1(control,original);
    checkResourceLeaseControl(control);
-   if(result.status===75&&result.signal===null&&result.stdout===""&&result.stderr===""){
+   const verdict=judgeWorkerResultV1(result,75,"current-status");
+   if(verdict.kind==="decline"){
     profileMarkV1(span+".unavailable");
     return undefined;
    }
-   if(result.status!==0||result.signal!==null||result.stderr!=="")throw projectionRefusalV1("current-status",{status:result.status,signal:result.signal,stdoutBytes:Buffer.byteLength(result.stdout),stderrBytes:Buffer.byteLength(result.stderr),head:result.stderr.slice(0,400)});
-   const answer=JSON.parse(result.stdout);
+   const answer=JSON.parse(verdict.stdout);
    if(validateJsonSchemaSubset(currentCatalogueTransport.definitions.Result,answer,currentCatalogueTransport).length)throw projectionRefusalV1("current-schema");
    return answer.current as CurrentProjectionResultV1;
   })));

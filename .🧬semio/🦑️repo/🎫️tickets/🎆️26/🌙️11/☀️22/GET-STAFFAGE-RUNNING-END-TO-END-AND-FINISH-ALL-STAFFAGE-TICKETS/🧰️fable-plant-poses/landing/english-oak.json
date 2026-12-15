@@ -20163,9 +20163,7 @@
      {
       "id": "leader-top",
       "kind": "polyhedron",
-      "bone": "leader",
-      "weights": [{"bone": "leader-top", "weight": 1}],
-      "transform": {"rotation": [0, 0, 0.0192672427, 0.9998143695], "translation": [2.406, 0, 0]},
+      "bone": "leader-top",
       "material": "oak-bark",
       "role": "body",
       "tone": 0.27,
@@ -219827,9 +219825,9 @@
      {
       "id": "fol-w-low-b3-t3",
       "kind": "polyhedron",
-      "bone": "trunk-upper",
+      "bone": "trunk",
       "weights": [{"bone": "br-w-low", "weight": 1}],
-      "transform": {"rotation": [0.1181642143, -0.127047472, 0.479368298, 0.8602919232], "translation": [1.680908, 4.6266084, 0.9422579]},
+      "transform": {"rotation": [0.1215326721, -0.1238291214, 0.502293179, 0.847111398], "translation": [4.4301377, 4.7101659, 0.9422579]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -224564,9 +224562,9 @@
      {
       "id": "fol-w-low-b4-t2",
       "kind": "polyhedron",
-      "bone": "trunk-upper",
+      "bone": "trunk",
       "weights": [{"bone": "br-w-low", "weight": 1}],
-      "transform": {"rotation": [0.1181642143, -0.127047472, 0.479368298, 0.8602919232], "translation": [1.680908, 4.6266084, 0.9422579]},
+      "transform": {"rotation": [0.1215326721, -0.1238291214, 0.502293179, 0.847111398], "translation": [4.4301377, 4.7101659, 0.9422579]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -227462,9 +227460,9 @@
      {
       "id": "fol-w-low-b4",
       "kind": "polyhedron",
-      "bone": "trunk-upper",
+      "bone": "trunk",
       "weights": [{"bone": "br-w-low", "weight": 1}],
-      "transform": {"rotation": [0.1181642143, -0.127047472, 0.479368298, 0.8602919232], "translation": [1.680908, 4.6266084, 0.9422579]},
+      "transform": {"rotation": [0.1215326721, -0.1238291214, 0.502293179, 0.847111398], "translation": [4.4301377, 4.7101659, 0.9422579]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -229406,9 +229404,9 @@
      {
       "id": "fol-w-low-b5-t1",
       "kind": "polyhedron",
-      "bone": "trunk-upper",
+      "bone": "trunk",
       "weights": [{"bone": "br-w-low", "weight": 1}],
-      "transform": {"rotation": [0.1181642143, -0.127047472, 0.479368298, 0.8602919232], "translation": [1.680908, 4.6266084, 0.9422579]},
+      "transform": {"rotation": [0.1215326721, -0.1238291214, 0.502293179, 0.847111398], "translation": [4.4301377, 4.7101659, 0.9422579]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -230570,9 +230568,9 @@
      {
       "id": "fol-w-low-b5-t2",
       "kind": "polyhedron",
-      "bone": "trunk-upper",
+      "bone": "trunk",
       "weights": [{"bone": "br-w-low", "weight": 1}],
-      "transform": {"rotation": [0.1181642143, -0.127047472, 0.479368298, 0.8602919232], "translation": [1.680908, 4.6266084, 0.9422579]},
+      "transform": {"rotation": [0.1215326721, -0.1238291214, 0.502293179, 0.847111398], "translation": [4.4301377, 4.7101659, 0.9422579]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -231794,9 +231792,9 @@
      {
       "id": "fol-w-low-b5-t3",
       "kind": "polyhedron",
-      "bone": "trunk-upper",
+      "bone": "trunk",
       "weights": [{"bone": "br-w-low", "weight": 1}],
-      "transform": {"rotation": [0.1181642143, -0.127047472, 0.479368298, 0.8602919232], "translation": [1.680908, 4.6266084, 0.9422579]},
+      "transform": {"rotation": [0.1215326721, -0.1238291214, 0.502293179, 0.847111398], "translation": [4.4301377, 4.7101659, 0.9422579]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -233408,9 +233406,9 @@
      {
       "id": "fol-w-low-b5",
       "kind": "polyhedron",
-      "bone": "trunk-upper",
+      "bone": "trunk",
       "weights": [{"bone": "br-w-low", "weight": 1}],
-      "transform": {"rotation": [0.1181642143, -0.127047472, 0.479368298, 0.8602919232], "translation": [1.680908, 4.6266084, 0.9422579]},
+      "transform": {"rotation": [0.1215326721, -0.1238291214, 0.502293179, 0.847111398], "translation": [4.4301377, 4.7101659, 0.9422579]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -346941,9 +346939,9 @@
      {
       "id": "fol-w-mid-b4",
       "kind": "polyhedron",
-      "bone": "leader",
+      "bone": "trunk-upper",
       "weights": [{"bone": "br-w-mid", "weight": 1}],
-      "transform": {"rotation": [-0.245631732, 0.1254353037, 0.4588055396, 0.8446469757], "translation": [1.7829052, 3.5924124, -2.2180948]},
+      "transform": {"rotation": [-0.2377261027, 0.1398401348, 0.4076923301, 0.8704699885], "translation": [5.000659, 3.3549651, -2.2180948]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -365680,9 +365678,9 @@
      {
       "id": "fol-e-mid-b4-t1",
       "kind": "polyhedron",
-      "bone": "leader",
+      "bone": "trunk-upper",
       "weights": [{"bone": "br-e-mid", "weight": 1}],
-      "transform": {"rotation": [-0.2742028176, -0.1293940147, -0.3972449596, 0.8661792227], "translation": [2.808954, -3.0686677, 2.2835805]},
+      "transform": {"rotation": [-0.2814216425, -0.1128355233, -0.4481211937, 0.8409859687], "translation": [5.2275001, -3.3808576, 2.2835805]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -366559,9 +366557,9 @@
      {
       "id": "fol-e-mid-b4-t2",
       "kind": "polyhedron",
-      "bone": "leader",
+      "bone": "trunk-upper",
       "weights": [{"bone": "br-e-mid", "weight": 1}],
-      "transform": {"rotation": [-0.2742028176, -0.1293940147, -0.3972449596, 0.8661792227], "translation": [2.808954, -3.0686677, 2.2835805]},
+      "transform": {"rotation": [-0.2814216425, -0.1128355233, -0.4481211937, 0.8409859687], "translation": [5.2275001, -3.3808576, 2.2835805]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -367273,9 +367271,9 @@
      {
       "id": "fol-e-mid-b4-t3",
       "kind": "polyhedron",
-      "bone": "leader",
+      "bone": "trunk-upper",
       "weights": [{"bone": "br-e-mid", "weight": 1}],
-      "transform": {"rotation": [-0.2742028176, -0.1293940147, -0.3972449596, 0.8661792227], "translation": [2.808954, -3.0686677, 2.2835805]},
+      "transform": {"rotation": [-0.2814216425, -0.1128355233, -0.4481211937, 0.8409859687], "translation": [5.2275001, -3.3808576, 2.2835805]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -368197,9 +368195,9 @@
      {
       "id": "fol-e-mid-b4",
       "kind": "polyhedron",
-      "bone": "leader",
+      "bone": "trunk-upper",
       "weights": [{"bone": "br-e-mid", "weight": 1}],
-      "transform": {"rotation": [-0.2742028176, -0.1293940147, -0.3972449596, 0.8661792227], "translation": [2.808954, -3.0686677, 2.2835805]},
+      "transform": {"rotation": [-0.2814216425, -0.1128355233, -0.4481211937, 0.8409859687], "translation": [5.2275001, -3.3808576, 2.2835805]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -721466,8 +721464,8 @@
       "de": "Budget: Die Facetten des Holzes, der Laubmassen und der Stäbe des Tragwerks sind ausgedünnt, ohne einen Eckpunkt zu verschieben, damit das Modell jeder Witterung unter 7,6 MiB bleibt. Ein Eckpunkt des Körpers geht nur dort in einem Nachbarn auf, wo in jeder der drei Ansichten die Facetten um ihn vorher und nachher dieselbe Fläche decken oder dort liegen, wo andere Körper die Ansicht decken; der Umriss der Eiche in Seiten-, Vorderansicht und Grundriss bleibt damit, wie er war. Jeder entfernte Eckpunkt bleibt auf 1 mm Papier an den neuen Facetten und innerhalb eines Zehntels des Radius seiner Masse (0,15 Radien eines Asts, Zweigs oder Stabs), jeder Körper behält mindestens vier Fünftel seines Volumens, und die Eckpunkte unter einem Transpirationsauslass bleiben."
      },
      {
-      "en": "Frames of the body at this scale: 249 solid(s) that the drawing shows as one outline with solids of other limbs are stated in the rest frame of the bone of that outline (leader, trunk-upper, trunk, leader-top) and each is carried by its own limb with skin weight 1, so the outline is their projection in every pose; no solid changed its place or its shape.",
-      "de": "Rahmen des Körpers in diesem Maßstab: 249 Körper, die die Zeichnung mit Körpern anderer Äste als einen Umriss zeigt, sind im Ruherahmen des Knochens dieses Umrisses angegeben (leader, trunk-upper, trunk, leader-top) und werden je von ihrem eigenen Ast mit Hautgewicht 1 getragen, so ist der Umriss in jeder Pose ihre Projektion; kein Körper hat seinen Ort oder seine Form geändert."
+      "en": "Frames of the body at this scale: 248 solid(s) that the drawing shows as one outline with solids of other limbs are stated in the rest frame of the bone of that outline (trunk-upper, leader, trunk, leader-top) and each is carried by its own limb with skin weight 1, so the outline is their projection in every pose; no solid changed its place or its shape.",
+      "de": "Rahmen des Körpers in diesem Maßstab: 248 Körper, die die Zeichnung mit Körpern anderer Äste als einen Umriss zeigt, sind im Ruherahmen des Knochens dieses Umrisses angegeben (trunk-upper, leader, trunk, leader-top) und werden je von ihrem eigenen Ast mit Hautgewicht 1 getragen, so ist der Umriss in jeder Pose ihre Projektion; kein Körper hat seinen Ort oder seine Form geändert."
      }
     ]
    },
@@ -725436,9 +725434,7 @@
      {
       "id": "leader-top",
       "kind": "polyhedron",
-      "bone": "leader",
-      "weights": [{"bone": "leader-top", "weight": 1}],
-      "transform": {"rotation": [0, 0, 0.0192672427, 0.9998143695], "translation": [2.406, 0, 0]},
+      "bone": "leader-top",
       "material": "oak-bark",
       "role": "body",
       "tone": 0.27,
@@ -905290,9 +905286,9 @@
      {
       "id": "fol-w-low-b4",
       "kind": "polyhedron",
-      "bone": "trunk-upper",
+      "bone": "trunk",
       "weights": [{"bone": "br-w-low", "weight": 1}],
-      "transform": {"rotation": [0.1181642143, -0.127047472, 0.479368298, 0.8602919232], "translation": [1.680908, 4.6266084, 0.9422579]},
+      "transform": {"rotation": [0.1215326721, -0.1238291214, 0.502293179, 0.847111398], "translation": [4.4301377, 4.7101659, 0.9422579]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -906709,7 +906705,7 @@
      {
       "id": "fol-w-low-b5",
       "kind": "polyhedron",
-      "bone": "trunk-upper",
+      "bone": "trunk",
       "weights": [{"bone": "br-w-low", "weight": 1}],
       "material": "oak-leaf-sun",
       "role": "body",
@@ -908109,8 +908105,8 @@
        ]
       ],
       "transform": {
-       "rotation": [0.1181642143, -0.127047472, 0.479368298, 0.8602919232],
-       "translation": [1.6819993, 4.6491119, 0.9422591]
+       "rotation": [0.1215326721, -0.1238291214, 0.502293179, 0.847111398],
+       "translation": [4.4300194, 4.7326955, 0.9422591]
       }
      },
      {
@@ -933708,9 +933704,9 @@
      {
       "id": "fol-e-mid-b4",
       "kind": "polyhedron",
-      "bone": "leader",
+      "bone": "trunk-upper",
       "weights": [{"bone": "br-e-mid", "weight": 1}],
-      "transform": {"rotation": [-0.2742028176, -0.1293940147, -0.3972449596, 0.8661792227], "translation": [2.808954, -3.0686677, 2.2835805]},
+      "transform": {"rotation": [-0.2814216425, -0.1128355233, -0.4481211937, 0.8409859687], "translation": [5.2275001, -3.3808576, 2.2835805]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -961409,9 +961405,9 @@
      {
       "id": "fol-e-mid-tip",
       "kind": "polyhedron",
-      "bone": "leader",
+      "bone": "trunk-upper",
       "weights": [{"bone": "fol-e-mid", "weight": 1}],
-      "transform": {"rotation": [-0.2388686876, -0.0334956206, -0.3993372261, 0.8845052704], "translation": [4.9385165, -5.0881096, 3.7297801]},
+      "transform": {"rotation": [-0.2404394429, -0.0192114771, -0.4513010685, 0.8591548982], "translation": [7.1018689, -5.6391586, 3.7297801]},
       "material": "oak-leaf-sun",
       "role": "body",
       "tone": 0.58,
@@ -1154205,8 +1154201,8 @@
       "de": "Budget: Die Facetten des Holzes, der Laubmassen und der Stäbe des Tragwerks sind ausgedünnt, ohne einen Eckpunkt zu verschieben, damit das Modell jeder Witterung unter 7,6 MiB bleibt. Ein Eckpunkt des Körpers geht nur dort in einem Nachbarn auf, wo in jeder der drei Ansichten die Facetten um ihn vorher und nachher dieselbe Fläche decken oder dort liegen, wo andere Körper die Ansicht decken; der Umriss der Eiche in Seiten-, Vorderansicht und Grundriss bleibt damit, wie er war. Jeder entfernte Eckpunkt bleibt auf 1 mm Papier an den neuen Facetten und innerhalb eines Zehntels des Radius seiner Masse (0,15 Radien eines Asts, Zweigs oder Stabs), jeder Körper behält mindestens vier Fünftel seines Volumens, und die Eckpunkte unter einem Transpirationsauslass bleiben."
      },
      {
-      "en": "Frames of the body at this scale: 113 solid(s) that the drawing shows as one outline with solids of other limbs are stated in the rest frame of the bone of that outline (leader, trunk-upper, trunk, leader-top) and each is carried by its own limb with skin weight 1, so the outline is their projection in every pose; no solid changed its place or its shape.",
-      "de": "Rahmen des Körpers in diesem Maßstab: 113 Körper, die die Zeichnung mit Körpern anderer Äste als einen Umriss zeigt, sind im Ruherahmen des Knochens dieses Umrisses angegeben (leader, trunk-upper, trunk, leader-top) und werden je von ihrem eigenen Ast mit Hautgewicht 1 getragen, so ist der Umriss in jeder Pose ihre Projektion; kein Körper hat seinen Ort oder seine Form geändert."
+      "en": "Frames of the body at this scale: 112 solid(s) that the drawing shows as one outline with solids of other limbs are stated in the rest frame of the bone of that outline (trunk-upper, leader, trunk, leader-top) and each is carried by its own limb with skin weight 1, so the outline is their projection in every pose; no solid changed its place or its shape.",
+      "de": "Rahmen des Körpers in diesem Maßstab: 112 Körper, die die Zeichnung mit Körpern anderer Äste als einen Umriss zeigt, sind im Ruherahmen des Knochens dieses Umrisses angegeben (trunk-upper, leader, trunk, leader-top) und werden je von ihrem eigenen Ast mit Hautgewicht 1 getragen, so ist der Umriss in jeder Pose ihre Projektion; kein Körper hat seinen Ort oder seine Form geändert."
      }
     ]
    },
@@ -1157575,9 +1157571,7 @@
      {
       "id": "leader-top",
       "kind": "polyhedron",
-      "bone": "leader",
-      "weights": [{"bone": "leader-top", "weight": 1}],
-      "transform": {"rotation": [0, 0, 0.0192672427, 0.9998143695], "translation": [2.406, 0, 0]},
+      "bone": "leader-top",
       "material": "oak-bark",
       "role": "body",
       "tone": 0.27,
@@ -1291579,8 +1291573,8 @@
       "de": "Budget: Die Facetten des Holzes, der Laubmassen und der Stäbe des Tragwerks sind ausgedünnt, ohne einen Eckpunkt zu verschieben, damit das Modell jeder Witterung unter 7,6 MiB bleibt. Ein Eckpunkt des Körpers geht nur dort in einem Nachbarn auf, wo in jeder der drei Ansichten die Facetten um ihn vorher und nachher dieselbe Fläche decken oder dort liegen, wo andere Körper die Ansicht decken; der Umriss der Eiche in Seiten-, Vorderansicht und Grundriss bleibt damit, wie er war. Jeder entfernte Eckpunkt bleibt auf 1 mm Papier an den neuen Facetten und innerhalb eines Zehntels des Radius seiner Masse (0,15 Radien eines Asts, Zweigs oder Stabs), jeder Körper behält mindestens vier Fünftel seines Volumens, und die Eckpunkte unter einem Transpirationsauslass bleiben."
      },
      {
-      "en": "Frames of the body at this scale: 10 solid(s) that the drawing shows as one outline with solids of other limbs are stated in the rest frame of the bone of that outline (leader, leader-top) and each is carried by its own limb with skin weight 1, so the outline is their projection in every pose; no solid changed its place or its shape.",
-      "de": "Rahmen des Körpers in diesem Maßstab: 10 Körper, die die Zeichnung mit Körpern anderer Äste als einen Umriss zeigt, sind im Ruherahmen des Knochens dieses Umrisses angegeben (leader, leader-top) und werden je von ihrem eigenen Ast mit Hautgewicht 1 getragen, so ist der Umriss in jeder Pose ihre Projektion; kein Körper hat seinen Ort oder seine Form geändert."
+      "en": "Frames of the body at this scale: 9 solid(s) that the drawing shows as one outline with solids of other limbs are stated in the rest frame of the bone of that outline (leader, leader-top) and each is carried by its own limb with skin weight 1, so the outline is their projection in every pose; no solid changed its place or its shape.",
+      "de": "Rahmen des Körpers in diesem Maßstab: 9 Körper, die die Zeichnung mit Körpern anderer Äste als einen Umriss zeigt, sind im Ruherahmen des Knochens dieses Umrisses angegeben (leader, leader-top) und werden je von ihrem eigenen Ast mit Hautgewicht 1 getragen, so ist der Umriss in jeder Pose ihre Projektion; kein Körper hat seinen Ort oder seine Form geändert."
      }
     ]
    },
@@ -1294679,9 +1294673,7 @@
      {
       "id": "leader-top",
       "kind": "polyhedron",
-      "bone": "leader",
-      "weights": [{"bone": "leader-top", "weight": 1}],
-      "transform": {"rotation": [0, 0, 0.0192672427, 0.9998143695], "translation": [2.406, 0, 0]},
+      "bone": "leader-top",
       "material": "oak-bark",
       "role": "body",
       "tone": 0.27,
@@ -1357714,8 +1357706,8 @@
       "de": "Budget: Die Facetten des Holzes, der Laubmassen und der Stäbe des Tragwerks sind ausgedünnt, ohne einen Eckpunkt zu verschieben, damit das Modell jeder Witterung unter 7,6 MiB bleibt. Ein Eckpunkt des Körpers geht nur dort in einem Nachbarn auf, wo in jeder der drei Ansichten die Facetten um ihn vorher und nachher dieselbe Fläche decken oder dort liegen, wo andere Körper die Ansicht decken; der Umriss der Eiche in Seiten-, Vorderansicht und Grundriss bleibt damit, wie er war. Jeder entfernte Eckpunkt bleibt auf 1 mm Papier an den neuen Facetten und innerhalb eines Zehntels des Radius seiner Masse (0,15 Radien eines Asts, Zweigs oder Stabs), jeder Körper behält mindestens vier Fünftel seines Volumens, und die Eckpunkte unter einem Transpirationsauslass bleiben."
      },
      {
-      "en": "Frames of the body at this scale: 4 solid(s) that the drawing shows as one outline with solids of other limbs are stated in the rest frame of the bone of that outline (leader, trunk-upper, leader-top) and each is carried by its own limb with skin weight 1, so the outline is their projection in every pose; no solid changed its place or its shape.",
-      "de": "Rahmen des Körpers in diesem Maßstab: 4 Körper, die die Zeichnung mit Körpern anderer Äste als einen Umriss zeigt, sind im Ruherahmen des Knochens dieses Umrisses angegeben (leader, trunk-upper, leader-top) und werden je von ihrem eigenen Ast mit Hautgewicht 1 getragen, so ist der Umriss in jeder Pose ihre Projektion; kein Körper hat seinen Ort oder seine Form geändert."
+      "en": "Frames of the body at this scale: 3 solid(s) that the drawing shows as one outline with solids of other limbs are stated in the rest frame of the bone of that outline (trunk-upper, leader-top) and each is carried by its own limb with skin weight 1, so the outline is their projection in every pose; no solid changed its place or its shape.",
+      "de": "Rahmen des Körpers in diesem Maßstab: 3 Körper, die die Zeichnung mit Körpern anderer Äste als einen Umriss zeigt, sind im Ruherahmen des Knochens dieses Umrisses angegeben (trunk-upper, leader-top) und werden je von ihrem eigenen Ast mit Hautgewicht 1 getragen, so ist der Umriss in jeder Pose ihre Projektion; kein Körper hat seinen Ort oder seine Form geändert."
      }
     ]
    }
@@ -1357986,19 +1357978,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-e-mid-b2-t1", "fol-e-mid-b2-t2", "fol-e-mid-b2-t3", "fol-e-mid-b2", "fol-e-mid-b3-t1", "fol-e-mid-b3-t2", "fol-e-mid-b3-t3", "fol-e-mid-b3", "fol-e-mid-tip"]
-      },
-      {
-       "id": "fol-e-mid-sun-leader",
-       "bone": "leader",
-       "role": "body",
-       "z": 1.09,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-e-mid-b4-t1", "fol-e-mid-b4-t2", "fol-e-mid-b4-t3", "fol-e-mid-b4"]
+       "of": ["fol-e-mid-b2-t1", "fol-e-mid-b2-t2", "fol-e-mid-b2-t3", "fol-e-mid-b2", "fol-e-mid-b3-t1", "fol-e-mid-b3-t2", "fol-e-mid-b3-t3", "fol-e-mid-b3", "fol-e-mid-b4-t1", "fol-e-mid-b4-t2", "fol-e-mid-b4-t3", "fol-e-mid-b4", "fol-e-mid-tip"]
       },
       {
        "id": "sv1-50-e-54",
@@ -1358118,7 +1358098,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-leader-n-b1-t3", "fol-leader-n-b1", "fol-leader-n-b2-t1", "fol-leader-n-b2-t2", "fol-leader-n-b2-t3", "fol-leader-n-b2", "fol-leader-n-b3-t1", "fol-leader-n-b3-t2", "fol-leader-n-b3-t3", "fol-leader-n-b3", "fol-leader-n-b4-t1", "fol-leader-n-b4-t2", "fol-leader-n-b4-t3", "fol-leader-n-b4", "fol-leader-n-tip"]
+       "of": ["fol-leader-n-b1-t1", "fol-leader-n-b1-t2", "fol-leader-n-b1-t3", "fol-leader-n-b1", "fol-leader-n-b2-t1", "fol-leader-n-b2-t2", "fol-leader-n-b2-t3", "fol-leader-n-b2", "fol-leader-n-b3-t1", "fol-leader-n-b3-t2", "fol-leader-n-b3-t3", "fol-leader-n-b3", "fol-leader-n-b4-t1", "fol-leader-n-b4-t2", "fol-leader-n-b4-t3", "fol-leader-n-b4", "fol-leader-n-tip"]
       },
       {
        "id": "sv1-50-e-16",
@@ -1358241,19 +1358221,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-low-b2-t1", "fol-w-low-b2-t2", "fol-w-low-b2-t3", "fol-w-low-b2", "fol-w-low-b3-t1", "fol-w-low-b3-t2", "fol-w-low-b3", "fol-w-low-b4-t1", "fol-w-low-b4-t3", "fol-w-low-tip"]
-      },
-      {
-       "id": "fol-w-low-sun-trunk-upper",
-       "bone": "trunk-upper",
-       "role": "body",
-       "z": 1.17,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-w-low-b3-t3", "fol-w-low-b4-t2", "fol-w-low-b4", "fol-w-low-b5-t1", "fol-w-low-b5-t2", "fol-w-low-b5-t3", "fol-w-low-b5"]
+       "of": ["fol-w-low-b2-t1", "fol-w-low-b2-t2", "fol-w-low-b2-t3", "fol-w-low-b2", "fol-w-low-b3-t1", "fol-w-low-b3-t2", "fol-w-low-b3-t3", "fol-w-low-b3", "fol-w-low-b4-t1", "fol-w-low-b4-t2", "fol-w-low-b4-t3", "fol-w-low-b4", "fol-w-low-b5-t1", "fol-w-low-b5-t2", "fol-w-low-b5-t3", "fol-w-low-b5", "fol-w-low-tip"]
       },
       {
        "id": "sv1-50-e-46",
@@ -1358325,7 +1358293,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-leader-s-b2-t1", "fol-leader-s-b2-t2", "fol-leader-s-b2-t3", "fol-leader-s-b2", "fol-leader-w-b1-t1", "fol-leader-w-b1-t2", "fol-leader-w-b1-t3", "fol-leader-w-b1", "fol-leader-w-b2-t1", "fol-leader-w-b2-t2", "fol-leader-w-b2-t3", "fol-leader-w-b2", "fol-leader-w-b3-t1", "fol-leader-w-b3-t2", "fol-leader-w-b3-t3", "fol-leader-w-b3", "fol-leader-w-b4-t1", "fol-leader-w-b4-t2", "fol-leader-w-b4-t3", "fol-leader-w-b4", "fol-leader-w-tip"]
+       "of": ["fol-leader-w-b1-t1", "fol-leader-w-b1-t2", "fol-leader-w-b1-t3", "fol-leader-w-b1", "fol-leader-w-b2-t1", "fol-leader-w-b2-t2", "fol-leader-w-b2-t3", "fol-leader-w-b2", "fol-leader-w-b3-t1", "fol-leader-w-b3-t2", "fol-leader-w-b3-t3", "fol-leader-w-b3", "fol-leader-w-b4-t1", "fol-leader-w-b4-t2", "fol-leader-w-b4-t3", "fol-leader-w-b4", "fol-leader-w-tip"]
       },
       {
        "id": "sv1-50-e-55",
@@ -1358409,7 +1358377,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-leader-e-b1-t1", "fol-leader-e-b1-t2", "fol-leader-e-b1-t3", "fol-leader-e-b1", "fol-leader-e-b2-t1", "fol-leader-e-b2-t2", "fol-leader-e-b2-t3", "fol-leader-e-b2", "fol-leader-e-b3-t1", "fol-leader-e-b3-t2", "fol-leader-e-b3-t3", "fol-leader-e-b3", "fol-leader-e-b4-t1", "fol-leader-e-b4-t2", "fol-leader-e-b4-t3", "fol-leader-e-b4", "fol-leader-n-b1-t2", "fol-leader-e-tip"]
+       "of": ["fol-leader-e-b1-t1", "fol-leader-e-b1-t2", "fol-leader-e-b1-t3", "fol-leader-e-b1", "fol-leader-e-b2-t1", "fol-leader-e-b2-t2", "fol-leader-e-b2-t3", "fol-leader-e-b2", "fol-leader-e-b3-t1", "fol-leader-e-b3-t2", "fol-leader-e-b3-t3", "fol-leader-e-b3", "fol-leader-e-b4-t1", "fol-leader-e-b4-t2", "fol-leader-e-b4-t3", "fol-leader-e-b4", "fol-leader-e-tip"]
       },
       {
        "id": "sv1-50-e-60",
@@ -1358737,7 +1358705,7 @@
       },
       {
        "id": "leader-top-trunk",
-       "bone": "leader",
+       "bone": "leader-top",
        "role": "body",
        "z": 1.4,
        "filled": true,
@@ -1359100,19 +1359068,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-mid-b2-t1", "fol-w-mid-b2-t2", "fol-w-mid-b2-t3", "fol-w-mid-b2", "fol-w-mid-b3-t1", "fol-w-mid-b3-t2", "fol-w-mid-b3-t3", "fol-w-mid-b3", "fol-w-mid-b4-t1", "fol-w-mid-b4-t2", "fol-w-mid-b4-t3", "fol-w-mid-tip"]
-      },
-      {
-       "id": "fol-w-mid-sun-leader",
-       "bone": "leader",
-       "role": "body",
-       "z": 1.59,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-w-mid-b4"]
+       "of": ["fol-w-mid-b2-t1", "fol-w-mid-b2-t2", "fol-w-mid-b2-t3", "fol-w-mid-b2", "fol-w-mid-b3-t1", "fol-w-mid-b3-t2", "fol-w-mid-b3-t3", "fol-w-mid-b3", "fol-w-mid-b4-t1", "fol-w-mid-b4-t2", "fol-w-mid-b4-t3", "fol-w-mid-b4", "fol-w-mid-tip"]
       },
       {
        "id": "sv1-50-e-47",
@@ -1359225,7 +1359181,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-se-mid-b2-t1", "fol-se-mid-b2-t2", "fol-se-mid-b2-t3", "fol-se-mid-b2", "fol-se-mid-b3-t1", "fol-se-mid-b3-t2", "fol-se-mid-b3-t3", "fol-se-mid-b3", "fol-se-mid-b4-t1", "fol-se-mid-b4-t2", "fol-se-mid-b4-t3", "fol-se-mid-b4", "fol-leader-n-b1-t1", "fol-se-mid-tip"]
+       "of": ["fol-se-mid-b2-t1", "fol-se-mid-b2-t2", "fol-se-mid-b2-t3", "fol-se-mid-b2", "fol-se-mid-b3-t1", "fol-se-mid-b3-t2", "fol-se-mid-b3-t3", "fol-se-mid-b3", "fol-se-mid-b4-t1", "fol-se-mid-b4-t2", "fol-se-mid-b4-t3", "fol-se-mid-b4", "fol-se-mid-tip"]
       },
       {
        "id": "sv1-50-e-29",
@@ -1359261,7 +1359217,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-leader-s-b1-t1", "fol-leader-s-b1-t2", "fol-leader-s-b1-t3", "fol-leader-s-b1", "fol-leader-s-b3-t1", "fol-leader-s-b3-t2", "fol-leader-s-b3-t3", "fol-leader-s-b3", "fol-leader-s-b4-t1", "fol-leader-s-b4-t2", "fol-leader-s-b4-t3", "fol-leader-s-b4", "fol-leader-s-tip"]
+       "of": ["fol-leader-s-b1-t1", "fol-leader-s-b1-t2", "fol-leader-s-b1-t3", "fol-leader-s-b1", "fol-leader-s-b2-t1", "fol-leader-s-b2-t2", "fol-leader-s-b2-t3", "fol-leader-s-b2", "fol-leader-s-b3-t1", "fol-leader-s-b3-t2", "fol-leader-s-b3-t3", "fol-leader-s-b3", "fol-leader-s-b4-t1", "fol-leader-s-b4-t2", "fol-leader-s-b4-t3", "fol-leader-s-b4", "fol-leader-s-tip"]
       },
       {
        "id": "sv1-50-e-36",
@@ -1359443,7 +1359399,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-low-b2-t1", "fol-w-low-b2-t2", "fol-w-low-b2-t3", "fol-w-low-b2", "fol-w-low-b3-t1", "fol-w-low-b3-t2", "fol-w-low-b3", "fol-w-low-b4-t1", "fol-w-low-b4-t3", "fol-w-low-tip"]
+       "of": ["fol-w-low-b2-t1", "fol-w-low-b2-t2", "fol-w-low-b2-t3", "fol-w-low-b2", "fol-w-low-b3-t1", "fol-w-low-b3-t2", "fol-w-low-b3-t3", "fol-w-low-b3", "fol-w-low-b4-t1", "fol-w-low-b4-t2", "fol-w-low-b4-t3", "fol-w-low-b4", "fol-w-low-b5-t1", "fol-w-low-b5-t2", "fol-w-low-b5-t3", "fol-w-low-b5", "fol-w-low-tip"]
       },
       {
        "id": "sv1-50-f-102",
@@ -1359491,7 +1359447,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-mid-b2-t1", "fol-w-mid-b2-t2", "fol-w-mid-b2-t3", "fol-w-mid-b2", "fol-w-mid-b3-t1", "fol-w-mid-b3-t2", "fol-w-mid-b3-t3", "fol-w-mid-b3", "fol-w-mid-b4-t1", "fol-w-mid-b4-t2", "fol-w-mid-b4-t3", "fol-w-mid-tip"]
+       "of": ["fol-w-mid-b2-t1", "fol-w-mid-b2-t2", "fol-w-mid-b2-t3", "fol-w-mid-b2", "fol-w-mid-b3-t1", "fol-w-mid-b3-t2", "fol-w-mid-b3-t3", "fol-w-mid-b3", "fol-w-mid-b4-t1", "fol-w-mid-b4-t2", "fol-w-mid-b4-t3", "fol-w-mid-b4", "fol-w-mid-tip"]
       },
       {
        "id": "sv1-50-f-75",
@@ -1359625,7 +1359581,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-leader-w-b1-t1", "fol-leader-w-b1-t2", "fol-leader-w-b1-t3", "fol-leader-w-b1", "fol-leader-w-b2-t1", "fol-leader-w-b2-t2", "fol-leader-w-b2", "fol-leader-w-b3-t1", "fol-leader-w-b3-t2", "fol-leader-w-b3-t3", "fol-leader-w-b3", "fol-leader-w-tip"]
+       "of": ["fol-leader-w-b1-t1", "fol-leader-w-b1-t2", "fol-leader-w-b1-t3", "fol-leader-w-b1", "fol-leader-w-b2-t1", "fol-leader-w-b2-t2", "fol-leader-w-b2-t3", "fol-leader-w-b2", "fol-leader-w-b3-t1", "fol-leader-w-b3-t2", "fol-leader-w-b3-t3", "fol-leader-w-b3", "fol-leader-w-b4-t1", "fol-leader-w-b4-t2", "fol-leader-w-b4-t3", "fol-leader-w-b4", "fol-leader-w-tip"]
       },
       {
        "id": "sv1-50-f-106",
@@ -1359724,7 +1359680,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-e-mid-b4-t1", "fol-e-mid-b4-t2", "fol-e-mid-b4-t3", "fol-e-mid-b4", "fol-nw-mid-b2-t1", "fol-nw-mid-b2-t2", "fol-nw-mid-b2-t3", "fol-nw-mid-b2", "fol-nw-mid-b3-t1", "fol-nw-mid-b3-t2", "fol-nw-mid-b3-t3", "fol-nw-mid-b3", "fol-nw-mid-b4-t1", "fol-nw-mid-b4-t2", "fol-nw-mid-b4-t3", "fol-nw-mid-b4", "fol-nw-mid-tip"]
+       "of": ["fol-nw-mid-b2-t1", "fol-nw-mid-b2-t2", "fol-nw-mid-b2-t3", "fol-nw-mid-b2", "fol-nw-mid-b3-t1", "fol-nw-mid-b3-t2", "fol-nw-mid-b3-t3", "fol-nw-mid-b3", "fol-nw-mid-b4-t1", "fol-nw-mid-b4-t2", "fol-nw-mid-b4-t3", "fol-nw-mid-b4", "fol-nw-mid-tip"]
       },
       {
        "id": "sv1-50-f-98",
@@ -1359760,7 +1359716,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-e-low-b3-t3", "fol-s-low-b2-t1", "fol-s-low-b2-t2", "fol-s-low-b2-t3", "fol-s-low-b2", "fol-s-low-b3-t1", "fol-s-low-b3-t2", "fol-s-low-b3-t3", "fol-s-low-b3", "fol-s-low-b4-t1", "fol-s-low-b4-t2", "fol-s-low-b4-t3", "fol-s-low-b4", "fol-s-low-b5-t1", "fol-s-low-b5-t2", "fol-s-low-b5-t3", "fol-s-low-b5", "fol-s-low-tip"]
+       "of": ["fol-s-low-b2-t1", "fol-s-low-b2-t2", "fol-s-low-b2-t3", "fol-s-low-b2", "fol-s-low-b3-t1", "fol-s-low-b3-t2", "fol-s-low-b3-t3", "fol-s-low-b3", "fol-s-low-b4-t1", "fol-s-low-b4-t2", "fol-s-low-b4-t3", "fol-s-low-b4", "fol-s-low-b5-t1", "fol-s-low-b5-t2", "fol-s-low-b5-t3", "fol-s-low-b5", "fol-s-low-tip"]
       },
       {
        "id": "sv1-50-f-73",
@@ -1359872,7 +1359828,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-leader-s-b1-t2", "fol-leader-s-b1-t3", "fol-leader-s-b1", "fol-leader-s-b2-t1", "fol-leader-s-b2-t2", "fol-leader-s-b2-t3", "fol-leader-s-b2", "fol-leader-s-b3-t1", "fol-leader-s-b3-t2", "fol-leader-s-b3-t3", "fol-leader-s-b3", "fol-leader-s-b4-t1", "fol-leader-s-b4-t2", "fol-leader-s-b4-t3", "fol-leader-s-b4", "fol-leader-s-tip"]
+       "of": ["fol-leader-s-b1-t1", "fol-leader-s-b1-t2", "fol-leader-s-b1-t3", "fol-leader-s-b1", "fol-leader-s-b2-t1", "fol-leader-s-b2-t2", "fol-leader-s-b2-t3", "fol-leader-s-b2", "fol-leader-s-b3-t1", "fol-leader-s-b3-t2", "fol-leader-s-b3-t3", "fol-leader-s-b3", "fol-leader-s-b4-t1", "fol-leader-s-b4-t2", "fol-leader-s-b4-t3", "fol-leader-s-b4", "fol-leader-s-tip"]
       },
       {
        "id": "sv1-50-f-109",
@@ -1360178,7 +1360134,7 @@
       },
       {
        "id": "leader-top-trunk",
-       "bone": "leader",
+       "bone": "leader-top",
        "role": "body",
        "z": 1.45,
        "filled": true,
@@ -1360535,7 +1360491,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-low-b4-t2", "fol-w-low-b4", "fol-n-low-b2-t1", "fol-n-low-b2-t2", "fol-n-low-b2-t3", "fol-n-low-b2", "fol-n-low-b3-t1", "fol-n-low-b3-t2", "fol-n-low-b3-t3", "fol-n-low-b3", "fol-n-low-b4-t1", "fol-n-low-b4-t2", "fol-n-low-b4-t3", "fol-n-low-b4", "fol-n-low-b5-t1", "fol-n-low-b5-t2", "fol-n-low-b5-t3", "fol-n-low-b5", "fol-n-low-tip"]
+       "of": ["fol-n-low-b2-t1", "fol-n-low-b2-t2", "fol-n-low-b2-t3", "fol-n-low-b2", "fol-n-low-b3-t1", "fol-n-low-b3-t2", "fol-n-low-b3-t3", "fol-n-low-b3", "fol-n-low-b4-t1", "fol-n-low-b4-t2", "fol-n-low-b4-t3", "fol-n-low-b4", "fol-n-low-b5-t1", "fol-n-low-b5-t2", "fol-n-low-b5-t3", "fol-n-low-b5", "fol-n-low-tip"]
       },
       {
        "id": "sv1-50-f-92",
@@ -1360607,7 +1360563,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-mid-b4", "fol-se-mid-b2-t1", "fol-se-mid-b2-t2", "fol-se-mid-b2-t3", "fol-se-mid-b2", "fol-se-mid-b3-t1", "fol-se-mid-b3-t2", "fol-se-mid-b3-t3", "fol-se-mid-b3", "fol-se-mid-b4-t1", "fol-se-mid-b4-t2", "fol-se-mid-b4-t3", "fol-se-mid-b4", "fol-leader-s-b1-t1", "fol-se-mid-tip"]
+       "of": ["fol-se-mid-b2-t1", "fol-se-mid-b2-t2", "fol-se-mid-b2-t3", "fol-se-mid-b2", "fol-se-mid-b3-t1", "fol-se-mid-b3-t2", "fol-se-mid-b3-t3", "fol-se-mid-b3", "fol-se-mid-b4-t1", "fol-se-mid-b4-t2", "fol-se-mid-b4-t3", "fol-se-mid-b4", "fol-se-mid-tip"]
       },
       {
        "id": "sv1-50-f-95",
@@ -1360693,7 +1360649,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-e-mid-b2-t1", "fol-e-mid-b2-t2", "fol-e-mid-b2-t3", "fol-e-mid-b2", "fol-e-mid-b3-t1", "fol-e-mid-b3-t2", "fol-e-mid-b3-t3", "fol-e-mid-b3", "fol-e-mid-tip"]
+       "of": ["fol-e-mid-b2-t1", "fol-e-mid-b2-t2", "fol-e-mid-b2-t3", "fol-e-mid-b2", "fol-e-mid-b3-t1", "fol-e-mid-b3-t2", "fol-e-mid-b3-t3", "fol-e-mid-b3", "fol-e-mid-b4-t1", "fol-e-mid-b4-t2", "fol-e-mid-b4-t3", "fol-e-mid-b4", "fol-e-mid-tip"]
       },
       {
        "id": "sv1-50-f-97",
@@ -1360741,7 +1360697,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-leader-w-b2-t3", "fol-leader-w-b4-t1", "fol-leader-w-b4-t2", "fol-leader-w-b4-t3", "fol-leader-w-b4", "fol-leader-e-b1-t1", "fol-leader-e-b1-t2", "fol-leader-e-b1-t3", "fol-leader-e-b1", "fol-leader-e-b2-t1", "fol-leader-e-b2-t2", "fol-leader-e-b2-t3", "fol-leader-e-b2", "fol-leader-e-b3-t1", "fol-leader-e-b3-t2", "fol-leader-e-b3-t3", "fol-leader-e-b3", "fol-leader-e-b4-t1", "fol-leader-e-b4-t2", "fol-leader-e-b4-t3", "fol-leader-e-b4", "fol-leader-e-tip"]
+       "of": ["fol-leader-e-b1-t1", "fol-leader-e-b1-t2", "fol-leader-e-b1-t3", "fol-leader-e-b1", "fol-leader-e-b2-t1", "fol-leader-e-b2-t2", "fol-leader-e-b2-t3", "fol-leader-e-b2", "fol-leader-e-b3-t1", "fol-leader-e-b3-t2", "fol-leader-e-b3-t3", "fol-leader-e-b3", "fol-leader-e-b4-t1", "fol-leader-e-b4-t2", "fol-leader-e-b4-t3", "fol-leader-e-b4", "fol-leader-e-tip"]
       },
       {
        "id": "fol-leader-e",
@@ -1360789,7 +1360745,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-low-b3-t3", "fol-w-low-b5-t1", "fol-w-low-b5-t2", "fol-w-low-b5-t3", "fol-w-low-b5", "fol-e-low-b2-t1", "fol-e-low-b2-t2", "fol-e-low-b2-t3", "fol-e-low-b2", "fol-e-low-b3-t1", "fol-e-low-b3-t2", "fol-e-low-b3", "fol-e-low-b4-t1", "fol-e-low-b4-t2", "fol-e-low-b4-t3", "fol-e-low-b4", "fol-e-low-b5-t1", "fol-e-low-b5-t2", "fol-e-low-b5-t3", "fol-e-low-b5", "fol-e-low-tip"]
+       "of": ["fol-e-low-b2-t1", "fol-e-low-b2-t2", "fol-e-low-b2-t3", "fol-e-low-b2", "fol-e-low-b3-t1", "fol-e-low-b3-t2", "fol-e-low-b3-t3", "fol-e-low-b3", "fol-e-low-b4-t1", "fol-e-low-b4-t2", "fol-e-low-b4-t3", "fol-e-low-b4", "fol-e-low-b5-t1", "fol-e-low-b5-t2", "fol-e-low-b5-t3", "fol-e-low-b5", "fol-e-low-tip"]
       },
       {
        "id": "br-e-low",
@@ -1361199,19 +1361155,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-low-b2-t1", "fol-w-low-b2-t2", "fol-w-low-b2-t3", "fol-w-low-b2", "fol-w-low-b3-t1", "fol-w-low-b3-t2", "fol-w-low-b3", "fol-w-low-b4-t1", "fol-w-low-b4-t3", "fol-w-low-tip"]
-      },
-      {
-       "id": "fol-w-low-sun-trunk-upper",
-       "bone": "trunk-upper",
-       "role": "body",
-       "z": 1.19,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-w-low-b3-t3", "fol-w-low-b4-t2", "fol-w-low-b4", "fol-w-low-b5-t1", "fol-w-low-b5-t2", "fol-w-low-b5-t3", "fol-w-low-b5"]
+       "of": ["fol-w-low-b2-t1", "fol-w-low-b2-t2", "fol-w-low-b2-t3", "fol-w-low-b2", "fol-w-low-b3-t1", "fol-w-low-b3-t2", "fol-w-low-b3-t3", "fol-w-low-b3", "fol-w-low-b4-t1", "fol-w-low-b4-t2", "fol-w-low-b4-t3", "fol-w-low-b4", "fol-w-low-b5-t1", "fol-w-low-b5-t2", "fol-w-low-b5-t3", "fol-w-low-b5", "fol-w-low-tip"]
       },
       {
        "id": "sv1-50-p-174",
@@ -1361451,7 +1361395,7 @@
        "region": "trunk-bark",
        "material": "oak-bark",
        "kind": "body",
-       "of": ["leader", "leader-top"]
+       "of": ["leader"]
       },
       {
        "id": "fol-e-low-sun",
@@ -1361989,19 +1361933,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-mid-b2-t1", "fol-w-mid-b2-t2", "fol-w-mid-b2-t3", "fol-w-mid-b2", "fol-w-mid-b3-t1", "fol-w-mid-b3-t2", "fol-w-mid-b3-t3", "fol-w-mid-b3", "fol-w-mid-b4-t1", "fol-w-mid-b4-t2", "fol-w-mid-b4-t3", "fol-w-mid-tip"]
-      },
-      {
-       "id": "fol-w-mid-sun-leader",
-       "bone": "leader",
-       "role": "body",
-       "z": 1.45,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-w-mid-b4"]
+       "of": ["fol-w-mid-b2-t1", "fol-w-mid-b2-t2", "fol-w-mid-b2-t3", "fol-w-mid-b2", "fol-w-mid-b3-t1", "fol-w-mid-b3-t2", "fol-w-mid-b3-t3", "fol-w-mid-b3", "fol-w-mid-b4-t1", "fol-w-mid-b4-t2", "fol-w-mid-b4-t3", "fol-w-mid-b4", "fol-w-mid-tip"]
       },
       {
        "id": "sv1-50-p-178",
@@ -1362073,19 +1362005,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-e-mid-b2-t1", "fol-e-mid-b2-t2", "fol-e-mid-b2-t3", "fol-e-mid-b2", "fol-e-mid-b3-t1", "fol-e-mid-b3-t2", "fol-e-mid-b3-t3", "fol-e-mid-b3", "fol-e-mid-tip"]
-      },
-      {
-       "id": "fol-e-mid-sun-leader",
-       "bone": "leader",
-       "role": "body",
-       "z": 1.48,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-e-mid-b4-t1", "fol-e-mid-b4-t2", "fol-e-mid-b4-t3", "fol-e-mid-b4"]
+       "of": ["fol-e-mid-b2-t1", "fol-e-mid-b2-t2", "fol-e-mid-b2-t3", "fol-e-mid-b2", "fol-e-mid-b3-t1", "fol-e-mid-b3-t2", "fol-e-mid-b3-t3", "fol-e-mid-b3", "fol-e-mid-b4-t1", "fol-e-mid-b4-t2", "fol-e-mid-b4-t3", "fol-e-mid-b4", "fol-e-mid-tip"]
       },
       {
        "id": "sv1-50-p-132",
@@ -1362182,6 +1362102,18 @@
         "z0": 8.135461,
         "z1": 8.135465
        }
+      },
+      {
+       "id": "leader-top-trunk-mvs",
+       "bone": "leader-top",
+       "role": "body",
+       "z": 1.5,
+       "filled": true,
+       "tone": 0.27,
+       "region": "trunk-bark",
+       "material": "oak-bark",
+       "kind": "body",
+       "of": ["leader-top"]
       },
       {
        "id": "fol-e-mid",
@@ -1362872,19 +1362804,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-e-mid-b2", "fol-e-mid-b3"]
-      },
-      {
-       "id": "fol-e-mid-sun-leader",
-       "bone": "leader",
-       "role": "body",
-       "z": 1.08,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-e-mid-b4", "fol-e-mid-tip"]
+       "of": ["fol-e-mid-b2", "fol-e-mid-b3", "fol-e-mid-b4", "fol-e-mid-tip"]
       },
       {
        "id": "fol-leader-n",
@@ -1362993,19 +1362913,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-low-b2", "fol-w-low-b3", "fol-w-low-tip"]
-      },
-      {
-       "id": "fol-w-low-sun-trunk-upper",
-       "bone": "trunk-upper",
-       "role": "body",
-       "z": 1.17,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-w-low-b4", "fol-w-low-b5"]
+       "of": ["fol-w-low-b2", "fol-w-low-b3", "fol-w-low-b4", "fol-w-low-b5", "fol-w-low-tip"]
       },
       {
        "id": "limb-e-mid",
@@ -1363286,7 +1363194,7 @@
       },
       {
        "id": "leader-top-trunk",
-       "bone": "leader",
+       "bone": "leader-top",
        "role": "body",
        "z": 1.39,
        "filled": true,
@@ -1363782,7 +1363690,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-low-b2", "fol-w-low-b3", "fol-w-low-tip"]
+       "of": ["fol-w-low-b2", "fol-w-low-b3", "fol-w-low-b4", "fol-w-low-b5", "fol-w-low-tip"]
       },
       {
        "id": "fol-w-mid",
@@ -1363891,7 +1363799,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-leader-w-b1", "fol-leader-w-b2", "fol-leader-w-b3", "fol-leader-w-tip"]
+       "of": ["fol-leader-w-b1", "fol-leader-w-b2", "fol-leader-w-b3", "fol-leader-w-b4", "fol-leader-w-tip"]
       },
       {
        "id": "br-s-low",
@@ -1363965,7 +1363873,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-e-mid-b4", "fol-nw-mid-b2", "fol-nw-mid-b3", "fol-nw-mid-b4", "fol-e-mid-tip", "fol-nw-mid-tip"]
+       "of": ["fol-nw-mid-b2", "fol-nw-mid-b3", "fol-nw-mid-b4", "fol-nw-mid-tip"]
       },
       {
        "id": "fol-s-low-sun",
@@ -1364295,7 +1364203,7 @@
       },
       {
        "id": "leader-top-trunk",
-       "bone": "leader",
+       "bone": "leader-top",
        "role": "body",
        "z": 1.45,
        "filled": true,
@@ -1364460,7 +1364368,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-low-b4", "fol-n-low-b2", "fol-n-low-b3", "fol-n-low-b4", "fol-n-low-b5", "fol-n-low-tip"]
+       "of": ["fol-n-low-b2", "fol-n-low-b3", "fol-n-low-b4", "fol-n-low-b5", "fol-n-low-tip"]
       },
       {
        "id": "sv1-100-f-186",
@@ -1364570,7 +1364478,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-leader-w-b4", "fol-leader-e-b1", "fol-leader-e-b2", "fol-leader-e-b3", "fol-leader-e-b4", "fol-leader-e-tip"]
+       "of": ["fol-leader-e-b1", "fol-leader-e-b2", "fol-leader-e-b3", "fol-leader-e-b4", "fol-leader-e-tip"]
       },
       {
        "id": "fol-e-mid-sun",
@@ -1364582,7 +1364490,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-e-mid-b2", "fol-e-mid-b3"]
+       "of": ["fol-e-mid-b2", "fol-e-mid-b3", "fol-e-mid-b4", "fol-e-mid-tip"]
       },
       {
        "id": "fol-leader-e",
@@ -1364630,7 +1364538,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-low-b5", "fol-e-low-b2", "fol-e-low-b3", "fol-e-low-b4", "fol-e-low-b5", "fol-e-low-tip"]
+       "of": ["fol-e-low-b2", "fol-e-low-b3", "fol-e-low-b4", "fol-e-low-b5", "fol-e-low-tip"]
       },
       {
        "id": "br-e-low",
@@ -1364900,19 +1364808,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-w-low-b2", "fol-w-low-b3", "fol-w-low-tip"]
-      },
-      {
-       "id": "fol-w-low-sun-trunk-upper",
-       "bone": "trunk-upper",
-       "role": "body",
-       "z": 1.17,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-w-low-b4", "fol-w-low-b5"]
+       "of": ["fol-w-low-b2", "fol-w-low-b3", "fol-w-low-b4", "fol-w-low-b5", "fol-w-low-tip"]
       },
       {
        "id": "sv1-100-p-193",
@@ -1365056,7 +1364952,7 @@
        "region": "trunk-bark",
        "material": "oak-bark",
        "kind": "body",
-       "of": ["leader", "leader-top"]
+       "of": ["leader"]
       },
       {
        "id": "fol-e-low",
@@ -1365372,19 +1365268,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-e-mid-b2", "fol-e-mid-b3"]
-      },
-      {
-       "id": "fol-e-mid-sun-leader",
-       "bone": "leader",
-       "role": "body",
-       "z": 1.48,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-e-mid-b4", "fol-e-mid-tip"]
+       "of": ["fol-e-mid-b2", "fol-e-mid-b3", "fol-e-mid-b4", "fol-e-mid-tip"]
       },
       {
        "id": "fol-e-mid",
@@ -1365399,40 +1365283,16 @@
        "of": ["fol-e-mid"]
       },
       {
-       "id": "mvc-leader-top-2",
-       "bone": "leader-top",
-       "role": "body",
-       "z": 1.4998,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-top-b5", "fol-top-b6"]
-      },
-      {
-       "id": "mvc-leader-top-3",
-       "bone": "leader-top",
-       "role": "body",
-       "z": 1.4997,
-       "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
-       "kind": "body",
-       "of": ["fol-top-shoot"]
-      },
-      {
        "id": "leader-top-trunk-mvs",
        "bone": "leader-top",
        "role": "body",
+       "z": 1.5,
        "filled": true,
        "tone": 0.27,
        "region": "trunk-bark",
        "material": "oak-bark",
-       "kind": "path",
-       "d": "M -0.0087 -0.2451 L 0.3325 -0.1889 L 0.5388 -0.1364 L 0.5838 -0.1101 L 0.625 -0.0539 L 0.6363 -0.0014 L 0.625 0.0549 L 0.6063 0.0886 L 0.565 0.1224 L 0.4188 0.1711 L 0.0475 0.2424 L -0.035 0.2424 L -0.0875 0.2274 L -0.14 0.1974 L -0.215 0.1074 L -0.2337 0.0511 L -0.2337 -0.0501 L -0.2112 -0.1139 L -0.1475 -0.1926 L -0.08 -0.2301 Z",
-       "z": 1.5
+       "kind": "body",
+       "of": ["leader-top"]
       },
       {
        "id": "br-nw-mid",
@@ -1365624,7 +1365484,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["fol-top-b1", "fol-top-b2", "fol-top-b3", "fol-top-b4"]
+       "of": ["fol-top-b1", "fol-top-b2", "fol-top-b3", "fol-top-b4", "fol-top-b5", "fol-top-b6", "fol-top-shoot"]
       },
       {
        "id": "fol-leader-n-sun",
@@ -1365673,6 +1365533,18 @@
        "material": "oak-bark",
        "kind": "body",
        "of": ["fol-leader-n", "leader-n-b3", "leader-n-b3-t1", "leader-n-b3-t2", "leader-n-b3-t3", "leader-n-b4", "leader-n-b4-t1", "leader-n-b4-t2"]
+      },
+      {
+       "id": "mvc-fol-top-2",
+       "bone": "fol-top",
+       "role": "body",
+       "z": 1.7098,
+       "filled": true,
+       "tone": 0.3,
+       "region": "limb-bark",
+       "material": "oak-bark",
+       "kind": "body",
+       "of": ["top-b5", "top-b5-t1"]
       },
       {
        "id": "fol-top-trunk-mvs",
@@ -1366090,7 +1365962,7 @@
       },
       {
        "id": "leader-top-trunk",
-       "bone": "leader",
+       "bone": "leader-top",
        "role": "body",
        "z": 1.28,
        "filled": true,
@@ -1367028,7 +1366900,7 @@
       },
       {
        "id": "leader-top-trunk-mvs",
-       "bone": "leader",
+       "bone": "leader-top",
        "role": "body",
        "z": 1.33,
        "filled": true,
@@ -1367770,7 +1367642,7 @@
        "region": "trunk-bark",
        "material": "oak-bark",
        "kind": "body",
-       "of": ["leader", "leader-top"]
+       "of": ["leader"]
       },
       {
        "id": "fol-e-low",
@@ -1368001,16 +1367873,16 @@
        "of": ["fol-e-mid"]
       },
       {
-       "id": "mvc-leader-top-2",
+       "id": "leader-top-trunk-mvs",
        "bone": "leader-top",
        "role": "body",
-       "z": 1.3998,
+       "z": 1.4,
        "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
+       "tone": 0.27,
+       "region": "trunk-bark",
+       "material": "oak-bark",
        "kind": "body",
-       "of": ["fol-top-shoot"]
+       "of": ["leader-top"]
       },
       {
        "id": "br-leader-n",
@@ -1368394,7 +1368266,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["crown-top"]
+       "of": ["crown-top", "fol-top-shoot"]
       },
       {
        "id": "fol-leader-w-sun",
@@ -1368752,7 +1368624,7 @@
       },
       {
        "id": "leader-top",
-       "bone": "leader",
+       "bone": "leader-top",
        "role": "body",
        "z": 1.22,
        "filled": true,
@@ -1369636,7 +1369508,7 @@
       },
       {
        "id": "leader-top-mvs",
-       "bone": "leader",
+       "bone": "leader-top",
        "role": "body",
        "z": 1.3,
        "filled": true,
@@ -1370280,7 +1370152,7 @@
        "region": "trunk-bark",
        "material": "oak-bark",
        "kind": "body",
-       "of": ["leader", "leader-top"]
+       "of": ["leader"]
       },
       {
        "id": "limb-e-mid",
@@ -1370522,16 +1370394,16 @@
        "of": ["fol-leader-e"]
       },
       {
-       "id": "mvc-leader-top-2",
+       "id": "leader-top-mvs",
        "bone": "leader-top",
        "role": "body",
-       "z": 1.4098,
+       "z": 1.41,
        "filled": true,
-       "tone": 0.58,
-       "region": "leaf-sun",
-       "material": "oak-leaf-sun",
+       "tone": 0.27,
+       "region": "trunk-bark",
+       "material": "oak-bark",
        "kind": "body",
-       "of": ["fol-top-shoot"]
+       "of": ["leader-top"]
       },
       {
        "id": "br-leader-n",
@@ -1370721,7 +1370593,7 @@
        "region": "leaf-sun",
        "material": "oak-leaf-sun",
        "kind": "body",
-       "of": ["crown-top"]
+       "of": ["crown-top", "fol-top-shoot"]
       },
       {
        "id": "fol-leader-s-sun",

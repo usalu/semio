@@ -7,6 +7,7 @@ import { runtimeCommandNameV1 } from "../../../../📦️packages/🟦️typescr
 import { readToolPinV1, systemToolPinPortV1, toolDigestForHostV1, type ToolPinPortV1, type ToolPinV1 } from "../📌️pin/🟦️.ts";
 import { nativeCompilerArgumentsV1, selectNativeCompilerV1 } from "../🛠️native-compiler/🟦️.ts";
 import { machinePathV1 } from "../../🏗️build/🏠️machine-state/🟦️.ts";
+import { nativeImageGenerationCurrentDirectoryV1 } from "../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧭️generation/🟦️.ts";
 import { pythonInterpreterBinaryV1, toolchainHostV1, toolchainPythonSeriesV1 } from "../../🏗️build/🧰️toolchains/🟦️.ts";
 
 /** 🔌️ What resolving a tool touches on the host; tests replace it so every platform is testable on any host. */
@@ -78,7 +79,7 @@ export function resolveToolV1(entry: ToolEntryV1, host: ToolHostV1, registry: To
       tried.push("runtime");
       if (entry.commands.includes(basename(host.execPath).replace(/\.exe$/iu, "")) || entry.commands.includes(host.runtimeCommand)) return found(host.execPath, "runtime");
     } else if (locator.kind === "provisioned") {
-      const partition = machinePathV1(host.root, registry.partitions[locator.partition] ?? locator.partition);
+      const declared = machinePathV1(host.root, registry.partitions[locator.partition] ?? locator.partition), partition = basename(declared) === "m" ? join(nativeImageGenerationCurrentDirectoryV1(dirname(declared)), "m") : declared;
       const digest = toolDigestForHostV1(pin, host.platform, host.architecture, entry.pin.digests?.hostExtras ?? {});
       const segments = locator.segments.map(segment => segment.replace(/\{sha256(?::(\d+))?\}/gu, (_, length?: string) => digest === undefined ? "" : length ? digest.sha256.slice(0, Number(length)) : digest.sha256).replace(/\{extra:([A-Za-z0-9]+)\}/gu, (_, key: string) => String(digest?.extras[key] ?? "")).replace("{version}", pin.version ?? "").replace("{host}", `${host.platform}-${host.architecture}`));
       if (secondary && !(Array.isArray(digest?.extras.binaries) && digest.extras.binaries.some(name => name === requested || name === requested + ".exe"))) continue;

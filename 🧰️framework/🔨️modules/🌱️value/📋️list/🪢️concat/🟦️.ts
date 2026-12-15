@@ -11,7 +11,8 @@ export class OriginalVectorConcat<T>{
  private total=0;
  private sealed=false;
  private closing=false;
- constructor(readonly rowHeaderBytes:number){if(!Number.isSafeInteger(rowHeaderBytes)||rowHeaderBytes<0)throw Error("invalid original row header size");}
+ readonly rowHeaderBytes:number;
+ constructor(rowHeaderBytes:number){this.rowHeaderBytes=rowHeaderBytes;if(!Number.isSafeInteger(rowHeaderBytes)||rowHeaderBytes<0)throw Error("invalid original row header size");}
  get ready():boolean{return this.sealed&&!this.closing&&this.index===this.chunks.length&&this.output!==undefined;}
  get terminal():boolean{return this.closing&&this.chunks.length===0&&this.output===undefined;}
  private quote(capacityBytes=0,releaseBytes=0):OriginalVectorConcatDemand{return{copyBytes:128,capacityBytes,releaseBytes,depth:1};}

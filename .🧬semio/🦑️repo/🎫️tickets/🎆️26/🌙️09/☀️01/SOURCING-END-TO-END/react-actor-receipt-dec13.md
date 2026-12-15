@@ -1,0 +1,3 @@
+# Actor Receipt And World3D — 2026-12-13
+
+Fresh owner `react-actor-receipt-2560-dec13` captured `61edee241158e4c2f7ac68997a6670cfe9da0d98380b359c0936e4356755a7d9`. Its descriptor built with provenance using cut-specific q0aca69. The actor/job repair produced current-cut `semio_plugin_job` rlib and rmeta; the first component instead failed E0432 at `🔌️plugin/🦀️.rs:615` on unresolved `world3d_host::world3d_selection_json_with_hovered_ids`. Its prototype-00-lean pass exited 101 after 729 units with zero links. The owner was gracefully interrupted as it began the next pass and settled exit 1; complete diagnostics recorded only that one unresolved import. No readiness, browser journey or History artifact was produced.

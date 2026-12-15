@@ -115,7 +115,6 @@ func UpdateTicketTitle(ticket *Ticket, title string) error {
 	ticket.Slug = slug
 	ticket.FolderPath = newFolderPath
 	ticket.JsonPath = GetTicketJsonPath(ticket.Year, ticket.Month, ticket.Day, slug)
-	ticket.ImportantPath = GetImportantFilePath(ticket.Year, ticket.Month, ticket.Day, slug)
 	return nil
 }
 
@@ -236,8 +235,6 @@ func CreateTicket(emoji, title, prompt, llm, effort, client, draft string, noIss
 	}
 	jsonPath := GetTicketJsonPath(year, month, day, slug)
 
-	importantFilePath := GetImportantFilePath(year, month, day, slug)
-
 	if draft != "" {
 		draftPath := filepath.Join(GetDraftsPath(), draft)
 		if IsDir(draftPath) {
@@ -256,24 +253,19 @@ func CreateTicket(emoji, title, prompt, llm, effort, client, draft string, noIss
 		}
 	}
 
-	if err := WriteTextFile(importantFilePath, ""); err != nil {
-		return nil, fmt.Errorf("failed to write important file: %w", err)
-	}
-
 	ticket := &Ticket{
-		Year:          year,
-		Month:         month,
-		Day:           day,
-		Slug:          slug,
-		Title:         title,
-		Emoji:         emoji,
-		Status:        TicketStatusOpen,
-		Description:   prompt,
-		Goal:          goal,
-		Parent:        parent,
-		FolderPath:    ticketDir,
-		JsonPath:      jsonPath,
-		ImportantPath: importantFilePath,
+		Year:        year,
+		Month:       month,
+		Day:         day,
+		Slug:        slug,
+		Title:       title,
+		Emoji:       emoji,
+		Status:      TicketStatusOpen,
+		Description: prompt,
+		Goal:        goal,
+		Parent:      parent,
+		FolderPath:  ticketDir,
+		JsonPath:    jsonPath,
 		Interactions: []Interaction{{
 			Kind:   "ticket.open",
 			Prompt: prompt,

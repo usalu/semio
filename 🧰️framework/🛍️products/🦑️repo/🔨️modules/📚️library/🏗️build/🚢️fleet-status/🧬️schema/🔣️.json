@@ -26,7 +26,8 @@
      "interactiveReaders": ["backlog", "broken", "cas", "fleet", "generation", "health", "memory", "rates", "sealed", "storage", "workers"],
      "maximumBuildOwners": 64,
      "maximumMemoryRecordBytes": 262144,
-     "mappingFreshSeconds": 600
+     "mappingFreshSeconds": 600,
+     "crashLoopFreshSeconds": 1200
     },
     "graph": {
      "builderResources": [
@@ -59,7 +60,7 @@
      "wardenOverheadBasisPoints": 500
     },
     "rates": {
-     "windowsSeconds": [900, 3600, 86400],
+     "windowsSeconds": [300, 3600, 86400],
      "metrics": [
       "build.units.compiled",
       "build.units.restored.local",
@@ -134,7 +135,12 @@
       "cache.refused.gateway",
       "cache.refused.timeout",
       "cache.refused.unreachable",
-      "cache.refused.other"
+      "cache.refused.healing",
+      "cache.refused.other",
+      "cache.remote.ac.miss.new",
+      "cache.remote.ac.miss.evicted",
+      "cache.remote.ac.miss.stale",
+      "cache.remote.ac.miss.other"
      ]
     },
     "digestCharacters": 12,
@@ -171,7 +177,12 @@
       "cache.refused.gateway",
       "cache.refused.timeout",
       "cache.refused.unreachable",
+      "cache.refused.healing",
       "cache.refused.other",
+      "cache.remote.ac.miss.new",
+      "cache.remote.ac.miss.evicted",
+      "cache.remote.ac.miss.stale",
+      "cache.remote.ac.miss.other",
       "exec.decline.infrastructure",
       "exec.decline.pin-failed",
       "exec.decline.not-portable",
@@ -305,6 +316,7 @@
      "required": [
       "maximumBuildOwners",
       "mappingFreshSeconds",
+      "crashLoopFreshSeconds",
       "maximumMemoryRecordBytes",
       "timeoutMilliseconds",
       "interactiveMilliseconds",
@@ -316,6 +328,7 @@
       "observeMilliseconds": {"type": "integer", "minimum": 1},
       "interactiveReaders": {"type": "array", "items": {"type": "string"}},
       "mappingFreshSeconds": {"type": "integer", "minimum": 1},
+      "crashLoopFreshSeconds": {"type": "integer", "minimum": 1},
       "maximumMemoryRecordBytes": {
        "type": "integer",
        "minimum": 1
@@ -1041,6 +1054,10 @@
      "en": "ready",
      "de": "bereit"
     },
+    "workers.state.readyRetired": {
+     "en": "ready (retired, runs offloaded jobs only)",
+     "de": "bereit (ausgemustert, führt nur ausgelagerte Aufträge aus)"
+    },
     "workers.state.idle": {
      "en": "idle",
      "de": "untätig"
@@ -1064,6 +1081,10 @@
     "finding.worker-silent": {
      "en": "worker {origin} lives but its readiness beat is stale: no readiness record for {age} although it is {recorded} in stage {stage}",
      "de": "Worker {origin} lebt, aber sein Bereitschaftsschlag ist veraltet: {age} lang kein Bereitschaftseintrag, obwohl er {recorded} in Stufe {stage} ist"
+    },
+    "finding.worker-sidecar-crash-loop": {
+     "en": "worker {origin}: its sidecar {role} crashed {crashes} times in a row (last status {code}) and starts again after {wait}; last refusal: {refusal}",
+     "de": "Worker {origin}: sein Begleitdienst {role} ist {crashes}-mal hintereinander abgestürzt (letzter Status {code}) und startet nach {wait} neu; letzte Ablehnung: {refusal}"
     },
     "finding.worker-host-name-duplicate": {
      "en": "worker {origin}: its host name {label} is also carried by {others}; run `repo fleet hostname apply` on that machine",
@@ -1168,6 +1189,7 @@
     "error.syntax": {"en": "Usage: repo fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]", "de": "Verwendung: repo fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]"},
     "error.originIncomplete": {"en": "Could not verify origin {origin} because these fleet readers did not finish successfully: {list}.", "de": "Origin {origin} konnte nicht geprüft werden, weil diese Flottenleser ihre Abfrage nicht erfolgreich abschlossen: {list}."},
     "error.origin": {"en": "Unknown origin {origin}; known: {list}", "de": "Unbekannter Origin {origin}; bekannt: {list}"},
+    "error.originSection": {"en": "There is no origin-scoped observation of the section {section}; with --origin use one of: {list}", "de": "Es gibt keine origin-bezogene Beobachtung des Abschnitts {section}; mit --origin einen von diesen verwenden: {list}"},
     "error.cache-unavailable": {"en": "The signed fleet cache could not be reached.", "de": "Der signierte Flotten-Cache war nicht erreichbar."},
     "error.cache-http": {"en": "The signed fleet cache returned HTTP {status}.", "de": "Der signierte Flotten-Cache antwortete mit HTTP {status}."},
     "error.cache-malformed": {"en": "The signed fleet cache returned an invalid status report.", "de": "Der signierte Flotten-Cache lieferte einen ungültigen Statusbericht."},
@@ -4482,6 +4504,7 @@
          "stageCount",
          "stageIndex",
          "swapUsedMegabytes",
+         "totalMegabytes",
          "tree"
         ],
         "properties": {
@@ -4563,6 +4586,17 @@
          "collectAgeSeconds": {"type": "integer", "minimum": 0},
          "collectFreedBytes": {"type": "integer", "minimum": 0},
          "availableMegabytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "totalMegabytes": {
           "anyOf": [
            {
             "type": "integer",
@@ -5348,10 +5382,12 @@
     "heartbeatAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
     "fault": {"description": "The first error line of the failed stage of this worker, whole, as its readiness record keeps it; null when the stage did not fail or its log named none.", "type": ["string", "null"]},
+    "lastFault": {"description": "The first error line of the last failed run of this worker, whole, as its readiness record keeps it as `lastFailure`; null when it kept none.", "type": ["string", "null"]},
     "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
     "collect": {"description": "The last answer of the machine to `repo fleet collect` as its `collect-last.json` states it: the request id, the age of the answer, its state, the bytes it freed (or, in a dry run, would free); absent when the machine never answered a request.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerCollect"}]},
     "access": {"description": "Why the replica of the machine cannot read its worktree, from the `access.json` record it publishes while it waits: `waiting-for-consent` (the operating system consent prompt has no answer) or `denied`; absent or null when it can read it.", "anyOf": [{"type": "null"}, {"enum": ["waiting-for-consent", "denied"]}]},
     "hostName": {"description": "The state of the operating system host name of the machine as its published address set says: `ok`, `duplicate` (another origin carries the same label, named in `others`), `named-as` (the machine carries the semantic name of another origin, named in `others`) or `unknown` (no published set or no usable label). Never an identity; the way out is `repo fleet hostname apply` on that machine.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "label", "others"], "properties": {"state": {"enum": ["ok", "duplicate", "named-as", "unknown"]}, "label": {"type": ["string", "null"]}, "others": {"type": "array", "items": {"type": "string"}}}}]},
+    "crashLoops": {"description": "EN: The sidecar roles of the machine that crashed again and again, as its launcher published them in the fleet store (`sidecar-crashes.json`, fresh only): how many times in a row, the last status, the wait it is on in seconds and its last refusal. DE: Die Begleitdienste der Maschine, die immer wieder abgestürzt sind, wie ihr Starter sie im Flottenspeicher veröffentlicht hat (`sidecar-crashes.json`, nur frisch): wie oft hintereinander, der letzte Status, die aktuelle Wartezeit in Sekunden und die letzte Ablehnung.", "anyOf": [{"type": "null"}, {"type": "array", "maxItems": 16, "items": {"type": "object", "additionalProperties": false, "required": ["role", "crashes", "code", "seconds", "refusal"], "properties": {"role": {"type": "string"}, "crashes": {"type": "integer", "minimum": 1}, "code": {"type": "integer"}, "seconds": {"type": "integer", "minimum": 0}, "refusal": {"type": "string"}}}}]},
     "tree": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reference", "files", "onlyThere", "onlyHere", "stale", "verdict"], "properties": {"reference": {"type": "string"}, "files": {"type": "integer", "minimum": 0}, "onlyThere": {"type": "integer", "minimum": 0}, "onlyHere": {"type": "integer", "minimum": 0}, "stale": {"type": "boolean"}, "verdict": {"enum": ["ok", "off", "retired", "missing", "stale", "lagging", "diverged"]}}}]},
     "recent": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["hours", "ok", "failed", "stalled", "timedOut", "seconds"], "properties": {"hours": {"type": "integer", "minimum": 1}, "ok": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "stalled": {"type": "integer", "minimum": 0}, "timedOut": {"type": "integer", "minimum": 0}, "seconds": {"type": "integer", "minimum": 0}}}]},
     "mapping": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["taken", "waiting", "step", "longestWaitedSeconds", "holderKind", "holderPid", "holderCommand", "holderSeconds", "queued", "sharedGrants", "sharedWaitedSeconds", "sharedLongestSeconds", "exclusiveHeldSeconds", "ageSeconds"], "properties": {"taken": {"type": ["integer", "null"], "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "step": {"enum": ["slot", "grant", null]}, "longestWaitedSeconds": {"type": "integer", "minimum": 0}, "holderKind": {"enum": ["shared", "exclusive", null]}, "holderPid": {"type": ["integer", "null"]}, "holderCommand": {"type": ["string", "null"]}, "holderSeconds": {"type": ["integer", "null"], "minimum": 0}, "queued": {"type": ["integer", "null"], "minimum": 0}, "sharedGrants": {"type": "integer", "minimum": 0}, "sharedWaitedSeconds": {"type": "integer", "minimum": 0}, "sharedLongestSeconds": {"type": "integer", "minimum": 0}, "exclusiveHeldSeconds": {"type": "integer", "minimum": 0}, "ageSeconds": {"type": "integer", "minimum": 0}}}]}
@@ -5439,11 +5475,13 @@
     "heartbeatAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
     "fault": {"description": "The first error line of the failed stage of this worker, whole, as its readiness record keeps it; null when the stage did not fail or its log named none.", "type": ["string", "null"]},
+    "lastFault": {"description": "The first error line of the last failed run of this worker, whole, as its readiness record keeps it as `lastFailure`; null when it kept none.", "type": ["string", "null"]},
     "memory": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerMemory"}]},
     "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
     "collect": {"description": "The last answer of the machine to `repo fleet collect` as its `collect-last.json` states it: the request id, the age of the answer, its state, the bytes it freed (or, in a dry run, would free); absent when the machine never answered a request.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerCollect"}]},
     "access": {"description": "Why the replica of the machine cannot read its worktree, from the `access.json` record it publishes while it waits: `waiting-for-consent` (the operating system consent prompt has no answer) or `denied`; absent or null when it can read it.", "anyOf": [{"type": "null"}, {"enum": ["waiting-for-consent", "denied"]}]},
     "hostName": {"description": "The state of the operating system host name of the machine as its published address set says: `ok`, `duplicate` (another origin carries the same label, named in `others`), `named-as` (the machine carries the semantic name of another origin, named in `others`) or `unknown` (no published set or no usable label). Never an identity; the way out is `repo fleet hostname apply` on that machine.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "label", "others"], "properties": {"state": {"enum": ["ok", "duplicate", "named-as", "unknown"]}, "label": {"type": ["string", "null"]}, "others": {"type": "array", "items": {"type": "string"}}}}]},
+    "crashLoops": {"description": "EN: The sidecar roles of the machine that crashed again and again, as its launcher published them in the fleet store (`sidecar-crashes.json`, fresh only): how many times in a row, the last status, the wait it is on in seconds and its last refusal. DE: Die Begleitdienste der Maschine, die immer wieder abgestürzt sind, wie ihr Starter sie im Flottenspeicher veröffentlicht hat (`sidecar-crashes.json`, nur frisch): wie oft hintereinander, der letzte Status, die aktuelle Wartezeit in Sekunden und die letzte Ablehnung.", "anyOf": [{"type": "null"}, {"type": "array", "maxItems": 16, "items": {"type": "object", "additionalProperties": false, "required": ["role", "crashes", "code", "seconds", "refusal"], "properties": {"role": {"type": "string"}, "crashes": {"type": "integer", "minimum": 1}, "code": {"type": "integer"}, "seconds": {"type": "integer", "minimum": 0}, "refusal": {"type": "string"}}}}]},
     "tree": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reference", "files", "onlyThere", "onlyHere", "stale", "verdict"], "properties": {"reference": {"type": "string"}, "files": {"type": "integer", "minimum": 0}, "onlyThere": {"type": "integer", "minimum": 0}, "onlyHere": {"type": "integer", "minimum": 0}, "stale": {"type": "boolean"}, "verdict": {"enum": ["ok", "off", "retired", "missing", "stale", "lagging", "diverged"]}}}]},
     "recent": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["hours", "ok", "failed", "stalled", "timedOut", "seconds"], "properties": {"hours": {"type": "integer", "minimum": 1}, "ok": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "stalled": {"type": "integer", "minimum": 0}, "timedOut": {"type": "integer", "minimum": 0}, "seconds": {"type": "integer", "minimum": 0}}}]},
     "mapping": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["taken", "waiting", "step", "longestWaitedSeconds", "holderKind", "holderPid", "holderCommand", "holderSeconds", "queued", "sharedGrants", "sharedWaitedSeconds", "sharedLongestSeconds", "exclusiveHeldSeconds", "ageSeconds"], "properties": {"taken": {"type": ["integer", "null"], "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "step": {"enum": ["slot", "grant", null]}, "longestWaitedSeconds": {"type": "integer", "minimum": 0}, "holderKind": {"enum": ["shared", "exclusive", null]}, "holderPid": {"type": ["integer", "null"]}, "holderCommand": {"type": ["string", "null"]}, "holderSeconds": {"type": ["integer", "null"], "minimum": 0}, "queued": {"type": ["integer", "null"], "minimum": 0}, "sharedGrants": {"type": "integer", "minimum": 0}, "sharedWaitedSeconds": {"type": "integer", "minimum": 0}, "sharedLongestSeconds": {"type": "integer", "minimum": 0}, "exclusiveHeldSeconds": {"type": "integer", "minimum": 0}, "ageSeconds": {"type": "integer", "minimum": 0}}}]}
@@ -5586,7 +5624,7 @@
   },
   "NativeBacklogReadPolicy": {"const":{"maximumEntries":2048,"maximumOrigins":512,"parallelism":16,"maximumSegmentsPerOrigin":16384,"maximumSegmentBytes":8388608,"segmentReadBlockBytes":131072,"maximumEventsPerOrigin":8192,"maximumEvents":65536,"maximumPathBytes":1024,"maximumCacheBytes":8388608,"maximumCachedSegments":512,"maximumModelBytes":67108864,"maximumStatusBytes":1048576,"statusFreshMilliseconds":60000}},
   "ReplicaStatusRecord": {
-   "description": "The local status record of the replica backlog, `.cache/f/replica-status.json`: the facts of the last reading with the time it was made. `source` names the writer (the replica daemon, or the reader that walked the store because the record was missing or stale); `reason` is why the store was read to write it (`fresh` for a daemon record). A record older than `statusFreshMilliseconds` is stale.",
+   "description": "The local status record of the replica backlog, `.cache/f/replica-status.json`: the facts of the last reading with the time it was made. `source` names the writer (the replica daemon, or the reader that walked the store because the record was missing or stale); `reason` is why the store was read to write it (`fresh` for a daemon record). The optional `dirModes` is the audit of the worktree directories that lack the owner read or search bit (count and a sample of paths); only the daemon writes it. A record older than `statusFreshMilliseconds` is stale.",
    "type":"object","additionalProperties":false,"required":["version","source","origin","wallMs","reason","backlog"],
    "properties":{
     "version":{"const":1},
@@ -5594,7 +5632,8 @@
     "origin":{"type":"string","minLength":1,"maxLength":40},
     "wallMs":{"type":"integer","minimum":0},
     "reason":{"enum":["fresh","missing","stale","damaged"]},
-    "backlog":{"type":"object","additionalProperties":false,"required":["over","toolOutput"],"properties":{"over":{"type":"array","maxItems":512},"toolOutput":{"type":"array","maxItems":512}}}
+    "backlog":{"type":"object","additionalProperties":false,"required":["over","toolOutput"],"properties":{"over":{"type":"array","maxItems":512},"toolOutput":{"type":"array","maxItems":512}}},
+    "dirModes":{"type":"object","additionalProperties":false,"required":["count","sample"],"properties":{"count":{"type":"integer","minimum":0},"sample":{"type":"array","maxItems":5,"items":{"type":"string"}}}}
    }
   },
   "NativeBacklogReading": {

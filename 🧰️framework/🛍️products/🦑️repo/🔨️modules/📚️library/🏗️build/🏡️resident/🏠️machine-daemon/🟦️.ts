@@ -83,7 +83,9 @@ export function planDaemonHandoverV1(wanted:string,daemons:readonly DaemonProces
 
 /** 🛑 A request the daemon refuses, with both languages. */
 export class DaemonRefusedErrorV1 extends Error{
- constructor(readonly code:"anonymous-agent"|"too-many-clients",readonly text:Readonly<{en:string;de:string}>){super(`${text.en} / ${text.de}`);this.name="DaemonRefusedErrorV1";}
+  readonly code: "anonymous-agent"|"too-many-clients";
+ readonly text: Readonly<{en:string;de:string}>;
+ constructor(code:"anonymous-agent"|"too-many-clients",text:Readonly<{en:string;de:string}>){super(`${text.en} / ${text.de}`); this.code=code;this.text=text;this.name="DaemonRefusedErrorV1";}
 }
 
 export type DaemonHelloV1=Readonly<{agent:string;pid:number;worktree:string}>;

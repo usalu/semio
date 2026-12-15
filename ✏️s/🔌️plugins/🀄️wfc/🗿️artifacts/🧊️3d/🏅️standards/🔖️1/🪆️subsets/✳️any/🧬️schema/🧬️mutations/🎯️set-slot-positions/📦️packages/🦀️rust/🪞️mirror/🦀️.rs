@@ -108,6 +108,46 @@ pub mod standards {
                             #[path = "../../../../⚖️change-tile-weight/↩️inverse/🦀️.rs"]
                             pub mod inverse;
                         }
+                        #[path = "."]
+                        pub mod change_tile_label {
+                            #[path = "../../../../🏷️change-tile-label/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🏷️change-tile-label/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🏷️change-tile-label/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod change_rule {
+                            #[path = "../../../../⛓️change-rule/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../⛓️change-rule/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../⛓️change-rule/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod change_edge {
+                            #[path = "../../../../🔀️change-edge/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🔀️change-edge/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🔀️change-edge/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod change_solver {
+                            #[path = "../../../../⚙️change-solver/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../⚙️change-solver/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../⚙️change-solver/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
                     }
                 }
                 #[path = "."]

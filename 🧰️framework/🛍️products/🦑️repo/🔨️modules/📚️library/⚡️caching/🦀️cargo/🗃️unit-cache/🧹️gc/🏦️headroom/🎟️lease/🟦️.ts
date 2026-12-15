@@ -3,6 +3,7 @@ import {createInterface} from "node:readline";
 import {beginAdmissionWaitV1,enterScriptProcessWaitV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {refuseCachingV1,type CachingTextKeyV1} from "../../../../../📖️texts/🟦️.ts";
 import texts from "../../../../../📖️texts/🔣️.json" with {type:"json"};
+import {type ResourceLeaseControl} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 
 /** 🎟️ An admitted command's hold on the image. `release` ends the reservation and records what the command wrote; `imageWriteUncontended` asks the native lease whether no other measured writer was admitted in the observation interval. */
 export type HeadroomLeaseV1=Readonly<{id:string;reservedBytes:number;waitedMs:number;imageWriteUncontended():Promise<boolean>;release(grown?:()=>number|Promise<number>,temperature?:"warm"|"cold"):Promise<void>}>;
@@ -10,7 +11,7 @@ export type HeadroomLeaseV1=Readonly<{id:string;reservedBytes:number;waitedMs:nu
 export type NativeLeaseProcessV1=Readonly<{send(line:string):void;onLine(handler:(line:string)=>void):void;onReport(handler:(line:string)=>void):void;onClose(handler:(code:number)=>void):void;kill():void}>;
 export type NativeLeaseStartV1=(request:Readonly<{directory:string;args:readonly string[]}>)=>NativeLeaseProcessV1;
 
-const start:NativeLeaseStartV1=request=>{
+const defaultStart:NativeLeaseStartV1=request=>{
  const child=spawn(process.env.SEMIO_REPO_BINARY||"repo",[...request.args],{cwd:request.directory,windowsHide:true,env:process.env,stdio:["pipe","pipe","pipe"]});
  child.stdin.on("error",()=>{});
  return Object.freeze({
@@ -30,7 +31,7 @@ export function nativeLeaseRefusalV1(reason:string){return reason in texts.messa
 export async function admitNativeLeaseV1(options:Readonly<{root:string;capacityBytes:number;classes:readonly string[];temperature:"warm"|"cold";label:string;language:"en"|"de";report:(line:string)=>void;signal?:AbortSignal;minimumBytes?:number;softRule?:Readonly<{softAvailableBytes:number;targetAvailableBytes:number}>;image?:Readonly<{backing:string;mount:string}>;id?:string;start?:NativeLeaseStartV1}>):Promise<HeadroomLeaseV1>{
  options.signal?.throwIfAborted();
  if(options.minimumBytes!==undefined&&(!Number.isSafeInteger(options.minimumBytes)||options.minimumBytes<=0))throw refuseCachingV1("invalid","cargo.positive-bounded-headroom-minimum-required");
- const child=(options.start??start)({directory:process.cwd(),args:["cache","cargo-unit-hashes-lease","--store="+options.root,"--language="+options.language]});
+ const child=(options.start??defaultStart)({directory:process.cwd(),args:["cache","cargo-unit-hashes-lease","--store="+options.root,"--language="+options.language]});
  const endWait=beginAdmissionWaitV1(),leave=enterScriptProcessWaitV1();
  let leaving=false;const finishWait=()=>{if(leaving)return;leaving=true;leave();endWait();};
  const pending:Array<(event:Record<string,unknown>)=>void>=[];let closed:number|undefined;
@@ -60,4 +61,26 @@ export async function admitNativeLeaseV1(options:Readonly<{root:string;capacityB
    child.kill();
   },
  });
+}
+
+/** 🔬️ Whether the answer of the lease command to a malformed request is the exact harmless refusal: exit status 2, no signal, an empty error stream and one canonical JSON object that carries only `type` `refused` and `reason` `cargo.native-lease-invalid-request` (duplicate or extra members, other text or another status are no lease). Pure, deterministic and language-agnostic.
+ * @see ./🧪️tests/capability.json */
+export function nativeLeaseCapabilityResultV1(row:Readonly<{stdout:string;stderr:string;status:number|null;signal:string|null}>):boolean{
+ if(row.status!==2||row.signal!==null||row.stderr!=="")return false;
+ try{const answer=JSON.parse(row.stdout) as Record<string,unknown>;return answer!==null&&typeof answer==="object"&&!Array.isArray(answer)&&Object.keys(answer).length===2&&answer.type==="refused"&&answer.reason==="cargo.native-lease-invalid-request"&&row.stdout.trim()===JSON.stringify(answer);}catch{return false;}
+}
+
+/** 🛂️ Proves before any build work that the lease launcher answers: it sends one malformed request and requires the exact harmless refusal (`nativeLeaseCapabilityResultV1`), so a missing launcher, an older command line or a foreign program is refused here instead of after preparation. A cancelled control ends the probe with its reason. */
+export async function requireNativeLeaseCapabilityV1(directory:string,control:Pick<ResourceLeaseControl,"signal">,start:NativeLeaseStartV1=defaultStart):Promise<void>{
+ control.signal?.throwIfAborted();
+ const child=start({directory,args:["cache","cargo-unit-hashes-lease"]}),lines:string[]=[],errors:string[]=[];
+ const status=await new Promise<number>((resolve,reject)=>{
+  const abort=()=>{child.kill();reject(control.signal?.reason);};
+  control.signal?.addEventListener("abort",abort,{once:true});
+  child.onLine(line=>{lines.push(line);});child.onReport(line=>{errors.push(line);});
+  child.onClose(code=>{control.signal?.removeEventListener("abort",abort);resolve(code);});
+  child.send(JSON.stringify({type:"capability"}));
+ });
+ control.signal?.throwIfAborted();
+ if(!nativeLeaseCapabilityResultV1({stdout:lines.map(line=>line+"\n").join(""),stderr:errors.join("\n"),status,signal:null}))throw refuseCachingV1("invalid","cargo.native-lease-unavailable");
 }

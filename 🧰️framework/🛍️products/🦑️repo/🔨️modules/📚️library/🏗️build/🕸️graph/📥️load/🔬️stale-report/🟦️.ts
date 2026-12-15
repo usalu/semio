@@ -4,7 +4,7 @@ export type StaleRowV1={readonly kind:string;readonly path:string};
 
 export const STALE_SAMPLE_V1=3,STALE_PATH_CHARACTERS_V1=200;
 
-export async function staleOwnerRowsReportV1(input:{readonly owner:string;readonly source:"memo"|"checkpoint";readonly rows:readonly unknown[];readonly request?:{readonly half?:"inputs"|"targets";readonly targets:readonly string[];readonly inputs:readonly string[]};readonly hold:(collect:(row:StaleRowV1)=>void)=>Promise<boolean>;readonly write:(line:string)=>void}):Promise<void>{
+export async function staleOwnerRowsReportV1(input:{readonly owner:string;readonly source:"memo"|"checkpoint";readonly rows:readonly unknown[];readonly request?:{readonly half?:"inputs"|"targets"|"commands";readonly targets:readonly string[];readonly inputs:readonly string[]};readonly hold:(collect:(row:StaleRowV1)=>void)=>Promise<boolean>;readonly write:(line:string)=>void}):Promise<void>{
   const kinds:Record<string,number>={},sample:StaleRowV1[]=[];let stale=0;
   try{
     await input.hold(row=>{stale++;kinds[row.kind]=(kinds[row.kind]??0)+1;if(sample.length<STALE_SAMPLE_V1)sample.push({kind:row.kind,path:row.path.slice(0,STALE_PATH_CHARACTERS_V1)});});

@@ -39,3 +39,6 @@ export function budgetRefusalOfV1(error: unknown, depth?: number): Readonly<{tar
 
 /** 🧭️ The words of a read whose admitted owner registry changed before the source boundary (searched in the error and its causes); `undefined` for every other failure. */
 export function registryChangedOfV1(error: unknown, depth?: number): string|undefined;
+
+/** 🪦️ The retirement intent a graph read was refused for, found through the causes of the error. */
+export function retirementIntentOfV1(error:unknown,depth?:number):{intent:string;reason:string}|undefined;

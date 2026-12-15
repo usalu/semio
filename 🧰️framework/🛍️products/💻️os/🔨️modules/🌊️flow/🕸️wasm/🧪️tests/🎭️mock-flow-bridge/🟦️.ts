@@ -59,10 +59,14 @@ export class MockFlowBridge {
   private readonly pendingOpenReplies: OpenReply[] = [];
   private readonly sessionReceipts = new Set<bigint>();
 
+  private readonly targetMemory: WebAssembly.Memory;
+  private readonly options: MockFlowBridgeOptions;
   constructor(
-    private readonly targetMemory: WebAssembly.Memory,
-    private readonly options: MockFlowBridgeOptions = {},
+    targetMemory: WebAssembly.Memory,
+    options: MockFlowBridgeOptions = {},
   ) {
+    this.targetMemory = targetMemory;
+    this.options = options;
     this.rejectedControls = options.rejectControls ?? 0;
     this.heldOpenReplies = options.heldOpenReplies ?? 0;
     this.rejectedOpenReplies = options.rejectOpenReplies ?? 0;

@@ -63,6 +63,8 @@ impl<P: OriginalArtifactPackReceiving + Send + 'static> OriginalOwnedPairJob<P> 
         }
     }
     pub fn pair_closed(&self) -> bool { self.stage.terminal_is_empty() }
+    /// ✅️ Reports that the verified typed genesis and History were taken from the parser.
+    pub fn has_verified_pair(&self) -> bool { self.verified.value.is_some() }
     /// 🌱️ After parser closure, the exact owned Pack enters the admitted typed genesis.
     pub fn admit_genesis(&mut self, output: &mut Option<(semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis<P>, HistoryLog)>, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalArtifactPairFailure> {
         self.stage.admit_genesis(&mut self.verified.value, &mut self.pack.value, output, effect)

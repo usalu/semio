@@ -22,6 +22,16 @@
     {"url": "http://c.example:6094/main/ac/AAA", "method": "GET", "status": 400, "expected": null},
     {"url": "http://c.example:6094/status", "method": "GET", "status": 503, "expected": null},
     {"url": "http://c.example:6094/main/ac/x/y", "method": "GET", "status": 503, "expected": null},
-    {"url": "not a url", "method": "GET", "status": 503, "expected": null}
+    {"url": "not a url", "method": "GET", "status": 503, "expected": null},
+    {"url": "http://c.example:6094/main/ac/AAA", "method": "GET", "status": 404, "miss": "new", "expected": {"kind": "ac", "outcome": "misses", "miss": "new"}},
+    {"url": "http://c.example:6094/main/ac/AAA", "method": "GET", "status": 404, "miss": "evicted", "expected": {"kind": "ac", "outcome": "misses", "miss": "evicted"}},
+    {"url": "http://c.example:6094/main/ac/AAA", "method": "HEAD", "status": 404, "miss": "stale", "expected": {"kind": "ac", "outcome": "misses", "miss": "stale"}},
+    {"url": "http://c.example:6094/main/ac/AAA", "method": "GET", "status": 404, "miss": "bogus", "expected": {"kind": "ac", "outcome": "misses"}},
+    {"url": "http://c.example:6094/main/cas/AAA", "method": "GET", "status": 404, "miss": "new", "expected": {"kind": "cas", "outcome": "misses"}},
+    {"url": "http://c.example:6094/main/ac/AAA", "method": "GET", "status": 200, "miss": "new", "expected": {"kind": "ac", "outcome": "hits"}},
+    {"url": "http://c.example:6094/main/cas/AAA", "method": "PUT", "status": 503, "refusal": "volume-healing", "expected": {"kind": "cas", "outcome": "refused", "reason": "healing"}},
+    {"url": "http://c.example:6094/main/cas/AAA", "method": "PUT", "status": 503, "expected": {"kind": "cas", "outcome": "refused", "reason": "busy"}},
+    {"url": "http://c.example:6094/main/cas/AAA", "method": "PUT", "status": 503, "refusal": "something-else", "expected": {"kind": "cas", "outcome": "refused", "reason": "busy"}},
+    {"url": "http://c.example:6094/main/cas/AAA", "method": "PUT", "status": 507, "refusal": "volume-healing", "expected": {"kind": "cas", "outcome": "refused", "reason": "full"}}
   ]
 }

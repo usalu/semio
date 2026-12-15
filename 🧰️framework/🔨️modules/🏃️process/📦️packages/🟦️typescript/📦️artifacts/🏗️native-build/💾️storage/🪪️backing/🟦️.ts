@@ -1,0 +1,3 @@
+/** 🧩️ Public `@semio-tech/process/artifacts/native-build/storage/image/backing` entry: explicit re-exports of the source module that owns each member. */
+export { NATIVE_IMAGE_BACKING_V1, nativeImageBackingFormatDeclaredV1, nativeImageBackingFormatOfFileV1, nativeImageBackingFormatPolicyV1, nativeImageBackingMatchesReceiptV1, nativeImageBackingRebirthDueV1, nativeImageBackingReceiptFieldsV1, nativeImageBackingSizeAdmittedV1 } from "../../../../../../📦️artifacts/🏗️native-build/💾️storage/🪪️backing/🟦️.ts";
+export type { NativeImageBackingDeclarationV1, NativeImageBackingFormatV1 } from "../../../../../../📦️artifacts/🏗️native-build/💾️storage/🪪️backing/🟦️.ts";

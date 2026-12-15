@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:repository-cargo-check-route:v1",
+  "title": "The declared workspace check of `repo cargo check`: the shorthand the fleet operation `cargo check` runs on a worker",
+  "const": {
+    "version": 1,
+    "verb": "check",
+    "store": "shared",
+    "defaultConfiguration": "prototype",
+    "configurationFlag": "--configuration",
+    "delimiter": "--",
+    "cargo": ["check", "--keep-going"],
+    "switches": ["--lib", "--bins", "--tests"],
+    "manifestFlag": "--manifest-path",
+    "manifest": "Cargo.toml"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "verb", "store", "defaultConfiguration", "configurationFlag", "delimiter", "cargo", "switches", "manifestFlag", "manifest"]
+}

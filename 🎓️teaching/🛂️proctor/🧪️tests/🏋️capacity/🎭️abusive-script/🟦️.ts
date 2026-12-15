@@ -52,7 +52,8 @@ export class CapacityWire {
   private answered: ((status: number, body: string) => void) | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly base: string, private readonly timeoutMs = GIVE_UP_MS) {}
+  private readonly base: string;private readonly timeoutMs: number;
+  constructor(base: string, timeoutMs = GIVE_UP_MS) {this.base=base;this.timeoutMs=timeoutMs;}
 
   /** 📮️ Post `body` to `path` as the proxy would forward it for the script; the status, or `0` when the connection
    * was cut before the answer was whole. */

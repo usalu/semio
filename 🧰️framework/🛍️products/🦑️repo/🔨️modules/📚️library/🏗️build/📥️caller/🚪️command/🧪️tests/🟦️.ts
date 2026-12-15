@@ -48,7 +48,7 @@ test("real repository launcher preserves snapshot test-file flags", () => {
 test("an owned bootstrap child is a command of its own and never inherits the partition pin of its parent", () => {
   const pinned = Object.fromEntries(stamps.$defs.Policy.const.replacementUnset.map(name => [name, "inherited"]));
   const [, , child] = bootstrapRepoCommandV1("/root", ["run", "a:b"], { ...pinned, MARKER: "kept", SEMIO_SCRIPT_CAPABILITIES: "issued-envelope" });
-  for (const name of stamps.$defs.Policy.const.replacementUnset) expect(child[name], name).toBeUndefined();
+  for (const name of stamps.$defs.Policy.const.replacementUnset) expect((child as Record<string,string|undefined>)[name], name).toBeUndefined();
   expect(child.MARKER).toBe("kept");
   expect(child.SEMIO_SCRIPT_CAPABILITIES).toBe("issued-envelope");
 });

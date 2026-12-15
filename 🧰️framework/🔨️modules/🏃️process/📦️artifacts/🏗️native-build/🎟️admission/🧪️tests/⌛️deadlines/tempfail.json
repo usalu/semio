@@ -1,28 +1,177 @@
 {
   "growthWaitMilliseconds": 300000,
   "runs": [
-    {"name": "one unit waited too long", "onlyTempfail": true, "lines": ["   Compiling serde v1.0.0", "error: could not compile `serde` (lib)", "", "Caused by:", "  process didn't exit successfully: `repo rustc --crate-name serde` (exit status: 75)", "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue"]},
-    {"name": "two units waited too long", "onlyTempfail": true, "lines": ["[admission-tempfail] waited 120 s in the compiler queue", "  process didn't exit successfully: `rustc a` (exit status: 75)", "[admission-tempfail] waited 120 s in the compiler queue", "  process didn't exit successfully: `rustc b` (exit status: 75)"]},
-    {"name": "a compiler error beside a waiting unit", "onlyTempfail": false, "lines": ["[admission-tempfail] waited 120 s in the compiler queue", "  process didn't exit successfully: `rustc a` (exit status: 75)", "error[E0425]: cannot find value `x` in this scope", "error: could not compile `b` (lib) due to 1 previous error"]},
-    {"name": "another exit status beside a waiting unit", "onlyTempfail": false, "lines": ["[admission-tempfail] waited 120 s in the compiler queue", "  process didn't exit successfully: `rustc a` (exit status: 101)"]},
-    {"name": "no waiting unit", "onlyTempfail": false, "lines": ["error: could not compile `c` (lib) due to 2 previous errors"]},
-    {"name": "a clean run", "onlyTempfail": false, "lines": ["    Finished `dev` profile"]}
+    {
+      "name": "one unit waited too long",
+      "onlyTempfail": true,
+      "lines": [
+        "   Compiling serde v1.0.0",
+        "error: could not compile `serde` (lib)",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `repo rustc --crate-name serde` (exit status: 75)",
+        "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue"
+      ]
+    },
+    {
+      "name": "two units waited too long",
+      "onlyTempfail": true,
+      "lines": [
+        "[admission-tempfail] waited 120 s in the compiler queue",
+        "  process didn't exit successfully: `rustc a` (exit status: 75)",
+        "[admission-tempfail] waited 120 s in the compiler queue",
+        "  process didn't exit successfully: `rustc b` (exit status: 75)"
+      ]
+    },
+    {
+      "name": "a compiler error beside a waiting unit",
+      "onlyTempfail": false,
+      "lines": [
+        "[admission-tempfail] waited 120 s in the compiler queue",
+        "  process didn't exit successfully: `rustc a` (exit status: 75)",
+        "error[E0425]: cannot find value `x` in this scope",
+        "error: could not compile `b` (lib) due to 1 previous error"
+      ]
+    },
+    {
+      "name": "another exit status beside a waiting unit",
+      "onlyTempfail": false,
+      "lines": [
+        "[admission-tempfail] waited 120 s in the compiler queue",
+        "  process didn't exit successfully: `rustc a` (exit status: 101)"
+      ]
+    },
+    {
+      "name": "no waiting unit",
+      "onlyTempfail": false,
+      "lines": [
+        "error: could not compile `c` (lib) due to 2 previous errors"
+      ]
+    },
+    {
+      "name": "a clean run",
+      "onlyTempfail": false,
+      "lines": [
+        "    Finished `dev` profile"
+      ]
+    },
+    {
+      "name": "retryable memory refusal",
+      "lines": [
+        "[parent-memory] larger grant needed",
+        "process didn't exit successfully (exit status: 75)"
+      ],
+      "onlyTempfail": true
+    },
+    {
+      "name": "fixed grant refusal",
+      "lines": [
+        "[parent-memory-final] larger fixed grant needed",
+        "process didn't exit successfully (exit status: 78)"
+      ],
+      "onlyTempfail": false
+    },
+    {
+      "name": "mixed memory refusal and compiler error",
+      "lines": [
+        "[parent-memory] larger grant needed",
+        "error[E0061]: missing argument"
+      ],
+      "onlyTempfail": false
+    }
   ],
   "pauses": [
-    {"round": 1, "milliseconds": 5000},
-    {"round": 2, "milliseconds": 10000},
-    {"round": 3, "milliseconds": 20000},
-    {"round": 4, "milliseconds": 30000},
-    {"round": 9, "milliseconds": 30000}
+    {
+      "round": 1,
+      "milliseconds": 5000
+    },
+    {
+      "round": 2,
+      "milliseconds": 10000
+    },
+    {
+      "round": 3,
+      "milliseconds": 20000
+    },
+    {
+      "round": 4,
+      "milliseconds": 30000
+    },
+    {
+      "round": 9,
+      "milliseconds": 30000
+    }
   ],
   "reasons": [
-    {"name": "tempfail only: the tagged line", "lines": ["   Compiling serde v1.0.0", "error: could not compile `serde` (lib)", "", "Caused by:", "  process didn't exit successfully: `repo rustc --crate-name serde` (exit status: 75)", "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue"], "expected": "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue"},
-    {"name": "two tagged units: the first tagged line", "lines": ["semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue", "error: could not compile `a` (lib)", "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 121 s in the compiler queue", "error: could not compile `b` (lib)"], "expected": "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue"},
-    {"name": "a compiler error after a tagged unit wins", "lines": ["semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue", "error[E0425]: cannot find value `x` in this scope", "error: could not compile `b` (lib) due to 1 previous error"], "expected": "error[E0425]: cannot find value `x` in this scope"},
-    {"name": "a compiler error before a tagged unit wins", "lines": ["error[E0425]: cannot find value `x` in this scope", "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue"], "expected": "error[E0425]: cannot find value `x` in this scope"},
-    {"name": "another exit status beside a tagged unit: the generic line", "lines": ["semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue", "  process didn't exit successfully: `rustc a` (exit status: 101)", "error: could not compile `a` (lib)"], "expected": "error: could not compile `a` (lib)"},
-    {"name": "a warden cancellation stays first", "lines": ["semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue", "[unit-cache] [warden] cancelled local-unit pid 84 (1638 MB): unit fixture|host peaked above its library ceiling"], "expected": "[unit-cache] [warden] cancelled local-unit pid 84 (1638 MB): unit fixture|host peaked above its library ceiling"},
-    {"name": "no tag keeps the generic line", "lines": ["error: could not compile `c` (lib)"], "expected": "error: could not compile `c` (lib)"},
-    {"name": "a clean run", "lines": ["    Finished `dev` profile"], "expected": null}
+    {
+      "name": "tempfail only: the tagged line",
+      "lines": [
+        "   Compiling serde v1.0.0",
+        "error: could not compile `serde` (lib)",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `repo rustc --crate-name serde` (exit status: 75)",
+        "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue"
+      ],
+      "expected": "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue"
+    },
+    {
+      "name": "two tagged units: the first tagged line",
+      "lines": [
+        "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue",
+        "error: could not compile `a` (lib)",
+        "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 121 s in the compiler queue",
+        "error: could not compile `b` (lib)"
+      ],
+      "expected": "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue"
+    },
+    {
+      "name": "a compiler error after a tagged unit wins",
+      "lines": [
+        "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue",
+        "error[E0425]: cannot find value `x` in this scope",
+        "error: could not compile `b` (lib) due to 1 previous error"
+      ],
+      "expected": "error[E0425]: cannot find value `x` in this scope"
+    },
+    {
+      "name": "a compiler error before a tagged unit wins",
+      "lines": [
+        "error[E0425]: cannot find value `x` in this scope",
+        "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue"
+      ],
+      "expected": "error[E0425]: cannot find value `x` in this scope"
+    },
+    {
+      "name": "another exit status beside a tagged unit: the generic line",
+      "lines": [
+        "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue",
+        "  process didn't exit successfully: `rustc a` (exit status: 101)",
+        "error: could not compile `a` (lib)"
+      ],
+      "expected": "error: could not compile `a` (lib)"
+    },
+    {
+      "name": "a warden cancellation stays first",
+      "lines": [
+        "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue",
+        "[unit-cache] [warden] cancelled local-unit pid 84 (1638 MB): unit fixture|host peaked above its library ceiling"
+      ],
+      "expected": "[unit-cache] [warden] cancelled local-unit pid 84 (1638 MB): unit fixture|host peaked above its library ceiling"
+    },
+    {
+      "name": "no tag keeps the generic line",
+      "lines": [
+        "error: could not compile `c` (lib)"
+      ],
+      "expected": "error: could not compile `c` (lib)"
+    },
+    {
+      "name": "a clean run",
+      "lines": [
+        "    Finished `dev` profile"
+      ],
+      "expected": null
+    }
   ]
 }

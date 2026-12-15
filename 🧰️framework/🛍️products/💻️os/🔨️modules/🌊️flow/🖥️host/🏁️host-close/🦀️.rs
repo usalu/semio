@@ -121,11 +121,17 @@ impl FlowHostCloseRefusal{
     }
     /// 🅿️ Retries once; a still-refused custody is parked on this thread and its refusal returned.
     pub fn resolve(self)->Result<(),ValueError>{
-        match self.retry_cold(){Ok(())=>Ok(()),Err(refusal)=>{let(error,retirement)=refusal.into_parts();PARKED.with(|parked|parked.borrow_mut().push(retirement));Err(error)}}
+        match self.retry_cold(){Ok(())=>Ok(()),Err(refusal)=>{let(error,retirement)=refusal.into_parts();semio_framework_job::register_law_reset("flow-host-parked",Self::discard_parked);PARKED.with(|parked|parked.borrow_mut().push(retirement));Err(error)}}
     }
     fn drain_parked(){
         let pending=PARKED.with(|parked|std::mem::take(&mut*parked.borrow_mut()));
         for mut retirement in pending{if FlowHost::drain_cold(&mut retirement).is_err(){PARKED.with(|parked|parked.borrow_mut().push(retirement))}}
+    }
+    /// 🧼️ Drives every parked custody once more and forgets the ones still refused, returning how many; only a law's hygiene guard calls it.
+    fn discard_parked()->usize{
+        let pending=PARKED.with(|parked|std::mem::take(&mut*parked.borrow_mut()));let mut refused=0;
+        for mut retirement in pending{if FlowHost::drain_cold(&mut retirement).is_err(){refused+=1;std::mem::forget(retirement)}}
+        refused
     }
     /// 🔎️ Counts custodies still parked on this thread.
     pub fn parked()->usize{PARKED.with(|parked|parked.borrow().len())}

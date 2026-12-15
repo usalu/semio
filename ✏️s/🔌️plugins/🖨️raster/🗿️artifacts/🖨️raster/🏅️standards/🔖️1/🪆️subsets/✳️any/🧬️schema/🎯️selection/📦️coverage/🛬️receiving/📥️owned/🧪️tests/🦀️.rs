@@ -32,7 +32,7 @@ fn step(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner
     caller.turn_with_decoder(loan(),decoder,|cx|{
         match cursor.select_advance(input,32768,cx.fuel_remaining())?{
             OwnedAdvanceSelection::Local{..}=>local_turn(cx,|effect|cursor.advance_local(input,32768,effect).map_err(OriginalTurnPrimary::Receiving)),
-            OwnedAdvanceSelection::Nested=>nested_turn(cx,cursor,input),
+            OwnedAdvanceSelection::Nested{..}=>nested_turn(cx,cursor,input),
         }
     })
 }

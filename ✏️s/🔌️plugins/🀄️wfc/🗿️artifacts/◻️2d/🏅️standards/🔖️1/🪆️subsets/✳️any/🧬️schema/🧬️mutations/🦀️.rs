@@ -36,6 +36,10 @@ pub enum Wfc2dMutation {
     DeleteRule(crate::standards::v1::subsets::any::schema::mutations::delete_rule::DeleteRule),
     DragSlots(crate::standards::v1::subsets::any::schema::mutations::drag_slots::DragSlots),
     SetSlotPositions(crate::standards::v1::subsets::any::schema::mutations::set_slot_positions::SetSlotPositions),
+    ChangeTileLabel(crate::standards::v1::subsets::any::schema::mutations::change_tile_label::ChangeTileLabel),
+    ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
+    ChangeEdgeRelation(crate::standards::v1::subsets::any::schema::mutations::change_edge_relation::ChangeEdgeRelation),
+    ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
 }
 #[path = "🎯️history-target/🦀️.rs"]
 mod history_target;
@@ -63,6 +67,10 @@ pub const KINDS: &[&str] = &[
     "delete-rule",
     "drag-slots",
     "set-slot-positions",
+    "change-tile-label",
+    "change-rule",
+    "change-edge-relation",
+    "change-solver",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -166,5 +174,24 @@ pub fn set_slot_positions(positions: Vec<Wfc2dSlotPosition>) -> Wfc2dMutation {
 /// 🏗️ Builder of the `unpin_slot` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn unpin_slot(id: String) -> Wfc2dMutation {
     crate::standards::v1::subsets::any::schema::mutations::unpin_slot::unpin_slot::<Wfc2dMutation>(id)
+}
+/// 🏗️ Builder of the `change_tile_label` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn change_tile_label(tile_id: String, label: Option<String>) -> Wfc2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_tile_label::change_tile_label::<Wfc2dMutation>(tile_id, label)
+}
+
+/// 🏗️ Builder of the `change_rule` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn change_rule(id: String, tile_a_id: String, tile_b_id: String, relation: Option<String>, allowed: bool) -> Wfc2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_rule::change_rule::<Wfc2dMutation>(id, tile_a_id, tile_b_id, relation, allowed)
+}
+
+/// 🏗️ Builder of the `change_edge_relation` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn change_edge_relation(id: String, relation: String) -> Wfc2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_edge_relation::change_edge_relation::<Wfc2dMutation>(id, relation)
+}
+
+/// 🏗️ Builder of the `change_solver` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn change_solver(solver: crate::schema::snapshot::Wfc2dSolver) -> Wfc2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_solver::change_solver::<Wfc2dMutation>(solver)
 }
 //#endregion 🔖️ConcreteBuilders

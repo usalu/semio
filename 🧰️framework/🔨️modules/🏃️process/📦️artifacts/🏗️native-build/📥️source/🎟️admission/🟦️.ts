@@ -5,6 +5,7 @@ import {captureOwnedCommandV1} from "../../../../🎛️owned-execution/🟦️.
 import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../🔒️leases/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {createRustSourceAnalysisV1,readRustSourceClosureV1,rustEmbeddedCeilingV1,rustSourceCountsV1,rustSourceFileCeilingV1} from "../🟦️.ts";
+import {createHash} from "node:crypto";
 import {noteScriptProcessActivityV1} from "../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {refuseProcessV1} from "../../../../📖️texts/🟦️.ts";
 import {concurrentEditV1,isConcurrentEditV1,retryOnConcurrentEditV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
@@ -123,4 +124,24 @@ export async function admitCargoSelectionV1(selection:Readonly<{workspaceRoot:st
  }
  const inputs=Object.freeze({*[Symbol.iterator](){for(const unit of graph.units)if(unit.provenance.kind==="workspace")for(const {path,digest} of unit.sourceInputs)yield Object.freeze({path,digest});}});
  const position=selection.args.indexOf("--manifest-path"),manifest=position<0?selection.args.find(arg=>arg.startsWith("--manifest-path="))?.slice(16)??"Cargo.toml":selection.args[position+1];if(!manifest)throw Error("Actual Cargo selection manifest required");const admitted=Object.freeze({startedMs,cargoWorkspace:graph.workspaceRoot,graph,inputs});admittedSelectionsV1.set(admitted,Object.freeze({cwd:resolve(selection.cwd),manifest:resolve(selection.cwd,manifest),control}));return admitted;
+}
+
+export type CargoSourceLinesObservationV1 = Readonly<{version:1;unitId:string;fingerprint:string;activeLines:number}>;
+
+type Entry = Readonly<{unit:CargoCompilationUnitV1;observation:CargoSourceLinesObservationV1}>;
+
+const observations = new WeakMap<CargoCompilationGraphV1, ReadonlyMap<string, Entry>>();
+
+const canonical = (value:unknown):unknown => Array.isArray(value) ? value.map(canonical) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0).map(([key,item]) => [key,canonical(item)])) : value;
+
+function fingerprint(graph:CargoCompilationGraphV1,unit:CargoCompilationUnitV1):string | undefined {
+ if (!graph.units.includes(unit) || unit.provenance.kind !== "workspace" || unit.support.kind !== "supported" || !unit.compiler || !unit.compilerCfg || !unit.configurationDigest || !unit.sourceInputs.length) return;
+ const value = {workspaceRoot:graph.workspaceRoot,roots:graph.roots,unit:unit.id,packageId:unit.packageId,packageName:unit.packageName,packageVersion:unit.packageVersion,edition:unit.edition,sourceRoot:unit.sourceRoot,provenance:unit.provenance,manifest:unit.manifest,entry:unit.entry,name:unit.name,kind:unit.kind,operation:unit.operation,platform:unit.platform,roles:unit.roles,features:unit.features,configurationDigest:unit.configurationDigest,planningDigest:unit.planningDigest,compilationDigest:unit.compilationDigest,profileDigest:unit.profileDigest,profileName:unit.profileName,compilerProfile:unit.compilerProfile,dependencies:unit.dependencies,boundary:unit.boundary,compiler:unit.compiler,compilerCfg:unit.compilerCfg,compilerFlags:unit.compilerFlags,compilerArguments:unit.compilerArguments,compilerEnvironment:unit.compilerEnvironment,sourceInputs:unit.sourceInputs};
+ return createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+}
+
+/** 🔎️ Borrows a still-identical in-memory observation; a live Source recheck remains the consumer’s duty. */
+export function cargoSourceLinesV1(graph:CargoCompilationGraphV1,unit:CargoCompilationUnitV1):CargoSourceLinesObservationV1 | undefined {
+ const row=observations.get(graph)?.get(unit.id);
+ return row?.unit===unit && fingerprint(graph,unit)===row.observation.fingerprint ? row.observation : undefined;
 }

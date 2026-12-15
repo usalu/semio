@@ -1,0 +1,8 @@
+{
+  "description": "A full lane image the host-wide commitment refuses to stretch retires the idle lane images nothing holds, as a birth does, and stretches again",
+  "cases": [
+    {"name": "over the ceiling, three idle lanes: retired as needed, then grown", "ceilingGiB": 16, "others": [{"id": "pidle001", "holders": 0}, {"id": "pidle002", "holders": 0}, {"id": "pidle003", "holders": 0}], "outcome": "grown", "retiredAtLeast": 1, "retiredAtMost": 3},
+    {"name": "over the ceiling, every other lane held: nothing retired, the refusal stays", "ceilingGiB": 16, "others": [{"id": "pbusy001", "holders": 1}, {"id": "pbusy002", "holders": 2}, {"id": "pbusy003", "holders": 1}], "outcome": "existing", "detail": "grow: budget", "retiredAtLeast": 0, "retiredAtMost": 0},
+    {"name": "room under the ceiling: grown at once, no lane retired", "ceilingGiB": 1000, "others": [{"id": "pidle001", "holders": 0}, {"id": "pidle002", "holders": 0}, {"id": "pidle003", "holders": 0}], "outcome": "grown", "retiredAtLeast": 0, "retiredAtMost": 0}
+  ]
+}

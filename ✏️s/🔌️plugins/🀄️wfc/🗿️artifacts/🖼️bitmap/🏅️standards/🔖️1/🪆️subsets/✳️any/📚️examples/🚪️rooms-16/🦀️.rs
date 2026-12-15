@@ -7,7 +7,7 @@
 //! walls on the five-grid, doors at the midpoints, floor everywhere else. The committed
 //! `🗣️.dsl.semio` asset is the PRINT of this builder and never a second authority.
 
-use crate::schema::snapshot::{BitmapColor, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapSnapshot, WFC_BITMAP_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{BitmapColor, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapSnapshot, BitmapSolver, WFC_BITMAP_DOCUMENT_SCHEMA};
 use semio_plugin::ExampleSource;
 use semio_ui_locale::LocalizedLabel;
 
@@ -52,6 +52,7 @@ pub fn snapshot() -> BitmapSnapshot {
     BitmapSnapshot {
         schema: WFC_BITMAP_DOCUMENT_SCHEMA.into(),
         seed: SEED,
+        solver: BitmapSolver::default(),
         input: BitmapInput {
             width: EDGE,
             height: EDGE,

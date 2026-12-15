@@ -26,7 +26,7 @@ export type KeyKind = "vector" | "rotation" | "colour";
 export type KeyOptions = { readonly kind: KeyKind; readonly interpolation?: "linear" | "step"; readonly width?: 3 | 4; readonly tolerance?: number };
 
 /** 🔑️ The keys of a track against absolute times: strictly increasing `times`, `values` of `times.length * width` numbers. */
-export type TimedKeys = { readonly times: number[]; readonly values: number[] };
+export type TimedKeys = { readonly times: readonly number[]; readonly values: readonly number[] };
 
 /** 🚰️ A streaming key reduction: push the samples in time order, finish once. */
 export type KeySink = {

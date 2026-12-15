@@ -18,9 +18,7 @@ use semio_s_plugin_wfc_engine as engine;
 
 
 
-pub(crate) const MAX_GRID3D_TILES: usize = 4_096;
-pub(crate) const MAX_GRID3D_RULES: usize = 262_144;
-pub(crate) const MAX_GRID3D_CELLS: usize = 262_144;
+pub(crate) use crate::schema::snapshot::{MAX_GRID3D_CELLS, MAX_GRID3D_RULES, MAX_GRID3D_TILES};
 pub(crate) const MAX_GRID3D_ID_BYTES: usize = 1_024;
 pub(crate) const MAX_GRID3D_OUTPUT_BYTES: usize = 1 << 20;
 /// ⛽️ The headless adapter is a BLOCKING call (a render or an `InferredField::compute`), not an
@@ -132,15 +130,6 @@ pub(crate) fn payload_bytes(payload: &semio_framework_job_payload::RetainedJobPa
 //#endregion 🔖️Contradiction
 
 //#region 🔖️Entropy
-/// 🎲️ Per-cell Shannon entropy of the tile WEIGHT distribution — `0.0` for a pinned or masked cell
-/// (fully determined, or not in the topology at all), else the prior entropy over every tile's
-/// weight. SCOPE, honestly stated: this is the PRIOR entropy BEFORE arc consistency narrows any
-/// cell's domain — a real WFC heuristic, but not the post-propagation entropy a live "which cell
-/// collapses next" overlay would want.
-pub struct Grid3dEntropy;
-
-
-
 /// 🎲️ Shannon entropy of the tile weight distribution, the same weighted-distribution math
 /// `engine::weights::WeightTable` encodes.
 pub fn shannon_entropy_over_tiles(snapshot: &Grid3dSnapshot) -> f64 {

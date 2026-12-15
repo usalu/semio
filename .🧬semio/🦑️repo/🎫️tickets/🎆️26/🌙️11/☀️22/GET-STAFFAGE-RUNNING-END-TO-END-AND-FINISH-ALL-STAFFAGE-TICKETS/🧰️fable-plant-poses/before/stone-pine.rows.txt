@@ -1,0 +1,16 @@
+BEFORE stone-pine 1:500 calm | elevation iou 0.990 h 0.0750 | front iou 0.992 h 0.0938 | plan iou 0.997 h 0.0593 PASS
+BEFORE stone-pine 1:500 windy | elevation iou 0.989 h 0.0750 | front iou 0.934 h 0.9262 MISS | plan iou 0.963 h 0.1729 MISS FAIL
+BEFORE stone-pine 1:500 storm | elevation iou 0.989 h 0.0773 | front iou 0.916 h 0.5625 MISS | plan iou 0.943 h 0.2856 MISS FAIL
+BEFORE stone-pine 1:500 snow | elevation iou 0.989 h 0.0750 | front iou 0.936 h 0.7213 MISS | plan iou 0.966 h 0.1602 MISS FAIL
+BEFORE stone-pine 1:200 calm | elevation iou 0.997 h 0.0270 | front iou 0.996 h 0.0437 | plan iou 0.998 h 0.0225 PASS
+BEFORE stone-pine 1:200 windy | elevation iou 0.996 h 0.0225 | front iou 0.935 h 0.7213 MISS | plan iou 0.963 h 0.1812 MISS FAIL
+BEFORE stone-pine 1:200 storm | elevation iou 0.996 h 0.0309 | front iou 0.911 h 0.8803 MISS | plan iou 0.943 h 0.2875 MISS FAIL
+BEFORE stone-pine 1:200 snow | elevation iou 0.996 h 0.0237 | front iou 0.943 h 0.5175 MISS | plan iou 0.966 h 0.1575 MISS FAIL
+BEFORE stone-pine 1:100 calm | elevation iou 1.000 h 0.0219 | front iou 1.000 h 0.0075 | plan iou 0.999 h 0.0212 PASS
+BEFORE stone-pine 1:100 windy | elevation iou 1.000 h 0.0225 | front iou 0.909 h 0.8817 MISS | plan iou 0.982 h 0.8438 MISS FAIL
+BEFORE stone-pine 1:100 storm | elevation iou 1.000 h 0.0225 | front iou 0.838 h 1.2677 MISS | plan iou 0.971 h 0.9675 MISS FAIL
+BEFORE stone-pine 1:100 snow | elevation iou 1.000 h 0.0219 | front iou 0.883 h 1.3094 MISS | plan iou 0.981 h 0.2775 MISS FAIL
+BEFORE stone-pine 1:50 calm | elevation iou 0.999 h 0.0114 | front iou 0.999 h 0.0096 | plan iou 1.000 h 0.0109 PASS
+BEFORE stone-pine 1:50 windy | elevation iou 0.998 h 0.0759 MISS | front iou 0.941 h 0.3905 MISS | plan iou 0.983 h 0.2074 MISS FAIL
+BEFORE stone-pine 1:50 storm | elevation iou 0.998 h 0.1490 MISS | front iou 0.916 h 0.9005 MISS | plan iou 0.973 h 0.2737 MISS FAIL
+BEFORE stone-pine 1:50 snow | elevation iou 0.998 h 0.0387 MISS | front iou 0.943 h 0.4690 MISS | plan iou 0.983 h 0.1883 MISS FAIL

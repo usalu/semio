@@ -24,7 +24,9 @@ export class FlowOverlay {
   readonly #paints = new WeakMap<FlowField, Map<string, FlowPaint>>();
   #ratio = 1;
 
-  constructor(readonly canvas: HTMLCanvasElement) {
+  readonly canvas: HTMLCanvasElement;
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
     canvas.setAttribute("aria-hidden", "true");
     canvas.style.pointerEvents = "none";
     this.#context = canvas.getContext("2d");

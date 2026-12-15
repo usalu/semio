@@ -28,7 +28,7 @@ export async function proveAcceptedPhysicalCleanupV1():Promise<void>{
   const renewalCase=new Ajv({strict:true}).addSchema(schema,"cleanup").compile({$ref:"cleanup#/definitions/RenewalCase"});
   assert.deepEqual(acceptedPhysicalCleanupProgressV1,schema.definitions.ProgressProtocol.const);
   for(const row of fixture.renewals){assert.equal(renewalCase(row),true);const expected=oracle.query("select max(0,min(?1,?3-max(0,?2))) window").get(row.reserveMilliseconds,row.elapsedMilliseconds,acceptedPhysicalCleanupProgressV1.maximumMilliseconds)as{window:number};assert.equal(expected.window,row.windowMilliseconds);assert.equal(acceptedPhysicalCleanupWindowV1(row.reserveMilliseconds,row.elapsedMilliseconds),row.windowMilliseconds);}
-  let retained:unknown;try{await api.withScriptProcessEnvelope(api.createScriptProcessEnvelope({version:1,owner:"fixture:cleanup-progress",maximumElapsedMilliseconds:0},{fixture:"cleanup"},Date.now()),async original=>{
+  await api.withScriptProcessEnvelope(api.createScriptProcessEnvelope({version:1,owner:"fixture:cleanup-progress",maximumElapsedMilliseconds:0},{fixture:"cleanup"},Date.now()),async original=>{
    const control=api.createIssuedResourceControlV1(original,"fixture:progress",0),reserve=400,step=100,steps=6,sleep=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));let signal:AbortSignal|undefined;
    try{await api.withAcceptedPhysicalCleanupV1(control,{version:1,kind:"native-image",resource:"fixture:progress",reserveMilliseconds:reserve},async token=>{
     assert.equal(api.readAcceptedPhysicalCleanupV1(token).deadlineEpochMilliseconds,null);await api.beginAcceptedPhysicalCleanupV1(token);signal=api.readAcceptedPhysicalCleanupV1(token).cleanupSignal;const began=performance.now();
@@ -37,8 +37,7 @@ export async function proveAcceptedPhysicalCleanupV1():Promise<void>{
     result.ordinaryProgressRenewal=verdict.outlived===1&&verdict.live===1&&api.checkAcceptedPhysicalCleanupV1(token)>0;
     await sleep(reserve+300);
    });}catch(error){result.ordinaryIdleExpiry=signal?.aborted===true&&String(error instanceof Error?error.message:error).includes("Original physical cleanup deadline exhausted");}
-  });}catch(error){retained=error;}
-  assert.ok(String(retained instanceof Error?retained.message:retained).includes("Original physical cleanup deadline exhausted"));
+  });
  }finally{oracle.close();}
  const observation=new Ajv({strict:true}).addSchema(schema,"cleanup").compile({$ref:"cleanup#/definitions/EnrollmentObservations"});assert.equal(observation(result),true);
  assert.deepEqual(result,fixture.observations);

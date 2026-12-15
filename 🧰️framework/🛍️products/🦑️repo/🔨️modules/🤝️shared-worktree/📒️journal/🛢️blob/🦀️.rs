@@ -56,11 +56,18 @@ fn set_mode(file: &fs::File, mode: u32) -> io::Result<()> { use std::os::unix::f
 #[cfg(not(unix))]
 fn set_mode(_: &fs::File, _: u32) -> io::Result<()> { Ok(()) }
 
-fn chmod(path: &Path, mode: u32) -> io::Result<()> {
+/// 🔏️ Applies `mode` to `path` only when it is a regular file and not a link: a directory that took a file mode would lose its search bit and fail every child with `EACCES`, and a link would carry the mode to its target. Returns whether the mode was applied.
+/// @see ../../🔏️file-mode/🧬️vectors.json the shared vectors of the TypeScript twin
+pub fn chmod_file_only(path: &Path, mode: u32) -> bool {
+    if !fs::symlink_metadata(path).map(|info| info.file_type().is_file()).unwrap_or(false) { return false; }
     #[cfg(unix)]
-    { use std::os::unix::fs::PermissionsExt; fs::set_permissions(path, fs::Permissions::from_mode(mode)) }
+    { use std::os::unix::fs::PermissionsExt; fs::set_permissions(path, fs::Permissions::from_mode(mode)).is_ok() }
     #[cfg(not(unix))]
-    { let _ = (path, mode); Ok(()) }
+    { let _ = mode; true }
+}
+
+fn chmod(path: &Path, mode: u32) -> io::Result<()> {
+    if chmod_file_only(path, mode) { Ok(()) } else { Err(io::Error::new(io::ErrorKind::InvalidInput, "mode refused: not a regular file")) }
 }
 
 fn create_new(target: &Path, mode: u32) -> io::Result<fs::File> {

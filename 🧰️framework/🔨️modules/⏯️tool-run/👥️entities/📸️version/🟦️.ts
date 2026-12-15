@@ -2,7 +2,8 @@
 import {ToolRunEntityEdit} from "../🟦️.ts";
 
 export class ToolRunEntityVersion {
- constructor(readonly revision:number,readonly entities:readonly string[]){}
+ readonly revision:number;readonly entities:readonly string[];
+ constructor(revision:number,entities:readonly string[]){this.revision=revision;this.entities=entities;}
 }
 export class ToolRunEntityVersionEdit {
  private copied:string[]=[];
@@ -10,7 +11,8 @@ export class ToolRunEntityVersionEdit {
  private closing=false;
  private spent=false;
  private owned=true;
- constructor(private original:ToolRunEntityVersion|undefined,private targets:string[],private readonly kind:"append"|"retract"){}
+ private original:ToolRunEntityVersion|undefined;private targets:string[];private readonly kind:"append"|"retract";
+ constructor(original:ToolRunEntityVersion|undefined,targets:string[],kind:"append"|"retract"){this.original=original;this.targets=targets;this.kind=kind;}
  get complete():boolean{return !this.closing&&!this.spent&&this.edit?.complete===true;}
  get retained():boolean{return this.owned;}
  advance(maximumItems:number):number{

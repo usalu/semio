@@ -22,7 +22,6 @@
       "generatorInputPaths": 1,
       "generatorPlanning": 1,
       "assertRegenerationContract": 1,
-      "assertTicketImportantRemovalAuthority": 2,
       "sourceAdmissionStructuralDirectories": 1,
       "sourceAdmissionWalk": 1
     },

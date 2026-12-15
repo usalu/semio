@@ -1,7 +1,7 @@
 //! 🔺️ `Grid2dDiff` — a field-sparse, id-keyed delta over `Grid2dSnapshot`: scalars are optional absolute values, every list carries removed identities, added rows
 //! (landing at their canonical position) and per-row field patches — never a whole row or list copy. `absorb` coalesces per id and per field, `inverse` restores exact base values.
 
-use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcTile2d, WfcTileMedia2d};
+use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcSolver2d, WfcTile2d, WfcTileMedia2d};
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -130,6 +130,8 @@ pub struct Grid2dDiff {
     #[state(artifact)]
     pub seed: Option<u64>,
     #[state(artifact)]
+    pub solver: Option<WfcSolver2d>,
+    #[state(artifact)]
     pub width: Option<u32>,
     #[state(artifact)]
     pub height: Option<u32>,
@@ -162,6 +164,9 @@ impl protocol::ColdMutationDiff<Grid2dSnapshot> for Grid2dDiff {
         }
         if later.seed.is_some() {
             self.seed = later.seed;
+        }
+        if later.solver.is_some() {
+            self.solver = later.solver;
         }
         if later.width.is_some() {
             self.width = later.width;
@@ -196,6 +201,9 @@ impl protocol::ColdMutationDiff<Grid2dSnapshot> for Grid2dDiff {
         if let Some(seed) = self.seed {
             next.seed = seed;
         }
+        if let Some(solver) = self.solver {
+            next.solver = solver;
+        }
         if let Some(width) = self.width {
             next.width = width;
         }
@@ -227,6 +235,7 @@ impl protocol::DiffAlgebra<Grid2dSnapshot> for Grid2dDiff {
     fn is_empty(&self) -> bool {
         self.schema.is_none()
             && self.seed.is_none()
+            && self.solver.is_none()
             && self.width.is_none()
             && self.height.is_none()
             && self.cell_width.is_none()
@@ -245,6 +254,7 @@ impl protocol::ColdDiffAlgebra<Grid2dSnapshot> for Grid2dDiff {
         Self {
             schema: self.schema.as_ref().map(|_| base.schema.clone()),
             seed: self.seed.map(|_| base.seed),
+            solver: self.solver.map(|_| base.solver),
             width: self.width.map(|_| base.width),
             height: self.height.map(|_| base.height),
             cell_width: self.cell_width.map(|_| base.cell_width),

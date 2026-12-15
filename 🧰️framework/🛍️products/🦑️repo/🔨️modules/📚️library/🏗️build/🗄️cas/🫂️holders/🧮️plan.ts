@@ -21,9 +21,9 @@ export function protectCasHolderEntriesV1(entries:readonly CasHolderPlanEntryV1[
  return kept;
 }
 
-/** 🫂️ Plans the capacity eviction of reference holders, the last stage after every unreferenced object is gone and only for the store's own cap: least recently used entries first, ties by id; an entry is taken only when it frees an object nobody else references (or is already dead because one of its objects is gone), and the walk repeats until the `need` bytes are free or no entry qualifies, so entries that share objects fall together. Pure and deterministic.
+/** 🫂️ Plans the capacity eviction of reference holders, the last stage after every unreferenced object is gone and only for the store's own cap: least recently used entries first, ties by id; an entry a live session pinned is never taken; an entry is taken only when it frees an object nobody else references (or is already dead because one of its objects is gone), and the walk repeats until the `need` bytes are free or no entry qualifies, so entries that share objects fall together. Pure and deterministic.
  * @see ../🧬️schema/🔣️.json */
-export function planCasHolderEvictionV1(entries:readonly CasHolderPlanEntryV1[],blobs:ReadonlyMap<string,CasHolderPlanBlobV1>,need:number,floors:ReadonlyMap<string,number>=new Map()):CasHolderPlanV1{
+export function planCasHolderEvictionV1(entries:readonly CasHolderPlanEntryV1[],blobs:ReadonlyMap<string,CasHolderPlanBlobV1>,need:number,floors:ReadonlyMap<string,number>=new Map(),pinned:ReadonlySet<string>=new Set()):CasHolderPlanV1{
  const shielded=protectCasHolderEntriesV1(entries,blobs,floors);
  if(!(need>0))return{entries:[],digests:[],freedBytes:0,protectedEntries:shielded.size};
  const refs=new Map<string,number>();
@@ -34,7 +34,7 @@ export function planCasHolderEvictionV1(entries:readonly CasHolderPlanEntryV1[],
   progress=false;
   for(const entry of order){
    if(freed>=need)break;
-   if(gone.has(entry.id)||shielded.has(entry.id))continue;
+   if(gone.has(entry.id)||shielded.has(entry.id)||pinned.has(entry.id))continue;
    const own=[...new Set(entry.digests)];
    if(!own.some(digest=>!blobs.has(digest))&&!own.some(digest=>refs.get(digest)===1&&blobs.get(digest)?.freeable===true))continue;
    gone.add(entry.id);chosen.push(entry.id);progress=true;

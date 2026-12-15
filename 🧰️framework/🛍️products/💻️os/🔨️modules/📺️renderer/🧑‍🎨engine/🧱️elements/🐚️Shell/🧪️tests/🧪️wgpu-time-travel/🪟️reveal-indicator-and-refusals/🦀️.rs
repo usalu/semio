@@ -76,7 +76,7 @@ fn queued_publications(_instance_id: u32) -> Vec<OperationPublication> {
 
 /// 🎞️ A UI-progress publication that carries a history patch and no scope.
 fn progress_patch(patch: HistoryPatch) -> OperationPublication {
-    OperationPublication { completed: false, ui_scope: UiDirtyScope::None, history_patch: Some(patch), fault: None, resync: false }
+    OperationPublication { completed: false, ui_scope: UiDirtyScope::None, history_patch: Some(patch), fault: None, resync: false, requested_effects: Vec::new() }
 }
 
 /// 🏛️ The host fixture shell with its guest program's publication lane under the law's hand and nothing owed.
@@ -119,8 +119,8 @@ fn a_typed_operation_that_ends_after_its_host_call_refreshes_and_publishes_its_r
     let row = HistoryEntry { applied: true, ..HistoryEntry::new(41, "setActiveExample", LocalizedLabel::native("Load example", "Beispiel laden"), "command") };
     PUBLISHED.with(|queue| {
         queue.borrow_mut().extend([
-            OperationPublication { completed: false, ui_scope: board.clone(), history_patch: None, fault: None, resync: false },
-            OperationPublication { completed: true, ui_scope: UiDirtyScope::None, history_patch: Some(HistoryPatch { cursor: 41, upserts: vec![row], ..Default::default() }), fault: None, resync: false },
+            OperationPublication { completed: false, ui_scope: board.clone(), history_patch: None, fault: None, resync: false, requested_effects: Vec::new() },
+            OperationPublication { completed: true, ui_scope: UiDirtyScope::None, history_patch: Some(HistoryPatch { cursor: 41, upserts: vec![row], ..Default::default() }), fault: None, resync: false, requested_effects: Vec::new() },
         ])
     });
     assert!(semio_framework_async::block_on(FramePumpsCtx::of(&mut shell).drain_operation_publications()), "the lane alone changed the shell");
@@ -140,7 +140,7 @@ fn a_typed_operation_that_ends_after_its_host_call_refreshes_and_publishes_its_r
 #[test]
 fn a_refused_completion_is_told_as_a_notice() {
     let mut shell = publication_shell();
-    PUBLISHED.with(|queue| queue.borrow_mut().push(OperationPublication { completed: false, ui_scope: UiDirtyScope::None, history_patch: None, fault: Some("browser-actor-publication: noncanonical bytes".into()), resync: false }));
+    PUBLISHED.with(|queue| queue.borrow_mut().push(OperationPublication { completed: false, ui_scope: UiDirtyScope::None, history_patch: None, fault: Some("browser-actor-publication: noncanonical bytes".into()), resync: false, requested_effects: Vec::new() }));
     assert!(semio_framework_async::block_on(FramePumpsCtx::of(&mut shell).drain_operation_publications()), "a told fault repaints");
     let notice = shell.chrome.transient_notice().expect("the refused completion is told");
     assert!(notice.message.contains("noncanonical bytes"), "the notice names what was refused: {}", notice.message);
@@ -284,3 +284,116 @@ fn every_history_lane_refusal_is_a_notice_carrying_its_code() {
     assert_eq!(classify_dispatch_fault_notice("history.full: refused at 64", None, Terminology::Native, Locale::En).2, None, "no count is ever read from a fault message");
 }
 //#endregion 🛑️HistoryRefusals
+
+#[test]
+fn detached_effect_publication_decodes_its_dispatch_action() {
+    let text = r#"[{"completed":false,"requestedEffects":[{"dispatchAction":{"req":41,"action":"fill","delayMs":16}}]}]"#;
+    let oracle: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
+    let rows = semio_renderer_wgpu_program_bridge::operation_publications_from_json(text);
+    assert_eq!(rows.len(), oracle.as_array().unwrap().len());
+    assert_eq!(oracle[0]["requestedEffects"][0]["dispatchAction"]["action"], "fill");
+    assert!(rows[0].fault.is_none());
+    assert!(matches!(&rows[0].requested_effects[..], [semio_framework::kernel::Effect::DispatchAction { action, .. }] if action == "fill"));
+}
+
+#[test]
+fn detached_effect_reaches_the_host_action_queue_once_without_a_revision() {
+    let mut shell = publication_shell();
+    let rows = semio_renderer_wgpu_program_bridge::operation_publications_from_json(r#"[{"completed":false,"requestedEffects":[{"dispatchAction":{"req":41,"action":"fill","delayMs":16}}]}]"#);
+    PUBLISHED.with(|queue| queue.borrow_mut().extend(rows));
+    assert!(semio_framework_async::block_on(FramePumpsCtx::of(&mut shell).drain_operation_publications()));
+    assert_eq!(shell.settle.deferred_actions.len(), 1);
+    assert_eq!(shell.settle.deferred_actions[0].action, "fill");
+    assert!(!semio_framework_async::block_on(FramePumpsCtx::of(&mut shell).drain_operation_publications()));
+    assert_eq!(shell.settle.deferred_actions.len(), 1);
+}
+
+#[test]
+fn deferred_callbacks_resolve_their_exact_live_owner_even_with_a_shared_controller() {
+    let mut shell = publication_shell();
+    let focused = shell.docs.session.as_ref().expect("focused").clone();
+    let mut spawned = focused.clone();
+    spawned.instance_id = focused.instance_id + 1;
+    shell.docs.spawned_session = Some(spawned.clone());
+    shell.plugins.space_mode = true;
+    let action = ActionDescriptor { controller_id: focused.app.controller_id.clone(), action: "fill".into(), args: None };
+    for owner in [&focused, &spawned] {
+        let resolved = shell.docs.action_session_for_owner(&action, &shell.plugins, Some((&owner.plugin_id, owner.instance_id))).expect("live owner");
+        assert_eq!((resolved.plugin_id.as_str(), resolved.instance_id), (owner.plugin_id.as_str(), owner.instance_id));
+    }
+    assert!(shell.docs.action_session_for_owner(&action, &shell.plugins, Some((&focused.plugin_id, spawned.instance_id + 1))).is_none());
+}
+
+thread_local! {
+    static CALLBACK_OWNERS: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
+    static OWNED_PUBLICATIONS: std::cell::RefCell<BTreeMap<u32, Vec<OperationPublication>>> = std::cell::RefCell::new(BTreeMap::new());
+}
+
+fn owned_publications(instance: u32) -> Vec<OperationPublication> {
+    OWNED_PUBLICATIONS.with(|queue| queue.borrow_mut().remove(&instance).unwrap_or_default())
+}
+
+fn record_owned_callback(instance_id: u32, action_json: &str, view: &ViewModel) -> Result<InvocationResult, String> {
+    CALLBACK_OWNERS.with(|owners| owners.borrow_mut().push(instance_id));
+    let mut result = record_action(instance_id, action_json, view)?;
+    result.history_patch = None;
+    Ok(result)
+}
+
+#[test]
+fn deferred_callbacks_reach_both_instances_sharing_one_controller_in_order() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut shell = publication_shell();
+    let focused = shell.docs.session.as_ref().expect("focused").clone();
+    let mut spawned = focused.clone();
+    spawned.instance_id = focused.instance_id + 1;
+    shell.docs.spawned_session = Some(spawned.clone());
+    shell.plugins.space_mode = true;
+    let program = shell.plugins.plugins.iter_mut().find(|program| program.plugin_id == focused.plugin_id).unwrap();
+    program.install_fixture_action(record_owned_callback);
+    program.install_fixture_publications(owned_publications);
+    CALLBACK_OWNERS.with(|owners| owners.borrow_mut().clear());
+    OWNED_PUBLICATIONS.with(|queue| {
+        let mut queue = queue.borrow_mut();
+        queue.clear();
+        for owner in [&focused, &spawned] {
+            let rows = semio_renderer_wgpu_program_bridge::operation_publications_from_json(r#"[{"completed":false,"requestedEffects":[{"dispatchAction":{"req":41,"action":"fill","delayMs":16}}]}]"#);
+            queue.insert(owner.instance_id, rows);
+        }
+    });
+    assert!(semio_framework_async::block_on(FramePumpsCtx::of(&mut shell).drain_operation_publications()));
+    semio_framework_async::block_on(PointerCtx::of(&mut shell).drain_deferred_actions()).expect("callbacks settle");
+    assert_eq!(CALLBACK_OWNERS.with(|owners| owners.borrow().clone()), vec![focused.instance_id, spawned.instance_id]);
+    shell.docs.spawned_session = None;
+    let stale = ActionDescriptor { controller_id: focused.app.controller_id.clone(), action: "fill".into(), args: None };
+    assert!(semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action_for_owner(stale, Some((spawned.plugin_id.clone(), spawned.instance_id)))).is_err());
+    assert_eq!(CALLBACK_OWNERS.with(|owners| owners.borrow().len()), 2);
+    semio_renderer_wgpu_fixtures::shell::retire_shell_documents(&mut shell);
+}
+
+fn record_spawned_document_load(instance: u32, action: &str, view: &ViewModel) -> Result<InvocationResult, String> {
+    let mut result = record_action(instance, action, view)?;
+    result.requested_effects.push(semio_framework::kernel::Effect::LoadDocument { pack: vec![1], spr: vec![2] });
+    Ok(result)
+}
+
+#[test]
+fn spawned_callback_cannot_load_the_focused_document() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut shell = publication_shell();
+    let focused = shell.docs.session.as_ref().unwrap().clone();
+    let mut spawned = focused.clone();
+    spawned.instance_id = focused.instance_id + 1;
+    shell.docs.spawned_session = Some(spawned.clone());
+    shell.plugins.space_mode = true;
+    shell.plugins.plugins.iter_mut().find(|program| program.plugin_id == focused.plugin_id).unwrap().install_fixture_action(record_spawned_document_load);
+    let action = ActionDescriptor { controller_id: focused.app.controller_id.clone(), action: "fill".into(), args: None };
+    shell.settle.deferred_actions.push_owned(action, (spawned.plugin_id.clone(), spawned.instance_id));
+    assert!(shell.chrome.transient_notice().is_none());
+    semio_framework_async::block_on(PointerCtx::of(&mut shell).drain_deferred_actions()).expect("the refusal is reported");
+    assert_eq!(shell.chrome.transient_notice().and_then(|notice| notice.code.as_deref()), Some("document.load-owner-not-focused"));
+    assert!(shell.settle.deferred_document_load.is_none());
+    assert!(shell.settle.document_load_operations.active.is_empty());
+    assert_eq!(shell.docs.session.as_ref().unwrap().instance_id, focused.instance_id);
+    semio_renderer_wgpu_fixtures::shell::retire_shell_documents(&mut shell);
+}

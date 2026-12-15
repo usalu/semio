@@ -1,4 +1,4 @@
-import {randomBytes} from "node:crypto";
+import {createHash,randomBytes} from "node:crypto";
 import {constants,type BigIntStats,type Dirent} from "node:fs";
 import {chmod,lstat,mkdir,open,readdir,realpath,rename,rm,unlink,writeFile} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
@@ -428,12 +428,12 @@ export function publishSplitV1(paths:readonly string[],cap:number):Readonly<{tak
 export const ECHO_REVERT_POLICY_V1=tiersSchema.definitions.EchoRevertPolicy.const;
 
 /** 🪞️ What the last apply of a path replaced and applied, and when. */
-export type EchoRecordV1=Readonly<{replacedSha256:string;appliedSha256:string;atMs:number}>;
+export type EchoRecordV1=Readonly<{replacedSha256:string;appliedSha256:string;atMs:number;stampMs:number}>;
 
-/** 🪞️ The verdict on one local write of `sha256`: a write of the content this replica replaced by an apply less than `windowSeconds` ago is held (publish nothing, keep the applied content); once the window expired with that content still on disk it is restored (the applied content is written back); every other write, a newer edit included, is published.
+/** 🪞️ The verdict on one local write of `sha256`: a write of the content this replica replaced by an apply less than `windowSeconds` ago is held (publish nothing, keep the applied content); once the window expired with that content still on disk it is restored (the applied content is written back); every other write, a newer edit included and any write whose file stamp is newer than the stamp the apply left (a fresh local edit), is published.
  * @see ./🧬️schema/🔣️.json */
-export function echoRevertVerdictV1(record:EchoRecordV1|null,sha256:string,nowMs:number,windowSeconds:number,held:boolean):"publish"|"hold"|"restore"{
- if(record===null||sha256!==record.replacedSha256||sha256===record.appliedSha256)return "publish";
+export function echoRevertVerdictV1(record:EchoRecordV1|null,sha256:string,writeMs:number,nowMs:number,windowSeconds:number,held:boolean):"publish"|"hold"|"restore"{
+ if(record===null||sha256!==record.replacedSha256||sha256===record.appliedSha256||writeMs>record.stampMs)return "publish";
  if(nowMs-record.atMs<windowSeconds*1000)return "hold";
  return held?"restore":"publish";
 }
@@ -446,6 +446,82 @@ export const STALE_BASE_POLICY_V1=tiersSchema.definitions.StaleBasePolicy.const;
  * @see ./🧬️schema/🔣️.json */
 export function staleBaseVerdictV1(baseHlcMs:number|null,mtimeMs:number,slackSeconds:number,floorMilliseconds:number):"publish"|"stale"{
  return baseHlcMs!==null&&mtimeMs+slackSeconds*1000<baseHlcMs&&mtimeMs>=floorMilliseconds?"stale":"publish";
+}
+
+/** 🧳️ The change set policy.
+ * @see ./🧬️schema/🔣️.json `SetPolicy` */
+export const SET_POLICY_V1=Object.freeze(tiersSchema.definitions.SetPolicy.const);
+
+export type BaseGuardVerdictV1="same"|"apply"|"set-back"|"diverged"|"stale-base"|"local-deleted";
+
+/** 🧭️ What an inbound put does to the local file at its path (schema `IncomingFateCase`): `apply` when the file matches the known state, already holds the incoming bytes or holds the base of the put; `lost-apply` when it holds an older published version; otherwise `merge-or-hold`.
+ * @see ./🧬️schema/🔣️.json `IncomingFateCase` */
+export function incomingFateV1(differs:boolean,same:boolean,base:boolean,older:boolean):"apply"|"lost-apply"|"merge-or-hold"{
+ if(!differs||same||base)return "apply";
+ return older?"lost-apply":"merge-or-hold";
+}
+
+/** ♻️ Whether a local write of known earlier content is stale (schema `UnprovenRevertCase`): the head differs, the history holds the content, and the file is not newer than the register row proves.
+ * @see ./🧬️schema/🔣️.json `UnprovenRevertCase` */
+export function unprovenRevertIsStaleV1(head:string|null,sha256:string,known:boolean,row:Readonly<{mtimeMs:number;seenMs:number|null}>|null,fileMtimeMs:number):boolean{
+ if(head===null||head===sha256||!known)return false;
+ return row===null||row.seenMs===null||fileMtimeMs<=row.seenMs;
+}
+
+/** 🚦️ The verdict of an external gate on one change set from the text of its record (`null` when there is none; schema `SetGateRecord`, vectors `SetGateCase`): a veto, an unreadable record or one of another shape holds the set, a pass releases it, no record holds it only when `required`.
+ * @see ./🧬️schema/🔣️.json `SetGateRecord` */
+export function setGateVerdictV1(text:string|null,required:boolean):"pass"|"veto"|"none"{
+ if(text===null)return required?"veto":"none";
+ try{
+  const row=JSON.parse(text) as Record<string,unknown>;
+  if(row===null||typeof row!=="object"||row.version!==1||typeof row.id!=="string"||typeof row.reason!=="string"||!Number.isInteger(row.atMs)||Object.keys(row).length!==5)return "veto";
+  return row.verdict==="pass"?"pass":"veto";
+ }catch{return "veto";}
+}
+
+/** 🛡️ The verdict on one inbound put, link or delete against the content on this machine (content ids: sha-256 of the bytes, `null` absent). `relation` is the lineage order of the applied version to the base of the entry. */
+export function baseGuardVerdictV1(local:string|null,applied:string|null,base:string|null,incoming:string|null,relation:"same"|"behind"|"ahead",published:boolean,staleTree:boolean):BaseGuardVerdictV1{
+ if(local===incoming)return "same";
+ if(local===null&&applied===null)return "apply";
+ if(local===null)return staleTree?"set-back":"local-deleted";
+ if(local===applied)return relation==="ahead"?"stale-base":"apply";
+ if(local===base||published)return "apply";
+ return staleTree?"set-back":"diverged";
+}
+
+export type LineageRelationV1="same"|"behind"|"ahead";
+
+/** 🔗️ The order of the applied version against the base of an inbound entry in the chain of recorded versions of the path, oldest first (schema `LineageRelationCase`). */
+export function lineageRelationV1(chain:readonly string[],applied:string|null,base:string|null):LineageRelationV1{
+ if(applied===base)return "same";
+ if(applied===null||base===null)return "behind";
+ const one=chain.indexOf(applied),two=chain.indexOf(base);
+ if(one<0)return "behind";
+ return two>=0&&one>two?"ahead":"behind";
+}
+
+export type SetVerdictV1="release"|"conflict"|"wait"|"escalate"|"abandon"|"veto"|"apply";
+
+/** 🧳️ What a receiver does with the members of one change set (`missing + ready + conflicts + superseded + foreign = size`). */
+export function setVerdictV1(row:Readonly<{size:number;missing:number;conflicts:number;superseded:number;foreign:number;ageSeconds:number;hlcAgeSeconds:number;vetoed:boolean}>,policy=SET_POLICY_V1):SetVerdictV1{
+ if(row.size-row.superseded-row.foreign<=0||row.hlcAgeSeconds>policy.horizonSeconds)return "release";
+ if(row.conflicts>0)return "conflict";
+ if(row.missing>0)return row.ageSeconds>=policy.abandonSeconds?"abandon":row.ageSeconds>=policy.waitSeconds?"escalate":"wait";
+ return row.vetoed?"veto":"apply";
+}
+
+/** 📦️ The publisher's grouping of one quiet window into change sets: members in path order, split at `maxBytes`, a window above `maxMembers` members (a bulk import) unmarked as a whole; `.git/` and `.cache/` paths, files above `maxBytes` and chunks below `minMembers` stay unmarked. */
+export function setPlanV1(files:readonly Readonly<{path:string;bytes:number}>[],policy=SET_POLICY_V1):Readonly<{sets:string[][];unmarked:string[]}>{
+ const odd:string[]=[],members=files.filter(file=>file.path.startsWith(".git/")||file.path.startsWith(".cache/")||file.bytes>policy.maxBytes?(odd.push(file.path),false):true).sort((left,right)=>left.path<right.path?-1:1);
+ if(members.length>policy.maxMembers)return {sets:[],unmarked:files.map(file=>file.path).sort()};
+ const chunks:Array<Array<{path:string;bytes:number}>>=[[]];let used=0;
+ for(const file of members){
+  const last=chunks[chunks.length-1]!;
+  if(last.length>0&&(last.length===policy.maxMembers||used+file.bytes>policy.maxBytes)){chunks.push([]);used=0;}
+  chunks[chunks.length-1]!.push(file);used+=file.bytes;
+ }
+ const sets=chunks.filter(chunk=>chunk.length>=policy.minMembers).map(chunk=>chunk.map(file=>file.path));
+ return {sets,unmarked:[...odd,...chunks.filter(chunk=>chunk.length<policy.minMembers).flat().map(file=>file.path)].sort()};
 }
 
 /** 🗃️ The recent-hash ring of a replica: depth per path, paths in memory, paths persisted and the persist interval.
@@ -462,11 +538,49 @@ export function ringPushV1(ring:readonly string[],replaced:string,depth:number):
  return next.length>depth?next.slice(next.length-depth):next;
 }
 
-/** 🗃️ The verdict on one incoming put against the ring of its path: `hold` when its content is an older content of the path (in the ring), it is not on the head, and its base is absent, an older content too, or the head itself while the origin never saw the head (`sawHead` false: it authored or built on the head before; a blind re-put on a head it never held), a stale tree republished by a writer that never saw the head (a copy no state vouches for included); `reassert` is the explicit republish marker of the event (a holder of a stale put republishes the head it kept on top of that put): it lifts the hold of a put written on the head itself and nothing else, a put on an older or absent base stays held; it is never inferred from the shape of the put, because a blind re-put of the previous content on the head looks the same. `apply` otherwise. Pure; the Rust twin and the Python oracle read the same vectors.
+/** 🗃️ The verdict on one incoming put against the ring of its path: `hold` when its content is an older content of the path (in the ring), it is not on the head, and its base is absent or an older content too; `apply` otherwise. A base that IS the head is causal proof that the writer had applied the head, so such a put is an edit of its own and never held, whatever its content: the stale tree that adopted a head hash without the content is stopped by its publisher, which writes no base for a register row it never verified. Pure; the Rust twin and the Python oracle play the same vectors.
  * @see ./🧬️schema/🔣️.json */
-export function ringVerdictV1(ring:readonly string[],head:string,sha256:string,base:string|null,sawHead:boolean,reassert:boolean):"apply"|"hold"{
+export function ringVerdictV1(ring:readonly string[],head:string,sha256:string,base:string|null):"apply"|"hold"{
  const older=olderThanHeadV1(ring,head);
- return sha256!==head&&older(sha256)&&(base===null||(base===head?!(sawHead||reassert):older(base)))?"hold":"apply";
+ return sha256!==head&&older(sha256)&&(base===null||(base!==head&&older(base)))?"hold":"apply";
+}
+
+/** 🧬️ The committed-ancestry guard of a replica: whether it is `enabled`, how many commits of a path it scans (`maxCommits`), how many paths it caches (`paths`) and the refs naming the archivist line, the first that resolves wins (`refs`).
+ * @see ./🧬️schema/🔣️.json `AncestryPolicy` */
+export const ANCESTRY_POLICY_V1=tiersSchema.definitions.AncestryPolicy.const;
+
+/** 🧬️ The shape of `ANCESTRY_POLICY_V1`. */
+export type AncestryPolicyV1=Readonly<{enabled:boolean;maxCommits:number;paths:number;refs:readonly string[]}>;
+
+/** 🧬️ The committed history of the paths of a worktree, behind any version control: `blobsOf` maps every git blob id the path held in the scanned commits of the archivist line to the newest commit that held it (empty without history). It is asked lazily and answers from a cache until the line moves.
+ * @see ../🌿️git/🟦️.ts `gitPathAncestryV1` */
+export type PathAncestryV1=Readonly<{blobsOf(path:string,signal?:AbortSignal):Promise<ReadonlyMap<string,string>>}>;
+
+/** 🧬️ The git blob id of `bytes`: SHA-1 over `blob <byte length>`, a NUL byte and the bytes, as `git hash-object` names it.
+ * @see ./🧬️schema/🔣️.json `GitBlobCase` */
+export function gitBlobIdV1(bytes:Uint8Array):string{return createHash("sha1").update(`blob ${bytes.byteLength}\0`).update(bytes).digest("hex");}
+
+/** 🧬️ The git blob id of the file at `file`, read once in chunks (`gitBlobIdV1`), or `null` when the file is gone.
+ * @see ./🧬️schema/🔣️.json `GitBlobCase` */
+export async function gitBlobIdOfFileV1(file:string,signal?:AbortSignal):Promise<string|null>{
+ let handle;
+ try{handle=await open(file,"r");}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return null;throw error;}
+ try{
+  const size=(await handle.stat()).size,hash=createHash("sha1").update(`blob ${size}\0`),chunk=Buffer.allocUnsafe(1<<20);
+  for(let at=0;at<size;){
+   signal?.throwIfAborted();
+   const {bytesRead}=await handle.read(chunk,0,Math.min(chunk.length,size-at),at);
+   if(bytesRead===0)return null;
+   hash.update(chunk.subarray(0,bytesRead));at+=bytesRead;
+  }
+  return hash.digest("hex");
+ }finally{await handle.close();}
+}
+
+/** 🧬️ The verdict on one incoming put against the committed history of its path: `hold` when its content is not the `head` the replica holds, its `base` (as far as the replica traces it) is not the head either, its git `blob` is one the path held in a commit of the archivist line (`ancestors`) and no explicit user restore (`reassert`) vouches for it: a peer whose tree is weeks behind republishing committed work it never saw. `apply` otherwise. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json `AncestryCase` */
+export function ancestorPutVerdictV1(head:string,sha256:string,base:string|null,blob:string,ancestors:Pick<ReadonlySet<string>,"has">,reassert:boolean):"apply"|"hold"{
+ return sha256!==head&&base!==head&&!reassert&&ancestors.has(blob)?"hold":"apply";
 }
 
 /** 🪦️ The verdict on one incoming put against a head that is a delete: `hold` when its content is one the path held before (`past`), it names no base (a blind put of a tree that never saw the delete) and neither the author of the delete nor an explicit `reassert` marker vouches for it. A put of new content, or one derived from a base, applies on top of the delete as before; the content of a held put stays in the store.
@@ -537,6 +651,13 @@ export function rebaselineVerdictV1(active:boolean,caughtUp:boolean,head:"none"|
  return head==="none"||same?"publish":"restore";
 }
 
+/** ✏️ The verdict on one local file of a receive-only restart: `kept` for an edit made on top of what was applied (written at or after the marker `markerAtMs`, or more than a millisecond after the applied row was stamped while that row is still the fleet head `headHlc`: a fast-forward), else `set-back` (its bytes go under `lost/`, the head is applied).
+ * @see ./🧬️schema/🔣️.json `RebaselineEditCase` */
+export function rebaselineEditVerdictV1(markerAtMs:number|null,mtimeMs:number,applied:Readonly<{hlc:string;mtimeMs:number}>|null,headHlc:string|null):"kept"|"set-back"{
+ const ahead=applied!==null&&applied.mtimeMs>0&&applied.hlc===headHlc&&mtimeMs>applied.mtimeMs+1;
+ return ahead||markerAtMs!==null&&mtimeMs>=markerAtMs?"kept":"set-back";
+}
+
 /** 🔁️ Whether a replica resyncs receive-only before its first publish after its own retirement was lifted: the own record exists, is lifted (with or without probation) and is later than the record the replica last resynced for (`done`), so the resync runs once per lift. An empty inbound queue never proves that the tree equals the mesh. Pure; the Rust twin and the Python oracle read the same vectors.
  * @see ./🧬️schema/🔣️.json `LiftResyncCase` */
 export function liftResyncVerdictV1(record:Readonly<{hlc:string;retired:boolean}>|null,done:string|null):"none"|"resync"{
@@ -598,30 +719,69 @@ export const RETIREMENT_POLICY_V1=tiersSchema.definitions.RetirementPolicy.const
 export type ProbationObservationV1=Readonly<{hlc:string;retired:boolean;probationUntilMs?:number|null}>;
 export type ProbationPutVerdictV1=Readonly<{admit:boolean;reason:"ok"|"probation"}>;
 
-/** 🛂️ The verdict on one put of an origin against a lifted retirement with a probation: refused (reason `probation`) while the probation lasts when the put is later than the record, the path has a head put (`head`, the sha256 of its content, null for none or a delete) and the put differs from it; every other put is admitted. The receiver that refuses one re-retires the origin (the guard that lifting a retirement is safe).
+/** 🛂️ The verdict on one put or delete of an origin against a lifted retirement with a probation: refused (reason `probation`) while the probation lasts when the event is later than the record, the path has a head put (`head`, the sha256 of its content, null for none or a delete) and the event is neither identical to it (`sha256`, null for a delete) nor its fast-forward (`base` is the head: an ordinary edit of an origin that is in step; or `baseHeld`: the base is the content of a held proven fast-forward put, `heldFastForwardV1`); a stale base, a blind overwrite and a regressive put are refused, every other event is admitted. The receiver that refuses one re-retires the origin (the guard that lifting a retirement is safe).
  * @see ./🧬️schema/🔣️.json */
-export function probationPutVerdictV1(retirement:ProbationObservationV1|null|undefined,nowMs:number,hlc:string,head:string|null,sha256:string):ProbationPutVerdictV1{
+export function probationPutVerdictV1(retirement:ProbationObservationV1|null|undefined,nowMs:number,hlc:string,head:string|null,sha256:string|null,base:string|null,baseHeld:boolean):ProbationPutVerdictV1{
  const until=retirement?.probationUntilMs??null;
- if(retirement==null||retirement.retired||until===null||nowMs>=until||hlc<=retirement.hlc||head===null||head===sha256)return {admit:true,reason:"ok"};
+ if(retirement==null||retirement.retired||until===null||nowMs>=until||hlc<=retirement.hlc||head===null||head===sha256||head===base||baseHeld)return {admit:true,reason:"ok"};
  return {admit:false,reason:"probation"};
 }
 
-export type RetirementWatchReasonV1="ok"|"not-retired"|"no-auto-lift"|"cooldown"|"no-attestation"|"stale"|"publish-code"|"incoming"|"sync";
-export type RetirementWatchVerdictV1=Readonly<{expect:"lift"|"keep";reason:RetirementWatchReasonV1}>;
+export type HeldPutVerdictV1="settled"|"reassert";
 
-/** ♻️ The verdict of the retirement watch on one record: lift when the record is in force with `autoLift`, has been in force for `minimumRetiredMilliseconds`, and the origin attests (not older than `attestationFreshMilliseconds`) the publish level of the floor or more and at most `incomingAtMost` inbound paths, and attests `sync` (its register is complete against the fleet head, no receive-only restart is under way); else keep, with the first reason that holds. A daemon that drained its queue on a binary with the older-copy check can publish again; the lift is the one thing that no operator needs to do.
+/** 🧾️ The reassert limit per publish turn (`HeldPutPolicy`).
  * @see ./🧬️schema/🔣️.json */
-export function retirementWatchVerdictV1(record:Readonly<{retired:boolean;autoLift:boolean;wallMs:number}>,attestation:Readonly<{wallMs:number;incoming:number|null;publishCode:number|null;sync:boolean|null}>|null,nowMs:number):RetirementWatchVerdictV1{
+export const HELD_REASSERT_PER_TURN_V1=256;
+
+/** 🧾️ What a replica does with one held put or delete (`heldSha256` null) of the ledger: `settled` when the path has no head, the head is not older than the put or the head content is the held content; else `reassert`: the holder publishes its head again over the held put, so no machine and no journal reads a held put as the head. Twin of `held_put_verdict`.
+ * @see ./🧬️schema/🔣️.json `HeldPutPolicy` `HeldPutCase` */
+export function heldPutVerdictV1(heldHlc:string,heldSha256:string|null,head:Readonly<{hlc:string;sha256:string}>|null):HeldPutVerdictV1{
+ return head!==null&&head.hlc<heldHlc&&head.sha256!==heldSha256?"reassert":"settled";
+}
+
+/** 🧾️ Whether a held put was a proven fast-forward of the head when the receiver held it: its `base` equals the head at that time. Twin of `held_fast_forward`.
+ * @see ./🧬️schema/🔣️.json `HeldPutPolicy` */
+export function heldFastForwardV1(base:string|null,headAtHold:string|null):boolean{return base!==null&&base===headAtHold;}
+
+export type RetirementWatchReasonV1="ok"|"not-retired"|"no-auto-lift"|"cooldown"|"no-attestation"|"attest-age"|"publish-code"|"incoming"|"sync"|"files-off-head"|"daemon"|"catching-up";
+export type RetirementWatchVerdictV1=Readonly<{expect:"lift"|"keep";reason:RetirementWatchReasonV1}>;
+/** 🔎️ What an origin attests for its lift: when, its inbound queue, publish level, register, file count, daemon digest and activity stage. */
+export type LiftEvidenceV1=Readonly<{wallMs:number;incoming:number|null;publishCode:number|null;sync:boolean|null;expected:number|null;daemonDigest:string|null;stage:string|null}>;
+/** 🎯️ The head an attestation is held against: its file count and the digest of the daemon it runs. */
+export type LiftHeadV1=Readonly<{expected:number|null;daemonDigest:string|null}>;
+/** 🗣️ The text of every reason of the lift verdict in both languages. @see ./🧬️schema/🔣️.json `LiftReasonTexts` */
+export const LIFT_REASON_TEXTS_V1=tiersSchema.definitions.LiftReasonTexts.const as Readonly<Record<RetirementWatchReasonV1,Readonly<{en:string;de:string}>>>;
+
+/** ♻️ The verdict on the attestation of one origin, the same for the watch and for a lift by hand: lift when the origin attests (not older than `attestationFreshBeats` beats) the publish level of the floor or more, at most `incomingAtMost` inbound paths, a complete register, a file count within `filesOffHeadPercent` percent of the head, the daemon digest of the head and no catch-up stage (`catchUpStages`); else keep, with the first reason that holds. A count, digest or stage that is not attested never lifts.
+ * @see ./🧬️schema/🔣️.json `RetirementWatchCase` */
+export function liftVerdictV1(attestation:LiftEvidenceV1|null,head:LiftHeadV1,nowMs:number):RetirementWatchVerdictV1{
  const policy=RETIREMENT_POLICY_V1,keep=(reason:RetirementWatchReasonV1):RetirementWatchVerdictV1=>({expect:"keep",reason});
- if(!record.retired)return keep("not-retired");
- if(!record.autoLift)return keep("no-auto-lift");
- if(nowMs-record.wallMs<policy.minimumRetiredMilliseconds)return keep("cooldown");
  if(attestation===null)return keep("no-attestation");
- if(nowMs-attestation.wallMs>policy.attestationFreshMilliseconds)return keep("stale");
+ if(nowMs-attestation.wallMs>policy.attestationBeatMilliseconds*policy.attestationFreshBeats)return keep("attest-age");
  if(attestation.publishCode===null||attestation.publishCode<PUBLISH_FLOOR_POLICY_V1.minimumPublishCode)return keep("publish-code");
  if(attestation.incoming===null||attestation.incoming>policy.incomingAtMost)return keep("incoming");
  if(attestation.sync!==true)return keep("sync");
+ if(attestation.expected===null||head.expected===null||Math.abs(attestation.expected-head.expected)*100>head.expected*policy.filesOffHeadPercent)return keep("files-off-head");
+ if(attestation.daemonDigest===null||attestation.daemonDigest!==head.daemonDigest)return keep("daemon");
+ if(attestation.stage===null||policy.catchUpStages.includes(attestation.stage))return keep("catching-up");
  return {expect:"lift",reason:"ok"};
+}
+
+/** ♻️ The verdict of the retirement watch on one record: keep unless the record is in force with `autoLift` and has been in force for `minimumRetiredMilliseconds`, then the verdict on the attestation (`liftVerdictV1`). A daemon that drained its queue lifts the records that ask for it.
+ * @see ./🧬️schema/🔣️.json */
+export function retirementWatchVerdictV1(record:Readonly<{retired:boolean;autoLift:boolean;wallMs:number}>,attestation:LiftEvidenceV1|null,head:LiftHeadV1,nowMs:number):RetirementWatchVerdictV1{
+ if(!record.retired)return {expect:"keep",reason:"not-retired"};
+ if(!record.autoLift)return {expect:"keep",reason:"no-auto-lift"};
+ if(nowMs-record.wallMs<RETIREMENT_POLICY_V1.minimumRetiredMilliseconds)return {expect:"keep",reason:"cooldown"};
+ return liftVerdictV1(attestation,head,nowMs);
+}
+
+export type BreachAuthorityVerdictV1=Readonly<{authority:boolean;reason:"ok"|"retired"|"unsynced"}>;
+
+/** 🚨️ Whether a receiver may retire an origin again for a put on probation: not while it is retired itself and not while its own register is incomplete (it then judges against a head it does not have yet); it still refuses the put locally. Twin of `breach_authority_verdict`.
+ * @see ./🧬️schema/🔣️.json `BreachAuthorityCase` */
+export function breachAuthorityVerdictV1(retired:boolean,syncComplete:boolean):BreachAuthorityVerdictV1{
+ return retired?{authority:false,reason:"retired"}:!syncComplete?{authority:false,reason:"unsynced"}:{authority:true,reason:"ok"};
 }
 
 export type NewPathPutVerdictV1=Readonly<{publish:boolean;reason:"ok"|"new-path"|"held"}>;

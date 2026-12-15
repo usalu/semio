@@ -28,6 +28,7 @@ fn every_variant() -> Vec<BitmapMutation> {
         paint_input_stroke(vec![BitmapStrokePoint { x: 0, y: 0 }, BitmapStrokePoint { x: 1, y: 0 }], 1),
         pin_solution(vec![BitmapPinnedPixel { x: 0, y: 0, color: 1 }]),
         restore_pins(vec![BitmapPinnedPixel { x: 1, y: 0, color: 0 }]),
+        change_solver(crate::schema::snapshot::BitmapSolver::default()),
     ]
 }
 
@@ -136,7 +137,89 @@ fn pin_batch_semantics_obey_the_portable_document_cases() {
         let expected_messages: Vec<&str> = case["messages"].as_array().unwrap().iter().map(|message| message.as_str().unwrap()).collect();
         assert_eq!(actual_messages, expected_messages, "{}", case["id"]);
         let mut restored = after;
-        for inverse in <BitmapMutation as ColdMutation<BitmapSnapshot>>::inverse(&mutation, &before).unwrap() { restored = vcs::apply_mutation(&restored, &inverse).unwrap().0; }
+        for inverse in <BitmapMutation as ColdMutation<BitmapSnapshot>>::inverse(&mutation, &before).unwrap().iter().rev() { restored = vcs::apply_mutation(&restored, inverse).unwrap().0; }
         assert_eq!(restored, before, "{}", case["id"]);
     }
+}
+
+/// 🧬️ The persisted mutation schema lists exactly one `oneOf` entry per aggregate variant, in declaration order, each referencing its own leaf schema.
+#[test]
+fn the_mutation_schema_one_of_lists_every_variant_in_order() {
+    let schema: serde_json::Value = serde_json::from_str(include_str!("../../🔣️.json")).expect("the mutation schema parses");
+    let pascal = |kind: &str| kind.split('-').map(|part| part[..1].to_uppercase() + &part[1..]).collect::<String>();
+    let entries: Vec<(String, String)> = schema["oneOf"].as_array().expect("oneOf").iter().map(|entry| {
+        let key = entry["required"][0].as_str().expect("one required key").to_string();
+        let reference = entry["properties"][&key]["$ref"].as_str().expect("a leaf $ref").to_string();
+        (key, reference)
+    }).collect();
+    let expected: Vec<(String, String)> = KINDS.iter().map(|kind| (pascal(kind), format!("https://json.schemas.assets.semio-tech.com/s/wfc/bitmap/1/any/mutation/{kind}/schema.json"))).collect();
+    assert_eq!(entries, expected);
+}
+
+/// 📐️ The shrink, narrowing and grow vectors shared with `../🧫️resize-narrow/🐍️oracle.py`: each applies to its committed `after`, and its inverse restores `before` exactly, cropped strip included.
+#[test]
+fn resize_and_narrow_vectors_apply_and_invert() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️resize-narrow/🔣️.json")).expect("vectors");
+    let decode = |value: &serde_json::Value| -> BitmapSnapshot { semio_s_artifact_wfc_bitmap_snapshot::standards::v1::subsets::any::io::text::snapshot::bitmap_json_decode(&value.to_string()).expect("snapshot decodes") };
+    for case in fixture["cases"].as_array().unwrap() {
+        let before = decode(&case["before"]);
+        let mutation: BitmapMutation = semio_framework_pack_json::from_json_str(&case["mutation"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes");
+        let after = vcs::apply_mutation(&before, &mutation).expect("applies").0;
+        assert_eq!(after, decode(&case["after"]), "{}", case["id"]);
+        let mut restored = after;
+        for inverse in <BitmapMutation as ColdMutation<BitmapSnapshot>>::inverse(&mutation, &before).unwrap().iter().rev() {
+            restored = vcs::apply_mutation(&restored, inverse).unwrap().0;
+        }
+        assert_eq!(restored, before, "{}", case["id"]);
+    }
+}
+
+/// 🎛️ The default solver equals the engine's own default; every other combination maps field for field.
+#[test]
+fn the_solver_maps_to_the_engine_job_config_field_for_field() {
+    use crate::schema::snapshot::{BitmapHeuristic, BitmapRestart, BitmapRestartKind, BitmapSolver};
+    use semio_s_plugin_wfc_engine::job::{ObserveHeuristic, RestartSchedule, WfcJobConfig};
+    assert_eq!(BitmapSolver::default().job_config(), WfcJobConfig::default());
+    let restart = |kind, base, factor| BitmapRestart { kind, base, factor };
+    let solver = |heuristic, max_backtracks, restart, max_attempts| BitmapSolver { heuristic, max_backtracks, restart, max_attempts };
+    let config = solver(BitmapHeuristic::Mrv, Some(0), restart(BitmapRestartKind::Fixed, Some(9), None), 4).job_config();
+    assert_eq!((config.heuristic, config.max_backtracks, config.restart, config.max_attempts), (ObserveHeuristic::Mrv, Some(0), RestartSchedule::Fixed(9), 4));
+    let config = solver(BitmapHeuristic::Scanline, None, restart(BitmapRestartKind::Luby, Some(3), None), 1).job_config();
+    assert_eq!((config.heuristic, config.restart), (ObserveHeuristic::Scanline, RestartSchedule::Luby(3)));
+    let config = solver(BitmapHeuristic::WeightedEntropy, Some(u64::MAX), restart(BitmapRestartKind::Geometric, Some(4), Some(1.5)), u32::MAX).job_config();
+    assert_eq!((config.heuristic, config.max_backtracks, config.restart, config.max_attempts), (ObserveHeuristic::WeightedEntropy, Some(u64::MAX), RestartSchedule::Geometric { base: 4, factor: 1.5 }, u32::MAX));
+}
+
+/// 🎛️ Every refused solver is fatal and leaves the document alone, every accepted one applies and inverts, an identical one is a no-op.
+#[test]
+fn the_solver_mutation_validates_applies_inverts_and_reports_a_no_op() {
+    use crate::schema::snapshot::{BitmapHeuristic, BitmapRestart, BitmapRestartKind, BitmapSolver};
+    let base = scene();
+    let never = BitmapRestart { kind: BitmapRestartKind::Never, base: None, factor: None };
+    let accepted = BitmapSolver { heuristic: BitmapHeuristic::Mrv, max_backtracks: Some(50), restart: BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(4), factor: Some(1.5) }, max_attempts: 3 };
+    let refused = [
+        BitmapSolver { max_attempts: 0, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { base: Some(2), ..never }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Fixed, base: None, factor: None }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Fixed, base: Some(0), factor: None }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Luby, base: Some(2), factor: Some(2.0) }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(2), factor: None }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(2), factor: Some(1.0) }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(2), factor: Some(f64::INFINITY) }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(2), factor: Some(f64::NAN) }, ..BitmapSolver::default() },
+    ];
+    for solver in refused {
+        let outcome = <BitmapMutation as ColdMutation<BitmapSnapshot>>::diff(&change_solver(solver), &base);
+        assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.invariant"), "{solver:?}");
+    }
+    let mutation = change_solver(accepted);
+    let after = vcs::apply_mutation(&base, &mutation).expect("applies").0;
+    assert_eq!(after.solver, accepted);
+    let mut restored = after.clone();
+    for inverse in <BitmapMutation as ColdMutation<BitmapSnapshot>>::inverse(&mutation, &base).unwrap().iter().rev() {
+        restored = vcs::apply_mutation(&restored, inverse).unwrap().0;
+    }
+    assert_eq!(restored, base);
+    let outcome = <BitmapMutation as ColdMutation<BitmapSnapshot>>::diff(&change_solver(BitmapSolver::default()), &base);
+    assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.no-op"));
 }

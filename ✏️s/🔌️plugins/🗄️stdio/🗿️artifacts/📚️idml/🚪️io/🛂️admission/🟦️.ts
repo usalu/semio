@@ -182,7 +182,8 @@ export class IdmlVersionDecoder {
   private count=0;
   private source?:readonly number[];
   private error?:string;
-  constructor(private readonly view:IdmlVersionView){this.at=view.value.start;}
+  private readonly view:IdmlVersionView;
+  constructor(view:IdmlVersionView){this.view=view;this.at=view.value.start;}
   advance(source:readonly number[],maximumWork:number):IdmlVersionDecodeStep {
     if(!validGrant(maximumWork))throw new Error('stdio.idml.version-grant');
     if(!this.source)this.source=source;else if(this.source!==source)this.error='stdio.idml.version-source';

@@ -15,6 +15,7 @@
     "writeName": ".consent-probe",
     "exit": 4,
     "settleMilliseconds": 100,
+    "orphanMilliseconds": 2000,
     "recheckMilliseconds": 30000,
     "freshMilliseconds": 600000,
     "generationPattern": "[/\\\\]semio[/\\\\]repo[/\\\\]g[/\\\\][0-9a-f]{64}[/\\\\]repo(?:\\.exe)?$",

@@ -1,0 +1,12 @@
+BEFORE lombardy-poplar 1:500 calm | elevation iou 0.992 h 0.0593 | front iou 0.991 h 0.0375 | plan iou 0.989 h 0.0349 PASS
+BEFORE lombardy-poplar 1:500 windy | elevation iou 0.992 h 0.0593 | front iou 0.991 h 0.0773 | plan iou 0.962 h 0.1052 PASS
+BEFORE lombardy-poplar 1:500 storm | elevation iou 0.992 h 0.0419 | front iou 0.991 h 0.1093 | plan iou 0.942 h 0.1464 PASS
+BEFORE lombardy-poplar 1:200 calm | elevation iou 0.990 h 0.0437 | front iou 0.995 h 0.0270 | plan iou 0.988 h 0.0404 PASS
+BEFORE lombardy-poplar 1:200 windy | elevation iou 0.990 h 0.0978 MISS | front iou 0.994 h 0.0754 MISS | plan iou 0.959 h 0.1125 MISS FAIL
+BEFORE lombardy-poplar 1:200 storm | elevation iou 0.989 h 0.3369 MISS | front iou 0.993 h 0.1202 MISS | plan iou 0.937 h 0.1922 MISS FAIL
+BEFORE lombardy-poplar 1:100 calm | elevation iou 0.996 h 0.0225 | front iou 0.996 h 0.0252 | plan iou 0.995 h 0.0237 PASS
+BEFORE lombardy-poplar 1:100 windy | elevation iou 0.996 h 0.0225 | front iou 0.994 h 0.0773 MISS | plan iou 0.950 h 0.1369 MISS FAIL
+BEFORE lombardy-poplar 1:100 storm | elevation iou 0.996 h 0.0546 MISS | front iou 0.992 h 0.2062 MISS | plan iou 0.924 h 0.3612 MISS FAIL
+BEFORE lombardy-poplar 1:50 calm | elevation iou 0.999 h 0.0112 | front iou 0.999 h 0.0126 | plan iou 0.999 h 0.0126 PASS
+BEFORE lombardy-poplar 1:50 windy | elevation iou 0.999 h 0.0185 MISS | front iou 0.996 h 0.0825 MISS | plan iou 0.951 h 0.1423 MISS FAIL
+BEFORE lombardy-poplar 1:50 storm | elevation iou 0.998 h 0.0226 MISS | front iou 0.994 h 0.1133 MISS | plan iou 0.929 h 0.2495 MISS FAIL

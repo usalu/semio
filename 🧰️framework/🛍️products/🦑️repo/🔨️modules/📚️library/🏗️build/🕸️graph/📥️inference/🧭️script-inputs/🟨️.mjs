@@ -5,7 +5,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 /** 🫥️ Whether an observed field read failed because the field is absent: the stable refusal key of the observation. */
 export const fieldAbsentV1=error=>String(error?.key).endsWith("observation.field-absent");
 import { assertNotReadParentV1, readParentV1 } from "../../../👁️observation/🚧️read-parent/🟨️.mjs";
-import { closeSync as vCloseV1, fstatSync as vFstatV1, lstatSync as vLstatV1, mkdirSync as vMkdirV1, openSync as vOpenV1, readFileSync as vReadV1, writeFileSync as vWriteV1, renameSync as vRenameV1, rmSync as vRmV1 } from "node:fs";
+import { readdirSync as vReaddirV1, closeSync as vCloseV1, fstatSync as vFstatV1, lstatSync as vLstatV1, mkdirSync as vMkdirV1, openSync as vOpenV1, readFileSync as vReadV1, writeFileSync as vWriteV1, renameSync as vRenameV1, rmSync as vRmV1 } from "node:fs";
 import { tmpdir as vTmpV1 } from "node:os";
 import { setTimeout as claimDelayV1 } from "node:timers/promises";
 import { createBoundedCacheV1 } from "../../../🧊️bounded/🟨️.mjs";
@@ -795,7 +795,7 @@ function closureWalkPassV1(cache) {
 /** 🏷️ The script provider designation a cache walks with, as a workspace name (null without one): the ports a module defines resolve through it, so a node is only ever trusted by a walk under the same designation. */
 const closureProviderNameV1 = (cache, workspaceRoot) => cache.providerDesignation ? closurePathNameV1(cache, workspaceRoot, resolve(cache.providerDesignation)) : null;
 /** 🏷️ A walk question as the segments of its `closure-graph` row (with the provider designation it is walked under): workspace names only (`{workspaceRoot}/…`), so the row travels between machines and checkouts unchanged. */
-function closureGraphSegmentsV1(cache, workspaceRoot, question) {
+export function closureGraphSegmentsV1(cache, workspaceRoot, question) {
   const nameOf = path => closurePathNameV1(cache, workspaceRoot, path);
   return { roots: question.roots.map(nameOf), requiredSources: Boolean(question.requiredSources), resources: (question.resources ?? []).map(nameOf), selectors: [...(question.selectors ?? [])].map(([path, words]) => [nameOf(path), [...words]]), stops: (question.stops ?? []).map(([path, tool]) => [nameOf(path), tool]), view: question.view ?? null, provider: closureProviderNameV1(cache, workspaceRoot) };
 }
@@ -878,6 +878,7 @@ export async function closureGraphAnswerV1(cache, workspaceRoot, question, pass 
   const reached = closureGraphDigestSyncV1(graph, closureGraphSegmentsV1(cache, root, question), { has: key => graph.has(key) });
   if (reached === undefined) throw refuseBuildV1("missing", "closure.graph-incomplete", { key: String(question.roots[0] ?? "").slice(0, 160) });
   const fact = { digest, answer: closureGraphViewAnswerV1(graph, reached.keys, question.view) };
+  if (cache.providerDesignation === undefined && closureStoreBindingsV1.get(root)?.writable !== false) writeClosureContentV1(root, graph, reached.keys, closureGraphSegmentsV1(cache, root, question), fact);
   answers.set(id, fact);
   for (const table of judgeAnswerTablesV1(true)) table.set(id, fact);
   if (built > 0) scheduleClosureGraphSaveV1(cache, root);
@@ -913,8 +914,61 @@ function closureGraphDigestSyncV1(graph, segments, trusted) {
   return { digest: graph.closureDigest(rootKeys, options), keys: graph.reach(rootKeys, options).keys };
 }
 
+/** 🧾️ The directory of the content records of a workspace on this machine: one file per closure digest, naming every file of the workspace the closure reached with the sha-256 of its bytes. */
+export function closureContentDirectoryV1(workspaceRoot) { return machinePathV1(resolve(workspaceRoot), ".cache", "f", "closure-content"); }
+const closureContentNameV1 = (segments, fact) => createHash("sha256").update(JSON.stringify([segments, fact.digest, fact.answer])).digest("hex") + ".json";
+/** 🔎️ The names beside each file of a content record that a resolution of an import of that file would have met first: for every file `dir/stem.ext`, the entries of `dir` that are `stem` or begin with `stem.`; a file or folder that appears later beside it (a `stem.js` ahead of `stem.ts`, a `stem/index.ts`) moves the listing, so the row stales although no listed file changed. Rows are `[directory, stem, names]` with the directory relative to the workspace ("" for its root), sorted. */
+function closureLookupsV1(root, names) {
+  const wanted = new Map();
+  for (const name of names) {
+    const relative = name.slice(WORKSPACE_NAME_V1.length), at = relative.lastIndexOf("/"), directory = at < 0 ? "" : relative.slice(0, at), base = relative.slice(at + 1), dot = base.indexOf("."), stem = dot < 0 ? base : base.slice(0, dot);
+    wanted.set(directory + "\0" + stem, [directory, stem]);
+  }
+  const listings = new Map(), rows = [];
+  for (const [directory, stem] of wanted.values()) {
+    let entries = listings.get(directory);
+    if (entries === undefined) { try { entries = vReaddirV1(resolve(root, directory)); } catch { entries = []; } listings.set(directory, entries); }
+    rows.push([directory, stem, entries.filter(entry => entry === stem || entry.startsWith(stem + ".")).sort()]);
+  }
+  return rows.sort((left, right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : left[1] < right[1] ? -1 : left[1] > right[1] ? 1 : 0);
+}
+/** 🧾️ Leaves the content record of a closure the writer answered, only where the machine already keeps its state for the workspace (a read of a tree with no machine store creates none) (nothing when a reached module lies outside the workspace or cannot be read, so a record never vouches for bytes it did not see); it is written beside the graph so a judge never depends on the stored graph being current. */
+function writeClosureContentV1(workspaceRoot, graph, keys, segments, fact) {
+  try {
+    const files = new Map();
+    for (const key of keys) {
+      const record = graph.get(key);
+      if (record.kind !== "module" && record.kind !== "resource") continue;
+      if (!workspaceNameAdmittedV1(record.name) || typeof record.extra?.sha256 !== "string") return;
+      files.set(record.name, record.extra.sha256);
+    }
+    const directory = closureContentDirectoryV1(workspaceRoot);
+    if (!existsSync(dirname(directory))) return;
+    const target = join(directory, closureContentNameV1(segments, fact));
+    if (existsSync(target)) return;
+    vMkdirV1(directory, { recursive: true });
+    const temporary = target + "." + process.pid + ".tmp";
+    vWriteV1(temporary, JSON.stringify({ version: 1, digest: fact.digest, answer: fact.answer, segments, files: [...files].sort((left, right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0), lookups: closureLookupsV1(resolve(workspaceRoot), [...files.keys()]) }));
+    vRenameV1(temporary, target);
+  } catch {}
+}
+/** 🧾️ Whether the bytes of every file the content record of a row names are the recorded ones now (and the record answers what the row recorded); false without a record. */
+function closureContentHoldsV1(workspaceRoot, segments, fact) {
+  if (typeof fact?.digest !== "string" || !/^[0-9a-f]{64}$/u.test(fact.digest)) return false;
+  let record; try { record = JSON.parse(vReadV1(join(closureContentDirectoryV1(workspaceRoot), closureContentNameV1(segments, fact)), "utf8")); } catch { return false; }
+  if (record?.version !== 1 || record.digest !== fact.digest || record.answer !== fact.answer || JSON.stringify(record.segments) !== JSON.stringify(segments) || !Array.isArray(record.files) || !Array.isArray(record.lookups)) return false;
+  const root = resolve(workspaceRoot);
+  if (JSON.stringify(closureLookupsV1(root, record.files.map(entry => entry?.[0]).filter(workspaceNameAdmittedV1))) !== JSON.stringify(record.lookups)) return false;
+  for (const entry of record.files) {
+    if (!Array.isArray(entry) || entry.length !== 2 || !workspaceNameAdmittedV1(entry[0]) || fileSha256V1(resolve(root, entry[0].slice(WORKSPACE_NAME_V1.length))) !== entry[1]) return false;
+  }
+  return true;
+}
 /** 🪪️ Whether the `closure-graph` row of a walk still holds: what the running round answered for its question, else what the stored nodes of the machine's graph give while every node the question reaches is witnessed ({@link closureGraphDigestSyncV1}); it holds while the closure digest is the recorded one, or, after the digest moved, while the answer through the row's view is the recorded one (an edit the view leaves out). A question that cannot be decided without visiting modules does not hold here (an asynchronous judge prepares it first, {@link prepareClosureGraphRowsV1}), so the verdict is never wrong, at worst an entry is derived again. */
-function closureGraphFactHoldsV1(workspaceRoot, segments, fact) {
+export function closureGraphFactHoldsV1(workspaceRoot, segments, fact) {
+  return closureGraphFactGraphHoldsV1(workspaceRoot, segments, fact) || closureGraphSegmentsAdmittedV1(segments) && closureContentHoldsV1(workspaceRoot, segments, fact);
+}
+function closureGraphFactGraphHoldsV1(workspaceRoot, segments, fact) {
   if (!closureGraphSegmentsAdmittedV1(segments) || typeof fact?.digest !== "string" || typeof fact.answer !== "string") return false;
   const id = workspaceRoot + "\0" + JSON.stringify(segments), tables = judgeAnswerTablesV1(false);
   let now = tables.map(table => table.get(id)).find(fact => fact !== undefined);
@@ -1600,6 +1654,8 @@ registerProjectClosureTravelV1(closureTravelV1);
 
 /** 🧊️ Binds the script input cache that computes the closure entries of one workspace (the inference binds its own, a verifier binds one of its own). */
 export function bindClosureScriptsV1(workspaceRoot, scripts) { closureScriptsV1.set(workspaceRoot, scripts); }
+/** 🔎️ The script input cache bound for `workspaceRoot`, the one that answers the `closure-graph` rows of a stored record when its judge cannot decide from the stored nodes alone. */
+export function closureScriptsOfV1(workspaceRoot) { return closureScriptsV1.get(workspaceRoot); }
 
 /** 🧽️ Forgets every in-process entry, as a process that starts later has none; `entryBytes` sets the byte budget of the in-process entries for the new process (the declared limit by default). */
 export function resetClosureEntriesV1(entryBytes = INFERENCE_LIMITS_V1.closureEntryCacheBytes) { closureScriptsV1.clear(); closureEntriesV1.clear(); closureEntriesV1 = closureEntryCacheV1(entryBytes); closureInflightV1.clear(); closureFailuresV1.clear(); knownClosureRecipesV1.clear(); knownClosureInputsV1.clear(); closureStoresV1.clear(); walkFactsByDigestV1.clear(); closureCountsV1.derived = closureCountsV1.loaded = closureCountsV1.stale = closureCountsV1.checked = closureCountsV1.fetched = 0; }

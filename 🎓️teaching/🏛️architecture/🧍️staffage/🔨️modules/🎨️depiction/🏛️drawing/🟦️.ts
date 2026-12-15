@@ -46,8 +46,13 @@ export type DrawingPlan = {
 
 /** 🚫️ Thrown when an asset has no drawing of that id at that scale; the reason is stated in both languages and names the drawings that exist. */
 export class DrawingMissingError extends Error {
-  constructor(readonly asset: Slug, readonly drawing: Slug, readonly denominator: number, readonly known: readonly Slug[]) {
+  readonly asset: Slug;readonly drawing: Slug;readonly denominator: number;readonly known: readonly Slug[];
+  constructor(asset: Slug, drawing: Slug, denominator: number, known: readonly Slug[]) {
     super(`asset "${asset}" has no drawing "${drawing}" at 1:${denominator}; drawings: ${known.join(", ") || "none"}`);
+    this.asset = asset;
+    this.drawing = drawing;
+    this.denominator = denominator;
+    this.known = known;
     this.name = "DrawingMissingError";
   }
 

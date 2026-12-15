@@ -20,7 +20,8 @@
     "tiles",
     "rules",
     "pinned",
-    "masked"
+    "masked",
+    "solver"
   ],
   "properties": {
     "schema": {
@@ -32,15 +33,18 @@
     },
     "width": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "maximum": 262144
     },
     "height": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "maximum": 262144
     },
     "depth": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "maximum": 262144
     },
     "cellSizesX": {
       "type": "array",
@@ -74,6 +78,7 @@
     },
     "tiles": {
       "type": "array",
+      "maxItems": 4096,
       "items": {
         "title": "Grid3dTile",
         "type": "object",
@@ -102,6 +107,7 @@
     },
     "rules": {
       "type": "array",
+      "maxItems": 262144,
       "items": {
         "title": "Grid3dRule",
         "type": "object",
@@ -195,6 +201,136 @@
             "type": "integer",
             "minimum": 0
           }
+        }
+      }
+    },
+    "solver": {
+      "title": "Grid3dSolver",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heuristic",
+        "restart",
+        "maxAttempts"
+      ],
+      "properties": {
+        "heuristic": {
+          "type": "string",
+          "enum": [
+            "weighted-entropy",
+            "mrv",
+            "scanline"
+          ],
+          "description": "Which unresolved cell the solver collapses next."
+        },
+        "maxBacktracks": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Backtrack budget per solve; absent means unlimited."
+        },
+        "restart": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "never",
+                "fixed",
+                "geometric",
+                "luby"
+              ]
+            },
+            "base": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "factor": {
+              "type": "number",
+              "exclusiveMinimum": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "never"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "base"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "factor"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "fixed",
+                      "luby"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "base"
+                ],
+                "not": {
+                  "required": [
+                    "factor"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "geometric"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "base",
+                  "factor"
+                ]
+              }
+            }
+          ]
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
         }
       }
     }

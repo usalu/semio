@@ -1,0 +1,5 @@
+# Rust Test Mount Audit
+
+Read-only inspection found the live Arc original test mount points to a missing local test file, and the active DSL receive test mounts a missing receiving work bank. Those exact paths are absent in retained `s/main`, `s/repo`, and `s/repo-2`; no test body was fabricated or removed. Two further matching DSL paths reside under `owned-receiving-pre733`, whose active reachability has not been established. This was a targeted source census, not a reconstruction of every original global limits diagnostic.
+
+The Print workspace member `semio-framework-print-tests` names its companion lib, which mounts chart mutation laws. The latter had a SQLite test path one parent short. Corrected it to the existing Print-owned snapshot test. `repo --language=en limits` on the changed file passed (one file and one unit). An independent Python `tomllib` and filesystem check followed the actual Cargo lib and both module paths to that exact existing target. No Rust compilation or test execution was performed.

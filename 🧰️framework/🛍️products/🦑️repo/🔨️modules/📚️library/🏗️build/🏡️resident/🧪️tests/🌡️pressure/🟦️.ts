@@ -20,7 +20,7 @@ test("a Linux host keeps answering MemAvailable and a missing vm_stat answers no
 });
 
 for(const [index,row] of fixture.rows.entries())test("the watch over "+row.name+" "+(index===2?"trips":"stays quiet")+" after the sustained seconds",()=>{
- let at=0;const watch=createPressureWatchV1({measures:()=>({freeBytes:available(row.vmStat)}),now:()=>at,policy:{fullAvg10Percent:20,throttleEventsPerSecond:50,freeFloorMegabytes:fixture.floorMegabytes,sustainedSeconds:fixture.sustainedSeconds}});
+ let at=0;const watch=createPressureWatchV1({measures:()=>({freeBytes:available(row.vmStat)}),now:()=>at,policy:{fullAvg10Percent:20,throttleEventsPerSecond:50,freeFloorMegabytes:fixture.floorMegabytes,sustainedSeconds:fixture.sustainedSeconds,criticalSeconds:5}});
  let verdict={tripped:false} as {tripped:boolean};for(at=0;at<=(fixture.sustainedSeconds+5)*1000;at+=1000)verdict=watch.sample();
  expect(verdict.tripped).toBe(index===2);
 });

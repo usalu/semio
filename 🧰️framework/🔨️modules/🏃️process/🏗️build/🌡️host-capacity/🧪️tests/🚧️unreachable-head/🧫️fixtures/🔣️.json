@@ -1,0 +1,86 @@
+{
+ "_comment": "Hand-authored inputs: one machine of 16384 MB, an optional running grant of 1500 MB (reserved and resident), an aged head of the line and later small requests. `roomMegabytes` is the memory above the floor; the memory the host can give out even after every run of ours ended is the room plus the running grant. A head whose least need exceeds that is unreachable; the waiting process persists since when (`unreachableSeconds`, absent while reachable) and the head yields its reservation only after `yieldSeconds` (`wait.unreachableYieldMilliseconds`), keeping the line before, so the smaller requests behind it are admitted when they fit the room (2026-12-14: a typecheck of 4096 MB behind a host that gives out 2530 MB held every request for more than 120 s). `admitted` is derived by the independent Python oracle (`🐍️.py`), not by the code: the TypeScript decision and the Rust decision must agree with it. Waits stay below `load.overrideAfterMilliseconds` (120 s): past it a lone head is overridden by that separate rule.",
+ "totalMegabytes": 16384,
+ "holderReservedMegabytes": 1500,
+ "waitedSeconds": [
+  70,
+  100
+ ],
+ "cases": [
+  {
+   "name": "an unreachable head (4096 MB, the host gives out 2500 MB) does not block a request that fits",
+   "roomMegabytes": 2500,
+   "holder": "none",
+   "headMegabytes": 4096,
+   "smalls": [
+    {
+     "id": "small",
+     "megabytes": 768
+    }
+   ],
+   "admitted": [
+    "small"
+   ],
+   "unreachableSeconds": 65
+  },
+  {
+   "name": "an unreachable head does not block either while a grant runs (room 1000 plus the grant 1500 is 2500 MB)",
+   "roomMegabytes": 1000,
+   "holder": "present",
+   "headMegabytes": 4096,
+   "smalls": [
+    {
+     "id": "small",
+     "megabytes": 768
+    }
+   ],
+   "admitted": [
+    "small"
+   ],
+   "unreachableSeconds": 65
+  },
+  {
+   "name": "an unreachable head that has been unreachable for less than the bound (30 s of 60 s) keeps its reservation",
+   "roomMegabytes": 2500,
+   "holder": "none",
+   "headMegabytes": 4096,
+   "unreachableSeconds": 30,
+   "smalls": [
+    {
+     "id": "small",
+     "megabytes": 768
+    }
+   ],
+   "admitted": []
+  },
+  {
+   "name": "an unreachable head never admits the request that does not fit the room",
+   "roomMegabytes": 600,
+   "holder": "present",
+   "headMegabytes": 4096,
+   "smalls": [
+    {
+     "id": "small",
+     "megabytes": 768
+    }
+   ],
+   "admitted": [],
+   "unreachableSeconds": 65
+  },
+  {
+   "name": "a reachable head (2400 MB, 2500 MB reachable) keeps the line against a later request that does not fit beside it while it waits for the grant to end",
+   "roomMegabytes": 1000,
+   "holder": "present",
+   "headMegabytes": 2400,
+   "smalls": [
+    {
+     "id": "small",
+     "megabytes": 768
+    }
+   ],
+   "admitted": [],
+   "unreachableSeconds": null
+  }
+ ],
+ "yieldSeconds": 60
+}

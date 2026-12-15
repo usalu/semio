@@ -36,7 +36,10 @@ export class WebGl2Backend implements RenderBackend {
     this.onStatus?.("restored");
   };
 
-  constructor(readonly canvas: HTMLCanvasElement, private readonly onStatus?: (status: BackendStatus) => void) {
+  readonly canvas: HTMLCanvasElement;private readonly onStatus?: (status: BackendStatus) => void;
+  constructor(canvas: HTMLCanvasElement, onStatus?: (status: BackendStatus) => void) {
+    this.canvas = canvas;
+    this.onStatus = onStatus;
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
     if (!gl) throw new Error("webgl2 unavailable");
     this.gl = gl;

@@ -237,7 +237,10 @@ export class PixelSelectionJob {
   private row=0;
   private cancelled=false;
   private shape:SelectionShape;
-  constructor(private width:number,private height:number,shape:SelectionShape) {
+  private width:number;private height:number;
+  constructor(width:number,height:number,shape:SelectionShape) {
+    this.width=width;
+    this.height=height;
     validateShape(shape);
     this.mask=new Uint8Array(validateExtent(width,height));this.shape=structuredClone(shape);
   }
@@ -304,7 +307,11 @@ export class SelectionCombineJob {
   private output:Uint8Array;
   private cursor=0;
   private cancelled=false;
-  constructor(private readonly current:Uint8Array|undefined,private readonly next:Uint8Array,private readonly mode:SelectionMerge) {
+  private readonly current:Uint8Array|undefined;private readonly next:Uint8Array;private readonly mode:SelectionMerge;
+  constructor(current:Uint8Array|undefined,next:Uint8Array,mode:SelectionMerge) {
+    this.current=current;
+    this.next=next;
+    this.mode=mode;
     if(!(next instanceof Uint8Array)||next.length<1||next.length>MAX_IMAGE_PIXELS) invalid("Selection exceeds the pixel budget");
     validateMask(current,next.length);
     if(!["replace","add","subtract","intersect"].includes(mode)) invalid("Unknown selection merge");

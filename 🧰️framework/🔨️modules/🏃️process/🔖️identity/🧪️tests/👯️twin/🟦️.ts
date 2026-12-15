@@ -2,6 +2,7 @@ import {expect,test} from "bun:test";
 import {spawn} from "node:child_process";
 import * as ts from "../../🟦️.ts";
 import * as js from "../../🟨️.mjs";
+import samples from "../darwin-timeval.json";
 
 /** 👯️ Contract: the plain-JavaScript twin (`🟨️.mjs`, for callers that run without a TypeScript loader) answers every vector exactly like the TypeScript identity module, so there is one definition of how a holder is judged.
  * @see ../../🟨️.mjs */
@@ -37,6 +38,11 @@ test("record liveness agrees, a record without creation time stays unknown",()=>
  expect(ts.processRecordAliveV1(process.pid,ts.ownProcessIdentityV1().startMs)).toBe(true);
  expect(ts.processRecordAliveV1(process.pid,T)).toBe(false);
  expect(ts.processRecordAliveV1(0)).toBe(false);
+});
+
+test("the kernel timeval converts to the same epoch milliseconds in both twins",()=>{
+ for(const row of samples.samples){expect(js.darwinTimevalMillisecondsV1(BigInt(row.seconds),BigInt(row.microseconds))).toBe(row.milliseconds);expect(ts.darwinTimevalMillisecondsV1(BigInt(row.seconds),BigInt(row.microseconds))).toBe(row.milliseconds);}
+ expect(js.darwinTimevalMillisecondsV1(1n,1000000n)).toBeUndefined();
 });
 
 test("the process table text is parsed alike",()=>{

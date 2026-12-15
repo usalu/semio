@@ -1,6 +1,6 @@
 /** 🔎️ Declares the one owner-discovery member its component entry shares with the typed inference API. */
 export const component: "owner-discovery";
-export { discoverBuildOwnerAdmissionFactsV1, discoverBuildOwnerAdmissionFactsUnsplitV1, mergeOwnerAdmissionFactsV1, EMPTY_OWNER_INPUT_EFFECTS_V1 } from "../🟨️.d.mts";
+export { discoverBuildOwnerAdmissionFactsV1, discoverBuildOwnerAdmissionFactsUnsplitV1, mergeOwnerAdmissionFactsV1, EMPTY_OWNER_INPUT_EFFECTS_V1, EMPTY_COMMAND_RESOURCES_V1, commandResourcesOfV1 } from "../🟨️.d.mts";
 
 /** 🏷️ The name under which what an owner admission read of the generator contracts travels as `global` rows. */
 export const ADMISSION_GENERATOR_CONTRACTS_FACT_V1: "owner-admission-generator-contracts";
@@ -11,7 +11,7 @@ export function catalogProviderModuleV1(path:string,workspaceRoot:string,capture
 /** 📖️ Loads only the caller-declared optional providers and verifies current producer authority. */
 export function catalogBuildContributionsV1(workspaceRoot: string, providers: readonly CatalogProviderV1[]): Promise<readonly import("../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts").CatalogBuildContributionV1[]>;
 /** 🦉️ Projects native catalog manifest candidates from canonical owner identities. */
-export function catalogNativeManifestCandidatesV1(workspaceRoot: string, registry: import("../../🚪️admission/🟦️.ts").BuildOwnerRegistryV1, accept: (manifest:string)=>unknown, context: import("../🟨️.mjs").BuildInferenceContextV1): Promise<string[]>;
+export function catalogNativeManifestCandidatesV1(workspaceRoot: string, registry: import("../../🚪️admission/🟦️.ts").BuildOwnerRegistryV1, accept: (manifest:string)=>unknown, context: import("../🟨️.mjs").BuildInferenceContextV1, roots: readonly string[]): Promise<string[]>;
 /** 📊️ How often the shared catalog was computed and how often an owner reused it (the counters of this process). */
 export function catalogSharedStatsV1(): Readonly<{computed:number;reused:number}>;
 /** 🛡️ Admits callback candidates through fresh raw physical workspace ancestry. */
@@ -46,3 +46,7 @@ export type OwnerDiscoveryRegistryV1=Readonly<Record<"coordinates"|"scriptInputs
 export function wire(registry: OwnerDiscoveryRegistryV1): void;
 /** 🧭️ Reads the explicit catalog options declared on this workspace plugin. */
 export function workspaceCatalogBuildContributionsV1(workspaceRoot: string): Promise<readonly import("../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts").CatalogBuildContributionV1[]>;
+/** 🗂️ The dependency inputs of an owner with the owners and the inputs of each in code point order. */
+export function ownerInputsV1(dependencyInputs: Iterable<readonly [string, Iterable<string>]>): Record<string, string[]>;
+/** 🗂️ The generated task dependencies of an owner with the targets and the producers of each in code point order. */
+export function sortedGeneratedV1(generated: Readonly<Record<string, Iterable<string>>>): Record<string, string[]>;

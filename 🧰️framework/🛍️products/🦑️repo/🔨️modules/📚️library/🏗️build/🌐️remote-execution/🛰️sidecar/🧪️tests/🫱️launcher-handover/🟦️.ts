@@ -16,7 +16,7 @@ import {REMOTE_EXECUTION_SIDECAR_RESTART_V1,runRemoteExecutionSidecarLauncherV1}
 const log=${JSON.stringify(log)},marker=log+".child";
 if(process.env.SEMIO_SIDECAR_CHILD!=="1"){
  appendFileSync(log,"launcher "+process.pid+"\\n");
- await runRemoteExecutionSidecarLauncherV1("cache",import.meta.path,process.env,{...REMOTE_EXECUTION_SIDECAR_RESTART_V1,initialMilliseconds:50,maximumMilliseconds:100,handoverMilliseconds:10000});
+ await runRemoteExecutionSidecarLauncherV1("cache",import.meta.path,process.env,{...REMOTE_EXECUTION_SIDECAR_RESTART_V1,ladderMilliseconds:[50,100],handoverMilliseconds:10000});
 }else{
  const first=!existsSync(marker);
  appendFileSync(log,"child "+process.pid+" "+(first?"first":"later")+"\\n");

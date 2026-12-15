@@ -40,3 +40,10 @@ export function rootDevPlaygroundPreparedChildV1(argv: readonly string[]): reado
   const { publishedEmitterFlag } = schema.$defs.PlaygroundProtocol.const, at = argv.indexOf(publishedEmitterFlag);
   return Object.freeze([...argv.slice(0, at), ...argv.slice(at + 2)]);
 }
+
+/** 🖼️ The exact release request the issued signed Layout fixture child is declared under: the owned launcher's own selection.
+ * @see ../🧬️schema/🔣️.json */
+export function signedLayoutFixtureChildArgumentsV1(): readonly string[] {
+  const { prefix, sourceCutFlag } = schema.$defs.PlaygroundProtocol.const, { variant, renderer, profile, fixtureFlag } = schema.$defs.SignedLayoutFixtureProtocol.const;
+  return Object.freeze([...prefix, variant, renderer, profile, fixtureFlag, sourceCutFlag]);
+}

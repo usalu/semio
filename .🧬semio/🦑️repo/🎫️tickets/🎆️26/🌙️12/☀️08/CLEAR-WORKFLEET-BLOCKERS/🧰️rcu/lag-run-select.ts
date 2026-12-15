@@ -1,0 +1,10 @@
+import {readRunRecordV1,selectRunRecordsV1,readProcessStartV1} from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
+import {readdirSync,lstatSync} from "node:fs";
+import {join} from "node:path";
+const root=join(process.cwd(),".cache/f/runs");
+const names=readdirSync(root);
+const entries=names.map(name=>{const i=lstatSync(join(root,name));return{name,newestMs:i.mtimeMs,bytes:0,directory:i.isDirectory()};});
+const t=performance.now();
+const rows=entries.map(e=>({...e,record:readRunRecordV1(join(root,e.name))}));
+const read=performance.now()-t;
+console.log(JSON.stringify({n:names.length,readMs:Math.round(read)}));

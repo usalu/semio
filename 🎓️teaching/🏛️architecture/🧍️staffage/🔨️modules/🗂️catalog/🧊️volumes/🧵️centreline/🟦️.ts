@@ -41,35 +41,51 @@ function frameOf(p: ArrayLike<number>, base: number, anchor: readonly [number, n
   return { o, e: [e1, cross(e3, e1), e3] };
 }
 
-/** 🎯️ The closest point of a triangle to a point (Ericson). */
-function closest(p: Vec3, a: Vec3, b: Vec3, c: Vec3): Vec3 {
-  const [ab, ac, ap] = [sub(b, a), sub(c, a), sub(p, a)];
-  const [d1, d2] = [dot(ab, ap), dot(ac, ap)];
-  if (d1 <= 0 && d2 <= 0) return a;
-  const bp = sub(p, b);
-  const [d3, d4] = [dot(ab, bp), dot(ac, bp)];
-  if (d3 >= 0 && d4 <= d3) return b;
+const NEAREST = new Float64Array(3);
+
+function put(x: number, y: number, z: number): void {
+  NEAREST[0] = x;
+  NEAREST[1] = y;
+  NEAREST[2] = z;
+}
+
+/** 🎯️ The closest point of the triangle with the vertices at offsets `i`, `j`, `k` of `p` to the point `(x, y, z)` (Ericson), written to {@link NEAREST} without allocating: the arithmetic of the vector form, operation for operation, so the result is bit-identical. */
+function closest(p: ArrayLike<number>, i: number, j: number, k: number, x: number, y: number, z: number): void {
+  const ax = p[i]!, ay = p[i + 1]!, az = p[i + 2]!;
+  const bx = p[j]!, by = p[j + 1]!, bz = p[j + 2]!;
+  const cx = p[k]!, cy = p[k + 1]!, cz = p[k + 2]!;
+  const abx = bx - ax, aby = by - ay, abz = bz - az;
+  const acx = cx - ax, acy = cy - ay, acz = cz - az;
+  const apx = x - ax, apy = y - ay, apz = z - az;
+  const d1 = abx * apx + aby * apy + abz * apz;
+  const d2 = acx * apx + acy * apy + acz * apz;
+  if (d1 <= 0 && d2 <= 0) return put(ax, ay, az);
+  const bpx = x - bx, bpy = y - by, bpz = z - bz;
+  const d3 = abx * bpx + aby * bpy + abz * bpz;
+  const d4 = acx * bpx + acy * bpy + acz * bpz;
+  if (d3 >= 0 && d4 <= d3) return put(bx, by, bz);
   const vc = d1 * d4 - d3 * d2;
   if (vc <= 0 && d1 >= 0 && d3 <= 0) {
     const v = d1 / (d1 - d3);
-    return [a[0] + ab[0] * v, a[1] + ab[1] * v, a[2] + ab[2] * v];
+    return put(ax + abx * v, ay + aby * v, az + abz * v);
   }
-  const cp = sub(p, c);
-  const [d5, d6] = [dot(ab, cp), dot(ac, cp)];
-  if (d6 >= 0 && d5 <= d6) return c;
+  const cpx = x - cx, cpy = y - cy, cpz = z - cz;
+  const d5 = abx * cpx + aby * cpy + abz * cpz;
+  const d6 = acx * cpx + acy * cpy + acz * cpz;
+  if (d6 >= 0 && d5 <= d6) return put(cx, cy, cz);
   const vb = d5 * d2 - d1 * d6;
   if (vb <= 0 && d2 >= 0 && d6 <= 0) {
     const w = d2 / (d2 - d6);
-    return [a[0] + ac[0] * w, a[1] + ac[1] * w, a[2] + ac[2] * w];
+    return put(ax + acx * w, ay + acy * w, az + acz * w);
   }
   const va = d3 * d6 - d5 * d4;
   if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
     const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
-    return [b[0] + (c[0] - b[0]) * w, b[1] + (c[1] - b[1]) * w, b[2] + (c[2] - b[2]) * w];
+    return put(bx + (cx - bx) * w, by + (cy - by) * w, bz + (cz - bz) * w);
   }
   const denominator = 1 / (va + vb + vc);
-  const [v, w] = [vb * denominator, vc * denominator];
-  return [a[0] + ab[0] * v + ac[0] * w, a[1] + ab[1] * v + ac[1] * w, a[2] + ab[2] * v + ac[2] * w];
+  const v = vb * denominator, w = vc * denominator;
+  put(ax + abx * v + acx * w, ay + aby * v + acy * w, az + abz * v + acz * w);
 }
 
 /** 🎯️ The first hit of the ray `origin + t * direction` (t > `minimum`) on the triangles other than `skip`, and the number of hits; Moeller-Trumbore. */
@@ -104,9 +120,9 @@ function shrink(p: ArrayLike<number>, indices: ArrayLike<number>, s: Vec3, d: Ve
     let depth = r * (1 - 1e-3) - 1e-9 * size;
     let hit: Vec3 | undefined;
     for (let f = 0; f < indices.length / 3; f++) {
-      const q = closest(c, vertex(p, 0, indices[f * 3]!), vertex(p, 0, indices[f * 3 + 1]!), vertex(p, 0, indices[f * 3 + 2]!));
-      const distance = length3(sub(q, c));
-      if (distance < depth) [depth, hit] = [distance, q];
+      closest(p, indices[f * 3]! * 3, indices[f * 3 + 1]! * 3, indices[f * 3 + 2]! * 3, c[0], c[1], c[2]);
+      const distance = Math.hypot(NEAREST[0]! - c[0], NEAREST[1]! - c[1], NEAREST[2]! - c[2]);
+      if (distance < depth) [depth, hit] = [distance, [NEAREST[0]!, NEAREST[1]!, NEAREST[2]!]];
     }
     if (hit === undefined) return r;
     const v = sub(hit, s);

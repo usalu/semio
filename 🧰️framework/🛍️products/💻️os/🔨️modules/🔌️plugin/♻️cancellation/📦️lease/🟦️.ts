@@ -5,7 +5,8 @@ export class LeaseDetachCursor{
  detached=false;
  operation=false;
  document=false;
- constructor(readonly source:LeaseScopeSource,readonly copyDemand:number){}
+ readonly source:LeaseScopeSource;readonly copyDemand:number;
+ constructor(source:LeaseScopeSource,copyDemand:number){this.source=source;this.copyDemand=copyDemand;}
  step(grant:LeaseDetachGrant):boolean{
   if(this.detached||grant.items<1||grant.copy<this.copyDemand||grant.depth<1)return false;
   if(this.source.operation){this.operation=true;this.source.operation=false;this.source.active--;if(this.source.keyed){this.source.documentActive--;if(this.source.documentActive===0){this.document=true;this.source.document=false;}}}

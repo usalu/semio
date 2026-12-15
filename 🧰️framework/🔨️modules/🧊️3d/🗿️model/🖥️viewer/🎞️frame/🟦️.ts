@@ -1,4 +1,4 @@
-/** 🎞️ `frameOf`: pose (through the kernel's `poseModel`), joint palettes, variant-bound material colours with animated colour channels, camera matrices, light and a sorted draw list, written into a reusable {@link Frame}.
+/** 🎞️ `frameOf`: pose (through the kernel's `poseModel`), joint palettes, variant-bound material colours with animated colour tracks, camera matrices, light and a sorted draw list, written into a reusable {@link Frame}.
  *
  * Skinned primitives are drawn with the identity matrix and the palette `world(joint) * inverseBind` (the glTF `inverse(meshNodeWorld)` factor cancels against the mesh node matrix). Draw order: opaque triangles, blended triangles back to front by the view depth of their bounds centre, lines.
  * Pose and colour sampling allocate inside the kernel; everything else writes into preallocated arrays. CPU-posed vertices ({@link posedPositions}) are shared by bounds, picking and the software rasteriser.

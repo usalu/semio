@@ -21,7 +21,8 @@ export class CommitWitnessAssemblerV1 {
  private readonly fragments:Uint8Array[]=[];
  private total=0;
  private closed=false;
- constructor(expected:BrowserActorOperationStartV1,private readonly hash:CommitWitnessHashV1){this.expected=parseBrowserActorOperationStartV1(expected);}
+ private readonly hash:CommitWitnessHashV1;
+ constructor(expected:BrowserActorOperationStartV1,hash:CommitWitnessHashV1){this.hash=hash;this.expected=parseBrowserActorOperationStartV1(expected);}
  fragment(value:unknown):void {
   if(this.closed)throw Error("commit witness: closed");
   const row=object(value,["version","kind","operationId","generation","index","bytes"]);identity(row,this.expected);

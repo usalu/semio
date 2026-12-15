@@ -457,6 +457,18 @@
           "en": "Open bowl mouth",
           "de": "Offene Kesselmündung"
         }
+      },
+      {
+        "id": "handle-hand",
+        "bone": "bowl",
+        "x": 0.33,
+        "y": 0.7,
+        "kind": "support",
+        "title": {
+          "en": "Hand on the front handle",
+          "de": "Hand am vorderen Griff"
+        },
+        "support": "pin"
       }
     ],
     "representations": {
@@ -12463,6 +12475,21 @@
           },
           {
             "anchor": "wheel-right",
+            "fromS": 0,
+            "toS": 6
+          },
+          {
+            "anchor": "leg-front",
+            "fromS": 0,
+            "toS": 0.05
+          },
+          {
+            "anchor": "leg-front",
+            "fromS": 5.95,
+            "toS": 6
+          },
+          {
+            "anchor": "handle-hand",
             "fromS": 0,
             "toS": 6
           }

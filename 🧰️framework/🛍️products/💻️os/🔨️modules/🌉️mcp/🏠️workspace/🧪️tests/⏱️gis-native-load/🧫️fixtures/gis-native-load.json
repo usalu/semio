@@ -1,0 +1,157 @@
+{
+  "schema": "semio.mcp.gis-native-load-budget/v1",
+  "pluginId": "gis",
+  "documents": [
+    {
+      "id": "terrain-genesis",
+      "appId": "s.gis.gisterrain@1/*#editor",
+      "turnLimit": 80
+    },
+    {
+      "id": "map-genesis",
+      "appId": "s.gis.gismap@1/*#editor",
+      "turnLimit": 120
+    }
+  ],
+  "budgets": {
+    "maxStepsPerPackByte": 0.1,
+    "maxTurnsPerKiB": 10,
+    "maxSlicesPerStep": 12,
+    "maxDriveStepsPerStep": 12,
+    "maxFuelPerPackByte": 8000
+  },
+  "laws": [
+    {
+      "id": "a-load-inside-every-budget",
+      "counts": {
+        "finished": true,
+        "packBytes": 10240,
+        "turns": 40,
+        "steps": 400,
+        "driveSteps": 2000,
+        "slices": 1500,
+        "fuel": 20000000
+      },
+      "violations": []
+    },
+    {
+      "id": "every-budget-holds-exactly-at-its-limit",
+      "counts": {
+        "finished": true,
+        "packBytes": 10240,
+        "turns": 100,
+        "steps": 1024,
+        "driveSteps": 12288,
+        "slices": 12288,
+        "fuel": 81920000
+      },
+      "violations": []
+    },
+    {
+      "id": "an-unfinished-load-is-a-violation-however-cheap",
+      "counts": {
+        "finished": false,
+        "packBytes": 10240,
+        "turns": 5,
+        "steps": 50,
+        "driveSteps": 100,
+        "slices": 100,
+        "fuel": 1000
+      },
+      "violations": [
+        "unfinished"
+      ]
+    },
+    {
+      "id": "one-more-step-than-the-pack-allows",
+      "counts": {
+        "finished": true,
+        "packBytes": 10240,
+        "turns": 10,
+        "steps": 1025,
+        "driveSteps": 1025,
+        "slices": 1025,
+        "fuel": 1000
+      },
+      "violations": [
+        "steps-per-pack-byte"
+      ]
+    },
+    {
+      "id": "one-more-turn-than-the-pack-allows",
+      "counts": {
+        "finished": true,
+        "packBytes": 10240,
+        "turns": 101,
+        "steps": 100,
+        "driveSteps": 100,
+        "slices": 100,
+        "fuel": 1000
+      },
+      "violations": [
+        "turns-per-kib"
+      ]
+    },
+    {
+      "id": "one-more-slice-than-a-step-allows",
+      "counts": {
+        "finished": true,
+        "packBytes": 10240,
+        "turns": 10,
+        "steps": 100,
+        "driveSteps": 100,
+        "slices": 1201,
+        "fuel": 1000
+      },
+      "violations": [
+        "slices-per-step"
+      ]
+    },
+    {
+      "id": "one-more-drive-step-than-a-step-allows",
+      "counts": {
+        "finished": true,
+        "packBytes": 10240,
+        "turns": 10,
+        "steps": 100,
+        "driveSteps": 1201,
+        "slices": 100,
+        "fuel": 1000
+      },
+      "violations": [
+        "drive-steps-per-step"
+      ]
+    },
+    {
+      "id": "one-more-fuel-than-the-pack-allows",
+      "counts": {
+        "finished": true,
+        "packBytes": 10240,
+        "turns": 10,
+        "steps": 100,
+        "driveSteps": 100,
+        "slices": 100,
+        "fuel": 81920001
+      },
+      "violations": [
+        "fuel-per-pack-byte"
+      ]
+    },
+    {
+      "id": "no-step-at-all-still-counts-its-slices-against-one-step",
+      "counts": {
+        "finished": true,
+        "packBytes": 10240,
+        "turns": 1,
+        "steps": 0,
+        "driveSteps": 13,
+        "slices": 13,
+        "fuel": 1000
+      },
+      "violations": [
+        "slices-per-step",
+        "drive-steps-per-step"
+      ]
+    }
+  ]
+}

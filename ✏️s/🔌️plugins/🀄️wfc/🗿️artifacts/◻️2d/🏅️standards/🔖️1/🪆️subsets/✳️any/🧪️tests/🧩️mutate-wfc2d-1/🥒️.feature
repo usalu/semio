@@ -66,6 +66,11 @@ Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python
       | drag-slots         | ✋️drag-slots/✋️drags-slots-a-and-b-together                       |
       | drag-slots         | ✋️drag-slots/⚠️skips-a-slot-the-board-lacks                       |
       | set-slot-positions | 🎯️set-slot-positions/🎯️sets-slots-a-and-c                         |
+      | change-tile-label  | 📛️change-tile-label/📛️relabels                                |
+      | change-rule        | 🔀️change-rule/🔀️forbids                                       |
+      | change-edge-relation | 🧷️change-edge-relation/🧷️reclassifies                         |
+      | change-solver      | ⚙️change-solver/⚙️retunes                                         |
+      | change-solver      | ⚙️change-solver/💤️keeps-the-default-solver                        |
 
   @id-inverse
   @level-exhaustive
@@ -105,3 +110,8 @@ Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python
       | drag-slots         | ✋️drag-slots/✋️drags-slots-a-and-b-together                       |
       | drag-slots         | ✋️drag-slots/⚠️skips-a-slot-the-board-lacks                       |
       | set-slot-positions | 🎯️set-slot-positions/🎯️sets-slots-a-and-c                         |
+      | change-tile-label  | 📛️change-tile-label/📛️relabels                                |
+      | change-rule        | 🔀️change-rule/🔀️forbids                                       |
+      | change-edge-relation | 🧷️change-edge-relation/🧷️reclassifies                         |
+      | change-solver      | ⚙️change-solver/⚙️retunes                                         |
+      | change-solver      | ⚙️change-solver/💤️keeps-the-default-solver                        |

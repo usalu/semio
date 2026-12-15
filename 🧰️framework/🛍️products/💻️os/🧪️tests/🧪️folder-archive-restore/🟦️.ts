@@ -21,7 +21,8 @@ class FolderProgram {
   rows: string[] = ["Set Active Example"];
   #edits = 0;
 
-  constructor(readonly documentId: string, readonly actor: string) {}
+  readonly documentId: string;readonly actor: string;
+  constructor(documentId: string, actor: string) {this.documentId=documentId;this.actor=actor;}
 
   drag(id: string, to: Point): Uint8Array {
     this.#edits += 1;

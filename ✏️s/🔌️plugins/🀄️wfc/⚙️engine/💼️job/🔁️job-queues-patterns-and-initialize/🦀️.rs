@@ -22,19 +22,14 @@ impl<T: Topology + Clone> WfcJob<T> {
         Some(node)
     }
 
-    pub(super) fn entropy(&self, node: NodeId) -> f64 {
+    pub(super) fn observe_key(&self, node: NodeId) -> f64 {
         let index = node.index();
-        let sum = self.state.domain_weight_sums[index];
-        if sum <= 0.0 {
-            0.0
-        } else {
-            sum.ln() - self.state.domain_weighted_log_sums[index] / sum
-        }
+        heuristics::key(self.config.heuristic, self.state.domain_counts[index], heuristics::shannon_entropy(self.state.domain_weight_sums[index], self.state.domain_weighted_log_sums[index]))
     }
 
     pub(super) fn push_entropy(&mut self, node: NodeId) {
         if self.state.domain_counts[node.index()] > 1 {
-            self.state.entropy_heap.push(EntropyEntry { entropy_bits: self.entropy(node).to_bits(), node, revision: self.state.revisions[node.index()] });
+            self.state.entropy_heap.push(EntropyEntry { entropy_bits: self.observe_key(node).to_bits(), node, revision: self.state.revisions[node.index()] });
         }
     }
 
@@ -199,16 +194,8 @@ impl<T: Topology + Clone> WfcJob<T> {
         let node = self.state.active_slot.expect("choose stage has active slot");
         if self.state.choice_cursor.is_none() {
             let cursor = match self.config.sampler {
-                WfcSampler::Uniform => ChoiceCursor { phase: ChoicePhase::Select, pattern: 0, total: 0.0, target: 0.0, running: 0.0, ordinal: self.state.rng.range(self.state.domain_counts[node.index()] as u64), candidate: None },
-                WfcSampler::WeightedRoulette => ChoiceCursor {
-                    phase: ChoicePhase::Weigh,
-                    pattern: 0,
-                    total: 0.0,
-                    target: 0.0,
-                    running: 0.0,
-                    ordinal: 0,
-                    candidate: None,
-                },
+                ValueSampler::Uniform => ChoiceCursor { phase: ChoicePhase::Select, pattern: 0, total: 0.0, target: 0.0, running: 0.0, ordinal: self.state.rng.range(self.state.domain_counts[node.index()] as u64), candidate: None, uniform: true, last_positive: None },
+                ValueSampler::WeightedRoulette => ChoiceCursor { phase: ChoicePhase::Weigh, pattern: 0, total: 0.0, target: 0.0, running: 0.0, ordinal: 0, candidate: None, uniform: false, last_positive: None },
             };
             self.state.choice_cursor = Some(cursor);
             return;
@@ -223,7 +210,12 @@ impl<T: Topology + Clone> WfcJob<T> {
                         cursor.total += self.model.weights().w(pattern);
                     }
                 } else {
-                    cursor.target = self.state.rng.next_f64() * cursor.total;
+                    if cursor.total > 0.0 {
+                        cursor.target = self.state.rng.next_f64() * cursor.total;
+                    } else {
+                        cursor.uniform = true;
+                        cursor.ordinal = self.state.rng.range(u64::from(self.state.domain_counts[node.index()]));
+                    }
                     cursor.pattern = 0;
                     cursor.phase = ChoicePhase::Select;
                 }
@@ -233,16 +225,17 @@ impl<T: Topology + Clone> WfcJob<T> {
                     let pattern = PatternId::from_index(cursor.pattern);
                     cursor.pattern += 1;
                     if self.state.domains[node.index()].get(pattern) {
-                        let selected = match self.config.sampler {
-                            WfcSampler::Uniform => {
-                                let selected = cursor.ordinal == 0;
-                                cursor.ordinal = cursor.ordinal.saturating_sub(1);
-                                selected
+                        let selected = if cursor.uniform {
+                            let selected = cursor.ordinal == 0;
+                            cursor.ordinal = cursor.ordinal.saturating_sub(1);
+                            selected
+                        } else {
+                            let weight = self.model.weights().w(pattern);
+                            if weight > 0.0 {
+                                cursor.last_positive = Some(pattern);
+                                cursor.running += weight;
                             }
-                            WfcSampler::WeightedRoulette => {
-                                cursor.running += self.model.weights().w(pattern);
-                                cursor.running >= cursor.target
-                            }
+                            weight > 0.0 && cursor.running >= cursor.target
                         };
                         if selected {
                             cursor.candidate = Some(pattern);
@@ -255,7 +248,12 @@ impl<T: Topology + Clone> WfcJob<T> {
                         }
                     }
                 } else {
-                    let fallback = self.state.domains[node.index()].first_set().expect("unresolved domain");
+                    let Some(fallback) = cursor.last_positive.or_else(|| self.state.domains[node.index()].first_set()) else {
+                        self.state.choice_cursor = None;
+                        self.state.contradiction = Some(node);
+                        self.state.stage = WfcStage::DetectContradiction;
+                        return;
+                    };
                     cursor.candidate = Some(fallback);
                     cursor.pattern = 0;
                     cursor.phase = ChoicePhase::Remove;

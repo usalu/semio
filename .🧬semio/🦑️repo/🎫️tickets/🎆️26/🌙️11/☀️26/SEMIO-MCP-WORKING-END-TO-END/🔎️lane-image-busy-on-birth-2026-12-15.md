@@ -1,0 +1,7 @@
+# Lane image "Image file is busy" on birth (2026-12-15)
+
+Cause: the lane image ports (`laneImagePortsV1`, lane/pool/image) ran system tools through a private `execFile` runner whose failure text was `<program> <args>: <stderr|message>`. Every image rule reads failures as `<command> exited with status N signal S`. `createNativeImageBackingProbeV1` treats `lsof` status 1 (no holder) as "free" only on that text; any other failure counts as held (fail closed). With the lane runner the empty census never matched, so a fresh, unheld `fixed.dmg` was "held" for the whole 120 s deadline, on every birth, then 31 min of new lane ids. The same mismatch silently broke busy-detach detection (status 16/32) and the holder census (`nativeImageHolderCountV1`) on that path.
+
+Evidence: experiment (macOS, own home image + nested lane image): probe with the canonical runner says held=false; with the lane's runner format, the lsof error message is `lsof -F pc -- <image>: Command failed: lsof ...` and the probe says held=true. No process held the file (lsof rc=1, not in `hdiutil info`); resize itself succeeded on a fresh image.
+
+Fix: `createNativeImageExecRunnerV1` + `nativeImageExitMessageV1` in storage/image/detach (template and bound in its schema Policy); `laneImagePortsV1` uses it. Tests: detach 23 pass (pure message fixtures; macOS-gated real lsof/probe integration), grow 10, shard 33, lane image 26 pass.

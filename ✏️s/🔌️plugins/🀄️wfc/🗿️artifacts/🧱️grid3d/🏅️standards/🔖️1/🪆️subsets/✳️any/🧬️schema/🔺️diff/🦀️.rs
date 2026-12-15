@@ -1,7 +1,7 @@
 //! 🔺️ `Grid3dDiff` — a field-sparse, id-keyed delta over `Grid3dSnapshot`: scalars are optional absolute values, every list carries removed identities, added rows
 //! (landing at their canonical position) and per-row field patches — never a whole row or list copy. `absorb` coalesces per id and per field, `inverse` restores exact base values.
 
-use crate::schema::snapshot::{cell_key, Grid3dCell, Grid3dDirection, Grid3dPinnedCell, Grid3dRule, Grid3dSnapshot, Grid3dTile, Grid3dTileMedia};
+use crate::schema::snapshot::{cell_key, Grid3dCell, Grid3dDirection, Grid3dPinnedCell, Grid3dRule, Grid3dSnapshot, Grid3dSolver, Grid3dTile, Grid3dTileMedia};
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -223,6 +223,8 @@ pub struct Grid3dDiff {
     pub pinned: Grid3dPinnedDelta,
     #[state(artifact)]
     pub masked: Grid3dMaskedDelta,
+    #[state(artifact)]
+    pub solver: Option<Grid3dSolver>,
 }
 //#endregion 🔖️Diff
 
@@ -274,6 +276,9 @@ impl protocol::ColdMutationDiff<Grid3dSnapshot> for Grid3dDiff {
         self.rules.absorb(later.rules);
         self.pinned.absorb(later.pinned);
         self.masked.absorb(later.masked);
+        if later.solver.is_some() {
+            self.solver = later.solver;
+        }
     }
 
     fn apply(&self, unpublished: &mut Grid3dSnapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -316,6 +321,9 @@ impl protocol::ColdMutationDiff<Grid3dSnapshot> for Grid3dDiff {
         next.rules = self.rules.commit_onto(&base.rules, capability).map_err(|error| error.under(["rules"]))?;
         next.pinned = self.pinned.commit_onto(&base.pinned, capability).map_err(|error| error.under(["pinned"]))?;
         next.masked = self.masked.commit_onto(&base.masked, capability).map_err(|error| error.under(["masked"]))?;
+        if let Some(solver) = &self.solver {
+            next.solver = solver.clone();
+        }
         *unpublished = next;
         Ok(())
     }
@@ -338,6 +346,7 @@ impl protocol::DiffAlgebra<Grid3dSnapshot> for Grid3dDiff {
             && self.rules.is_empty()
             && self.pinned.is_empty()
             && self.masked.is_empty()
+            && self.solver.is_none()
     }
 }
 
@@ -359,6 +368,7 @@ impl protocol::ColdDiffAlgebra<Grid3dSnapshot> for Grid3dDiff {
             rules: self.rules.inverse(&base.rules),
             pinned: self.pinned.inverse(&base.pinned),
             masked: self.masked.inverse(&base.masked),
+            solver: self.solver.as_ref().map(|_| base.solver.clone()),
         }
     }
 }

@@ -1,0 +1,8 @@
+{
+  "slots": ["room-a", "corridor", "room-b"],
+  "retained": ["room", "corridor", "room"],
+  "live": ["room", null, null],
+  "pins": [null, null, "room"],
+  "expectedLive": ["room-a·room", "corridor", "room-b·room"],
+  "expectedRetained": ["room-a·room", "corridor·corridor", "room-b·room"]
+}

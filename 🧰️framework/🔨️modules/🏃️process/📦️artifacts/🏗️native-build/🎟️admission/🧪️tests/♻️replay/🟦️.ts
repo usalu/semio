@@ -2,6 +2,7 @@ import{test,expect}from"bun:test";
 import{createConnection,type Socket}from"node:net";
 import{createInterface}from"node:readline";
 import{resolve}from"node:path";
+import{createTestScratchDirectoryV1}from"../../../../../🧪️testing/🏖️sandbox/📁️root/🟦️.ts";
 import Ajv from"ajv";
 import {Database} from "bun:sqlite";
 import{ADMISSION_POLICY_V1,NATIVE_BUILD_UNIT_CACHE_LANE_V1,admissionReserveBytesV1,startAdmissionBrokerV1,unitObservationsV1,compilerWrapperEnvironmentV1}from"../../🟦️.ts";
@@ -81,20 +82,22 @@ test("cached units are recorded with their measurements, marked, excluded from h
 });
 
 test("the compiler chain of a build names the cache wrapper only when the environment names a cache",()=>{
- expect(compilerWrapperEnvironmentV1("/t/scheduler","/gen",{})).toEqual({});
- expect(compilerWrapperEnvironmentV1("/t/scheduler","/gen",{SEMIO_UNIT_CACHE_ROOT:"/m/u"})).toEqual({});
- expect(compilerWrapperEnvironmentV1("/t/scheduler","/gen",{SEMIO_UNIT_CACHE_ROOT:"/m/u",SEMIO_UNIT_CACHE_WRAPPER:"/w/rustc-wrapper",SEMIO_UNIT_CACHE:"off"})).toEqual({});
- const chain=compilerWrapperEnvironmentV1("/t/scheduler","/gen",{SEMIO_UNIT_CACHE_ROOT:"/m/u",SEMIO_UNIT_CACHE_WRAPPER:"/w/rustc-wrapper",RUSTC:"rustc-x",SEMIO_UNIT_CACHE_SLOTS:"3",SEMIO_UNIT_CACHE_TOOLCHAIN:"tc"});
+ const root=createTestScratchDirectoryV1("replay-chain");
+ expect(compilerWrapperEnvironmentV1("/t/scheduler","/gen",{},root)).toEqual({});
+ expect(compilerWrapperEnvironmentV1("/t/scheduler","/gen",{SEMIO_UNIT_CACHE_ROOT:"/m/u"},root)).toEqual({});
+ expect(compilerWrapperEnvironmentV1("/t/scheduler","/gen",{SEMIO_UNIT_CACHE_ROOT:"/m/u",SEMIO_UNIT_CACHE_WRAPPER:"/w/rustc-wrapper",SEMIO_UNIT_CACHE:"off"},root)).toEqual({});
+ const chain=compilerWrapperEnvironmentV1("/t/scheduler","/gen",{SEMIO_UNIT_CACHE_ROOT:"/m/u",SEMIO_UNIT_CACHE_WRAPPER:"/w/rustc-wrapper",RUSTC:"rustc-x",SEMIO_UNIT_CACHE_SLOTS:"3",SEMIO_UNIT_CACHE_TOOLCHAIN:"tc"},root);
+ expect(Object.keys(chain).filter(name=>name.startsWith("SEMIO_REMOTE_CACHE_")),"a chain that names no fleet reads none from the machine").toEqual([]);expect(chain.SEMIO_UNIT_CACHE_WORKSPACE_ROOT).toBe(root);
  expect(chain.RUSTC_WRAPPER).toBe("/w/rustc-wrapper");expect("RUSTC" in chain,"the compiler stays the real one").toBe(false);expect(JSON.parse(chain.SEMIO_UNIT_CACHE_INNER)).toEqual(["/t/scheduler","rustc-x"]);expect(chain.SEMIO_UNIT_CACHE_LANE_ROOT).toBe("/gen");expect(chain.SEMIO_UNIT_CACHE_SLOTS).toBe("3");expect(chain.SEMIO_UNIT_CACHE_BUILD_SCRIPTS).toBe("on");expect(chain.SEMIO_UNIT_CACHE_BROKER_REPLAY).toBe("on");expect(chain.SEMIO_UNIT_CACHE_SERIAL_LOCAL_FINAL).toBe("1");expect(chain.SEMIO_UNIT_CACHE_TOOLCHAIN).toBe("tc");
 });
 
 
 test("the compiler chain of the native-build driver carries the fleet tier exactly as every other launcher resolves it, and none when the remote is off",()=>{
  const base={SEMIO_UNIT_CACHE_ROOT:"/m/u",SEMIO_UNIT_CACHE_WRAPPER:"/w/rustc-wrapper",SEMIO_REMOTE_CACHE_ENDPOINT:"http://fleet.test:6094",SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_INSTANCE:"main"};
- const chain=compilerWrapperEnvironmentV1("/t/scheduler","/gen",base),fleet=fleetRemoteEnvironmentV1(base);
+ const root=createTestScratchDirectoryV1("replay-fleet"),chain=compilerWrapperEnvironmentV1("/t/scheduler","/gen",base,root),fleet=fleetRemoteEnvironmentV1(base,root);
  expect(chain.SEMIO_REMOTE_CACHE_ENDPOINT).toBe("http://fleet.test:6094");expect(chain.SEMIO_UNIT_CACHE_LANE).toBe("g");expect(chain.SEMIO_UNIT_CACHE_LANE).toBe(NATIVE_BUILD_UNIT_CACHE_LANE_V1);
  for(const[name,value]of Object.entries(fleet))expect(chain[name],name).toBe(value);
- const off=compilerWrapperEnvironmentV1("/t/scheduler","/gen",{...base,SEMIO_UNIT_CACHE_REMOTE:"off"});
+ const off=compilerWrapperEnvironmentV1("/t/scheduler","/gen",{...base,SEMIO_UNIT_CACHE_REMOTE:"off"},root);
  expect(Object.keys(off).filter(name=>name.startsWith("SEMIO_REMOTE_CACHE_")),"remote off leaves no fleet variable").toEqual([]);expect(off.RUSTC_WRAPPER).toBe("/w/rustc-wrapper");
 });
 

@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "wfc.grid2d.transient",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "payloadJson"
+  ],
+  "properties": {
+    "payloadJson": {
+      "type": "string"
+    }
+  }
+}

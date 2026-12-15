@@ -15,7 +15,7 @@ test("symbolic import cases agree with the snapshot schema", () => {
       expect(() => parseGeometryNode(entry.value)).toThrow();
     } else {
       expect(validate(entry.value)).toBe(true);
-      expect(parseGeometryNode(entry.value)).toEqual(entry.value);
+      expect(parseGeometryNode(entry.value) as unknown).toEqual(entry.value);
     }
   }
 });

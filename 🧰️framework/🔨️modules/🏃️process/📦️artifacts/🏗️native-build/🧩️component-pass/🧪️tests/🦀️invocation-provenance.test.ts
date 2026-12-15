@@ -20,8 +20,8 @@ it("binds selected invocation inputs without another package and agrees with nar
 });
 
 it("keeps Cargo home evidence external even when Cargo home is inside the checkout", () => {
-  const roots = { repository: "/repo", build: "/repo/build", cargoHome: "/repo/.cache/cargo", home: "/home/user" };
-  const observed = { manifest: "/repo/Cargo.toml", cwd: "/repo", args: [], units: [{ message: { manifest_path: "/repo/a/Cargo.toml" }, inputs: [{ path: "/repo/a/lib.rs", kind: "file" as const, sha256: "1".repeat(64) }], artifacts: [] }], buildResources: [], invocationInputs: [{ path: "/repo/.cache/cargo/config.toml", sha256: null }] };
+  const roots = { repository: "/repo", build: "/repo/build", cargoHome: "/repo/store/cargo", home: "/home/user" };
+  const observed = { manifest: "/repo/Cargo.toml", cwd: "/repo", args: [], units: [{ message: { manifest_path: "/repo/a/Cargo.toml" }, inputs: [{ path: "/repo/a/lib.rs", kind: "file" as const, sha256: "1".repeat(64) }], artifacts: [] }], buildResources: [], invocationInputs: [{ path: "/repo/store/cargo/config.toml", sha256: null }] };
   const first = componentProvenanceDigestsV1(observed, roots), second = componentProvenanceDigestsV1({ ...observed, invocationInputs: [{ ...observed.invocationInputs[0]!, sha256: "2".repeat(64) }] }, roots);
   expect(first.sourceTreeDigest).toBe(second.sourceTreeDigest);
   expect(first.provenanceSha256).not.toBe(second.provenanceSha256);

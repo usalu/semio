@@ -71,6 +71,32 @@ message WfcCell2d {
   uint32 y = 2;
 }
 
+enum WfcHeuristic2d {
+  WFC_HEURISTIC2D_WEIGHTED_ENTROPY = 0;
+  WFC_HEURISTIC2D_MRV = 1;
+  WFC_HEURISTIC2D_SCANLINE = 2;
+}
+
+enum WfcRestartKind2d {
+  WFC_RESTART_KIND2D_NEVER = 0;
+  WFC_RESTART_KIND2D_FIXED = 1;
+  WFC_RESTART_KIND2D_GEOMETRIC = 2;
+  WFC_RESTART_KIND2D_LUBY = 3;
+}
+
+message WfcRestart2d {
+  WfcRestartKind2d kind = 1;
+  optional uint64 base = 2;
+  optional double factor = 3;
+}
+
+message WfcSolver2d {
+  WfcHeuristic2d heuristic = 1;
+  optional uint64 max_backtracks = 2;
+  WfcRestart2d restart = 3;
+  uint32 max_attempts = 4;
+}
+
 message Grid2dSnapshot {
   string schema = 1;
   uint64 seed = 2;
@@ -84,4 +110,5 @@ message Grid2dSnapshot {
   repeated WfcAdjacencyRule2d rules = 10;
   repeated WfcPinnedCell2d pinned = 11;
   repeated WfcCell2d masked = 12;
+  WfcSolver2d solver = 13;
 }

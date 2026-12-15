@@ -7,6 +7,8 @@ export const GRAPH_FARM_POLICY_V1:GraphFarmPolicyV1;
 export const GRAPH_FARM_MESSAGES_V1:Readonly<Record<string,Readonly<Record<string,string>>>>;
 export function selectGraphFarmLanguagesV1(environment:GraphFarmEnvironmentV1):string[];
 export function renderGraphFarmMessagesV1(key:string,fields:Readonly<Record<string,string|number>>,environment:GraphFarmEnvironmentV1):string[];
+/** 🏦️ Workers a background process plans from its grant: Infinity for a foreground process or one without a live grant. */
+export function backgroundGrantWorkersV1(environment:GraphFarmEnvironmentV1,policy?:GraphFarmPolicyV1):number;
 export function planGraphFarmV1(options:{projects:number;environment?:GraphFarmEnvironmentV1;cores:number;policy?:GraphFarmPolicyV1;maximumWorkers?:number;minimumWorkers?:number}):{workers:number;reason:string};
 export function graphFarmRuntimeEnvironmentV1(runtime:string,workerMegabytes:number,policy?:GraphFarmPolicyV1):Record<string,string>;
 export function awaitGrowingV1(promises:Promise<unknown>[]):Promise<void>;

@@ -1,0 +1,592 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "a complete toolchain",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": []
+  },
+  {
+   "name": "the half-installed toolchain has no runnable program",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 1,
+      "output": "error: the 'cargo' binary, normally provided by the 'cargo' component, is not applicable to the 'nightly-2026-07-20-aarch64-apple-darwin' toolchain\n"
+     },
+     "rustc": {
+      "exit": 1,
+      "output": "error: the 'rustc' binary, normally provided by the 'rustc' component, is not applicable to the 'nightly-2026-07-20-aarch64-apple-darwin' toolchain\n"
+     },
+     "rustdoc": {
+      "exit": 1,
+      "output": "error: the 'rustdoc' binary, normally provided by the 'rustdoc' component, is not applicable to the 'nightly-2026-07-20-aarch64-apple-darwin' toolchain\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "program:cargo",
+    "program:rustc",
+    "program:rustdoc"
+   ]
+  },
+  {
+   "name": "only rustdoc is missing",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 1,
+      "output": "error: the 'rustdoc' binary, normally provided by the 'rustdoc' component, is not applicable to the 'nightly-2026-07-20-aarch64-apple-darwin' toolchain\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "program:rustdoc"
+   ]
+  },
+  {
+   "name": "a pinned target is missing",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "target:wasm32-wasip2"
+   ]
+  },
+  {
+   "name": "a pinned component is missing",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "component:clippy"
+   ]
+  },
+  {
+   "name": "the preview alias names the same component",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\nllvm-tools-preview-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": []
+  },
+  {
+   "name": "llvm-tools is missing under both names",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "component:llvm-tools-preview"
+   ]
+  },
+  {
+   "name": "a failed component query misses every pinned component",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 1,
+     "output": "error: toolchain is not installed\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "component:rust-src",
+    "component:llvm-tools-preview",
+    "component:clippy"
+   ]
+  },
+  {
+   "name": "a failed target query misses targets and suffixed components",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 1,
+     "output": "error\n"
+    }
+   },
+   "missing": [
+    "component:llvm-tools-preview",
+    "component:clippy",
+    "target:wasm32-unknown-unknown",
+    "target:wasm32-wasip2"
+   ]
+  },
+  {
+   "name": "a program that cannot be spawned is missing",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": null,
+      "output": ""
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "program:cargo"
+   ]
+  },
+  {
+   "name": "a banner of another program or without a version is not accepted",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc is broken\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "program:cargo",
+    "program:rustc"
+   ]
+  },
+  {
+   "name": "a banner after other lines is accepted",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "info: syncing\nrustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": []
+  },
+  {
+   "name": "a banner with a non-zero exit is not accepted",
+   "manifest": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2026-07-20\"\ncomponents = [\"rust-src\", \"llvm-tools-preview\", \"clippy\"]\ntargets = [\"wasm32-unknown-unknown\", \"wasm32-wasip2\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 101,
+      "output": "cargo 1.99.0\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "program:cargo"
+   ]
+  },
+  {
+   "name": "a manifest without components or targets needs only programs",
+   "manifest": "[toolchain]\nchannel = \"nightly-2026-07-20\"\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": ""
+    },
+    "targets": {
+     "exit": 0,
+     "output": ""
+    }
+   },
+   "missing": []
+  },
+  {
+   "name": "multi-line arrays, comments, single quotes and other tables",
+   "manifest": "# toolchain\n[toolchain]\nchannel = \"nightly-2026-07-20\" # pinned\ncomponents = [\n  \"rust-src\", # sources\n  'clippy',\n  \"rustfmt\",\n]\ntargets = [\"wasm32-unknown-unknown\"]\n\n[other]\ncomponents = [\"miri\"]\ntargets = [\"riscv64gc-unknown-none-elf\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": []
+  },
+  {
+   "name": "the same manifest reports what its own table pins",
+   "manifest": "# toolchain\n[toolchain]\nchannel = \"nightly-2026-07-20\" # pinned\ncomponents = [\n  \"rust-src\", # sources\n  'clippy',\n  \"rustfmt\",\n]\ntargets = [\"wasm32-unknown-unknown\"]\n\n[other]\ncomponents = [\"miri\"]\ntargets = [\"riscv64gc-unknown-none-elf\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "component:rust-src",
+    "component:rustfmt",
+    "target:wasm32-unknown-unknown"
+   ]
+  },
+  {
+   "name": "a component name is not a prefix match",
+   "manifest": "[toolchain]\ncomponents = [\"rust\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "component:rust"
+   ]
+  },
+  {
+   "name": "windows line endings",
+   "manifest": "[toolchain]\r\nchannel = \"nightly-2026-07-20\"\r\ncomponents = [\"rust-src\", \"clippy\"]\r\ntargets = [\"wasm32-wasip2\"]\r\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": []
+  },
+  {
+   "name": "a hash inside a string is not a comment",
+   "manifest": "[toolchain]\ncomponents = [\"a#b\"]\n",
+   "results": {
+    "programs": {
+     "cargo": {
+      "exit": 0,
+      "output": "cargo 1.99.0-nightly (3f2a1b9c0 2026-07-18)\n"
+     },
+     "rustc": {
+      "exit": 0,
+      "output": "rustc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     },
+     "rustdoc": {
+      "exit": 0,
+      "output": "rustdoc 1.99.0-nightly (9f36de775 2026-07-19)\n"
+     }
+    },
+    "components": {
+     "exit": 0,
+     "output": "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-wasm32-unknown-unknown\nrust-std-wasm32-wasip2\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n"
+    },
+    "targets": {
+     "exit": 0,
+     "output": "aarch64-apple-darwin\nwasm32-unknown-unknown\nwasm32-wasip2\nx86_64-unknown-linux-gnu\n"
+    }
+   },
+   "missing": [
+    "component:a#b"
+   ]
+  }
+ ]
+}

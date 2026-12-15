@@ -1,0 +1,16 @@
+BEFORE hydrangea 1:500 flowering-calm | elevation iou 0.998 h 0.0073 | front iou 0.998 h 0.0075 | plan iou 0.995 h 0.0075 PASS
+BEFORE hydrangea 1:500 flowering-breeze | elevation iou 0.998 h 0.0073 | front iou 0.998 h 0.0075 | plan iou 0.995 h 0.0075 PASS
+BEFORE hydrangea 1:500 storm | elevation iou 0.998 h 0.0073 | front iou 0.995 h 0.0075 | plan iou 0.998 h 0.0075 PASS
+BEFORE hydrangea 1:500 rain-laden | elevation iou 0.998 h 0.0073 | front iou 0.998 h 0.0075 | plan iou 0.995 h 0.0075 PASS
+BEFORE hydrangea 1:200 flowering-calm | elevation iou 0.995 h 0.0073 | front iou 0.996 h 0.0075 | plan iou 0.997 h 0.0075 PASS
+BEFORE hydrangea 1:200 flowering-breeze | elevation iou 0.995 h 0.0073 | front iou 0.996 h 0.0075 | plan iou 0.998 h 0.0075 PASS
+BEFORE hydrangea 1:200 storm | elevation iou 0.995 h 0.0074 | front iou 0.996 h 0.0075 | plan iou 0.997 h 0.0075 PASS
+BEFORE hydrangea 1:200 rain-laden | elevation iou 0.995 h 0.0075 | front iou 0.991 h 0.0168 | plan iou 0.993 h 0.0106 PASS
+BEFORE hydrangea 1:100 flowering-calm | elevation iou 0.994 h 0.0084 | front iou 0.996 h 0.0075 | plan iou 0.997 h 0.0075 PASS
+BEFORE hydrangea 1:100 flowering-breeze | elevation iou 0.995 h 0.0053 | front iou 0.996 h 0.0075 | plan iou 0.997 h 0.0075 PASS
+BEFORE hydrangea 1:100 storm | elevation iou 0.995 h 0.0084 | front iou 0.996 h 0.0075 | plan iou 0.997 h 0.0075 PASS
+BEFORE hydrangea 1:100 rain-laden | elevation iou 0.995 h 0.0084 | front iou 0.990 h 0.0135 | plan iou 0.994 h 0.0112 PASS
+BEFORE hydrangea 1:50 flowering-calm | elevation iou 0.995 h 0.0053 | front iou 0.995 h 0.0056 | plan iou 0.996 h 0.0056 PASS
+BEFORE hydrangea 1:50 flowering-breeze | elevation iou 0.995 h 0.0056 | front iou 0.995 h 0.0056 | plan iou 0.996 h 0.0056 PASS
+BEFORE hydrangea 1:50 storm | elevation iou 0.995 h 0.0042 | front iou 0.995 h 0.0056 | plan iou 0.996 h 0.0056 PASS
+BEFORE hydrangea 1:50 rain-laden | elevation iou 0.995 h 0.0059 | front iou 0.990 h 0.0135 | plan iou 0.994 h 0.0077 PASS

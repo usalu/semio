@@ -32,10 +32,15 @@ pub const WFC_3D_RETAINED_TOOL_IDS: &[&str] = &[
     "create-tile",
     "delete-tile",
     "change-tile-weight",
+    "change-tile-label",
     "change-tile-media",
     "create-rule",
+    "change-rule",
     "delete-rule",
+    "change-edge",
+    "change-solver",
     "change-camera",
+    "change-orbit",
     "change-active-tile",
     "solve",
     fill::COMMIT_FILL_ACTION_ID,
@@ -63,9 +68,9 @@ const fn config_route(tool_id: &'static str) -> semio_plugin::ArtifactToolPublic
     semio_plugin::ArtifactToolPublicationContract { tool_id, lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] }
 }
 
-/// 🛣️ One lane per route, read off each arm of `command_emit`. The example picker is `HostOnly`: it
-/// answers a whole-document `Effect::LoadDocument`, which is not an edit, so re-picking the boot
-/// example mints no phantom undo entry.
+/// 🛣️ One lane per route, read off each arm of `command_emit`. The example picker is an
+/// ordinary document edit: it replaces the document through ONE undoable transaction of mutations, and
+/// re-picking the document it already holds emits nothing, so no phantom undo entry is minted.
 const WFC_3D_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
     artifact_route("change-seed"),
     artifact_route("create-slot"),
@@ -79,14 +84,19 @@ const WFC_3D_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContr
     artifact_route("create-tile"),
     artifact_route("delete-tile"),
     artifact_route("change-tile-weight"),
+    artifact_route("change-tile-label"),
     artifact_route("change-tile-media"),
     artifact_route("create-rule"),
+    artifact_route("change-rule"),
     artifact_route("delete-rule"),
+    artifact_route("change-edge"),
+    artifact_route("change-solver"),
     config_route("change-camera"),
+    config_route("change-orbit"),
     config_route("change-active-tile"),
     semio_plugin::ArtifactToolPublicationContract { tool_id: "solve", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: fill::COMMIT_FILL_ACTION_ID, lanes: &[semio_plugin::ArtifactToolPublicationLane::Transient] },
-    semio_plugin::ArtifactToolPublicationContract { tool_id: WFC_3D_SET_ACTIVE_EXAMPLE, lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    artifact_route(WFC_3D_SET_ACTIVE_EXAMPLE),
     artifact_route(WFC_3D_NODE_GRAPH_EDIT),
     config_route(WFC_3D_NODE_GRAPH_VIEWPORT),
 ];

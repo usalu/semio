@@ -20,7 +20,7 @@ const run=async(reason:"request"|"refresh",environment:Record<string,string>={})
 };
 
 test("the refresh child carries priority batch, as the capacity gate and the farm plan read it, whatever the server's own environment says",async()=>{
- for(const environment of[{},{SEMIO_HOST_CAPACITY_PRIORITY:"interactive"}])expect(hostEnvironmentPriorityV1(await run("refresh",environment))).toBe("batch");
+ for(const environment of[{},{SEMIO_HOST_CAPACITY_PRIORITY:"interactive"}] as Record<string,string>[])expect(hostEnvironmentPriorityV1(await run("refresh",environment))).toBe("batch");
 },60000);
 
 test("a read that answers a request names no priority, so the person who asked stays foreground",async()=>{

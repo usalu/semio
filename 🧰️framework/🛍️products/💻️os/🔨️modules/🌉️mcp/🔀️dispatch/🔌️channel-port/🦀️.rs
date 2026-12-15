@@ -672,6 +672,7 @@ struct MockChannelState {
     pub instances: BTreeMap<u32, MockInstanceState>,
     pub log: Vec<(u32, AppCommand)>,
     pub guests: BTreeMap<String, (String, String)>,
+    pub blocking_inference: bool,
 }
 
 /// 🧪️ A fully-scripted in-memory artifact store — every generation/revision/prepared-transaction [Design notes](README.md#source-notes-673).
@@ -684,7 +685,12 @@ pub struct MockArtifactChannel {
 #[cfg(any(test, feature = "testkit"))]
 impl MockArtifactChannel {
     pub fn new() -> Self {
-        Self { state: Arc::new(Mutex::new(MockChannelState { instances: BTreeMap::new(), log: Vec::new(), guests: BTreeMap::new() })) }
+        Self { state: Arc::new(Mutex::new(MockChannelState { instances: BTreeMap::new(), log: Vec::new(), guests: BTreeMap::new(), blocking_inference: false })) }
+    }
+
+    /// ⏳️ Every later inference runs until its cancel token fires, as a long guest run only the token can stop.
+    pub fn block_inference_until_cancelled(&self) {
+        self.state.lock().expect("mock channel lock poisoned").blocking_inference = true;
     }
 
     /// 📜️ Every command sent, in order, tagged with its target instance — the "assert on the recorded
@@ -761,6 +767,14 @@ impl ArtifactChannel for MockArtifactChannel {
     }
 
     async fn exchange(&mut self, instance: u32, commands: Vec<AppCommand>) -> Result<Vec<AppFrame>, Fault> {
+        if let Some(AppCommand::Infer(command)) = commands.first() {
+            if self.state.lock().expect("mock channel lock poisoned").blocking_inference {
+                while !command.cancel.activation().cancel().is_cancelled_now() {
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                }
+                return Err(Fault { code: ACTIVATION_CANCELLED_FAULT_CODE.to_string(), message: "the caller cancelled the running inference".to_string() });
+            }
+        }
         let mut state = self.state.lock().expect("mock channel lock poisoned");
         let mut frames = Vec::with_capacity(commands.len());
         for command in commands {

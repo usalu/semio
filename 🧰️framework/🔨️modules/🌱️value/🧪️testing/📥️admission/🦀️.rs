@@ -8,6 +8,9 @@ pub use semio_framework_value_testing_effect_bank::{demand_grant,EffectBank,Wall
 #[path="driven.rs"]
 mod driven_impl;
 pub use driven_impl::{Authorities,bank_primitive,controlled_step,stocked_bank,driven_stock,bank_run,bank_run_with_source,driven,session_admit,session_driven,session_nested,session_open,session_run,session_step,session_submitted};
+#[path="🧵️drive/🦀️.rs"]
+mod drive_impl;
+pub use drive_impl::{drive,lend_pair};
 #[path="🪙️finite/🦀️.rs"]
 mod finite;
 pub use finite::{FiniteWork,finite_work,sourced_work};

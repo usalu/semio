@@ -4,12 +4,13 @@ import {txtUnicode} from "../../../../🧬️schema/🔨️modules/🧬️mutati
 
 export type TxtProtobufDecodeErrorCode='keys'|'u32'|'protobuf-wire'|'protobuf-utf8'|'protobuf-unknown'|'protobuf-duplicate'|'protobuf-truncated'|'protobuf-varint';
 /** 🚫️ Physical protobuf refusal with an exact field coordinate. */
-export class TxtProtobufDecodeError extends Error {constructor(readonly code:TxtProtobufDecodeErrorCode,readonly path:string){super(`txt.mutation.${code}:${path}`)}}
+export class TxtProtobufDecodeError extends Error {readonly code:TxtProtobufDecodeErrorCode;readonly path:string;constructor(code:TxtProtobufDecodeErrorCode,path:string){super(`txt.mutation.${code}:${path}`);this.code=code;this.path=path;}}
 export const failTxtProtobufDecode=(code:TxtProtobufDecodeErrorCode,path:string):never=>{throw new TxtProtobufDecodeError(code,path)};
 
 export class TxtProtobufReader {
   #offset = 0;
-  constructor(readonly bytes: Uint8Array) {}
+  readonly bytes: Uint8Array;
+  constructor(bytes: Uint8Array) {this.bytes=bytes;}
   get remaining() { return this.bytes.length - this.#offset; }
   varint(path: string): bigint {
     const start = this.#offset;

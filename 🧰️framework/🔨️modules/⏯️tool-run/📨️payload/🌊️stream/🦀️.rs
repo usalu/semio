@@ -52,6 +52,7 @@ impl ToolRunPayloadStream{
 #[derive(Clone,Copy)]
 pub struct ToolRunPayloadView<'a>{source:&'a ToolRunPayloadStream}
 impl ToolRunPayloadView<'_>{
+ pub fn reader(&self)->Option<ToolRunPayloadReader<'_>>{self.complete().then_some(ToolRunPayloadReader{view:*self,offset:0,buffer:[0;TOOL_RUN_PAYLOAD_READ_BYTES],start:0,end:0})}
  pub fn publication(&self)->u64{self.source.publication}
  pub fn total_bytes(&self)->usize{self.source.total_bytes}
  pub fn received_bytes(&self)->usize{self.source.received_bytes}
@@ -62,6 +63,23 @@ impl ToolRunPayloadView<'_>{
   let mut result=[0;N];let mut copied=0;
   while copied<N{let position=offset+copied;let page=self.source.pages.get(position/self.source.chunk_bytes)?;let start=position%self.source.chunk_bytes;let length=(N-copied).min(page.len().checked_sub(start)?);if length==0{return None;}result[copied..copied+length].copy_from_slice(&page[start..start+length]);copied+=length;}
   Some(result)
+ }
+}
+
+/// 📖️ A bounded buffered reader over one complete immutable payload, without flattening pages.
+pub struct ToolRunPayloadReader<'a>{view:ToolRunPayloadView<'a>,offset:usize,buffer:[u8;TOOL_RUN_PAYLOAD_READ_BYTES],start:usize,end:usize}
+impl std::io::Read for ToolRunPayloadReader<'_>{
+ fn read(&mut self,out:&mut[u8])->std::io::Result<usize>{
+  if out.is_empty(){return Ok(0)}
+  if self.start==self.end{
+   let remaining=self.view.total_bytes().saturating_sub(self.offset);
+   if remaining==0{return Ok(0)}
+   self.end=remaining.min(TOOL_RUN_PAYLOAD_READ_BYTES);self.start=0;
+   if self.end==TOOL_RUN_PAYLOAD_READ_BYTES{self.buffer=self.view.read_fixed::<TOOL_RUN_PAYLOAD_READ_BYTES>(self.offset).ok_or_else(||std::io::Error::other("payload page is unavailable"))?;}
+   else{for i in 0..self.end{self.buffer[i]=self.view.read_fixed::<1>(self.offset+i).ok_or_else(||std::io::Error::other("payload page is unavailable"))?[0];}}
+   self.offset+=self.end;
+  }
+  let count=out.len().min(self.end-self.start);out[..count].copy_from_slice(&self.buffer[self.start..self.start+count]);self.start+=count;Ok(count)
  }
 }
 

@@ -2,8 +2,7 @@
 //! `🔲️grid` (the interactive Canvas2d over the authored grid) and `👁️preview` (the Canvas2d render of
 //! the SOLVED assignment). Every document command maps 1:1 onto a real `Grid2dMutation` builder
 //! from the schema tree — no synthetic "set field" indirection, because the domain's own mutations
-//! are already exactly that granular. Camera/grid/active-tile/solve-cache commands write the pane's
-//! own `Grid2dWindowConfig` instead, never the document.
+//! are already exactly that granular. Camera, grid and active-tile commands write the pane configuration; the solve result belongs to app transient state.
 
 use crate::editor::grid2d::modes::edit;
 use crate::editor::grid2d::panels::artifact as artifact_panel;
@@ -11,9 +10,9 @@ use crate::editor::grid2d::modes::edit::tools::fill as fill_tool;
 use crate::editor::grid2d::modes::edit::windows::{grid, preview};
 use crate::editor::grid2d::window::{self, Grid2dWindowConfig};
 use crate::mutations::{
-    change_cell_size, change_periodicity, change_seed, change_tile_media, change_tile_weight, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell,
+    change_cell_size, change_periodicity, change_rule, change_seed, change_solver, change_tile_label, change_tile_media, change_tile_weight, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell,
 };
-use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcTile2d, WfcTileMedia2d};
+use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcColor, WfcHeuristic2d, WfcPathSegment, WfcPoint2, WfcRestart2d, WfcRestartKind2d, WfcSolver2d, WfcTile2d, WfcTileMedia2d, WfcVectorPath};
 use crate::{Grid2dMutation, Grid2dSnapshot, WFC_GRID2D_DIALECT, WFC_GRID2D_DOCUMENT_SCHEMA};
 use semio_framework::{ToolExecutionContract, ToolFactoryKey, ToolJobFactoryError};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandInputs, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
@@ -40,8 +39,9 @@ use semio_plugin::NoDraft;
 use semio_plugin::NoDraftMutation;
 use semio_plugin::NoPresence;
 use semio_plugin::NoPresenceMutation;
-use semio_plugin::NoTransient;
-use semio_plugin::NoTransientMutation;
+#[path = "🫧️transient/🦀️.rs"]
+pub mod transient;
+use transient::{Grid2dTransient, Grid2dTransientMutation, SetSolve};
 use semio_plugin::ToolRef;
 use semio_plugin::ToolRunJob;
 use semio_plugin::ToolRunJobPurpose;
@@ -81,7 +81,13 @@ pub enum Grid2dEditorCommand {
     #[dsl(key = "change-tile-weight")]
     ChangeTileWeight { id: String, weight: f64 },
     #[dsl(key = "change-tile-media")]
-    ChangeTileMedia { id: String, media_json: String },
+    ChangeTileMedia { id: String, kind: String, color: String },
+    #[dsl(key = "change-tile-label")]
+    ChangeTileLabel { id: String, label: Option<String> },
+    #[dsl(key = "change-rule")]
+    ChangeRule { id: String, direction: String, allowed: bool },
+    #[dsl(key = "change-solver")]
+    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32 },
     #[dsl(key = "create-rule")]
     CreateRule { id: String, tile_a_id: String, tile_b_id: String, direction: String, allowed: bool },
     #[dsl(key = "delete-rule")]
@@ -111,13 +117,12 @@ pub enum Grid2dEditorCommand {
     /// 🏁 Starts the interactive fill tool run; the finished cache lands via `commit-fill`.
     #[dsl(key = "solve")]
     Solve,
-    /// 💾 Writes the finished fill commit into this pane's `solve_json`.
+    /// 💾 Publishes the finished fill commit into app transient state.
     #[dsl(key = "commit-fill")]
-    CommitFill { solve_json: String, source_revision: Vec<u8> },
-    /// 🗃️ Loads one bundled example by its registered id — the navbar switcher's verb. A whole
-    /// document replacement is not expressible as a `Grid2dMutation`, so this emits
-    /// `Effect::LoadDocument` and journals NO history patch: re-picking the boot example leaves
-    /// `canUndo` false instead of minting a phantom edit.
+    CommitFill { solve_json: String },
+    /// 🗃️ Loads one bundled example by its registered id — the navbar switcher's verb. The swap is
+    /// ONE undoable history row: the ordinary mutations that turn the current document into the
+    /// example, so undo restores every authored tile, rule, pin and mask.
     #[dsl(key = "set-active-example")]
     SetActiveExample { example_id: String },
     /// 🖱️ One pointer press on a canvas surface, in that surface's CSS pixels. Only the GRID pane's
@@ -163,6 +168,9 @@ pub const GRID2D_TOOL_IDS: &[&str] = &[
     "delete-tile",
     "change-tile-weight",
     "change-tile-media",
+    "change-tile-label",
+    "change-rule",
+    "change-solver",
     "create-rule",
     "delete-rule",
     "pin-cell",
@@ -198,6 +206,9 @@ pub fn grid2d_command_id(command: &Grid2dEditorCommand) -> &'static str {
         Grid2dEditorCommand::DeleteTile { .. } => "delete-tile",
         Grid2dEditorCommand::ChangeTileWeight { .. } => "change-tile-weight",
         Grid2dEditorCommand::ChangeTileMedia { .. } => "change-tile-media",
+        Grid2dEditorCommand::ChangeTileLabel { .. } => "change-tile-label",
+        Grid2dEditorCommand::ChangeRule { .. } => "change-rule",
+        Grid2dEditorCommand::ChangeSolver { .. } => "change-solver",
         Grid2dEditorCommand::CreateRule { .. } => "create-rule",
         Grid2dEditorCommand::DeleteRule { .. } => "delete-rule",
         Grid2dEditorCommand::PinCell { .. } => "pin-cell",
@@ -244,9 +255,9 @@ const fn host_only_route(tool_id: &'static str) -> ArtifactToolPublicationContra
     ArtifactToolPublicationContract { tool_id, lanes: &[ArtifactToolPublicationLane::HostOnly] }
 }
 
-/// 🚦️ Per-tool publication lanes, read straight off each command's own emit: the fourteen mutation
+/// 🚦️ Per-tool publication lanes, read straight off each command's own emit: the sixteen mutation
 /// verbs and the two click routes publish document edits, the camera/grid/active-tile/solve verbs
-/// publish this pane's window config, and the example switch plus the inert gestures publish nothing.
+/// publish this pane's window config, the example switch publishes its mutation batch, and the inert gestures publish nothing.
 const GRID2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("change-seed"),
     artifact_route("resize-grid"),
@@ -256,6 +267,9 @@ const GRID2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("delete-tile"),
     artifact_route("change-tile-weight"),
     artifact_route("change-tile-media"),
+    artifact_route("change-tile-label"),
+    artifact_route("change-rule"),
+    artifact_route("change-solver"),
     artifact_route("create-rule"),
     artifact_route("delete-rule"),
     artifact_route("pin-cell"),
@@ -271,8 +285,8 @@ const GRID2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     window_config_route("set-grid-snap-enabled"),
     window_config_route("set-grid-factor"),
     host_only_route("solve"),
-    window_config_route("commit-fill"),
-    host_only_route("setActiveExample"),
+    ArtifactToolPublicationContract { tool_id: "commit-fill", lanes: &[ArtifactToolPublicationLane::Transient] },
+    artifact_route("setActiveExample"),
     host_only_route("canvasPointerMove"),
     host_only_route("canvasPointerUp"),
     host_only_route("canvasDoubleClick"),
@@ -284,6 +298,12 @@ fn grid2d_retained_contract() -> ToolExecutionContract {
 
 /// 🧵️ The one retained work every 2D-grid verb rides: one bounded first step that runs the editor's
 /// own dispatch and publishes its emit.
+pub(crate) fn accepted_solve(command: &Grid2dEditorCommand, current: Option<&[u8; 32]>) -> Option<SetSolve> {
+    let Grid2dEditorCommand::CommitFill { solve_json } = command else { return None };
+    let cache = semio_framework_pack_json::from_json_str::<fill_tool::Grid2dCachedSolve>(solve_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
+    current.is_some_and(|revision| cache.source_revision.as_slice() == revision.as_slice()).then(|| SetSolve { payload_json: solve_json.clone() })
+}
+
 struct Grid2dCommandWork {
     tool_id: &'static str,
     consumed: bool,
@@ -320,7 +340,9 @@ impl ArtifactCommandWork<EditorApp<Grid2dEditor>> for Grid2dCommandWork {
         let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
         let cfg = ConfigView { snapshot: input.config, window: input.context.and_then(|context| context.window_config.as_ref()) };
         let view_state = input.context.and_then(|context| context.view_state.as_deref());
-        Ok(ArtifactCommandWorkStep::Complete(Grid2dEditor::dispatch(input.command, &doc, &cfg, view_state)?))
+        let emit = Grid2dEditor::dispatch(input.command, &doc, &cfg, view_state)?;
+        let transient = accepted_solve(input.command, Some(&input.operation.canonical_base_revision)).into_iter().map(Into::into).collect();
+        Ok(ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: semio_plugin::EphemeralEmit { presence: Vec::new(), transient, window_transient: Vec::new() } })
     
         })();
         original.map_err(semio_framework_job::OriginalTurnFailure::from)
@@ -405,6 +427,30 @@ fn arg_u64(args: Option<&semio_framework_value::DslValue>, key: &str, fallback: 
     }
 }
 
+fn arg_optional_f64(args: Option<&semio_framework_value::DslValue>, key: &str) -> Option<f64> {
+    match arg(args, key)? {
+        semio_framework_value::DslValue::String(text) if text.trim().is_empty() => None,
+        _ => Some(arg_f64(args, key, f64::NAN)).filter(|value| value.is_finite()),
+    }
+}
+
+fn arg_optional_u64(args: Option<&semio_framework_value::DslValue>, key: &str) -> Option<u64> {
+    arg_optional_f64(args, key).filter(|value| *value >= 0.0).map(|value| value as u64)
+}
+
+/// 🎛️ The solver settings one `change-solver` form states: tokens are parsed, parameters the chosen restart kind does not take are dropped, and a missing base or factor falls back to `1` and `2.0`. Admissibility (`maxAttempts >= 1`, …) stays the mutation's own refusal.
+pub fn solver_from_command(heuristic: &str, max_backtracks: Option<u64>, restart: &str, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32) -> Result<WfcSolver2d, Fault> {
+    let heuristic = WfcHeuristic2d::parse(heuristic).ok_or_else(|| Fault::from(format!("wfc-grid2d-invalid-solver-heuristic:{heuristic}")))?;
+    let kind = WfcRestartKind2d::parse(restart).ok_or_else(|| Fault::from(format!("wfc-grid2d-invalid-solver-restart:{restart}")))?;
+    let base = restart_base.unwrap_or(1);
+    let restart = match kind {
+        WfcRestartKind2d::Never => WfcRestart2d { kind, base: None, factor: None },
+        WfcRestartKind2d::Fixed | WfcRestartKind2d::Luby => WfcRestart2d { kind, base: Some(base), factor: None },
+        WfcRestartKind2d::Geometric => WfcRestart2d { kind, base: Some(base), factor: Some(restart_factor.unwrap_or(2.0)) },
+    };
+    Ok(WfcSolver2d { heuristic, max_backtracks, restart, max_attempts })
+}
+
 fn arg_bool(args: Option<&semio_framework_value::DslValue>, key: &str, fallback: bool) -> bool {
     match arg(args, key) {
         Some(semio_framework_value::DslValue::Bool(value)) => *value,
@@ -439,13 +485,60 @@ pub fn example_document(example_id: &str) -> Option<Grid2dSnapshot> {
     }
 }
 
-/// 🌱️ The sanctioned whole-document replacement: a fresh, edit-free op log for `document`. A
-/// document swap is deliberately NOT a `Grid2dMutation` — it carries no inverse and belongs in no
-/// undo ladder — so it rides `Effect::LoadDocument` and leaves the history exactly as it was.
-pub fn reset_document_effect(document: &Grid2dSnapshot) -> semio_framework::kernel::Effect {
-    let pack = <Grid2dSnapshot as pack::snapshot::ArtifactPack>::encode_pack(document);
-    let spr = ::semio_framework_async::poll::resolve_ready(store::os_store::text_format::empty_document_spr("wfc-grid2d", WFC_GRID2D_DOCUMENT_SCHEMA));
-    semio_framework::kernel::Effect::LoadDocument { pack, spr }
+/// 🌱️ The mutation batch that turns `current` into `target`: unmask, drop every tile (cascading its rules and pins), set the scalars that differ, then create the example's tiles, rules, pins and masks. Applied as ONE tool transaction it is one undoable history row.
+pub fn example_load_mutations(current: &Grid2dSnapshot, target: &Grid2dSnapshot) -> Vec<Grid2dMutation> {
+    let mut steps: Vec<Grid2dMutation> = Vec::new();
+    steps.extend(current.masked.iter().map(|cell| unmask_cell(cell.x, cell.y)));
+    steps.extend(current.tiles.iter().map(|tile| delete_tile(tile.id.clone())));
+    if (current.width, current.height) != (target.width, target.height) {
+        steps.push(resize_grid(target.width, target.height));
+    }
+    if current.seed != target.seed {
+        steps.push(change_seed(target.seed));
+    }
+    if current.solver != target.solver {
+        steps.push(change_solver(target.solver));
+    }
+    if (current.cell_width, current.cell_height) != (target.cell_width, target.cell_height) {
+        steps.push(change_cell_size(target.cell_width, target.cell_height));
+    }
+    if (current.periodic_x, current.periodic_y) != (target.periodic_x, target.periodic_y) {
+        steps.push(change_periodicity(target.periodic_x, target.periodic_y));
+    }
+    steps.extend(target.tiles.iter().cloned().map(create_tile));
+    steps.extend(target.rules.iter().cloned().map(create_rule));
+    steps.extend(target.pinned.iter().map(|cell| pin_cell(cell.x, cell.y, cell.tile_id.clone())));
+    steps.extend(target.masked.iter().map(|cell| mask_cell(cell.x, cell.y)));
+    steps
+}
+
+/// 🎨️ The solid media a tile control authors: `vector` is one filled unit square, `bitmap` a one-pixel palette bitmap, both in `color` (`#rrggbb` or `#rrggbbaa`).
+pub fn solid_media(kind: &str, color: &str) -> Result<WfcTileMedia2d, Fault> {
+    let digits = color.trim().trim_start_matches('#');
+    let channel = |index: usize| digits.get(index * 2..index * 2 + 2).and_then(|pair| u32::from_str_radix(pair, 16).ok());
+    let (Some(r), Some(g), Some(b)) = (channel(0), channel(1), channel(2)) else { return Err(Fault::from(format!("wfc-grid2d-invalid-color:{color}"))) };
+    let fill = WfcColor { r, g, b, a: if digits.len() >= 8 { channel(3).unwrap_or(255) } else { 255 } };
+    match kind {
+        "vector" => {
+            let corner = |x: f64, y: f64| WfcPoint2 { x, y };
+            let segments = vec![WfcPathSegment::MoveTo { to: corner(0.0, 0.0) }, WfcPathSegment::LineTo { to: corner(1.0, 0.0) }, WfcPathSegment::LineTo { to: corner(1.0, 1.0) }, WfcPathSegment::LineTo { to: corner(0.0, 1.0) }, WfcPathSegment::Close];
+            Ok(WfcTileMedia2d::Vector { paths: vec![WfcVectorPath { segments, fill: Some(fill), stroke: None, stroke_width: 0.0 }] })
+        }
+        "bitmap" => Ok(WfcTileMedia2d::Bitmap { width: 1, height: 1, palette: vec![fill], pixels: "AA==".into() }),
+        other => Err(Fault::from(format!("wfc-grid2d-invalid-media-kind:{other}"))),
+    }
+}
+
+/// 🎨️ One colour argument as `#rrggbbaa`: the host's colour control sends sRGB components in `0..=1`, a text control the hex spelling itself.
+fn arg_color(args: Option<&semio_framework_value::DslValue>, key: &str) -> String {
+    match arg(args, key) {
+        Some(semio_framework_value::DslValue::Array(items)) if items.len() >= 3 => {
+            let byte = |index: usize, fallback: f64| (items.get(index).and_then(semio_framework_value::DslValue::as_f64).unwrap_or(fallback).clamp(0.0, 1.0) * 255.0).round() as u32;
+            format!("#{:02x}{:02x}{:02x}{:02x}", byte(0, 0.0), byte(1, 0.0), byte(2, 0.0), byte(3, 1.0))
+        }
+        Some(semio_framework_value::DslValue::String(text)) => text.clone(),
+        _ => "#ffffffff".into(),
+    }
 }
 //#endregion 🔖️Examples
 
@@ -515,10 +608,13 @@ impl Grid2dEditor {
             }
             Grid2dEditorCommand::DeleteTile { id } => delete_tile(id.clone()),
             Grid2dEditorCommand::ChangeTileWeight { id, weight } => change_tile_weight(id.clone(), *weight),
-            Grid2dEditorCommand::ChangeTileMedia { id, media_json } => {
-                let media: WfcTileMedia2d = semio_framework_pack_json::from_json_str(media_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| Fault::from(format!("wfc-grid2d-invalid-media:{error}")))?;
-                change_tile_media(id.clone(), media)
+            Grid2dEditorCommand::ChangeTileMedia { id, kind, color } => change_tile_media(id.clone(), solid_media(kind, color)?),
+            Grid2dEditorCommand::ChangeTileLabel { id, label } => change_tile_label(id.clone(), label.clone().filter(|label| !label.trim().is_empty())),
+            Grid2dEditorCommand::ChangeRule { id, direction, allowed } => {
+                let direction = crate::standards::v1::subsets::any::io::text::snapshot::direction_from_token(direction).map_err(|error| Fault::from(format!("wfc-grid2d-invalid-direction:{error}")))?;
+                change_rule(id.clone(), direction, *allowed)
             }
+            Grid2dEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => change_solver(solver_from_command(heuristic, *max_backtracks, restart, *restart_base, *restart_factor, *max_attempts)?),
             Grid2dEditorCommand::CreateRule { id, tile_a_id, tile_b_id, direction, allowed } => {
                 let direction = crate::standards::v1::subsets::any::io::text::snapshot::direction_from_token(direction).map_err(|error| Fault::from(format!("wfc-grid2d-invalid-direction:{error}")))?;
                 create_rule(WfcAdjacencyRule2d { id: id.clone(), tile_a_id: tile_a_id.clone(), tile_b_id: tile_b_id.clone(), direction, allowed: *allowed })
@@ -545,7 +641,8 @@ impl Grid2dEditor {
             Grid2dEditorCommand::CanvasGesture { .. } => return Ok(Emit::default()),
             Grid2dEditorCommand::SetActiveExample { example_id } => {
                 let next = example_document(example_id).ok_or_else(|| Fault::from(format!("wfc-grid2d-unknown-example:{example_id}")))?;
-                return Ok(Emit { effects: vec![reset_document_effect(&next)], ..Default::default() });
+                let leaves = if *doc.snapshot == next { Vec::new() } else { example_load_mutations(doc.snapshot, &next) };
+                return Ok(Emit::tool_once(Self::TOOL_APP_ID, "load-example", doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str()), leaves));
             }
             Grid2dEditorCommand::SetActiveTile { tile_id } => {
                 return Self::config_emit(view_state, window::Grid2dWindowConfigMutation::SetActiveTile(window::Grid2dWindowConfigSetActiveTile { tile_id: tile_id.clone() }));
@@ -566,12 +663,7 @@ impl Grid2dEditor {
                 let window_id = view_state.and_then(|view| view.window_id.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.grid2d.window.required"), "wfc.grid2d.window.required"))?;
                 return Ok(Emit::effect(fill_tool::start_effect(window_id)));
             }
-            Grid2dEditorCommand::CommitFill { solve_json, source_revision } => {
-                if !doc.operation_optional().is_some_and(|operation| source_revision.as_slice() == operation.canonical_base_revision.as_slice()) {
-                    return Ok(Emit::default());
-                }
-                return Self::config_emit(view_state, window::Grid2dWindowConfigMutation::SetSolveJson(window::Grid2dWindowConfigSetSolveJson { solve_json: solve_json.clone() }));
-            }
+            Grid2dEditorCommand::CommitFill { .. } => return Ok(Emit::default()),
         };
         Ok(Emit::mutations(vec![mutation]))
     }
@@ -581,11 +673,12 @@ impl ArtifactEditor for Grid2dEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 3]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 4]> = std::sync::LazyLock::new(|| {
             [
             ("wfc.grid2d.window.required", LocalizedLabel::native("This action needs an open grid window.", "Diese Aktion braucht ein geöffnetes Rasterfenster.")),
             ("wfc.grid2d.window.kind-required", LocalizedLabel::native("This action is not available in this window.", "Diese Aktion ist in diesem Fenster nicht verfügbar.")),
             ("wfc.grid2d.tile.none-armed", LocalizedLabel::native("Arm a tile before pinning a cell.", "Vor dem Fixieren einer Zelle eine Kachel wählen.")),
+            (fill_tool::TOOL_TOO_LARGE_FAULT, LocalizedLabel::native("This grid is too large to solve in one step; reduce its width or height (at most 128 cells each).", "Dieses Raster ist zu groß für einen Lösungsschritt; Breite oder Höhe verkleinern (höchstens 128 Zellen je Achse).")),
             ]
         });
         &*NOTICES
@@ -599,8 +692,8 @@ impl ArtifactEditor for Grid2dEditor {
     type DraftMutation = NoDraftMutation;
     type Presence = NoPresence;
     type PresenceMutation = NoPresenceMutation;
-    type Transient = NoTransient;
-    type TransientMutation = NoTransientMutation;
+    type Transient = Grid2dTransient;
+    type TransientMutation = Grid2dTransientMutation;
     type Command = Grid2dEditorCommand;
 
     fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
@@ -634,7 +727,7 @@ impl ArtifactEditor for Grid2dEditor {
     }
 
     fn build_transient_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Transient>>> {
-        Some(semio_plugin::no_transient_local_root_retirement_factory())
+        Some(semio_plugin::bounded_transient_root_retirement_factory::<Self::Transient>())
     }
 
     /// 🗃️ The bounded retirement catalog every store lane is released THROUGH: a store built without
@@ -663,8 +756,10 @@ impl ArtifactEditor for Grid2dEditor {
     }
 
     fn build_transient_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::TransientStore<Self::Transient, Self::TransientMutation>>>> {
-        Some(semio_plugin::no_transient_store_disposer())
+        Some(semio_plugin::bounded_transient_store_disposer::<Self::Transient, Self::TransientMutation>())
     }
+
+    fn build_transient_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::ArtifactEphemeralOneItemPreparationFactory<Self::Transient, Self::TransientMutation>>> { Some(semio_plugin::bounded_transient_preparation_factory::<Self::Transient, Self::TransientMutation>()) }
 
     fn reference_birth()->Option<fn()->Result<Grid2dSnapshot,semio_plugin::Fault>>{Some(||{
         Ok(crate::examples::grid2d::pipes::document())
@@ -699,6 +794,9 @@ impl ArtifactEditor for Grid2dEditor {
             "delete-tile",
             "change-tile-weight",
             "change-tile-media",
+            "change-tile-label",
+            "change-rule",
+            "change-solver",
             "create-rule",
             "delete-rule",
             "pin-cell",
@@ -762,7 +860,17 @@ impl ArtifactEditor for Grid2dEditor {
             "create-tile" => Grid2dEditorCommand::CreateTile { id: arg_string(args, "id"), label: None, weight: arg_f64(args, "weight", 1.0) },
             "delete-tile" => Grid2dEditorCommand::DeleteTile { id: arg_string(args, "id") },
             "change-tile-weight" => Grid2dEditorCommand::ChangeTileWeight { id: arg_string(args, "id"), weight: arg_f64(args, "weight", 1.0) },
-            "change-tile-media" => Grid2dEditorCommand::ChangeTileMedia { id: arg_string(args, "id"), media_json: arg_string(args, "mediaJson") },
+            "change-tile-media" => Grid2dEditorCommand::ChangeTileMedia { id: arg_string(args, "id"), kind: arg_string_any(args, &["kind"]), color: arg_color(args, "color") },
+            "change-tile-label" => Grid2dEditorCommand::ChangeTileLabel { id: arg_string(args, "id"), label: Some(arg_string(args, "label")).filter(|label| !label.is_empty()) },
+            "change-rule" => Grid2dEditorCommand::ChangeRule { id: arg_string(args, "id"), direction: arg_string(args, "direction"), allowed: arg_bool(args, "allowed", true) },
+            "change-solver" => Grid2dEditorCommand::ChangeSolver {
+                heuristic: arg_string_any(args, &["heuristic"]),
+                max_backtracks: arg_optional_u64(args, "maxBacktracks"),
+                restart: arg_string_any(args, &["restart"]),
+                restart_base: arg_optional_u64(args, "restartBase"),
+                restart_factor: arg_optional_f64(args, "restartFactor"),
+                max_attempts: arg_u32(args, "maxAttempts", 1),
+            },
             "create-rule" => Grid2dEditorCommand::CreateRule {
                 id: arg_string(args, "id"),
                 tile_a_id: arg_string(args, "tileAId"),
@@ -782,7 +890,7 @@ impl ArtifactEditor for Grid2dEditor {
             "set-grid-snap-enabled" => Grid2dEditorCommand::SetGridSnapEnabled { enabled: arg_bool(args, "enabled", true) },
             "set-grid-factor" => Grid2dEditorCommand::SetGridFactor { factor: arg_f64(args, "factor", 1.0) },
             "solve" => Grid2dEditorCommand::Solve,
-            "commit-fill" => Grid2dEditorCommand::CommitFill { solve_json: arg_string_any(args, &["solveJson", "solve_json", "value"]), source_revision: arg(args, "sourceRevision").filter(|value| matches!(value, semio_framework_value::DslValue::Array(rows) if rows.len() == 32)).cloned().and_then(|value| <Vec<u8> as semio_framework_value::FromValue>::from_value(value).ok()).unwrap_or_default() },
+            "commit-fill" => Grid2dEditorCommand::CommitFill { solve_json: arg_string(args, "solveJson") },
             "setActiveExample" => Grid2dEditorCommand::SetActiveExample { example_id: arg_string_any(args, &["exampleId", "id", "value"]) },
             "setCamera" => {
                 let camera = arg(args, "camera");
@@ -813,13 +921,13 @@ impl ArtifactEditor for Grid2dEditor {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        let config = window::config_from_view(cfg);
-        match body_key {
-            artifact_panel::WFC_GRID2D_BODY_ARTIFACT => artifact_panel::render(doc.snapshot, view_state).map(semio_plugin::built_to_component_tree),
-            grid::BODY_KEY => grid::render(doc.snapshot, &config, grid2d_active_utility(view_state), view_state.locale).map(semio_plugin::built_to_component_tree),
-            preview::BODY_KEY => preview::render(doc.snapshot, &config, doc.tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view_state.locale).map(semio_plugin::built_to_component_tree),
-            _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
-        }
+        Self::render_bodies(body_key, doc, cfg, view_state, &Grid2dTransient::default())
+    }
+
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, transient: &semio_plugin::TransientView<'_, Self::Transient>, _interaction: &semio_plugin::app::InteractionView<'_>, _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        Self::render_bodies(body_key, doc, cfg, view_state, transient.snapshot).map(Some).map_err(Into::into)
     }
 
     fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
@@ -830,13 +938,33 @@ impl ArtifactEditor for Grid2dEditor {
         window::register_transient(registry)
     }
 }
+
+impl Grid2dEditor {
+    fn render_bodies(body_key: &str, doc: &ArtifactView<'_, Grid2dSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &ViewModel, transient: &Grid2dTransient) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+        let config = window::config_from_view(cfg);
+        match body_key {
+            artifact_panel::WFC_GRID2D_BODY_ARTIFACT => artifact_panel::render(doc.snapshot, view_state).map(semio_plugin::built_to_component_tree),
+            grid::BODY_KEY => grid::render(doc.snapshot, &config, grid2d_active_utility(view_state), view_state.locale).map(semio_plugin::built_to_component_tree),
+            preview::BODY_KEY => preview::render(doc.snapshot, &config, &transient.payload_json, doc.original_tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view_state.locale).map(semio_plugin::built_to_component_tree),
+            _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+        }
+    }
+
+}
 //#endregion 🔖️Editor
 
 //#region 🔖️Manifest
+fn commit_fill_action() -> semio_plugin::ActionDefinition {
+    let mut action = semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("commit-fill", LocalizedLabel::native("Commit Fill", "Füllen übernehmen"), semio_plugin::ActionKind::Mutation) };
+    action.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
+    action
+}
+
 pub fn create_grid2d_editor() -> semio_plugin::AppDefinition {
     let mut builder = Editor::builder(WFC_GRID2D_DIALECT)
         .document(["semio", "wfc", "grid2d"])
         .artifact_kind(crate::artifact_kind())
+        .action_with(commit_fill_action())
         .icon_id("puzzle")
         .mode_def(edit::definition())
         .default_mode_id(edit::GRID2D_EDIT_MODE_ID)
@@ -863,7 +991,10 @@ pub fn create_grid2d_editor() -> semio_plugin::AppDefinition {
         .action_describe("create-tile", semio_ui_locale::LocalizedLabel::native("Adds a new tile with the given id and sampling weight to the tile set the solve may place.", "Fügt dem Kachelsatz, den der Löser setzen darf, eine neue Kachel mit der angegebenen Id und Gewichtung hinzu."))
         .action_describe("delete-tile", semio_ui_locale::LocalizedLabel::native("Removes a tile from the tile set together with every adjacency rule that names it and every cell pinned to it.", "Entfernt eine Kachel aus dem Kachelsatz samt aller Nachbarschaftsregeln, die sie nennen, und aller Zellen, die auf sie angeheftet sind."))
         .action_describe("change-tile-weight", semio_ui_locale::LocalizedLabel::native("Sets how strongly the solve favours one tile when several fit; a higher weight makes it more frequent.", "Legt fest, wie stark der Löser eine Kachel bevorzugt, wenn mehrere passen; ein höheres Gewicht macht sie häufiger."))
-        .action_describe("change-tile-media", semio_ui_locale::LocalizedLabel::native("Replaces the image one tile is drawn with (media as JSON); its id, weight, rules and pins stay unchanged.", "Ersetzt das Bild, mit dem eine Kachel gezeichnet wird (Medium als JSON); Id, Gewicht, Regeln und Anheftungen bleiben unverändert."))
+        .action_describe("change-tile-media", semio_ui_locale::LocalizedLabel::native("Redraws one tile as a solid colour, either a filled vector square or a one-pixel bitmap; its id, weight, rules and pins stay unchanged.", "Zeichnet eine Kachel als einfarbige Fläche neu, entweder als gefülltes Vektorquadrat oder als Ein-Pixel-Bitmap; Id, Gewicht, Regeln und Anheftungen bleiben unverändert."))
+        .action_describe("change-tile-label", semio_ui_locale::LocalizedLabel::native("Renames the display label of one tile; leave the label empty to clear it. Its id, weight, rules and pins stay unchanged.", "Benennt die Bezeichnung einer Kachel um; eine leere Bezeichnung entfernt sie. Id, Gewicht, Regeln und Anheftungen bleiben unverändert."))
+        .action_describe("change-rule", semio_ui_locale::LocalizedLabel::native("Edits one existing adjacency rule: moves it to another direction and/or allows or forbids the pair; the rule id and tile pair stay.", "Bearbeitet eine bestehende Nachbarschaftsregel: legt sie auf eine andere Richtung und/oder erlaubt bzw. verbietet das Paar; Regel-Id und Kachelpaar bleiben."))
+        .action_describe("change-solver", semio_ui_locale::LocalizedLabel::native("Sets how the solve searches: which cell it collapses next, how many backtracks it may spend (empty = unlimited), the restart schedule with its base and factor, and how many attempts it may make; the same settings, seed, tiles and rules always produce the same tiling.", "Legt fest, wie der Löser sucht: welche Zelle er als Nächstes festlegt, wie viele Rückschritte er aufwenden darf (leer = unbegrenzt), den Neustart-Plan mit Basis und Faktor und wie viele Versuche er machen darf; dieselben Einstellungen, derselbe Startwert und dieselben Kacheln und Regeln ergeben immer dieselbe Kachelung."))
         .action_describe("create-rule", semio_ui_locale::LocalizedLabel::native("Allows or forbids tile B next to tile A in one direction; pairs without a rule are forbidden, so the rules are the complete whitelist.", "Erlaubt oder verbietet Kachel B in einer Richtung neben Kachel A; Paare ohne Regel sind verboten, die Regeln bilden also die vollständige Positivliste."))
         .action_describe("delete-rule", semio_ui_locale::LocalizedLabel::native("Removes one adjacency rule by id; the tile pair falls back to forbidden in that direction.", "Entfernt eine Nachbarschaftsregel anhand ihrer Id; das Kachelpaar gilt in dieser Richtung wieder als verboten."))
         .action_describe("pin-cell", semio_ui_locale::LocalizedLabel::native("Fixes the cell at column x, row y to the given tile before solving; the solve must keep it.", "Legt die Zelle in Spalte x, Zeile y vor dem Lösen auf die angegebene Kachel fest; der Löser muss sie beibehalten."))
@@ -876,8 +1007,8 @@ pub fn create_grid2d_editor() -> semio_plugin::AppDefinition {
         .action_describe("set-grid-snap-enabled", semio_ui_locale::LocalizedLabel::native("Turns snapping to the grid on or off for pointer gestures in the grid window; the document is not changed.", "Schaltet das Fangen am Raster für Zeigergesten im Rasterfenster ein oder aus; das Dokument ändert sich nicht."))
         .action_describe("set-grid-factor", semio_ui_locale::LocalizedLabel::native("Sets the spacing factor of the grid window's snap grid relative to the cell size; the document is not changed.", "Legt den Abstandsfaktor des Fangrasters im Rasterfenster relativ zur Zellgröße fest; das Dokument ändert sich nicht."))
         .action_describe("solve", semio_ui_locale::LocalizedLabel::native("Starts the fill tool run that tiles the grid from its tiles, rules, pins and masks; the tiling is shown as a preview and does not change the document.", "Startet den Füll-Werkzeuglauf, der das Raster aus Kacheln, Regeln, Anheftungen und Ausblendungen kachelt; die Kachelung wird als Vorschau gezeigt und ändert das Dokument nicht."))
-        .action_describe("commit-fill", semio_ui_locale::LocalizedLabel::native("Keeps a finished fill run's tiling (as JSON) in the grid window so it stays visible; the document is not changed.", "Behält die Kachelung eines fertigen Füll-Laufs (als JSON) im Rasterfenster, damit sie sichtbar bleibt; das Dokument ändert sich nicht."))
-        .action_describe("setActiveExample", semio_ui_locale::LocalizedLabel::native("Replaces the whole document (grid, tiles, rules, pins and seed) with one of the plugin's bundled 2D grid examples, by example id.", "Ersetzt das gesamte Dokument (Raster, Kacheln, Regeln, Anheftungen und Startwert) durch eines der mitgelieferten 2D-Raster-Beispiele, anhand der Beispiel-Id."))
+        .action_describe("commit-fill", semio_ui_locale::LocalizedLabel::native("Keeps a finished fill run's tiling in app transient state so the preview remains visible.", "Behält die Kachelung eines fertigen Füll-Laufs im temporären App-Zustand, damit die Vorschau sichtbar bleibt."))
+        .action_describe("setActiveExample", semio_ui_locale::LocalizedLabel::native("Replaces the whole document (grid, tiles, rules, pins and seed) with one of the plugin's bundled 2D grid examples, by example id, as one undoable step.", "Ersetzt das gesamte Dokument (Raster, Kacheln, Regeln, Anheftungen und Startwert) durch eines der mitgelieferten 2D-Raster-Beispiele, anhand der Beispiel-Id, als ein rückgängig machbarer Schritt."))
         .action_audience("set-camera", semio_plugin::CapabilityAudience::Chrome)
         .build_definition()
 }

@@ -13,7 +13,7 @@
   "properties": {
     "assignments": {
       "type": "object",
-      "description": "Slot id to tile id when decided, or null when still open.",
+      "description": "Slot id to tile id when decided. A keyframe lists every decided slot; a delta lists only the slots decided since the tick numbered base. Null marks an open slot and is tolerated.",
       "additionalProperties": {
         "type": [
           "string",
@@ -60,6 +60,33 @@
         "maximum": 255
       },
       "maxItems": 32
+    },
+    "delta": {
+      "type": "boolean",
+      "description": "False: a keyframe listing every decided slot and the whole trace ring. True: only the slots decided (assignments) or reopened (removed) since the tick numbered base, and the trace events since then."
+    },
+    "run": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "base": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "decided": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "removed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     }
   }
 }

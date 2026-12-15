@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -14,7 +15,7 @@ const checkedReasonV1 = (reason: string | null): ConcurrentEditReasonV1 | null =
 };
 
 for (const row of fixture.cases.map(row => ({ ...row, reason: checkedReasonV1(row.reason) }))) test(row.name, async () => {
-  const root = mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!), "reclaim-"));
+  const root = mkdtempSync(join(resolve(hermeticScratchRootV1("native-build")!), "reclaim-"));
   const db = new Database(":memory:");
   try {
     const control = () => cargoProvenancePhysicalControlV1({ cancelled: () => false, onProgress: () => {} });

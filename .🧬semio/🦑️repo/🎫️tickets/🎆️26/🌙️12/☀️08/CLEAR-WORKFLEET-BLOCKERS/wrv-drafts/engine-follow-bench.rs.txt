@@ -1,0 +1,26 @@
+
+#[test]
+fn a_queue_of_published_files_applies_at_a_floor_rate_and_the_steps_of_the_turn_are_named() {
+    let store = temp("bstore");
+    let (sa, sb) = (settings_of("a", &store), settings_of("b", &store));
+    let total = 6_000usize;
+    for index in 0..total { put(&sa.worktree, &format!("bulk/d{}/f{index}.txt", index % 60), &format!("content {index}"), 1_700_000_000 + index as u64); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    let marks = Rc::new(std::cell::RefCell::new((std::time::Instant::now(), "start", BTreeMap::<&'static str, f64>::new())));
+    let recorder = marks.clone();
+    b.marker = Some(Box::new(move |step| { let mut state = recorder.borrow_mut(); let spent = state.0.elapsed().as_secs_f64(); let previous = state.1; *state.2.entry(previous).or_default() += spent; state.0 = std::time::Instant::now(); state.1 = step; }));
+    let started = std::time::Instant::now();
+    let mut turns = 0u32;
+    while sb.worktree.join("bulk").join("d0").join("f0.txt").metadata().is_err() || b.queue.len() > 0 {
+        let stop = || false;
+        let room = |_: u64| true;
+        b.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(std::time::Duration::from_millis(500)), stop: &stop, room: &room }).unwrap();
+        turns += 1;
+        if started.elapsed().as_secs() > 120 || turns > 100_000 { break; }
+    }
+    let seconds = started.elapsed().as_secs_f64();
+    let applied = total - b.queue.len();
+    println!("BENCH applied {applied} of {total} in {seconds:.2} s = {:.0} rows/s over {turns} turns; steps {:?}", applied as f64 / seconds, marks.borrow().2);
+}

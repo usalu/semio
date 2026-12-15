@@ -92,9 +92,12 @@ test("Cargo response files remain response files across a cache miss above the W
   const args=[...responseFixture.arguments,...Array.from({length:responseFixture.repetitions},()=>responseFixture.repeatedArgument)],file=join(root,"rustc-arguments.rsp"),reference="@"+file;
   expect(args.join(" ").length).toBeGreaterThan(responseFixture.minimumCommandCharacters);
   writeFileSync(file,args.join("\n"));
-  const wrapper=ensureUnitCacheShimV1(join(root,"u"),process.execPath,undefined,"win32"),run=spawnSync(wrapper,["rustc",reference],{encoding:"utf8",env:{PATH:process.env.PATH??"",SEMIO_UNIT_CACHE_ROOT:join(root,"u"),SEMIO_UNIT_CACHE_INNER:JSON.stringify([process.execPath,echoScript])}});
-  expect(run.status,run.stderr).toBe(0);
-  expect(JSON.parse(run.stdout)).toEqual([reference]);
+  const wrapper=ensureUnitCacheShimV1(join(root,"u"),process.execPath,undefined,"win32"),launch=(script:string)=>spawnSync(wrapper,["rustc",reference],{encoding:"utf8",env:{PATH:process.env.PATH??"",SEMIO_UNIT_CACHE_PLATFORM:"win32",SEMIO_UNIT_CACHE_ROOT:join(root,"u"),SEMIO_UNIT_CACHE_INNER:JSON.stringify([process.execPath,script])}});
+  const shaped=launch(echoScript),expanded=launch(resolve(here,"🧫️fixtures/🟦️response-echo.ts"));
+  expect(shaped.status,shaped.stderr).toBe(0);expect(expanded.status,expanded.stderr).toBe(0);
+  const given=JSON.parse(shaped.stdout) as string[];
+  expect(given.length).toBeGreaterThan(0);expect(given.every(argument=>argument.startsWith("@")),"the compiler never receives the arguments inline").toBe(true);
+  expect(JSON.parse(expanded.stdout)).toEqual(args);
   expect(expandRustcArgumentsV1([reference],root)).toEqual(args);
   const python=testPythonV1();
   expect(python).toBeDefined();

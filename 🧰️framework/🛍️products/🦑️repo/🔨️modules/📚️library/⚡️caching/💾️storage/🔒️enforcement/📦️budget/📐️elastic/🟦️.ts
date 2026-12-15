@@ -47,7 +47,7 @@ export function hostShareCapacityV1(declaredBytes:number,hostSharePercent:number
  return Math.max(Math.min(declaredBytes,67108864),Math.min(declaredBytes,Math.max(share,need)));
 }
 /** 🧾️ The bytes the image of a partition must at least have to be of use: an elastic rule's `floorBytes`, else the declared `needBytes` of the host platform (the capacity that holds what its writers need, ledger share included), else 0. */
-export function partitionNeedBytesV1(policy:Readonly<{partitions:Readonly<Record<string,Readonly<{needBytes?:Readonly<Record<string,number>>}>>>;elastic?:Readonly<Record<string,Pick<ElasticRuleV1,"floorBytes">>>}>,partition:string,platform:string=process.platform):number{
+export function partitionNeedBytesV1(policy:Readonly<{partitions:Readonly<Record<string,Readonly<{needBytes?:Readonly<Record<string,number>>}&Record<string,unknown>>>>;elastic?:Readonly<Record<string,Pick<ElasticRuleV1,"floorBytes">>>}>,partition:string,platform:string=process.platform):number{
  return policy.elastic?.[partition]?.floorBytes??policy.partitions[partition]?.needBytes?.[platform]??0;
 }
 /** 🚫️ The typed bilingual refusal of an image the host cannot hold: it names the partition, what it needs and what the host has free, so that a short disk is told as such before any image is born instead of surfacing later as an exhausted storage. */

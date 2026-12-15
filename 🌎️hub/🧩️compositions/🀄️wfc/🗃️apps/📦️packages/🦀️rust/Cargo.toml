@@ -1,0 +1,34 @@
+[package]
+workspace = "../../../../.."
+name = "semio-hub-wfc-apps"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Closed mounted application fleet for WFC"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-dispatch-macros = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-tool-run = { workspace = true }
+semio-hub-wfc-bitmap-editor-app = { workspace = true }
+semio-hub-wfc-bitmap-viewer-app = { workspace = true }
+semio-hub-wfc-grid2d-editor-app = { workspace = true }
+semio-hub-wfc-grid2d-viewer-app = { workspace = true }
+semio-hub-wfc-grid3d-editor-app = { workspace = true }
+semio-hub-wfc-grid3d-viewer-app = { workspace = true }
+semio-hub-wfc-wfc2d-editor-app = { workspace = true }
+semio-hub-wfc-wfc2d-viewer-app = { workspace = true }
+semio-hub-wfc-wfc3d-editor-app = { workspace = true }
+semio-hub-wfc-wfc3d-viewer-app = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }

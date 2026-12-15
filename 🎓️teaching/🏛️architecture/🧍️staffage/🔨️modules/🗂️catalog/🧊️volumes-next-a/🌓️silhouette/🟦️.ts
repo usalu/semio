@@ -394,7 +394,10 @@ export class Mask {
   readonly width: number;
   readonly height: number;
   readonly cells: Uint8Array;
-  constructor(readonly box: Box, readonly cell: number) {
+  readonly box: Box;readonly cell: number;
+  constructor(box: Box, cell: number) {
+    this.box = box;
+    this.cell = cell;
     this.width = Math.max(1, Math.ceil((box.maxX - box.minX) / cell));
     this.height = Math.max(1, Math.ceil((box.maxY - box.minY) / cell));
     this.cells = new Uint8Array(this.width * this.height);

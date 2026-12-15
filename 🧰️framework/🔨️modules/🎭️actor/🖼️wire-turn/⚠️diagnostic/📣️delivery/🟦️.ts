@@ -1,7 +1,10 @@
 /** 📣️ Delivers one original receipt to admitted host observers. */
 export class OperationDiagnosticObservers<T> {
   private readonly listeners = new Map<symbol, (receipt: T) => void>();
-  constructor(readonly maximumListeners: number, private readonly refused: (error: unknown) => void) {
+  readonly maximumListeners: number;private readonly refused: (error: unknown) => void;
+  constructor(maximumListeners: number, refused: (error: unknown) => void) {
+    this.maximumListeners = maximumListeners;
+    this.refused = refused;
     if (!Number.isSafeInteger(maximumListeners) || maximumListeners < 1) throw new Error("diagnostic observers require a positive finite capacity");
   }
   subscribe(listener: (receipt: T) => void): () => void {

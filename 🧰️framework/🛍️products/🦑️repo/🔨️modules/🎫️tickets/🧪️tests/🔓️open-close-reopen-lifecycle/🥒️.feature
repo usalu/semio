@@ -5,7 +5,7 @@ Feature: A ticket opens, closes, reopens and changes without anything on disk
   The whole lifecycle runs against an in-memory store, a frozen clock, a null issue tracker and a
   recording event sink, so a case never touches `.🧬semio` and never needs `gh`. What is projected is
   the observable outcome of each step: the document that was written, the paths the store holds
-  afterwards, the transaction journal, and the event kinds and payloads that were emitted. Nothing
+  afterwards, the warnings, and the event kinds and payloads that were emitted. Nothing
   outside this repository runs this lifecycle, so there is no reference — see the recorded decision
   `repo-ticket-lifecycle`. The frozen request vectors are the specification these scenarios conform
   to; a second, independently written implementation joins as a differential subject once the Go twin
@@ -14,26 +14,26 @@ Feature: A ticket opens, closes, reopens and changes without anything on disk
   @id-an-open-materialises-the-folder-and-emits
   @level-fundamental
   @mode-conformance
-  Scenario: Opening writes the document, creates the empty important document and emits one event
+  Scenario: Opening writes the document and nothing else into the folder and emits one event
     Given the lifecycle vectors shared://🔓️open-close-reopen-lifecycle/🔓️lifecycle.json
     When the open request is executed against an in-memory store
     Then every implementation projects the same document, the same store paths and the same emitted event
 
-  @id-a-close-consumes-the-important-document
+  @id-a-close-records-the-summary-and-files
   @level-fundamental
   @mode-conformance
-  Scenario: Closing removes the important document bundle and records the summary
+  Scenario: Closing records the summary and the files and leaves the folder untouched
     Given the lifecycle vectors shared://🔓️open-close-reopen-lifecycle/🔓️lifecycle.json
     When the open request is executed and then the close request
-    Then every implementation projects the closed document, the journal of the transaction and the store paths that remain
+    Then every implementation projects the closed document and the store paths that remain
 
-  @id-a-reopen-restores-the-important-document
+  @id-a-reopen-appends-a-reopen-interaction
   @level-fundamental
   @mode-conformance
-  Scenario: Reopening recreates the empty important document and appends a reopen interaction
+  Scenario: Reopening appends a reopen interaction without creating any file
     Given the lifecycle vectors shared://🔓️open-close-reopen-lifecycle/🔓️lifecycle.json
     When the open, close and reopen requests are executed in order
-    Then every implementation projects the reopened document, the recreated paths and the three emitted event kinds
+    Then every implementation projects the reopened document, the unchanged paths and the three emitted event kinds
 
   @id-a-change-renames-the-folder
   @level-fundamental

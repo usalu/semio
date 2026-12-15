@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Remote-only source admission",
+  "description": "EN: `repo test-file --remote-only <paths>` runs the files on the fleet only, so a shared fleet store that does not answer (missing, denied, stalled, waiting for a consent prompt) makes the run impossible: it is refused before admission and before any capture, with the reason of the store gate in both languages. An unknown store (not probed, no store configured) never refuses, and neither does a dry run, an affected selection, a run without paths or with a flag outside the known set. DE: `repo test-file --remote-only <Pfade>` führt die Dateien nur auf der Flotte aus; antwortet der gemeinsame Flottenspeicher nicht (fehlt, verweigert, hängt, wartet auf eine Zustimmungsabfrage), ist der Lauf unmöglich: er wird vor der Zulassung und vor jeder Aufnahme mit dem Grund des Speichertors in beiden Sprachen abgelehnt. Ein unbekannter Speicher (nicht geprüft, keiner eingerichtet) lehnt nie ab, ebenso wenig ein Probelauf, eine Auswahl nach Änderung, ein Lauf ohne Pfade oder mit einem unbekannten Schalter.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "operation": "test-file",
+        "flag": "--remote-only",
+        "excluding": ["--dry-run", "--affected"],
+        "known": ["--remote-only", "--dry-run", "--affected", "--json", "--bail"],
+        "separator": "--",
+        "open": ["ok", "unknown"]
+      }
+    }
+  }
+}

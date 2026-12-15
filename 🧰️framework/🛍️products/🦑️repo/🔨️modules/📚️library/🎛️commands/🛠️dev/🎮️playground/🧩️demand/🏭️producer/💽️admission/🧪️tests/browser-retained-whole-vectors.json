@@ -1,0 +1,38 @@
+[
+  {
+    "mode": "ok",
+    "ok": true,
+    "ran": true
+  },
+  {
+    "mode": "refuse",
+    "ok": false,
+    "ran": false
+  },
+  {
+    "mode": "cancel",
+    "ok": false,
+    "ran": false
+  },
+  {
+    "mode": "wrong-grant",
+    "ok": false,
+    "ran": false
+  },
+  {
+    "mode": "fail",
+    "ok": false,
+    "ran": true
+  },
+  {
+    "mode": "oversize",
+    "ok": false,
+    "ran": false
+  },
+  {
+    "mode": "foreign",
+    "ok": false,
+    "ran": false
+  }
+]
+

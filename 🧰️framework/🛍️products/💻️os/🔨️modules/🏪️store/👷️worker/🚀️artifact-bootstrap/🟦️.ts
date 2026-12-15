@@ -363,8 +363,10 @@ const CANONICAL_CHECKPOINT_PAIR_REQUEST_TIMEOUT_MS = 30_000;
 class CanonicalCheckpointPairUnavailableV1 extends Error {
   readonly transient: boolean;
 
-  constructor(readonly status: number, detail = "status") {
+  readonly status: number;
+  constructor(status: number, detail = "status") {
     super(`canonical checkpoint pair: unavailable (${detail} ${status})`);
+    this.status = status;
     this.transient = detail === "status" && CANONICAL_CHECKPOINT_PAIR_TRANSIENT_STATUSES.has(status);
   }
 }

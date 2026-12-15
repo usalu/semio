@@ -38,7 +38,7 @@ use table_soa::{decode_table_soa, encode_table};
 
 #[path = "🚪️document-codec/🦀️.rs"]
 mod document_codec;
-pub use document_codec::{DecodeReport, decode_document, decode_document_controlled, decode_record_body, decode_record_body_exact, decode_record_body_exact_controlled, decode_record_body_span_exact_controlled, decode_value_record_body_exact, decode_value_record_body_exact_controlled, decode_value_record_body_span_exact_controlled, encode_document, encode_record_body};
+pub use document_codec::{DecodeReport, decode_document, decode_document_from_source, decode_document_controlled, decode_record_body, decode_record_body_exact, decode_record_body_exact_controlled, decode_record_body_span_exact_controlled, decode_value_record_body_exact, decode_value_record_body_exact_controlled, decode_value_record_body_span_exact_controlled, encode_document, encode_record_body};
 /// 🎛️ First-party Pack policy is owned by the shared transport contract.
 pub use semio_framework_replication_codec::{PackEncodeOptions as EncodeOptions,PackDecodeOptions as DecodeOptions};
 
@@ -46,11 +46,17 @@ pub use semio_framework_replication_codec::{PackEncodeOptions as EncodeOptions,P
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/♻️retirement-helper.rs"]
+pub(crate) mod retirement_helper;
 
 //#endregion 🧪️Tests
 
 #[path = "🔎️scalar-witness/🦀️.rs"]
 pub mod scalar_witness;
+
+#[path = "🔎️text-list-witness/🦀️.rs"]
+pub mod text_list_witness;
 
 #[path="🌳️intrinsic/🦀️.rs"]
 pub mod intrinsic;

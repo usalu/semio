@@ -9,7 +9,8 @@ export interface IdmlAdmission { admit(parts: readonly IdmlPart[]): string }
 
 /** ⚠️ A refused package operation leaves its supplied snapshots and events untouched. */
 export class IdmlDiffError extends Error {
-  constructor(readonly code: string) { super(code); this.name = 'IdmlDiffError'; }
+  readonly code: string;
+  constructor(code: string) { super(code);this.code=code; this.name = 'IdmlDiffError'; }
 }
 
 const copy = <T>(value: T): T => structuredClone(value);

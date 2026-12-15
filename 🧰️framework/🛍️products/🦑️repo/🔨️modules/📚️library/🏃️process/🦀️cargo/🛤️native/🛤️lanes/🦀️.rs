@@ -225,9 +225,16 @@ fn try_create(path: &Path, note: Option<&str>) -> Option<Claim> {
     Some(Claim { path: path.to_owned(), token, stop })
 }
 
-/// 🚪️ Takes the claim `name` only if it is free right now, replacing a dead or silent holder; never waits.
+/// 🧱️ Creates `directory` only below a parent that already exists, so the state of a cache root is never born inside the empty mount point of an image that is not attached (the root of an attached image exists before anything is written below it); `Ok` when it exists afterwards.
+pub fn create_below_existing(directory: &Path) -> std::io::Result<()> {
+    if directory.is_dir() { return Ok(()); }
+    if !directory.parent().is_some_and(Path::is_dir) { return Err(std::io::Error::new(std::io::ErrorKind::NotFound, "cache root is not present")); }
+    match std::fs::create_dir(directory) { Err(error) if error.kind() != std::io::ErrorKind::AlreadyExists => Err(error), _ => Ok(()) }
+}
+
+/// 🚪️ Takes the claim `name` only if it is free right now, replacing a dead or silent holder; never waits; never creates the cache root above its claim directory.
 pub fn try_claim(directory: &Path, name: &str, note: Option<&str>) -> Option<Claim> {
-    std::fs::create_dir_all(directory).ok()?;
+    create_below_existing(directory).ok()?;
     let path = directory.join(format!("{name}.lock"));
     for _ in 0..2 {
         if let Some(claim) = try_create(&path, note) { return Some(claim); }
@@ -503,6 +510,7 @@ pub struct PoolLane {
     pub held: bool,
     pub recent: bool,
     pub flavour: Option<String>,
+    pub written_bytes: Option<u64>,
 }
 
 /// 📐️ The bounds of the pool.
@@ -523,19 +531,19 @@ pub fn pool_quota_bytes(capacity_bytes: u64, machine_store_quota_bytes: Option<u
 
 /// 🎯️ What an acquisition does.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Choice { Warm(String), Lru(String), New, Busy(Option<String>) }
+pub enum Choice { Warm(String), Kin(String), Lru(String), New, Busy(Option<String>) }
 
 impl Choice {
     /// 🏷️ The kind of the choice as the pool vectors spell it.
     pub fn kind(&self) -> &'static str {
-        match self { Self::Warm(_) => "warm", Self::Lru(_) => "lru", Self::New => "new", Self::Busy(_) => "busy" }
+        match self { Self::Warm(_) => "warm", Self::Kin(_) => "kin", Self::Lru(_) => "lru", Self::New => "new", Self::Busy(_) => "busy" }
     }
 }
 
 /// 🧾️ What one acquisition asks for.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct Request { pub workspace: Option<String>, pub crate_key: String, pub owner: Option<String>, pub flavour: Option<String> }
+pub struct Request { pub workspace: Option<String>, pub crate_key: String, pub owner: Option<String>, pub flavour: Option<String>, pub share: bool }
 
 fn same_focus(lane: &PoolLane, request: &Request) -> bool {
     lane.workspace.as_deref().unwrap_or("") == request.workspace.as_deref().unwrap_or("") && lane.crate_key == request.crate_key
@@ -545,7 +553,7 @@ fn newest(left: &PoolLane, right: &PoolLane) -> std::cmp::Ordering { right.last_
 fn oldest(left: &PoolLane, right: &PoolLane) -> std::cmp::Ordering { left.last_used_ms.cmp(&right.last_used_ms).then_with(|| left.id.cmp(&right.id)) }
 fn recorded<'a>(lanes: impl IntoIterator<Item = &'a PoolLane>) -> u64 { lanes.into_iter().map(|lane| lane.bytes.unwrap_or(0)).sum() }
 
-/// 🧭️ Chooses the lane of one acquisition. Pure and deterministic: the newest free lane of the same workspace and crate set stays warm; a lane of the same owner, crate set and flavour held by a live process is waited for for as long as it lives, never copied; otherwise the pool grows inside its bounds, else the least recently used free lane is reused, else the pool grows up to the live maximum and only then waits.
+/// 🧭️ Chooses the lane of one acquisition. Pure and deterministic: the newest free lane of the same workspace and crate set stays warm; a lane of the same owner, crate set and flavour held by a live process is waited for for as long as it lives, never copied; otherwise, when the request keeps no incremental session (`share`: a check, test or one-off build), the newest free lane of the same workspace and flavour is taken whatever crate set it was built for (`kin`), because Cargo keeps the dependency units of that lane fresh for every workspace of the checkout; otherwise the pool grows inside its bounds, else the least recently used free lane is reused, else the pool grows up to the live maximum and only then waits.
 pub fn plan_acquire(lanes: &[PoolLane], request: &Request, bounds: &PoolBounds, unavailable: &BTreeSet<String>) -> Choice {
     let free: Vec<&PoolLane> = lanes.iter().filter(|lane| !lane.claimed && !lane.product && !unavailable.contains(&lane.id)).collect();
     if let Some(warm) = free.iter().filter(|lane| same_focus(lane, request)).min_by(|a, b| newest(a, b)) { return Choice::Warm(warm.id.clone()); }
@@ -553,6 +561,10 @@ pub fn plan_acquire(lanes: &[PoolLane], request: &Request, bounds: &PoolBounds, 
         lanes.iter().find(|lane| lane.claimed && !lane.product && lane.owner == request.owner && same_focus(lane, request) && lane.flavour == request.flavour)
     };
     if let Some(twin) = twin { return Choice::Busy(Some(twin.id.clone())); }
+    if request.share {
+        let kin = free.iter().filter(|lane| !lane.held && !lane.crate_key.is_empty() && lane.workspace.as_deref().unwrap_or("") == request.workspace.as_deref().unwrap_or("") && lane.flavour == request.flavour).min_by(|a, b| newest(a, b));
+        if let Some(kin) = kin { return Choice::Kin(kin.id.clone()); }
+    }
     let counted: Vec<&PoolLane> = lanes.iter().filter(|lane| !lane.held).collect();
     if counted.len() < bounds.maximum_lanes && recorded(counted.iter().copied()) <= bounds.quota_bytes { return Choice::New; }
     if let Some(cold) = free.iter().filter(|lane| !lane.held).min_by(|a, b| oldest(a, b)) { return Choice::Lru(cold.id.clone()); }
@@ -645,6 +657,7 @@ pub fn read_pool(root: &Path, now: u64) -> Vec<PoolLane> {
             crate_key: record.as_ref().and_then(|row| row.crate_key.clone()).unwrap_or_default(),
             bytes: lane_bytes(root, &id),
             flavour,
+            written_bytes: None,
             last_used_ms,
             id,
         })
@@ -819,15 +832,33 @@ pub fn lane_percentile_bytes(lanes: &[PoolLane], flavour: Option<&str>, crate_ke
 
 /// 🌡️ What the pool knows about the build that is starting: the image capacity, the lane it asks for (never a victim), its flavour, the bytes a new lane is expected to take, whether a lane is placed (the pool then keeps one lane of room) and the volume (`total`, `available`) the image lives on.
 #[derive(Debug, Clone, Default)]
-pub struct Need<'a> { pub capacity_bytes: u64, pub requested: &'a [String], pub flavour: Option<&'a str>, pub wanted_bytes: u64, pub placing: bool, pub volume: Option<(u64, u64)>, pub floor_bytes: u64 }
+pub struct Need<'a> { pub capacity_bytes: u64, pub requested: &'a [String], pub flavour: Option<&'a str>, pub wanted_bytes: u64, pub placing: bool, pub volume: Option<(u64, u64)>, pub floor_bytes: u64, pub host_free_bytes: Option<u64> }
 
 /// 🚫️ Why even a fully trimmed pool cannot hold a new lane: what it needs, what running or requested lanes keep, the image capacity, the free bytes of the volume, the bytes of idle lanes that could go and the bytes the running lanes of the flavour are still expected to write (`growth_bytes`: the estimate less what each holds now), so a lane that is admitted never starves the lanes already running.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Shortage { pub wanted_bytes: u64, pub kept_bytes: u64, pub capacity_bytes: u64, pub free_bytes: Option<u64>, pub reclaimable_bytes: u64, pub growth_bytes: u64 }
+pub struct Shortage { pub wanted_bytes: u64, pub kept_bytes: u64, pub capacity_bytes: u64, pub free_bytes: Option<u64>, pub reclaimable_bytes: u64, pub growth_bytes: u64, pub floor_bytes: u64, pub written_bytes: u64, pub running: usize }
 
 /// 🧹️ What the pool does to make room: the lanes to remove, or why it cannot, or that the image cannot hold the largest flavour at all.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Room { pub victims: Vec<String>, pub shortage: Option<Shortage>, pub cannot_hold: Option<(u64, u64)> }
+pub struct Room { pub victims: Vec<String>, pub shortage: Option<Shortage>, pub waiting: Option<Shortage>, pub cannot_hold: Option<(u64, u64)> }
+
+/// 🚦️ What a new lane of the pool does: `Place` (it fits), `Wait` (it fits alone but not beside the running lanes, which release their bytes when they end) or `Refuse` (it can never fit).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict { Place, Wait, Refuse }
+
+/// 🚦️ The pure verdict over the bytes of a new lane: `reserve` is what the volume must keep beside it (the growth of running lanes and the free floor); twin of `lanePoolVerdictV1`.
+/// @see ../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🟦️.ts
+pub fn room_verdict(wanted: u64, kept: u64, reclaimable: u64, capacity: u64, free: Option<u64>, reserve: u64) -> Verdict {
+    if wanted == 0 { return Verdict::Place; }
+    let demand = wanted.saturating_add(reserve);
+    if wanted > capacity || free.is_some_and(|free| demand > free.saturating_add(kept).saturating_add(reclaimable)) { return Verdict::Refuse; }
+    if kept.saturating_add(wanted) > capacity || free.is_some_and(|free| demand > free.saturating_add(reclaimable)) { return Verdict::Wait; }
+    Verdict::Place
+}
+
+/// ⏳️ What a running lane is still expected to write: the final size it is expected to reach (`expected`, learned from finished lanes) less what it already holds, the larger of its last recorded size and what a live measure found (`written`); never below 0. Twin of `laneOwedBytesV1`.
+/// @see ../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🟦️.ts
+pub fn owed_bytes(expected: u64, recorded: Option<u64>, written: Option<u64>) -> u64 { expected.saturating_sub(recorded.unwrap_or(0).max(written.unwrap_or(0))) }
 
 /// 🧮️ Plans the room for a lane: refuses (removing nothing) when the lanes that cannot go (running or requested) plus the new lane exceed the image capacity or the free bytes of the volume plus the idle lanes that could go; says the image cannot hold the largest flavour below its high-water mark and removes nothing; otherwise the least valuable idle lanes (`plan_trim`, never a live, requested or retained one) until the pool, with the new lane, is inside its bounds, recent lanes of a declared flavour only under free-space pressure. Pure and deterministic; `lanes` are the bounded lanes of the pool.
 pub fn plan_room(lanes: &[PoolLane], bounds: &PoolBounds, need: &Need<'_>) -> Room {
@@ -836,10 +867,15 @@ pub fn plan_room(lanes: &[PoolLane], bounds: &PoolBounds, need: &Need<'_>) -> Ro
     let kept = |lane: &PoolLane| lane.claimed || need.requested.contains(&lane.id);
     let (kept_bytes, reclaimable_bytes) = lanes.iter().fold((0u64, 0u64), |(held, free), lane| if kept(lane) { (held + lane.bytes.unwrap_or(0), free) } else { (held, free + lane.bytes.unwrap_or(0)) });
     if need.wanted_bytes > 0 {
-        let free_bytes = need.volume.map(|(_, free)| free);
-        let growth_bytes: u64 = lanes.iter().filter(|lane| kept(lane) && lane.flavour.as_deref() == need.flavour).map(|lane| need.wanted_bytes.saturating_sub(lane.bytes.unwrap_or(0))).sum();
-        if kept_bytes + need.wanted_bytes > need.capacity_bytes || free_bytes.is_some_and(|free| need.wanted_bytes.saturating_add(growth_bytes).saturating_add(need.floor_bytes) > free.saturating_add(reclaimable_bytes)) {
-            return Room { shortage: Some(Shortage { wanted_bytes: need.wanted_bytes, kept_bytes, capacity_bytes: need.capacity_bytes, free_bytes, reclaimable_bytes, growth_bytes }), ..Room::default() };
+        let free_bytes = need.host_free_bytes.or(need.volume.map(|(_, free)| free));
+        let running: Vec<&PoolLane> = lanes.iter().filter(|lane| kept(lane) && lane.flavour.as_deref() == need.flavour).collect();
+        let growth_bytes: u64 = running.iter().map(|lane| owed_bytes(need.wanted_bytes, lane.bytes, lane.written_bytes)).sum();
+        let written_bytes: u64 = running.iter().map(|lane| lane.written_bytes.unwrap_or(0)).sum();
+        let short = Shortage { wanted_bytes: need.wanted_bytes, kept_bytes, capacity_bytes: need.capacity_bytes, free_bytes, reclaimable_bytes, growth_bytes, floor_bytes: need.floor_bytes, written_bytes, running: running.len() };
+        match room_verdict(need.wanted_bytes, kept_bytes, reclaimable_bytes, need.capacity_bytes, free_bytes, growth_bytes.saturating_add(need.floor_bytes)) {
+            Verdict::Refuse => return Room { shortage: Some(short), ..Room::default() },
+            Verdict::Wait => return Room { waiting: Some(short), ..Room::default() },
+            Verdict::Place => {}
         }
     }
     if largest > high { return Room { cannot_hold: Some((largest, high)), ..Room::default() }; }
@@ -850,11 +886,44 @@ pub fn plan_room(lanes: &[PoolLane], bounds: &PoolBounds, need: &Need<'_>) -> Ro
 }
 
 /// 🏊️ What the pool enforces its budget with: the cache root, its bounds, the image capacity, the flavour of the build and the phase ledger file that receives the decisions.
-pub struct Settle<'a> { pub root: &'a Path, pub bounds: &'a PoolBounds, pub capacity_bytes: u64, pub flavour: Option<&'a str>, pub crate_key: Option<&'a str>, pub ledger: Option<&'a Path> }
+pub struct Settle<'a> { pub root: &'a Path, pub bounds: &'a PoolBounds, pub capacity_bytes: u64, pub flavour: Option<&'a str>, pub crate_key: Option<&'a str>, pub ledger: Option<&'a Path>, pub host: Option<HostDisk> }
+
+/// 💽️ The free bytes of the host disk and the floor the shared disk recovery keeps free (its hard watermark): the room of the pool is the free bytes above that floor, whatever the image a lane lives in holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HostDisk { pub free_bytes: u64, pub floor_bytes: u64 }
+
+/// 💽️ The host disk of a disk-recovery publication (`volume.freeBytes`, `thresholds.hardBytes`), `None` when it is older than `pool.room.publicationStaleMilliseconds`, from the future by more than that, or lacks a number. Pure.
+/// @see ../../../../🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json
+pub fn host_disk_of(publication: &Value, now: u64) -> Option<HostDisk> {
+    let at = publication["atMs"].as_u64()?;
+    if now.abs_diff(at) > policy()["pool"]["room"]["publicationStaleMilliseconds"].as_u64().expect("room stale") { return None; }
+    Some(HostDisk { free_bytes: publication["volume"]["freeBytes"].as_u64()?, floor_bytes: publication["thresholds"]["hardBytes"].as_u64()? })
+}
+
+/// 💽️ The host disk by the publication file of the disk warden in `warden` (`pool.room.publicationFile`), `None` while it is missing, stale or unreadable.
+pub fn host_disk_in(warden: &Path, now: u64) -> Option<HostDisk> {
+    let file = policy()["pool"]["room"]["publicationFile"].as_str().expect("room file");
+    host_disk_of(&serde_json::from_slice(&std::fs::read(warden.join(file)).ok()?).ok()?, now)
+}
+
+static LIVE_SIZES: std::sync::Mutex<BTreeMap<String, (u64, u64)>> = std::sync::Mutex::new(BTreeMap::new());
+
+/// 📏️ What a running lane holds right now, measured live without recording it (a recorded size would stop the release from measuring the end state), at most once per `pool.room.liveMeasureMilliseconds` per lane; the lane's incremental part does not count, like the recorded size.
+pub fn live_lane_bytes(root: &Path, id: &str, now: u64) -> Option<u64> {
+    let key = format!("{}|{id}", root.display());
+    let keep = policy()["pool"]["room"]["liveMeasureMilliseconds"].as_u64().expect("room measure");
+    if let Some((at, bytes)) = LIVE_SIZES.lock().ok()?.get(&key).copied() { if now.saturating_sub(at) < keep { return Some(bytes); } }
+    let (total, incremental) = measure_directory(&lane_paths(root, id)?.base);
+    let bytes = total.saturating_sub(incremental);
+    let mut sizes = LIVE_SIZES.lock().ok()?;
+    sizes.retain(|_, (at, _)| now.saturating_sub(*at) < keep.saturating_mul(4));
+    sizes.insert(key, (now, bytes));
+    Some(bytes)
+}
 
 /// ✅️ What one enforcement did: the lanes removed with the recorded bytes they held, the lanes left, the text the pool says (`None` when it did nothing to say) and the shortage that refuses a new lane.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Made { pub removed: usize, pub freed_bytes: u64, pub lanes: usize, pub said: Option<String>, pub refused: Option<Shortage> }
+pub struct Made { pub removed: usize, pub freed_bytes: u64, pub lanes: usize, pub said: Option<String>, pub refused: Option<Shortage>, pub waiting: Option<Shortage> }
 
 fn mib(bytes: u64) -> String { (bytes / (1 << 20)).to_string() }
 
@@ -872,13 +941,19 @@ pub fn make_room(settle: &Settle<'_>, now: u64, requested: &[String], placing: b
     let lanes = bounded_pool(&read_pool(settle.root, now));
     let floor = policy()["pool"]["estimate"]["floorBytes"].as_u64().expect("estimate floor");
     let wanted_bytes = if placing { let recorded = lane_percentile_bytes(&lanes, settle.flavour, settle.crate_key); if recorded == 0 { 0 } else { recorded.max(floor.min(settle.capacity_bytes / (settle.bounds.maximum_lanes.max(1) as u64))) } } else { 0 };
-    let need = Need { capacity_bytes: settle.capacity_bytes, requested, flavour: settle.flavour, wanted_bytes, placing, volume: volume_bytes(settle.root), floor_bytes: policy()["pool"]["estimate"]["freeFloorBytes"].as_u64().expect("estimate free floor") };
+    let lanes: Vec<PoolLane> = if wanted_bytes > 0 { lanes.into_iter().map(|lane| if lane.claimed && lane.flavour.as_deref() == settle.flavour { PoolLane { written_bytes: live_lane_bytes(settle.root, &lane.id, now), ..lane } } else { lane }).collect() } else { lanes };
+    let need = Need { capacity_bytes: settle.capacity_bytes, requested, flavour: settle.flavour, wanted_bytes, placing, volume: volume_bytes(settle.root), floor_bytes: settle.host.map_or_else(|| policy()["pool"]["estimate"]["freeFloorBytes"].as_u64().expect("estimate free floor"), |host| host.floor_bytes), host_free_bytes: settle.host.map(|host| host.free_bytes) };
     let room = plan_room(&lanes, settle.bounds, &need);
     let mut made = Made { lanes: lanes.len(), ..Made::default() };
     if let Some(shortage) = room.shortage {
-        made.said = Some(say("poolRefused", &[("wantedMib", mib(shortage.wanted_bytes)), ("keptMib", mib(shortage.kept_bytes)), ("capacityMib", mib(shortage.capacity_bytes)), ("freeMib", shortage.free_bytes.map_or("?".to_owned(), mib)), ("reclaimableMib", mib(shortage.reclaimable_bytes)), ("growthMib", mib(shortage.growth_bytes))]));
+        made.said = Some(say("poolRefused", &[("wantedMib", mib(shortage.wanted_bytes)), ("keptMib", mib(shortage.kept_bytes)), ("capacityMib", mib(shortage.capacity_bytes)), ("freeMib", shortage.free_bytes.map_or("?".to_owned(), mib)), ("reclaimableMib", mib(shortage.reclaimable_bytes)), ("growthMib", mib(shortage.growth_bytes)), ("floorMib", mib(shortage.floor_bytes)), ("writtenMib", mib(shortage.written_bytes)), ("runningCount", shortage.running.to_string()), ("roomMib", shortage.free_bytes.map_or("?".to_owned(), |free| mib(free.saturating_sub(shortage.floor_bytes))))]));
         made.refused = Some(shortage);
         record_decision(settle.ledger, "error", began);
+        return made;
+    }
+    if let Some(shortage) = room.waiting {
+        made.said = Some(say("poolWaiting", &[("wantedMib", mib(shortage.wanted_bytes)), ("keptMib", mib(shortage.kept_bytes)), ("capacityMib", mib(shortage.capacity_bytes)), ("freeMib", shortage.free_bytes.map_or("?".to_owned(), mib)), ("reclaimableMib", mib(shortage.reclaimable_bytes)), ("growthMib", mib(shortage.growth_bytes)), ("floorMib", mib(shortage.floor_bytes)), ("writtenMib", mib(shortage.written_bytes)), ("runningCount", shortage.running.to_string()), ("roomMib", shortage.free_bytes.map_or("?".to_owned(), |free| mib(free.saturating_sub(shortage.floor_bytes))))]));
+        made.waiting = Some(shortage);
         return made;
     }
     if let Some((largest, high)) = room.cannot_hold {
@@ -899,7 +974,7 @@ pub fn make_room(settle: &Settle<'_>, now: u64, requested: &[String], placing: b
 }
 
 /// 🔐️ A lane taken for one Cargo process: its claim and live marker are held until [`PooledLane::release`], which records the size of the lane and enforces the budget of the pool again.
-pub struct PooledLane { pub paths: LanePaths, pub choice: String, entered: Entered, claim: Option<Claim>, root: PathBuf, bounds: PoolBounds, capacity_bytes: u64, flavour: Option<String>, crate_key: String, ledger: Option<PathBuf>, since_ms: u64 }
+pub struct PooledLane { pub paths: LanePaths, pub choice: String, entered: Entered, claim: Option<Claim>, root: PathBuf, bounds: PoolBounds, capacity_bytes: u64, flavour: Option<String>, crate_key: String, ledger: Option<PathBuf>, since_ms: u64, host: Option<HostDisk> }
 
 fn size_measured_at(root: &Path, id: &str) -> Option<u64> {
     let row: Value = serde_json::from_slice(&std::fs::read(lane_paths(root, id)?.size).ok()?).ok()?;
@@ -913,7 +988,7 @@ impl PooledLane {
         if size_measured_at(&self.root, &id).is_none_or(|at| at < self.since_ms) { record_lane_size(&self.root, &id); }
         self.entered.release();
         if let Some(claim) = self.claim.take() { claim.release(); }
-        let settle = Settle { root: &self.root, bounds: &self.bounds, capacity_bytes: self.capacity_bytes, flavour: self.flavour.as_deref(), crate_key: Some(self.crate_key.as_str()), ledger: self.ledger.as_deref() };
+        let settle = Settle { root: &self.root, bounds: &self.bounds, capacity_bytes: self.capacity_bytes, flavour: self.flavour.as_deref(), crate_key: Some(self.crate_key.as_str()), ledger: self.ledger.as_deref(), host: self.host };
         make_room(&settle, now_ms(), &[id], false);
     }
 }
@@ -923,6 +998,7 @@ pub enum Report<'a> { Chose { lane: &'a str, choice: &'a str, live: usize, maxim
 
 /// 🧾️ What an acquisition needs: the quota of the idle lanes, the capacity of the image and the phase ledger file that receives the pool decisions.
 pub struct Acquire<'a> {
+    pub share: bool,
     pub workspace: Option<&'a Path>,
     pub crates: &'a [String],
     pub quota_bytes: u64,
@@ -931,6 +1007,7 @@ pub struct Acquire<'a> {
     pub owner: Option<Owner>,
     pub flavour: Option<String>,
     pub fresh: bool,
+    pub host: Option<HostDisk>,
 }
 
 /// 🔐️ Takes a lane for one Cargo process: exactly one process holds a lane (its claim, a file created exclusively), so no two Cargo processes share a build directory and Cargo's unit locks never form a cycle between processes. The lane of the same crate set is preferred, so its incremental state stays warm; a lane held by a live process for the same owner and crate set is waited for as long as it lives. Before a new lane is placed the pool makes room (`make_room`): it removes its least valuable idle lanes, and it refuses with a bilingual message (an `Err`) when even a fully trimmed pool cannot hold the lane; afterwards the idle lanes are trimmed to the bounds. At the live maximum the acquisition waits by polling and holds nothing; it returns `None` when `cancelled` says stop.
@@ -960,9 +1037,9 @@ pub fn acquire_pooled_lane_prepared(root: &Path, request: &Acquire<'_>, prepare:
     let mut poll = protocol("waitMilliseconds").as_u64().expect("wait");
     let maximum_poll = protocol("waitMaximumMilliseconds").as_u64().expect("maximum wait");
     let backoff = protocol("waitBackoffBasisPoints").as_u64().expect("backoff");
-    let (mut noticed, mut reported) = (0u64, false);
+    let (mut noticed, mut reported, mut pool_said) = (0u64, false, false);
     let unavailable = BTreeSet::new();
-    let settle = || Settle { root, bounds: &bounds, capacity_bytes: request.capacity_bytes, flavour: request.flavour.as_deref(), crate_key: Some(key.as_str()), ledger: request.ledger.as_deref() };
+    let settle = || Settle { root, bounds: &bounds, capacity_bytes: request.capacity_bytes, flavour: request.flavour.as_deref(), crate_key: Some(key.as_str()), ledger: request.ledger.as_deref(), host: request.host };
     loop {
         if cancelled() { return Ok(None); }
         let Some(catalog) = try_claim(&locks, policy()["pool"]["catalogClaim"].as_str().expect("catalog claim"), None) else {
@@ -975,7 +1052,7 @@ pub fn acquire_pooled_lane_prepared(root: &Path, request: &Acquire<'_>, prepare:
         let pool = read_pool(root, now);
         let mut lanes = bounded_pool(&pool);
         lanes.extend(pool.iter().filter(|lane| lane.held).cloned());
-        let asked = Request { workspace: place.clone(), crate_key: key.clone(), owner: request.owner.as_ref().map(Owner::key), flavour: request.flavour.clone() };
+        let asked = Request { workspace: place.clone(), crate_key: key.clone(), owner: request.owner.as_ref().map(Owner::key), flavour: request.flavour.clone(), share: request.share };
         let choice = if request.fresh { Choice::New } else { plan_acquire(&lanes, &asked, &bounds, &unavailable) };
         let acquired = match &choice {
             Choice::Busy(twin) => {
@@ -990,10 +1067,19 @@ pub fn acquire_pooled_lane_prepared(root: &Path, request: &Acquire<'_>, prepare:
             other => {
                 if matches!(other, Choice::New) {
                     let made = make_room(&settle(), now, &[], true);
-                    if let Some(text) = made.said.as_deref() { report(Report::Pool { text }); }
+                    if made.waiting.is_none() || !pool_said {
+                        if let Some(text) = made.said.as_deref() { report(Report::Pool { text }); }
+                    }
                     if made.refused.is_some() { catalog.release(); return Err(std::io::Error::new(std::io::ErrorKind::StorageFull, made.said.unwrap_or_default())); }
+                    if made.waiting.is_some() {
+                        pool_said = true;
+                        drop(catalog);
+                        std::thread::sleep(Duration::from_millis(poll));
+                        poll = maximum_poll.min((poll * backoff).div_ceil(10000));
+                        continue;
+                    }
                 }
-                let id = match other { Choice::Warm(id) | Choice::Lru(id) => id.clone(), _ => format!("{}{}", protocol("newPrefix").as_str().expect("prefix"), &nonce()[..5]) };
+                let id = match other { Choice::Warm(id) | Choice::Kin(id) | Choice::Lru(id) => id.clone(), _ => format!("{}{}", protocol("newPrefix").as_str().expect("prefix"), &nonce()[..5]) };
                 match try_claim(&locks, &format!("lane-{id}"), None) {
                     None => None,
                     Some(claim) => match { prepare(&id); enter_lane(root, &id, request.owner.as_ref(), Some(request.crates), request.flavour.as_deref(), request.workspace) } {
@@ -1010,7 +1096,7 @@ pub fn acquire_pooled_lane_prepared(root: &Path, request: &Acquire<'_>, prepare:
             let made = make_room(&settle(), now_ms(), &[id.clone()], false);
             if let Some(text) = made.said.as_deref() { report(Report::Pool { text }); }
             for text in enforce_workspace_cap(root, now_ms(), &[id.clone()]).said { report(Report::Pool { text: &text }); }
-            return Ok(Some(PooledLane { paths: entered.paths.clone(), choice: kind.to_owned(), entered, claim: Some(claim), root: root.to_owned(), bounds, capacity_bytes: request.capacity_bytes, flavour: request.flavour.clone(), crate_key: key.clone(), ledger: request.ledger.clone(), since_ms: now }));
+            return Ok(Some(PooledLane { paths: entered.paths.clone(), choice: kind.to_owned(), entered, claim: Some(claim), root: root.to_owned(), bounds, capacity_bytes: request.capacity_bytes, flavour: request.flavour.clone(), crate_key: key.clone(), ledger: request.ledger.clone(), since_ms: now, host: request.host }));
         }
         std::thread::sleep(Duration::from_millis(poll));
         poll = maximum_poll.min((poll * backoff).div_ceil(10000));

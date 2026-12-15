@@ -93,7 +93,7 @@ async function staysWithinReservation(){
 }
 
 function nothingCommitted(){
- const at=Date.now(),quietGrant=(index:number)=>({id:`quiet${index}`,operation:"run",jobs:1,cpu:1,reservedMegabytes:2048,admittedAtMs:at-5000,observedMegabytes:47,pid:100+index,startMs:1,bootAtMs:0,quiet:true,session:"one"}) as const;
+ const at=Date.now(),quietGrant=(index:number)=>({id:`quiet${index}`,operation:"run",jobs:1,cpu:1,reservedMegabytes:2048,admittedAtMs:at-5000,observedMegabytes:47,priority:"interactive",pid:100+index,startMs:1,bootAtMs:0,quiet:true,session:"one"}) as const;
  const world={...host(),totalMegabytes:16384,availableMegabytes:9000,cores:10},ledger=[0,1,2,3].map(quietGrant),waiter={request:sized("asker",2048,{preferredJobs:1,perJobMegabytes:0}),arrivedAtMs:at,pid:999,startMs:1,session:"one",weight:1};
  const evaluation=evaluateHostCapacityV1(policy,world,ledger,[waiter],at);
  expect(evaluation.binding).toBe("available");expect(evaluation.decisions[0]).toMatchObject({verdict:"admit"});

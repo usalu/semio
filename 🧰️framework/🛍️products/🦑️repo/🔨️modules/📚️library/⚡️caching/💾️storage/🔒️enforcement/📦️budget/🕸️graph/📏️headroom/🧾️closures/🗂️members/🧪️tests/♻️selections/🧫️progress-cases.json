@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "builderStartedAgoMs": 10800000,
+  "protectedMs": 600000,
+  "cases": [
+    {
+      "id": "dead generation of a finished run, builder began after its last write",
+      "holder": "dead",
+      "progressAgeMs": 14400000,
+      "selectionAgeMs": null,
+      "retired": true
+    },
+    {
+      "id": "dead generation written after a live builder began (the incident)",
+      "holder": "dead",
+      "progressAgeMs": 7200000,
+      "selectionAgeMs": null,
+      "retired": true
+    },
+    {
+      "id": "current generation of a living holder",
+      "holder": "live",
+      "progressAgeMs": 7200000,
+      "selectionAgeMs": null,
+      "retired": false
+    },
+    {
+      "id": "living holder with a long idle scope",
+      "holder": "live",
+      "progressAgeMs": 144000000,
+      "selectionAgeMs": null,
+      "retired": false
+    },
+    {
+      "id": "no holder record proves nothing",
+      "holder": "none",
+      "progressAgeMs": 7200000,
+      "selectionAgeMs": null,
+      "retired": false
+    },
+    {
+      "id": "no holder record and older than the builder",
+      "holder": "none",
+      "progressAgeMs": 14400000,
+      "selectionAgeMs": null,
+      "retired": true
+    },
+    {
+      "id": "dead holder within the protected idle time",
+      "holder": "dead",
+      "progressAgeMs": 30000,
+      "selectionAgeMs": null,
+      "retired": false
+    },
+    {
+      "id": "dead scope of a selection written after a live builder began",
+      "holder": "dead",
+      "progressAgeMs": 7200000,
+      "selectionAgeMs": 3600000,
+      "retired": false
+    },
+    {
+      "id": "dead scope of a selection written before the live builder began",
+      "holder": "dead",
+      "progressAgeMs": 7200000,
+      "selectionAgeMs": 18000000,
+      "retired": true
+    }
+  ]
+}

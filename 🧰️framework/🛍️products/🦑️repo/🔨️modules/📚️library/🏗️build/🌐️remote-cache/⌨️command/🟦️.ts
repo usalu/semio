@@ -10,6 +10,7 @@ import type {RemoteCacheValidationV1} from "../🔬️action-result/🟦️.ts";
 import {collectRemoteCacheDirectoryV1,scanRemoteCacheDirectoryV1,walkRemoteCacheDirectoryV1,type RemoteCacheCollectionReportV1} from "../🧹️collector/🟦️.ts";
 import {RemoteCacheDirectoryBusyV1,startRemoteCacheServerV1,type RemoteCacheServerStatusV1} from "../🖥️server/🟦️.ts";
 import {diffEvidenceV1,type EvidenceDiffV1} from "../🧾️diff/🟦️.ts";
+import {startRemoteCacheSizingV1} from "../📏️sizing/🟦️.ts";
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import {observeRemoteCacheStatusV1} from "../📊️status/📥️observation/🟦️.ts";
 
@@ -132,7 +133,9 @@ export async function serveRemoteCacheV1(args:readonly string[],context:RemoteCa
  if(modeAsked!=="off"&&modeAsked!=="dry-run"&&modeAsked!=="enforce")throw Error(both("error.option",{operation:"serve",option:`--staleness=${modeAsked}`}));
  const chosen=variable(names.toolchains)?.split(",").map(row=>row.trim()).filter(row=>/^[0-9a-f]{64}$/u.test(row)),toolchains=chosen===undefined||chosen.length===0?undefined:new Set(chosen);
  await context.progress("remote-cache:open");say("serve.open",{directory});if(modeAsked!=="off")say("serve.staleness",{mode:modeAsked,workspace:context.root});
- const{createCasStoreV1,casRootV1}=await import("../../🗄️cas/🗃️store/🟦️.ts"),hostStore=createCasStoreV1({root:casRootV1(context.environment)});
+ const{createCasStoreV1,casRootV1}=await import("../../🗄️cas/🗃️store/🟦️.ts");
+ if(context.environment.SEMIO_CAS_ROOT===undefined){const{ensureCasVolumeV1,casVolumeRunV1}=await import("../../🗄️cas/🧊️volume/🟦️.ts");await context.progress("remote-cache:volume");await ensureCasVolumeV1(casRootV1(context.environment),{run:casVolumeRunV1,say:context.write,signal:context.signal}).catch(error=>context.write(String(error)));}
+ const hostStore=createCasStoreV1({root:casRootV1(context.environment)});
  const server=await startRemoteCacheServerV1({
   hostStore,directory,host,...(fleet===undefined?{}:{fleet}),
   port:flags["--port"]===undefined?policy.port:whole("--port",flags["--port"],0,65535),
@@ -162,6 +165,7 @@ export async function serveRemoteCacheV1(args:readonly string[],context:RemoteCa
    else if(event.stage==="stopped"){context.write("[remote-cache] stopped");say("serve.stopped");}
   }
  }).catch(error=>{throw error instanceof RemoteCacheDirectoryBusyV1?Error(both("error.busy",{directory:error.directory})):error;});
+ if(flags["--max-bytes"]===undefined)startRemoteCacheSizingV1({store:server.store,directory,policy:policy.sizing,intervalMilliseconds:policy.maintenanceSeconds*1000,signal:context.signal});
  await server.stopped;
  return {exitCode:0};
 }
@@ -174,7 +178,7 @@ export async function remoteCacheStatusV1(args:readonly string[],context:RemoteC
  let store=null;
  if(present){
   const {entries,bytes}=await walkRemoteCacheDirectoryV1(root,()=>{},{signal:context.signal,onProgress:()=>{void context.progress("remote-cache:scan");}});
-  store={directory,entries,bytes,maximumBytes:all.server.maximumBytes};
+  store={directory,entries,bytes,maximumBytes:all.server.sizing.maximumBytes};
  }
  const observation=await observeRemoteCacheStatusV1(context);
  if(!observation.configured)return {version:1,configured:false,contract:null,effectiveUpload:false,token:null,renderings:null,probes:null,server:null,serverFault:null,store,resolution:null,remote:null};
@@ -217,13 +221,13 @@ export function remoteCacheStatusTextV1(language:RemoteCacheLanguageV1,server:Re
 /** 🔎️ What `repo cache verify --remote` found in the action results on disk: how many were checked, how many have all their blobs (`intact`), some of them (`partial`) or none (`dangling`), how many a repair dropped, and the first examples. */
 export type RemoteCacheVerifyReportV1=Readonly<{version:1;directory:string;checked:number;intact:number;partial:number;dangling:number;repaired:number;cancelled:boolean;examples:readonly string[]}>;
 
-/** 📍️ The directory and the byte budget of the cache this machine serves, the one source of both for the server, the sidecar and every command that reads or collects it: the one asked for, else the fleet area of the group store on the machine that serves the group (with the budget of that area), else the directory of the policy. */
+/** 📍️ The directory and the opening byte bound of the cache this machine serves (the ceiling of the sizing: `startRemoteCacheSizingV1` sets the derived size at once after opening), the one source of both for the server, the sidecar and every command that reads or collects it: the one asked for, else the fleet area of the group store on the machine that serves the group (with the budget of that area), else the directory of the policy. */
 export async function remoteCacheServedHomeV1(root:string,requested?:string):Promise<Readonly<{directory:string;maximumBytes:number}>>{
  const policy=readRemoteCachePolicyV1().server,machine=readFleetMachineV1(root),grouped=machine!==undefined&&machine.storeRoot!==undefined&&machine.originId===`${machine.group}-server`;
- if(requested!==undefined)return Object.freeze({directory:where(root,requested),maximumBytes:policy.maximumBytes});
- if(!grouped)return Object.freeze({directory:where(root,policy.directory),maximumBytes:policy.maximumBytes});
+ if(requested!==undefined)return Object.freeze({directory:where(root,requested),maximumBytes:policy.sizing.maximumBytes});
+ if(!grouped)return Object.freeze({directory:where(root,policy.directory),maximumBytes:policy.sizing.maximumBytes});
  const{cacheAreaHomeV1}=await import("../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts"),home=cacheAreaHomeV1(root,policy.fleetArea);
- return Object.freeze({directory:home.directory,maximumBytes:Math.min(policy.maximumBytes,home.budgetBytes??policy.maximumBytes)});
+ return Object.freeze({directory:home.directory,maximumBytes:policy.sizing.maximumBytes});
 }
 
 /** 🎟️ Where the cache directory of this machine is ({@link remoteCacheServedHomeV1}). */

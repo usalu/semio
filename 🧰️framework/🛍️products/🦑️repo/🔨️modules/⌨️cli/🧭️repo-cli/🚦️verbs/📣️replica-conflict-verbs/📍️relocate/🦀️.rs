@@ -1,15 +1,15 @@
-//! 📍️ `repo replica relocate`: moves the machine to another worktree of the same repository, crash-safe and re-runnable, adopting the store there. Twin of `relocateV1` of `../../../../../🤝️shared-worktree/🔁️replica/📍️relocate/🟦️.ts`.
+//! 📍️ `repo replica relocate`: moves the machine to another worktree of the same repository, crash-safe and re-runnable, joining the store there (receive-only when the new tree differs from the store). Twin of `relocateV1` of `../../../../../🤝️shared-worktree/🔁️replica/📍️relocate/🟦️.ts`.
 //! @see ../../../../../🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
 
 use semio_framework_repo_cli_replica_verbs::{both, identity::{write_machine, Identity}, locate, machine_of, notice_languages, parse, Context, Voice};
-use semio_framework_replica_join_verbs::adopt::commands::{adopt_in, plan_only, refusal, sample_of, show_plan};
+use semio_framework_replica_join_verbs::seed_join::join_in;
 use semio_framework_replica_lock::{acquire, paths, wall_ms, Refusal};
 use semio_framework_replica_verify_verbs::verify::check;
 use serde_json::{json, Value};
 use std::{fs, path::{Path, PathBuf}};
 
 const PHASES: [&str; 4] = ["prepare", "move", "finish", "all"];
-const REACHED: [&str; 4] = ["prepared", "moved", "adopted", "finished"];
+const REACHED: [&str; 4] = ["prepared", "moved", "joined", "finished"];
 
 fn read_json(file: &Path) -> Option<Value> { serde_json::from_str(&fs::read_to_string(file).ok()?).ok() }
 
@@ -46,7 +46,7 @@ fn identity_in(machine: &Value, worktree: PathBuf) -> Identity {
     Identity { worktree, store: PathBuf::from(machine["storeRoot"].as_str().unwrap_or_default()), origin: machine["originId"].as_str().unwrap_or_default().to_owned(), group: machine["groupId"].as_str().unwrap_or_default().to_owned(), key: machine["key"].as_str().map_or_else(String::new, str::to_owned) }
 }
 
-/// 📍️ Runs `relocate --to <path> [--worktree <path>] [--phase prepare|move|finish|all] [--wait N] [--dry-run] [--force] [--sample N]`.
+/// 📍️ Runs `relocate --to <path> [--worktree <path>] [--phase prepare|move|finish|all] [--wait N]`: `move` joins the new tree with `join_in`, so its differing files are kept under `lost/` and nothing is published before the replica caught up.
 pub fn relocate(context: &mut Context<'_>, args: &[String]) -> Result<i32, String> {
     let parsed = parse("relocate", args)?;
     let voice = Voice { languages: notice_languages(parsed.values.get("--language").map(String::as_str), context.environment)? };
@@ -61,14 +61,7 @@ pub fn relocate(context: &mut Context<'_>, args: &[String]) -> Result<i32, Strin
     if inside(&from, &to) || inside(&to, &from) { return refuse(context, "nested"); }
     if machine_json(&to).is_some_and(|there| there["originId"] != machine["originId"]) { return refuse(context, "target-joined"); }
     let identity = identity_in(&machine, to.clone());
-    let (dry, force, sample) = (parsed.flags.contains("--dry-run"), parsed.flags.contains("--force"), sample_of(&parsed)?);
     let wait: u64 = parsed.values.get("--wait").map_or(Ok(0), |text| text.parse::<u64>().ok().filter(|seconds| *seconds <= 86_400).ok_or_else(|| format!("--wait needs a whole number of seconds from 0 to 86400: {text}")))?;
-    if dry {
-        let plan = plan_only(&identity, sample, context.cancelled)?;
-        show_plan(context, &voice, &plan)?;
-        voice.say(context, "adopt.plan.done", &[])?;
-        return Ok(0);
-    }
     let mut marker = read_json(&directory(&to).join("relocate.json")).or_else(|| read_json(&directory(&from).join("relocate.json")));
     let reached = |marker: &Option<Value>, step: &str| marker.as_ref().and_then(|held| held["step"].as_str()).and_then(|done| REACHED.iter().position(|known| *known == done)).is_some_and(|done| REACHED.iter().position(|known| *known == step).is_some_and(|wanted| wanted <= done));
     let record = |marker: &mut Option<Value>, step: &str| -> Result<(), String> {
@@ -90,25 +83,21 @@ pub fn relocate(context: &mut Context<'_>, args: &[String]) -> Result<i32, Strin
         }
         if step == "move" {
             if !reached(&marker, "prepared") { return refuse(context, "order"); }
-            if !reached(&marker, "adopted") {
+            if !reached(&marker, "joined") {
                 let deadline = std::time::Instant::now() + std::time::Duration::from_secs(wait);
                 while alive(&from, &origin) {
                     if std::time::Instant::now() >= deadline { return refuse(context, "running"); }
                     std::thread::sleep(std::time::Duration::from_millis(500));
                 }
                 if !reached(&marker, "moved") { write_machine(&identity)?; record(&mut marker, "moved")?; }
-                match adopt_in(context, &voice, &identity, force, sample) {
-                    Err(text) if text.starts_with("cancelled:") => return Ok(130),
-                    Err(text) => return Err(text),
-                    Ok(Err(refused)) => return refusal(context, &voice, &refused),
-                    Ok(Ok(_)) => {}
-                }
+                let joined = match join_in(context, &identity)? { Ok(joined) => joined, Err(code) => return Ok(code) };
+                if joined.differing > 0 { voice.say(context, "join.rebaseline", &[("count", joined.differing.to_string())])?; }
                 carry_images(&from, &to);
-                record(&mut marker, "adopted")?;
+                record(&mut marker, "joined")?;
             }
         }
         if step == "finish" {
-            if !reached(&marker, "adopted") { return refuse(context, "order"); }
+            if !reached(&marker, "joined") { return refuse(context, "order"); }
             let (rows, count, refused) = check(&identity, context)?;
             checked = Some(count);
             let _ = refused;

@@ -6,7 +6,8 @@ const idle=():FieldProgress=>({copiedItems:0,copiedBytes:0,retainedCapacityBytes
 /** 🎚️ One funded child compares and copies each original typed field before its frontier is released. */
 export class RetainedRecordChange{
  private authored:Row|null=null;private original:Row|null=null;private child:RetainedByteFieldChange|RetainedNumberFieldChange|null=null;private output:Patch|null=null;private index=0;private phase=0;private closing=false;
- constructor(readonly wordBytes:4|8){}private get fixed(){return this.wordBytes*16;}private get childBytes(){return this.wordBytes*32;}
+ readonly wordBytes:4|8;
+ constructor(wordBytes:4|8){this.wordBytes=wordBytes;}private get fixed(){return this.wordBytes*16;}private get childBytes(){return this.wordBytes*32;}
  ready(){return this.phase===6&&!this.closing;}
  private verify(a:Row,o:Row){if(this.authored!==null&&(a!==this.authored||o!==this.original))throw Error("record original source-changed");}
  demand(a:Row,o:Row):Demand{this.verify(a,o);if(this.closing||this.phase>6)throw Error("record decision settled");if(this.phase===1)return{copy:this.fixed+this.childBytes*2,capacity:this.childBytes,release:0,depth:1};if(this.phase===2){const d=this.child instanceof RetainedByteFieldChange?this.child.decisionDemand(this.index===0?a.title:a.body,this.index===0?o.title:o.body):{copyBytes:this.child!.fixedCopyBytes,capacityBytes:0};return{copy:this.fixed+d.copyBytes,capacity:d.capacityBytes,release:0,depth:2};}if(this.phase===3)return{copy:this.fixed+this.child!.fixedCopyBytes,capacity:0,release:0,depth:2};if(this.phase===4){const d=this.child!.closeDemand();return{copy:this.fixed+d.copyBytes,capacity:0,release:d.releaseBytes,depth:2};}return{copy:this.fixed,capacity:0,release:this.phase===5?this.childBytes:0,depth:1};}

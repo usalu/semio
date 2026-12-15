@@ -17,6 +17,7 @@ import {
 import { panelTabChildren, type PanelTabNode } from "@semio-tech/ui-react";
 import { builtNodeToSnapshot, UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { flattenPanelTabLeaves } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { mergeRecordPreservingIdentity } from "../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { isPluginInstanceRetiredV1 } from "../../🔌️PluginRuntime/🟦️.tsx";
 
@@ -157,6 +158,10 @@ export function publishPanelBodiesV1(cache: BuiltNodeStoreCacheV1, bodies: reado
   );
   return bodies.map(([key]) => [key, cache.storeOf(`panel:${key}`)!] as const);
 }
+export function windowUiBodiesV1(current: Readonly<Record<string, BuiltNode>>, bodies: readonly (readonly [string, BuiltNode | undefined])[]): Readonly<Record<string, BuiltNode>> {
+  return mergeRecordPreservingIdentity(current, bodies.map(([key, node]) => [key, node ?? current[key] ?? PENDING_WINDOW_UI_NODE] as const));
+}
+
 //#endregion 🔖️BuiltNodeStoreCache
 
 /** ⌨️ How many animation frames an opened program's active window has to mount before it is no longer offered focus. */

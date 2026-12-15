@@ -1,0 +1,46 @@
+{
+ "totalMegabytes": 16384,
+ "memory": {"floorMinimumMegabytes": 1536, "floorMaximumMegabytes": 4096, "interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192},
+ "wait": {"unreachableMilliseconds": 180000, "deadlineInteractiveMilliseconds": 120000, "deadlineBatchMilliseconds": 300000},
+ "vectors": [
+  {
+   "name": "unreachable-cargo-holds-nothing-back",
+   "defect": "A",
+   "availableMegabytes": 7223,
+   "grants": [
+    {"id": "gis-component", "operation": "run", "reservedMegabytes": 512, "observedMegabytes": 204},
+    {"id": "mcp-stdio-service", "operation": "interactive-service", "reservedMegabytes": 320, "observedMegabytes": 320, "retainReservation": true},
+    {"id": "procedural-component", "operation": "run", "reservedMegabytes": 512, "observedMegabytes": 526}
+   ],
+   "waiters": [
+    {"id": "cargo-batch-000", "operation": "cargo", "priority": "batch", "fixedMegabytes": 713, "perJobMegabytes": 5944, "minimumJobs": 1, "preferredJobs": 3, "minimumMegabytes": 6657, "waitedSeconds": 100},
+    {"id": "small-command-01", "operation": "command", "priority": "batch", "fixedMegabytes": 1024, "perJobMegabytes": 0, "minimumJobs": 1, "preferredJobs": 1, "waitedSeconds": 40}
+   ],
+   "expect": {"cargoUnreachable": true, "cargoVerdict": "wait", "admitted": ["small-command-01"]}
+  },
+  {
+   "name": "growth-takes-its-minimum",
+   "defect": "B",
+   "availableMegabytes": 5088,
+   "grants": [
+    {"id": "gis-component", "operation": "graph-plan", "reservedMegabytes": 512, "observedMegabytes": 512, "retainReservation": true},
+    {"id": "mcp-stdio-service", "operation": "interactive-service", "reservedMegabytes": 320, "observedMegabytes": 1400, "retainReservation": true},
+    {"id": "procedural-component", "operation": "run", "reservedMegabytes": 512, "observedMegabytes": 512}
+   ],
+   "waiters": [
+    {"id": "gis-component", "operation": "graph-plan", "priority": "interactive", "fixedMegabytes": 2925, "perJobMegabytes": 0, "minimumJobs": 1, "preferredJobs": 1, "minimumMegabytes": 2048, "waitedSeconds": 52231, "upgrade": true}
+   ],
+   "expect": {"cargoUnreachable": false, "cargoVerdict": "wait", "admitted": ["gis-component"], "reservedMegabytes": 2324}
+  }
+ ],
+ "deadlines": [
+  {"name": "minimum-beyond-what-services-leave", "availableMegabytes": 5088, "minimumMegabytes": 3600, "waitedSeconds": 300, "priority": "interactive", "expect": "refuse", "possibleMegabytes": 2836, "serviceMegabytes": 1400},
+  {"name": "minimum-within-what-services-leave", "availableMegabytes": 5088, "minimumMegabytes": 2700, "waitedSeconds": 300, "priority": "interactive", "expect": "wait", "possibleMegabytes": 2836, "serviceMegabytes": 1400},
+  {"name": "before-the-deadline", "availableMegabytes": 5088, "minimumMegabytes": 3600, "waitedSeconds": 60, "priority": "interactive", "expect": "wait", "possibleMegabytes": 2836, "serviceMegabytes": 1400}
+ ],
+ "serviceGrant": {"id": "mcp-stdio-service", "operation": "interactive-service", "reservedMegabytes": 320, "observedMegabytes": 1400, "retainReservation": true},
+ "otherGrants": [
+  {"id": "gis-component", "operation": "graph-plan", "reservedMegabytes": 512, "observedMegabytes": 512},
+  {"id": "procedural-component", "operation": "run", "reservedMegabytes": 512, "observedMegabytes": 512}
+ ]
+}

@@ -96,7 +96,7 @@ test("verified task execution discards the old planner floor and still reserves 
     expect(granted.handle?.jobs).toBe(1);
     return granted.handle!.reservedMegabytes;
    },{...ports,verifiedTaskExecution});
-   const first=await capture(false),second=await capture(true);
+   const first=await capture(false) as number,second=await capture(true) as number;
    expect(first).toBeGreaterThan(second);
    expect(second).toBeGreaterThan(512);
    expect(readHostEstimateStoreV1(directory).classes["phase:plan"]).toEqual(plannerHistory);

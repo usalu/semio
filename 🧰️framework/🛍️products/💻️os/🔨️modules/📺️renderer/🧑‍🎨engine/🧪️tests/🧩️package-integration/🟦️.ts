@@ -128,6 +128,17 @@ describe("framework renderer wgpu plugin bridge", () => {
     expect(operationCompletionPublication({ uiScope: null, historyPatch: undefined }), "an absent carrier is absent").toEqual({ completed: true });
     for (let index = 0; index <= WGPU_OPERATION_PUBLICATION_CAPACITY; index += 1) stashOperationPublication(9_003, { completed: index === 0, historyPatch: { cursor: index } as never });
     expect(takeOperationPublications(9_003), "a lane that outgrew its authority asks for a re-read instead of dropping rows").toEqual([{ completed: true, uiScope: { kind: "full" }, resync: true }]);
+    const effect = { dispatchAction: { req: 41, action: "fill", delayMs: 16 } };
+    for (let index = 0; index <= WGPU_OPERATION_PUBLICATION_CAPACITY; index += 1) stashOperationPublication(9_004, { completed: false, ...(index === 0 ? { requestedEffects: [effect] } : { uiScope: { kind: "full" } }) } as never);
+    expect(takeOperationPublications(9_004)).toEqual([{ completed: false, uiScope: { kind: "full" }, resync: true, requestedEffects: [effect] }]);
+    stashOperationPublication(9_006, { completed: false, requestedEffects: [effect] } as never);
+    stashOperationPublication(9_007, { completed: false, uiScope: { kind: "full" } });
+    expect(takeOperationPublications(9_007)).toEqual([{ completed: false, uiScope: { kind: "full" } }]);
+    expect(takeOperationPublications(9_006)).toEqual([{ completed: false, requestedEffects: [effect] }]);
+    stashOperationPublication(9_005, { completed: false, requestedEffects: [effect] } as never);
+    const effectBridge = pluginHandleForBridge(fakeHandle({ takeOperationPublications }));
+    expect(JSON.parse(effectBridge.takeOperationPublications(9_005))).toEqual([{ completed: false, requestedEffects: [effect] }]);
+    expect(effectBridge.takeOperationPublications(9_005)).toBe("[]");
     const bridge = pluginHandleForBridge(fakeHandle({ takeOperationPublications: (instanceId) => (instanceId === 7 ? [{ completed: true, historyPatch: { cursor: 2n } as never }] : []) }));
     expect(bridge.takeOperationPublications(7)).toBe('[{"completed":true,"historyPatch":{"cursor":2}}]');
     expect(bridge.takeOperationPublications(8)).toBe("[]");

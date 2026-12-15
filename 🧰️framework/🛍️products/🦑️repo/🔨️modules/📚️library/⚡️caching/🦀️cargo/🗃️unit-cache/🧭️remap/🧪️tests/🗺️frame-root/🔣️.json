@@ -99,6 +99,56 @@
     "/w/live"
    ],
    "root": "/w/live"
+  },
+  {
+   "label": "a package in a retained cut with no markers is framed by the cut root",
+   "declared": "/x/repo",
+   "cwd": "/s/h/c/9b0d1ce212af/ext",
+   "manifest": "/s/h/c/9b0d1ce212af/ext",
+   "markers": [],
+   "root": "/s/h/c/9b0d1ce212af"
+  },
+  {
+   "label": "two cuts at different places give the same frame, each its own root",
+   "declared": "/x/repo",
+   "cwd": "/t/q/c/d487d159eeca/ext",
+   "manifest": "/t/q/c/d487d159eeca/ext",
+   "markers": [],
+   "root": "/t/q/c/d487d159eeca"
+  },
+  {
+   "label": "a nearer checkout inside a cut wins over the cut root",
+   "declared": null,
+   "cwd": "/s/h/c/9b0d1ce212af/plug/pkg",
+   "manifest": "/s/h/c/9b0d1ce212af/plug/pkg",
+   "markers": [
+    "/s/h/c/9b0d1ce212af/plug"
+   ],
+   "root": "/s/h/c/9b0d1ce212af/plug"
+  },
+  {
+   "label": "a declared root that holds the package wins over the cut root",
+   "declared": "/s/h/c/9b0d1ce212af",
+   "cwd": "/s/h/c/9b0d1ce212af/ext",
+   "manifest": "/s/h/c/9b0d1ce212af/ext",
+   "markers": [],
+   "root": "/s/h/c/9b0d1ce212af"
+  },
+  {
+   "label": "a directory named c without a twelve-digit hex id is no cut",
+   "declared": "/x/repo",
+   "cwd": "/s/h/c/plain/ext",
+   "manifest": "/s/h/c/plain/ext",
+   "markers": [],
+   "root": "/x/repo"
+  },
+  {
+   "label": "a registry package in a cut never has a frame",
+   "declared": "/x/repo",
+   "cwd": "/s/h/c/9b0d1ce212af/registry/src/foo-1.0.0",
+   "manifest": "/s/h/c/9b0d1ce212af/registry/src/foo-1.0.0",
+   "markers": [],
+   "root": "/x/repo"
   }
  ]
 }

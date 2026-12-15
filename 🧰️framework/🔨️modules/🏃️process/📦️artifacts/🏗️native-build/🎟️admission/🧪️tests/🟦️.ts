@@ -15,10 +15,11 @@ import localHistory from "./🧫️fixtures/local-history.json" with { type: "js
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import learnedPeaks from "../📒️learned-peaks/🧬️schema/🔣️.json" with { type: "json" };
 import { stretchedBudgetMillisecondsV1 } from "../../../../📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
+import { hermeticScratchRootV1 } from "../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import { buildThroughBrokerV1, tinyCargoWorkspaceV1 } from "../../🧪️tests/🦀️cargo/🟦️.ts";
 import { appendUnitHistoryV1, compactUnitHistoryV1, admissionFrozenV1, componentFinalCratePeaksV1, componentFinalPeaksV1, admissionOrderV1, admitWaitersV1, expectedWallMsV1, externArtifactsV1, predictPeakBytesV1, quantileR7V1, readUnitHistoryV1, recordUnitHistoryV1, unitArtifactV1, unitKeyV1, unitOutputBytesV1, type UnitObservationV1, type UnitRecordV1 } from "../🟦️.ts";
 
-const artifacts = resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!);
+const artifacts = hermeticScratchRootV1("admission");
 const ajv = new Ajv({ strict: true, allowUnionTypes: true }).addSchema(schema).addSchema(learnedPeaks);
 const definition = (name: string) => ajv.getSchema(`${name in learnedPeaks.definitions ? learnedPeaks.$id : schema.$id}#/definitions/${name}`)!;
 

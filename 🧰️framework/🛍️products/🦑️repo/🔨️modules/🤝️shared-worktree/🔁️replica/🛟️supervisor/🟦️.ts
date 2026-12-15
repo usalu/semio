@@ -93,6 +93,7 @@ const handledFile=(root:string):string=>join(bootDirectory(root),"directed-handl
 /** 🧭️ The marker of a receive-only restart (`mode` `rebaseline` of an order): written by the stage before it stops the daemon, read and removed by the replica once it re-read the mesh tree (`rebaselineVerdictV1` of `../../🎣️tiers/🟦️.ts`).
  * @see ../🧬️schema/🔣️.json `SupervisorDirective` */
 const rebaselineFile=(root:string):string=>join(bootDirectory(root),"rebaseline.json");
+const adoptStoreFile=(root:string):string=>join(bootDirectory(root),"adopt-store.json");
 const directivePollMs=(environment:Readonly<Record<string,string|undefined>>):number=>{const value=Number(environment.SEMIO_FLEET_BOOT_DIRECTIVE_MS);return Number.isFinite(value)&&value>=50?value:5000;};
 
 /** 🛰️ One order to the boot stage of one origin: stop the daemon gracefully (SIGTERM, `drainMs` before the kill) and respawn it from the code of the worktree. The file `supervisor-restart.json` of the origin folder in the store holds at most one; `sequence` only grows, the stage runs a sequence once (it records it in `.cache/f/boot/directed-handled.json` before it stops the daemon) and ignores every sequence it handled. The stage reads this one file itself, so the order works while the daemon, its store guard and its attester are latched.
@@ -110,7 +111,7 @@ export function directiveVerdictV1(value:unknown,originId:string,handled:number)
  if(value===undefined)return {kind:"idle"};
  if(typeof value!=="object"||value===null||Array.isArray(value))return {kind:"refused",why:"shape"};
  const found=value as Record<string,unknown>,count=(item:unknown,low:number,high:number):boolean=>typeof item==="number"&&Number.isInteger(item)&&item>=low&&item<=high;
- if(Object.keys(found).some(key=>!directiveKeys.includes(key))||found.version!==1||typeof found.originId!=="string"||typeof found.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(found.by)||!count(found.sequence,1,Number.MAX_SAFE_INTEGER)||!count(found.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof found.reason!=="string"||found.reason.length>500||(found.drainMs!==undefined&&!count(found.drainMs,1000,300_000))||(found.mode!==undefined&&found.mode!=="restart"&&found.mode!=="rebaseline"))return {kind:"refused",why:"shape"};
+ if(Object.keys(found).some(key=>!directiveKeys.includes(key))||found.version!==1||typeof found.originId!=="string"||typeof found.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(found.by)||!count(found.sequence,1,Number.MAX_SAFE_INTEGER)||!count(found.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof found.reason!=="string"||found.reason.length>500||(found.drainMs!==undefined&&!count(found.drainMs,1000,300_000))||(found.mode!==undefined&&found.mode!=="restart"&&found.mode!=="rebaseline"&&found.mode!=="adopt-store"))return {kind:"refused",why:"shape"};
  if(found.originId!==originId)return {kind:"refused",why:"origin"};
  return (found.sequence as number)<=handled?{kind:"idle"}:{kind:"due",directive:found as unknown as DirectiveV1};
 }
@@ -522,7 +523,7 @@ function candidate(args:readonly string[],root:string,environment:Readonly<Recor
   const outcomeOf=(directive:DirectiveV1,state:"stopping"|"refused",exitCode:number|null,forced:boolean):DirectedOutcomeV1=>({version:1,originId:directive.originId,sequence:directive.sequence,by:directive.by,state,classification:"directed-restart",pid:process.pid,atMs:Date.now(),exitCode,forced,reason:directive.reason,message:directedMessageV1(state,directive.sequence,directive.by)});
   const begin=(directive:DirectiveV1):void=>{
    if(stopping||finished)return;
-   try{if(directive.mode==="rebaseline")writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
+   try{if(directive.mode==="adopt-store")writeAtomic(adoptStoreFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));if(directive.mode==="rebaseline"||directive.mode==="adopt-store")writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
    directed=directive;
    void publish(outcomeOf(directive,"stopping",null,false));
    notice(`Directed restart ${directive.sequence} of ${directive.by}: stopping the daemon, it is respawned (not a watchdog kill) / Angewiesener Neustart ${directive.sequence} von ${directive.by}: der Daemon wird beendet und neu gestartet (kein Wächter-Abschuss)`);

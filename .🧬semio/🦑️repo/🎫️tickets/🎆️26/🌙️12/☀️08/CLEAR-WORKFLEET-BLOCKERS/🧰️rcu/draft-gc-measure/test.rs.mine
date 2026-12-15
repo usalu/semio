@@ -1,0 +1,19 @@
+
+#[test]
+fn a_fresh_recorded_size_is_reused_without_walking_the_lane_and_a_stale_one_is_measured_again() {
+    let _serial = serial();
+    let root = scratch("fresh-size");
+    let now = lanes::now_ms();
+    let fresh = policy()["apply"]["measureFreshMilliseconds"].as_u64().unwrap();
+    let paths = lanes::lane_paths(&root, "pfresh").unwrap();
+    std::fs::create_dir_all(paths.build.join("debug")).unwrap();
+    std::fs::write(paths.build.join("debug").join("libx.rlib"), vec![0u8; 5000]).unwrap();
+    let record = lanes::LaneRecord { version: 1, id: "pfresh".to_owned(), created_ms: now - 1000, used_ms: Some(now - 100_000), ..Default::default() };
+    lanes::write_atomic(&paths.metadata, &serde_json::to_string(&record).unwrap()).unwrap();
+    let first = apply::list_lanes(&root, now).remove(0).bytes;
+    assert!(first >= 5000);
+    std::fs::write(paths.build.join("debug").join("liby.rlib"), vec![0u8; 100_000]).unwrap();
+    assert_eq!(apply::list_lanes(&root, now + fresh - 1).remove(0).bytes, first);
+    assert!(apply::list_lanes(&root, now + fresh + 1).remove(0).bytes >= first + 100_000);
+    std::fs::remove_dir_all(&root).unwrap();
+}

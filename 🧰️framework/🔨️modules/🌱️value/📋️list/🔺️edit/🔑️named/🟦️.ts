@@ -29,7 +29,8 @@ export class NamedEditPlan{
  private sort=new HeapSortCursor(0);
  private baseActions=0;
  fault:string|null=null;
- constructor(readonly shape:NamedEditShape,private readonly baseIndex?:NamedEditAdmittedBase){if(Object.values(shape).some(n=>!Number.isSafeInteger(n)||n<0))throw new RangeError("named cardinalities must be exact and nonnegative");if(baseIndex){if(baseIndex.length!==shape.baseLen)throw Error("admitted original named cardinality changed");this.phase=4;}}
+ readonly shape:NamedEditShape;private readonly baseIndex?:NamedEditAdmittedBase;
+ constructor(shape:NamedEditShape,baseIndex?:NamedEditAdmittedBase){this.shape=shape;this.baseIndex=baseIndex;if(Object.values(shape).some(n=>!Number.isSafeInteger(n)||n<0))throw new RangeError("named cardinalities must be exact and nonnegative");if(baseIndex){if(baseIndex.length!==shape.baseLen)throw Error("admitted original named cardinality changed");this.phase=4;}}
  get baseAdmissionActions():number{return this.baseActions;}
  private get baseOrder():readonly number[]{return this.baseIndex?.order??this.directories[0];}
  takeBaseOrder():number[]{if(!this.ready||this.baseIndex||this.shape.removed+this.shape.modified+this.shape.added!==0)throw Error("original base directory is not transferable");const order=this.directories[0];this.directories[0]=[];return order;}

@@ -225,3 +225,62 @@ fn the_axes_text_names_the_layer_that_zeroes_the_items_axis() {
     assert!(text.contains(&format!("posted_items={}", TEST_RETAINED_POLICY.maximum_items)), "{text}");
     assert!(text.contains("holds=[none]"), "{text}");
 }
+
+fn law_context<'a>(sequence:&'a mut u64,progress:&'a mut RetainedCloneProgress)->StepContext<'a>{
+    StepContext::new(allocate_operation_id(), Generation(1), StepBudget::new(u64::MAX / 2, 61_000_000, TEST_RETAINED_POLICY), root_cancel_token(), now, sequence, progress)
+}
+
+/// 🔭️ Every gate noted joins a bounded ring, so a later lease gate is never hidden by the first one, and the owner chain is reported with it.
+#[test]
+fn every_silent_gate_joins_a_bounded_ring_with_its_owner_chain() {
+    let _hygiene = LawHygiene::admit();
+    let (mut sequence, mut progress) = (0, RetainedCloneProgress::default());
+    let cx = law_context(&mut sequence, &mut progress);
+    cx.note_silent_gate("route-cache-busy", None);
+    cx.note_silent_gate("lease-source-pending", None);
+    cx.note_silent_gate("lease-source-pending", None);
+    assert_eq!(StepContext::silent_gate_ring(), vec!["route-cache-busy", "lease-source-pending"]);
+    StepContext::note_silent_gate_owners(format_args!("holder=a queue=[b,c]"));
+    let text = StepContext::silent_gate_text();
+    assert!(text.starts_with("gate=route-cache-busy"), "{text}");
+    assert!(text.contains("ring=[route-cache-busy>lease-source-pending]") && text.contains("owners=[holder=a queue=[b,c]]"), "{text}");
+    for gate in ["g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8", "g9"] { cx.note_silent_gate(gate, None); }
+    let ring = StepContext::silent_gate_ring();
+    assert_eq!((ring.len(), ring[0], ring[SILENT_GATE_RING_CAPACITY - 1]), (SILENT_GATE_RING_CAPACITY, "g2", "g9"));
+    StepContext::note_silent_gate_owners(format_args!("{}", "x".repeat(SILENT_GATE_OWNER_CHAIN_CHARACTERS * 2)));
+    assert!(StepContext::silent_gate_text().ends_with(&format!("owners=[{}]", "x".repeat(SILENT_GATE_OWNER_CHAIN_CHARACTERS))));
+}
+
+/// 🧼️ A panicking law leaves no gate, ring, owner chain or registered state behind for the clean law that follows on the same thread.
+#[test]
+fn a_panicking_law_leaves_nothing_for_the_next_law_on_its_thread() {
+    thread_local! { static ARMED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+    register_law_reset("test:armed", || { ARMED.with(|armed| armed.set(0)); 0 });
+    let panicked = std::panic::catch_unwind(|| {
+        let _hygiene = LawHygiene::admit();
+        let (mut sequence, mut progress) = (0, RetainedCloneProgress::default());
+        let cx = law_context(&mut sequence, &mut progress);
+        cx.note_silent_gate("leak:panic", None);
+        StepContext::note_silent_gate_owners(format_args!("holder=leaked"));
+        ARMED.with(|armed| armed.set(3));
+        panic!("a law fails while holding gate state");
+    });
+    assert!(panicked.is_err());
+    assert_eq!(StepContext::silent_gate_text(), "gate=none");
+    assert!(StepContext::silent_gate_ring().is_empty());
+    assert_eq!(ARMED.with(std::cell::Cell::get), 0);
+    let clean = LawHygiene::admit();
+    assert_eq!(StepContext::silent_gate_text(), "gate=none");
+    drop(clean);
+}
+
+/// 🅿️ A law that ends cleanly with something still parked fails loudly instead of leaking it into the next law.
+#[test]
+fn a_clean_law_with_a_parked_survivor_fails_its_hygiene_guard() {
+    thread_local! { static PARKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+    register_law_reset("test:parked", || PARKED.with(|parked| parked.replace(0)));
+    let failed = std::panic::catch_unwind(|| { let _hygiene = LawHygiene::admit(); PARKED.with(|parked| parked.set(2)); });
+    assert!(failed.is_err());
+    assert_eq!(PARKED.with(std::cell::Cell::get), 0);
+    drop(LawHygiene::admit());
+}

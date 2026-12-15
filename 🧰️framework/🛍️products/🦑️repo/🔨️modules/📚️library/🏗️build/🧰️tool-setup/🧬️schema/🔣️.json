@@ -500,6 +500,20 @@
         }
       ]
     },
+    "Completeness": {
+      "description": "What an installed toolchain must hold beyond its name: programs that run, and the components and targets its manifest pins. Every `{pin}` and `{program}` is replaced; the queries run through the located manager.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["programs", "banner", "run", "components", "targets", "aliases"],
+      "properties": {
+        "programs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/definitions/Id"}},
+        "banner": {"type": "string", "pattern": "^\\{program\\} $"},
+        "run": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "components": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "targets": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "aliases": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}}
+      }
+    },
     "Tool": {
       "type": "object",
       "additionalProperties": false,
@@ -535,6 +549,9 @@
         },
         "probe": {
           "$ref": "#/definitions/Probe"
+        },
+        "complete": {
+          "$ref": "#/definitions/Completeness"
         },
         "locate": {
           "type": "array",
@@ -599,7 +616,8 @@
             "warm",
             "warmed",
             "warmFailed",
-            "deadline"
+            "deadline",
+            "incomplete"
           ],
           "properties": {
             "header": {
@@ -687,6 +705,9 @@
               "$ref": "#/definitions/Text"
             },
             "deadline": {
+              "$ref": "#/definitions/Text"
+            },
+            "incomplete": {
               "$ref": "#/definitions/Text"
             }
           }

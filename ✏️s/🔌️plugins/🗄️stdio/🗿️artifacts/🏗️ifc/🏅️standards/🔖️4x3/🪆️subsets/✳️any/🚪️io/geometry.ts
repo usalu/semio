@@ -50,7 +50,8 @@ export const ifcText = (v: IfcValue|undefined): string => v?.kind==="string"?v.v
 export class IfcGeometryGraph {
   readonly #index = new Map<bigint,IfcIndexedQueryEntity<IfcValue>&{readonly entity:IfcEntity}>();
   private readonly projects:IfcEntity[]=[];
-  private constructor(readonly snapshot: IfcSnapshot) {}
+  readonly snapshot: IfcSnapshot;
+  private constructor(snapshot: IfcSnapshot) {this.snapshot=snapshot;}
   /** 🗺️ Index only a centrally admitted private graph, with original cancellation between bounded row batches. */
   static async capture(source:IfcSnapshot,control:IfcIoControl={}):Promise<IfcExchangeOutcome<IfcGeometryGraph>> {
     control=captureIfcIoControl(control);

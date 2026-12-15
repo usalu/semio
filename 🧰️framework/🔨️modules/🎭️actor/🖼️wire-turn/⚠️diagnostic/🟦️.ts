@@ -31,7 +31,8 @@ export class OperationDiagnosticReceiver {
  private row=0;
  private stopped=false;
  private receiving=false;
- constructor(readonly control:OperationDiagnosticControl){}
+ readonly control:OperationDiagnosticControl;
+ constructor(control:OperationDiagnosticControl){this.control=control;}
  async receive(fragment:TypedOperationDiagnosticFragment):Promise<Diagnostic|null>{
   if(this.stopped||this.receiving||this.control.syntax.cancelled())refuse("receiver cancelled or busy");
   const previous=this.previous,token=fragment.token;
@@ -72,7 +73,8 @@ export class OperationDiagnosticInbox {
  private admitting:string|null=null;
  private admissionCancelled=false;
  private stopped=false;
- constructor(readonly maximumStreams:number,readonly control:(token:TypedOperationToken)=>OperationDiagnosticControl){if(!Number.isSafeInteger(maximumStreams)||maximumStreams<1)refuse("invalid stream capacity");}
+ readonly maximumStreams:number;readonly control:(token:TypedOperationToken)=>OperationDiagnosticControl;
+ constructor(maximumStreams:number,control:(token:TypedOperationToken)=>OperationDiagnosticControl){this.maximumStreams=maximumStreams;this.control=control;if(!Number.isSafeInteger(maximumStreams)||maximumStreams<1)refuse("invalid stream capacity");}
  private key(token:TypedOperationToken):string{return `${token.receiver}/${token.operation}/${token.generation}`;}
  async receive(fragment:TypedOperationDiagnosticFragment):Promise<OperationDiagnosticReceipt|null>{
   if(this.stopped)refuse("inbox cancelled");

@@ -26,6 +26,9 @@ import {nativePlatformImageBackendV1,openNativePlatformStorageV1,withNativePlatf
 import type {NativeStorageChildFundingV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🟦️.ts";
 import { schema, repositoryCacheStoreReservationV1, requireCurrentRepositoryCacheStoreSchemaV1 } from "./🎟️reservation/🟦️.ts";
 import { refuseCachingV1 } from "../../../../../📖️texts/🟦️.ts";
+import{withNativePlatformExistingImageReadV1,type NativeExistingImageReadV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
+import type{NativeStoragePolicyV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📜️journal/🟦️.ts";
+import{persistentStatePolicyV1}from"../../../../../../../../../../🔨️modules/🏃️process/💾️state/📋️layout/🟦️.ts";
 
 const storeSourceURLV1=new URL(physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL)),storeSourceRevisionV1=captureBoundedSourceRevisionV1(fileURLToPath(storeSourceURLV1),8388608).sha256;
 
@@ -137,6 +140,57 @@ type ExistingGraphStoreV1=Readonly<{backend:"directory"|"mounted";image:string;n
 
 /** 🏠️ The partition root a store of `workspace` is issued under: stores live in the machine root of their caller, so the expected root of a snapshot or original `workspace` is the same one. */
 export function repositoryCacheStorePartitionRootV1(store:RepositoryCacheStoreV1,workspace:string,id:RepositoryCachePartitionIdV1):string{return imageRoot(callerMachineWorkspaceV1(store.invocation.capabilities,workspace),id);}
+/** 📦️ Lends the strictly existing Products image to one read: the same caller checkout, no active Store frame and the already retained command lease namespace are required, and the policy is derived from the repository budget, never from a receipt. */
+export function withExistingRepositoryProductsReadV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(read:NativeExistingImageReadV1,policy:NativeStoragePolicyV1,actual:ResourceLeaseControl)=>Promise<T>):Promise<T|undefined>{
+ requireCurrentRepositoryCacheStoreV1();
+ requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);requireRepositoryWorkspaceRootV1(workspace);
+ if(typeof body!=="function")throw Error("Actual Products read callback required");
+ if(consumerFrames.getStore()||originalCacheStores.getStore()?.size||!sameCallerCheckoutV1(readIssuedResourceControlCapabilitiesV1(control),workspace))return Promise.resolve(undefined);
+ return withExistingRepositoryLeaseNamespaceV1(workspace,control,async leaseDirectory=>{
+  const declaration=repositoryCacheBudgetV1(workspace).partitions.products;
+  return withNativePlatformExistingImageReadV1({directory:declaration.directory,leaseDirectory,filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control},async read=>{
+   const policy:NativeStoragePolicyV1=Object.freeze({version:1 as const,root:read.root,leaseDirectory,capacityBytes:declaration.capacityBytes,maximumWorkspaceBytes:declaration.filesystemBytes,maximumArtifactBytes:declaration.maximumArtifactBytes});
+   await read.recheck(control);
+   const value=await body(read,policy,control);
+   requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);await read.recheck(control);
+   return value;
+  });
+ });
+}
+/** 🧮️ Names how the Products receipt compares with the whole policy and what persistent State the journal still charges. */
+export type RepositoryProductsTransferChargeV1=Readonly<{disposition:"below-policy"|"matches-policy"|"above-policy";receiptBytes:number;expectedBytes:number;stateBytes:number}>;
+function productsReceiptV1(path:string):Readonly<{bytes:Buffer;row:{version:1;allocation:string;owner:string;bytes:number}}>{
+ const before=lstatSync(path,{bigint:true});
+ if(!before.isFile()||before.isSymbolicLink()||before.nlink!==1n||before.size>2048n)throw refuseCachingV1("invalid","storage.original-cache-charge-receipt-required");
+ const fd=openSync(path,fsConstants.O_RDONLY|fsConstants.O_NOFOLLOW|fsConstants.O_NONBLOCK);
+ try{
+  const open=fstatSync(fd,{bigint:true});
+  if(!open.isFile()||open.dev!==before.dev||open.ino!==before.ino||open.size!==before.size)throw refuseCachingV1("invalid","storage.original-cache-charge-receipt-required");
+  const bytes=Buffer.alloc(Number(open.size));let read=0;
+  while(read<bytes.length){const count=readSync(fd,bytes,read,bytes.length-read,read);if(count<1)throw Error("Products receipt changed while it was read");read+=count;}
+  const after=lstatSync(path,{bigint:true}),row=JSON.parse(bytes.toString("utf8"));
+  if(after.dev!==before.dev||after.ino!==before.ino||after.size!==before.size||after.mtimeNs!==before.mtimeNs||validateJsonSchemaSubset(schema,row).length||row.owner!=="repository:products-store")throw refuseCachingV1("invalid","storage.original-cache-charge-receipt-required");
+  return Object.freeze({bytes,row});
+ }finally{closeSync(fd);}
+}
+/** 🔎️ Compares the Products receipt with the policy and the persistent State charge held in the same retained journal read, without any change authority. */
+export function inspectRepositoryProductsTransferChargeV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,stateBytes:number):Promise<RepositoryProductsTransferChargeV1|undefined>{
+ if(!Number.isSafeInteger(stateBytes)||stateBytes<1)throw Error("Exact State charge bytes required");
+ const state=persistentStatePolicyV1();
+ return withExistingRepositoryProductsReadV1(workspace,invocation,control,(read,policy,actual)=>read.withJournal(policy,actual,async(proof,snapshot,held)=>{
+  const path=requireNativeStoragePathV1(read.root,join(read.root,"products.json")),first=productsReceiptV1(path);
+  const rows=snapshot.state.allocations.filter(row=>row.owner==="repository:products-store"),row=rows[0];
+  if(rows.length!==1||!row||row.kind!=="artifact-publication"||row.phase!=="committed"||row.id!==first.row.allocation||row.bytes!==first.row.bytes)throw refuseCachingV1("invalid","storage.original-cache-charge-disagrees-with-durable-allocation");
+  const held_=snapshot.state.allocations.filter(item=>item.kind==="persistent-state"&&(item.owner===state.owner||item.owner.startsWith(state.owner+":")));
+  if(held_.some(item=>item.phase!=="committed"||item.child||item.funding))throw Error("Exact committed persistent State charge required");
+  const observed=held_.reduce((sum,item)=>sum+item.bytes,0);
+  await read.recheckJournal(proof,held);await read.recheck(held);
+  const second=productsReceiptV1(path);
+  if(!second.bytes.equals(first.bytes))throw Error("Products receipt changed during inspection");
+  const expectedBytes=policy.maximumArtifactBytes,receiptBytes=first.row.bytes;
+  return Object.freeze({disposition:receiptBytes<expectedBytes?"below-policy" as const:receiptBytes===expectedBytes?"matches-policy" as const:"above-policy" as const,receiptBytes,expectedBytes,stateBytes:observed});
+ }));
+}
 /** 🧭️ Admits a read-only Graph partition request under the Original's actual command-lease image. */
 export function withExistingRepositoryGraphStoreV1<T>(caller:string,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(store:ExistingGraphStoreV1)=>Promise<T>):Promise<T|undefined>{
  requireCurrentRepositoryCacheStoreV1();

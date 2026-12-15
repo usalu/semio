@@ -51,6 +51,7 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
       profilePhaseV1("selection.validate",()=>validateBuildTaskArgumentsV1(resolved.args));
     }
     if(command==="cargo")throw (await import("../../📖️texts/🟦️.ts")).refuseBuildV1("invalid","command.cargo-native-only");
+    if(command==="prelaunch")throw (await import("../../📖️texts/🟦️.ts")).refuseBuildV1("invalid","command.prelaunch-native-only");
     const subject=resolved.args[1],sealedProject=command==="show"&&subject==="project"?resolved.args[2]:undefined;
     const sealedQuery=command==="show"?Boolean(sealedProject)||subject==="projects"||subject==="targets":command==="graph"&&process.env.SEMIO_BUILD_GRAPH_VERIFY!=="1";
     if(sealedQuery&&(selected.graphPolicy==="current"||selected.graphPolicy===undefined&&!(command==="show"&&subject==="project"))&&process.env.SEMIO_BUILD_REUSE_GRAPH!=="true"&&(await import("../../🕸️graph/📍️pin/🟦️.ts")).boundGenerationPinV1()===undefined){await runBuildGraphQueryV1(root,resolved.args,invocation,phaseControl,"current",sealedProject);return;}

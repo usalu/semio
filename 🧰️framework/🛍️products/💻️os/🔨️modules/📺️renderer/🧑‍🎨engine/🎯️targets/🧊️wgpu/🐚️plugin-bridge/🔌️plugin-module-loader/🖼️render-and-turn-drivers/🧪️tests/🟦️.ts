@@ -202,7 +202,7 @@ test("background drain submits a handed-off acknowledgement once", async () => {
     submitTurn: async (_actor: string, events: unknown[]) => { submitted.push(events); return { status: "idle", uiPatches: [], effects: [], deferredEvents: 0 }; },
   };
   const create = factory("../🟦️.ts","createTurnDrivers",ports);
-  const driver = create({ requireUiRoute: () => ({ lifecycle: { activation: {} }, accept: async () => [] }), requireActorId: () => "actor", executeFor: () => undefined, state: {}, closingInstances: new Set(), actorIdByInstance: new Map([[7, "actor"]]), pluginId: "fixture" });
+  const driver = create({ requireUiRoute: () => ({ lifecycle: { activation: { assertActive() {} } }, accept: async () => [] }), requireActorId: () => "actor", executeFor: () => undefined, state: {}, closingInstances: new Set(), actorIdByInstance: new Map([[7, "actor"]]), pluginId: "fixture" });
   await driver.drainTypedOperations(7, [ack]);
   expect(submitted).toEqual([[ack]]);
 });
@@ -220,7 +220,7 @@ test("the standing drain wakes for body revisions accepted after a completion tu
     let wakes = 0;
     const route = {
       bodyRevision: row.before,
-      lifecycle: { activation: {} },
+      lifecycle: { activation: { assertActive() {} } },
       accept: async () => {
         route.bodyRevision = row.after;
         if (!row.live) actorIdByInstance.set(7, "replacement");
@@ -264,7 +264,7 @@ test("retiring an isolated job cancels its live guest work",async()=>{
 });
 
 test("isolated progress and completion publish accepted body changes",async()=>{
- const url=new URL("../🟦️.ts",import.meta.url),helpers=loadProductFunctionsSyncV1(url,["runIsolatedSpawnedJob","publishBackgroundRevisionV1"],{driveSpawnedJob});let steps=0,wakes=0;const done=Promise.withResolvers<void>(),events:string[]=[],publications:unknown[]=[];let jobs=[{job:5n,kind:"fixture",placement:"isolated",input:new Uint8Array()}];const route={bodyRevision:0,lifecycle:{activation:{}},accept:async()=>{route.bodyRevision++;return [];}};
+ const url=new URL("../🟦️.ts",import.meta.url),helpers=loadProductFunctionsSyncV1(url,["runIsolatedSpawnedJob","publishBackgroundRevisionV1"],{driveSpawnedJob});let steps=0,wakes=0;const done=Promise.withResolvers<void>(),events:string[]=[],publications:unknown[]=[];let jobs=[{job:5n,kind:"fixture",placement:"isolated",input:new Uint8Array()}];const route={bodyRevision:0,lifecycle:{activation:{assertActive(){}}},accept:async()=>{route.bodyRevision++;return [];}};
  const ports={...helpers,FRAMEWORK_RESERVED_JOB_KIND:"reserved",WGPU_TYPED_OPERATION_SETTLE_LIMIT:0,WGPU_TYPED_OPERATION_DRAIN_BUDGET:4,WGPU_TYPED_OPERATION_EFFECT_CAPACITY:4,WGPU_SPAWNED_JOB_ROUNDS:2,scanTypedOperationPages,wireTurnStatusTag,createTurnOutcomeBroadcast:()=>({push(){},stream:null}),serializeWgpuActorCall:(_id:string,work:()=>Promise<unknown>)=>work(),yieldWgpuUi:async()=>{},getShardClient:()=>({startJob:async()=>{},stepJob:async()=>++steps===33?{status:"done",value:[1]}:{status:"running"},cancelJob:async()=>{}}),takeSpawnedJobs:()=>{const result=jobs;jobs=[];return result;},forgetSpawnedJobs:()=>{},registerIsolatedJobCancellation:()=>()=>{},shellFrameBytes:()=>null,stashLeftoverHostEffects:()=>{},pendingTurnEffects:new Map(),stashOperationPublication:(_id:number,value:unknown)=>publications.push(value),drainTypedOperationBatches:async()=>({polls:0,stopped:"idle"}),submitTurn:async(_actor:string,submitted:{kind:string}[])=>{events.push(submitted[0]!.kind);return {status:"idle",uiPatches:[],effects:[],deferredEvents:0};}};
  const create=factory("../🟦️.ts","createTurnDrivers",ports),driver=create({requireUiRoute:()=>route,requireActorId:()=>"actor",executeFor:()=>undefined,state:{},closingInstances:new Set(),actorIdByInstance:new Map([[7,"actor"]]),pluginId:"fixture",requestRuntimeWake:()=>{if(++wakes===2)done.resolve();}});await driver.drainSpawnedJobs(7,"actor");await Promise.race([done.promise,new Promise((_,reject)=>setTimeout(()=>reject(Error("missing isolated publication")),3000))]);expect(events).toEqual(["job-progress","job-completed"]);expect(publications).toHaveLength(2);expect(wakes).toBe(2);
 });
@@ -485,4 +485,73 @@ test("a background failure wakes only the renderer that owns the activation", as
       { instance: 7, value: { completed: false, fault: fault.message } }, "wake",
     ] : []);
   }
+});
+
+test("detached completion publishes its effect without a body revision", async () => {
+  const url = new URL("../🟦️.ts", import.meta.url), helpers = loadProductFunctionsSyncV1(url, ["runIsolatedSpawnedJob", "publishBackgroundRevisionV1"], { driveSpawnedJob });
+  const done = Promise.withResolvers<void>(), publications: unknown[] = [], pending = new Map<number, unknown[]>();
+  let jobs = [{ job: 5n, kind: "fixture", placement: "isolated", input: new Uint8Array() }];
+  const route = { bodyRevision: 0, lifecycle: { activation: { assertActive() {} } }, accept: async () => [] };
+  const ports = { ...helpers, FRAMEWORK_RESERVED_JOB_KIND: "reserved", WGPU_TYPED_OPERATION_SETTLE_LIMIT: 0, WGPU_TYPED_OPERATION_DRAIN_BUDGET: 4, WGPU_TYPED_OPERATION_EFFECT_CAPACITY: 4, WGPU_SPAWNED_JOB_ROUNDS: 2, scanTypedOperationPages, wireTurnStatusTag, createTurnOutcomeBroadcast: () => ({ push() {}, stream: null }), serializeWgpuActorCall: (_id: string, work: () => Promise<unknown>) => work(), yieldWgpuUi: async () => {}, getShardClient: () => ({ startJob: async () => {}, stepJob: async () => ({ status: "done", value: [1] }), cancelJob: async () => {} }), takeSpawnedJobs: () => { const result = jobs; jobs = []; return result; }, forgetSpawnedJobs: () => {}, registerIsolatedJobCancellation: () => () => {}, shellFrameBytes: () => null, admitSpawnedJob: () => false, offerWgpuClipboardEffect: () => false, wgpuHostEffect: (value: unknown) => value, stashLeftoverHostEffects: (id: number, effects: unknown[]) => { pending.set(id, effects); return effects.length; }, pendingTurnEffects: pending, stashOperationPublication: (_id: number, value: unknown) => publications.push(value), drainTypedOperationBatches: async () => ({ polls: 0, stopped: "idle" }), submitTurn: async (_actor: string, submitted: { kind: string }[]) => ({ status: "idle", uiPatches: [], effects: submitted[0]!.kind === "job-completed" ? [{ tag: "dispatch-action", val: "fill" }] : [], deferredEvents: 0 }) };
+  const create = factory("../🟦️.ts", "createTurnDrivers", ports), driver = create({ requireUiRoute: () => route, requireActorId: () => "actor", executeFor: () => undefined, state: {}, closingInstances: new Set(), actorIdByInstance: new Map([[7, "actor"]]), pluginId: "fixture", requestRuntimeWake: () => done.resolve() });
+  await driver.drainSpawnedJobs(7, "actor");
+  await Promise.race([done.promise, new Promise((_, reject) => setTimeout(() => reject(Error("detached effect was not published")), 1000))]);
+  expect(publications).toEqual([{ completed: false, requestedEffects: [{ tag: "dispatch-action", val: "fill" }] }]);
+  expect(pending.get(7) ?? []).toEqual([]);
+});
+
+test("detached typed completion retains its accompanying effect", async () => {
+  const url = new URL("../🟦️.ts", import.meta.url), helpers = loadProductFunctionsSyncV1(url, ["runIsolatedSpawnedJob", "publishBackgroundRevisionV1"], { driveSpawnedJob });
+  const done = Promise.withResolvers<void>(), publications: unknown[] = [], pending = new Map<number, unknown[]>();
+  let jobs = [{ job: 6n, kind: "fixture", placement: "isolated", input: new Uint8Array() }];
+  const route = { bodyRevision: 0, lifecycle: { activation: { assertActive() {} } }, accept: async () => [] };
+  const effect = { tag: "dispatch-action", val: "fill" };
+  const ports = { ...helpers, FRAMEWORK_RESERVED_JOB_KIND: "reserved", WGPU_TYPED_OPERATION_SETTLE_LIMIT: 0, WGPU_TYPED_OPERATION_DRAIN_BUDGET: 4, WGPU_TYPED_OPERATION_EFFECT_CAPACITY: 4, WGPU_SPAWNED_JOB_ROUNDS: 2, scanTypedOperationPages, wireTurnStatusTag, decodeAppFrame: () => ({ OperationCompleted: {} }), createTurnOutcomeBroadcast: () => ({ push: () => done.resolve(), stream: null }), serializeWgpuActorCall: (_id: string, work: () => Promise<unknown>) => work(), yieldWgpuUi: async () => {}, getShardClient: () => ({ startJob: async () => {}, stepJob: async () => ({ status: "done", value: [1] }), cancelJob: async () => {} }), takeSpawnedJobs: () => { const result = jobs; jobs = []; return result; }, forgetSpawnedJobs: () => {}, registerIsolatedJobCancellation: () => () => {}, shellFrameBytes: (value: { tag: string }) => value.tag === "completion" ? Uint8Array.of(1) : null, shellFrameAnswersACaller: () => true, wgpuHostEffect: (value: unknown) => value, stashLeftoverHostEffects: (id: number, effects: unknown[]) => { pending.set(id, effects.filter((value: any) => value.tag !== "completion")); }, pendingTurnEffects: pending, stashOperationPublication: (_id: number, value: unknown) => publications.push(value), drainTypedOperationBatches: async () => ({ polls: 0, stopped: "idle" }), submitTurn: async () => ({ status: "idle", uiPatches: [], effects: [{ tag: "completion" }, effect], deferredEvents: 0 }) };
+  const create = factory("../🟦️.ts", "createTurnDrivers", ports), driver = create({ requireUiRoute: () => route, requireActorId: () => "actor", executeFor: () => undefined, state: {}, closingInstances: new Set(), actorIdByInstance: new Map([[7, "actor"]]), pluginId: "fixture", requestRuntimeWake: () => {} });
+  await driver.drainSpawnedJobs(7, "actor");
+  await Promise.race([done.promise, new Promise((_, reject) => setTimeout(() => reject(Error("completion not delivered")), 1000))]);
+  expect(publications).toEqual([]);
+  expect(pending.get(7)).toEqual([effect]);
+});
+
+test("detached dispatch never overtakes an older pending effect", async () => {
+  const url = new URL("../🟦️.ts", import.meta.url), helpers = loadProductFunctionsSyncV1(url, ["runIsolatedSpawnedJob", "publishBackgroundRevisionV1"], { driveSpawnedJob });
+  const done = Promise.withResolvers<void>(), publications: unknown[] = [], pending = new Map<number, unknown[]>([[7, [{ tag: "notify" }]]]);
+  let jobs = [{ job: 5n, kind: "fixture", placement: "isolated", input: new Uint8Array() }];
+  const route = { bodyRevision: 0, lifecycle: { activation: { assertActive() {} } }, accept: async () => [] };
+  const ports = { ...helpers, FRAMEWORK_RESERVED_JOB_KIND: "reserved", WGPU_TYPED_OPERATION_SETTLE_LIMIT: 0, WGPU_TYPED_OPERATION_DRAIN_BUDGET: 4, WGPU_TYPED_OPERATION_EFFECT_CAPACITY: 4, WGPU_SPAWNED_JOB_ROUNDS: 2, scanTypedOperationPages, wireTurnStatusTag, createTurnOutcomeBroadcast: () => ({ push() {}, stream: null }), serializeWgpuActorCall: (_id: string, work: () => Promise<unknown>) => work(), yieldWgpuUi: async () => {}, getShardClient: () => ({ startJob: async () => {}, stepJob: async () => ({ status: "done", value: [1] }), cancelJob: async () => {} }), takeSpawnedJobs: () => { const result = jobs; jobs = []; return result; }, forgetSpawnedJobs: () => {}, registerIsolatedJobCancellation: () => () => {}, shellFrameBytes: () => null, admitSpawnedJob: () => false, offerWgpuClipboardEffect: () => false, wgpuHostEffect: (value: unknown) => value, stashLeftoverHostEffects: (id: number, effects: unknown[]) => { pending.set(id, [...(pending.get(id) ?? []), ...effects]); if (effects.length) done.resolve(); return effects.length; }, pendingTurnEffects: pending, stashOperationPublication: (_id: number, value: unknown) => publications.push(value), drainTypedOperationBatches: async () => ({ polls: 0, stopped: "idle" }), submitTurn: async (_actor: string, submitted: { kind: string }[]) => ({ status: "idle", uiPatches: [], effects: submitted[0]!.kind === "job-completed" ? [{ tag: "dispatch-action", val: "fill" }] : [], deferredEvents: 0 }) };
+  const create = factory("../🟦️.ts", "createTurnDrivers", ports), driver = create({ requireUiRoute: () => route, requireActorId: () => "actor", executeFor: () => undefined, state: {}, closingInstances: new Set(), actorIdByInstance: new Map([[7, "actor"]]), pluginId: "fixture", requestRuntimeWake: () => done.resolve() });
+  await driver.drainSpawnedJobs(7, "actor");
+  await Promise.race([done.promise, new Promise((_, reject) => setTimeout(() => reject(Error("detached effect was not published")), 1000))]);
+  expect(publications).toEqual([]);
+  expect(pending.get(7)).toEqual([{ tag: "notify" }, { tag: "dispatch-action", val: "fill" }]);
+});
+
+test("detached completion cannot publish after its activation retires", async () => {
+  const url = new URL("../🟦️.ts", import.meta.url), helpers = loadProductFunctionsSyncV1(url, ["runIsolatedSpawnedJob", "publishBackgroundRevisionV1"], { driveSpawnedJob });
+  const done = Promise.withResolvers<void>(), publications: unknown[] = [], pending = new Map<number, unknown[]>();
+  let jobs = [{ job: 5n, kind: "fixture", placement: "isolated", input: new Uint8Array() }];
+  let revoked = false, wakes = 0;
+  const route = { bodyRevision: 0, lifecycle: { activation: { assertActive() { if (revoked) throw Error("retired"); } } }, accept: async () => { revoked = true; done.resolve(); return []; } };
+  const ports = { ...helpers, FRAMEWORK_RESERVED_JOB_KIND: "reserved", WGPU_TYPED_OPERATION_SETTLE_LIMIT: 0, WGPU_TYPED_OPERATION_DRAIN_BUDGET: 4, WGPU_TYPED_OPERATION_EFFECT_CAPACITY: 4, WGPU_SPAWNED_JOB_ROUNDS: 2, scanTypedOperationPages, wireTurnStatusTag, createTurnOutcomeBroadcast: () => ({ push() {}, stream: null }), serializeWgpuActorCall: (_id: string, work: () => Promise<unknown>) => work(), yieldWgpuUi: async () => {}, getShardClient: () => ({ startJob: async () => {}, stepJob: async () => ({ status: "done", value: [1] }), cancelJob: async () => {} }), takeSpawnedJobs: () => { const result = jobs; jobs = []; return result; }, forgetSpawnedJobs: () => {}, registerIsolatedJobCancellation: () => () => {}, shellFrameBytes: () => null, admitSpawnedJob: () => false, offerWgpuClipboardEffect: () => false, wgpuHostEffect: (value: unknown) => value, stashLeftoverHostEffects: (id: number, effects: unknown[]) => { pending.set(id, effects); return effects.length; }, pendingTurnEffects: pending, stashOperationPublication: (_id: number, value: unknown) => publications.push(value), drainTypedOperationBatches: async () => ({ polls: 0, stopped: "idle" }), submitTurn: async (_actor: string, submitted: { kind: string }[]) => ({ status: "idle", uiPatches: [], effects: submitted[0]!.kind === "job-completed" ? [{ tag: "dispatch-action", val: "fill" }] : [], deferredEvents: 0 }) };
+  const create = factory("../🟦️.ts", "createTurnDrivers", ports), driver = create({ requireUiRoute: () => route, requireActorId: () => "actor", executeFor: () => undefined, state: {}, closingInstances: new Set(), actorIdByInstance: new Map([[7, "actor"]]), pluginId: "fixture", requestRuntimeWake: () => { wakes++; } });
+  await driver.drainSpawnedJobs(7, "actor");
+  await Promise.race([done.promise, new Promise((_, reject) => setTimeout(() => reject(Error("detached effect was not published")), 1000))]);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(publications).toEqual([]);
+  expect(pending.get(7) ?? []).toEqual([]);
+  expect(wakes).toBe(0);
+});
+
+test("detached mixed effects stay together in their original order", async () => {
+  const url = new URL("../🟦️.ts", import.meta.url), helpers = loadProductFunctionsSyncV1(url, ["runIsolatedSpawnedJob", "publishBackgroundRevisionV1"], { driveSpawnedJob });
+  const done = Promise.withResolvers<void>(), publications: unknown[] = [], pending = new Map<number, unknown[]>();
+  let jobs = [{ job: 5n, kind: "fixture", placement: "isolated", input: new Uint8Array() }];
+  const route = { bodyRevision: 0, lifecycle: { activation: { assertActive() {} } }, accept: async () => [] };
+  const ports = { ...helpers, FRAMEWORK_RESERVED_JOB_KIND: "reserved", WGPU_TYPED_OPERATION_SETTLE_LIMIT: 0, WGPU_TYPED_OPERATION_DRAIN_BUDGET: 4, WGPU_TYPED_OPERATION_EFFECT_CAPACITY: 4, WGPU_SPAWNED_JOB_ROUNDS: 2, scanTypedOperationPages, wireTurnStatusTag, createTurnOutcomeBroadcast: () => ({ push() {}, stream: null }), serializeWgpuActorCall: (_id: string, work: () => Promise<unknown>) => work(), yieldWgpuUi: async () => {}, getShardClient: () => ({ startJob: async () => {}, stepJob: async () => ({ status: "done", value: [1] }), cancelJob: async () => {} }), takeSpawnedJobs: () => { const result = jobs; jobs = []; return result; }, forgetSpawnedJobs: () => {}, registerIsolatedJobCancellation: () => () => {}, shellFrameBytes: () => null, admitSpawnedJob: () => false, offerWgpuClipboardEffect: () => false, wgpuHostEffect: (value: unknown) => value, stashLeftoverHostEffects: (id: number, effects: unknown[]) => { pending.set(id, [...(pending.get(id) ?? []), ...effects]); if (effects.length) done.resolve(); return effects.length; }, pendingTurnEffects: pending, stashOperationPublication: (_id: number, value: unknown) => publications.push(value), drainTypedOperationBatches: async () => ({ polls: 0, stopped: "idle" }), submitTurn: async (_actor: string, submitted: { kind: string }[]) => ({ status: "idle", uiPatches: [], effects: submitted[0]!.kind === "job-completed" ? [{ tag: "notify" }, { tag: "dispatch-action", val: "fill" }] : [], deferredEvents: 0 }) };
+  const create = factory("../🟦️.ts", "createTurnDrivers", ports), driver = create({ requireUiRoute: () => route, requireActorId: () => "actor", executeFor: () => undefined, state: {}, closingInstances: new Set(), actorIdByInstance: new Map([[7, "actor"]]), pluginId: "fixture", requestRuntimeWake: () => done.resolve() });
+  await driver.drainSpawnedJobs(7, "actor");
+  await Promise.race([done.promise, new Promise((_, reject) => setTimeout(() => reject(Error("detached effect was not published")), 1000))]);
+  expect(publications).toEqual([]);
+  expect(pending.get(7)).toEqual([{ tag: "notify" }, { tag: "dispatch-action", val: "fill" }]);
 });

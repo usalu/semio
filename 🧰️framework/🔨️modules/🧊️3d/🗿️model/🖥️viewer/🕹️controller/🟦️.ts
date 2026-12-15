@@ -15,6 +15,7 @@ import { cycleIndex } from "../../🦴️mechanism/🟦️.ts";
 import { CancelledError } from "../../⏱️operation/🟦️.ts";
 import { tessellate } from "../../🔺️tessellation/🟦️.ts";
 import { clamp } from "../../🧮️math/🟦️.ts";
+import { trackTimes } from "../../🎞️keys/🟦️.ts";
 import type { Animation, ModelDocument, Operation, Quality, Slug, TransformPatch } from "../../🧬️schema/🟦️.ts";
 import type { BackendStatus, Bounds, Frame, RenderBackend, Scene, V4 } from "../🧬️contract/🟦️.ts";
 import { cameraOf, fitCamera, orbit, pan, withPreset, zoom, type CameraPreset, type CameraState } from "../📷️camera/🟦️.ts";
@@ -530,11 +531,12 @@ export class ModelViewer {
     const known = this.animationBounds.get(key);
     if (known) return known;
     const times = new Set([0, animation.durationS, ...(this.options.framingTimes?.(animation.id) ?? [])]);
-    for (const channel of animation.channels) {
-      if (!("node" in channel.target)) continue;
-      const stride = Math.max(1, Math.ceil(channel.times.length / 120));
-      for (let index = 0; index < channel.times.length; index += stride) times.add(channel.times[index]!);
-      times.add(channel.times.at(-1) ?? animation.durationS);
+    for (const track of animation.tracks) {
+      if (!("node" in track.target)) continue;
+      const keyTimes = trackTimes(animation, track);
+      const stride = Math.max(1, Math.ceil(keyTimes.length / 120));
+      for (let index = 0; index < keyTimes.length; index += stride) times.add(keyTimes[index]!);
+      times.add(keyTimes.at(-1) ?? animation.durationS);
     }
     const bounds: Bounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
     for (const timeS of times) {
@@ -610,7 +612,7 @@ export class ModelViewer {
       const loop = this.loopOverride ?? a.loop;
       let t = this.timeS + dt * this.rate;
       if (loop) {
-        const needsElapsedTime = a.loop && (this.options.sampleNodes !== undefined || a.channels.some(channel => channel.cycleTranslation !== undefined));
+        const needsElapsedTime = a.loop && (this.options.sampleNodes !== undefined || a.tracks.some(track => track.cycleTranslation !== undefined));
         if (!needsElapsedTime) t -= cycleIndex(t, a.durationS) * a.durationS;
       } else if ((this.rate >= 0 && t >= a.durationS) || (this.rate < 0 && t <= 0)) {
         t = clamp(t, 0, a.durationS);

@@ -1,4 +1,4 @@
-/** 🧱️ Contract: a promotion never seals a half-written module. The closure is sealed only when every module of it (code, schema and texts together) has been quiet for `moduleQuietMilliseconds`, and a candidate whose code names a schema constant that the schema of the same snapshot does not define is refused before it can become current; in both cases the previous seal stays and the next promotion retries.
+/** 🧱️ Contract: a promotion never seals a half-written module. A module changed a moment ago is sealed at once (the files that moved are read again, no module needs a quiet window), and a candidate whose code names a schema constant that the schema of the same snapshot does not define is refused before it can become current; in both cases the previous seal stays and the next promotion retries.
  * @see ../../📤️promotion/🟦️.ts
  * @see ../../🧬️schema/🔣️.json */
 import{afterAll,expect,test}from"bun:test";
@@ -45,13 +45,11 @@ test("a promotion refuses a candidate whose schema is half written, keeps the pr
  expect(healed.status).toBe("promoted");expect(readSealedPointerV1(w.entry)!.digest).not.toBe(before.digest);
 },60_000);
 
-test("a closure with a module changed inside the quiet window is not sealed: the previous seal stays, and it is sealed once the module has been quiet",async()=>{
- const w=await sealed(),before=readSealedPointerV1(w.entry)!,policy={...testPolicyV1,moduleQuietMilliseconds:60_000};
+test("a closure with a module changed a moment ago is sealed at once, with no quiet window",async()=>{
+ const w=await sealed(),before=readSealedPointerV1(w.entry)!;
  setFixtureTreeV1(w.root,"B");
- const waiting=await promote(w,policy);
- expect(waiting.status).toBe("unstable");expect(readSealedPointerV1(w.entry)).toEqual(before);
- const sealedNow=await promote(w,policy,120_000);
- expect(sealedNow.status).toBe("promoted");expect(readSealedPointerV1(w.entry)!.digest).not.toBe(before.digest);
+ const now=await promote(w);
+ expect(now.status).toBe("promoted");expect(readSealedPointerV1(w.entry)!.digest).not.toBe(before.digest);
 },60_000);
 
 test("a relative import of a file that neither the snapshot nor the tree holds is refused, with the same check as the snapshot cut: the generator-receipt incident",async()=>{

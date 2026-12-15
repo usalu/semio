@@ -51,7 +51,7 @@ if (import.meta.main) {
     if (!(await dispatchPolicyArgv(args, import.meta.url))) {
       const {rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
       const { withRootCommandCapacityV1, BUILD_HOST_CAPACITY_POLICY_V1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
-      const { residentServerV1, residentBuildReservationV1, residentServiceReservationV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
+      const { residentServerV1, residentBuildReservationV1, residentServiceReservationV1, residentGrantMegabytesV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
       const { hostCapacityDirectoryV1, readHostEstimateStoreV1 } = await import("./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts");
       const serviceMegabytes = residentServiceReservationV1(args, BUILD_HOST_CAPACITY_POLICY_V1, readHostEstimateStoreV1(hostCapacityDirectoryV1(process.env)), Date.now());
       const outcome = await runRootCommandWithRestartV1(() => withRootCommandCapacityV1("root:" + args.slice(0, 3).join(" "), (capacityEnvironment,capacityPending) => runWorkspaceScriptMain(router,{argv:args,capacityEnvironment,capacityPending,freshCapabilities:()=>rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,{...process.env,...capacityEnvironment}),retryFreshBuild:rootCommandRetriesFreshBuildV1(args),
@@ -59,7 +59,7 @@ if (import.meta.main) {
           if (!sourceCutOptionV1(args.at(-1))) return dispatch();
           const {withRootReceivedPlaygroundV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts");
           return withRootReceivedPlaygroundV1(WORKSPACE_ROOT, args, invocation, dispatch);
-        }}), { background: residentServerV1(args), retainReservation: residentBuildReservationV1(args), ...serviceMegabytes === undefined ? {} : { service: true, megabytes: serviceMegabytes } }));
+        }}), { background: residentServerV1(args), retainReservation: residentBuildReservationV1(args), ...serviceMegabytes !== undefined ? { service: true, megabytes: serviceMegabytes } : residentGrantMegabytesV1(args) !== undefined ? { megabytes: residentGrantMegabytesV1(args) } : {} }));
       if (outcome.status !== "completed") process.exitCode = outcome.code;
     }
   }

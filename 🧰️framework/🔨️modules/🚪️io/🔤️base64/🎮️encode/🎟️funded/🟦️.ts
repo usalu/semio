@@ -18,7 +18,9 @@ export class Base64EncodedBytes implements RetainedWorkRetirementCursor{
 /** 🧵️ Borrows immutable source bytes, admitting one complete output backing before funded byte writes. */
 export class Base64EncodeWork {
  #source:Uint8Array|null;#storage:RetainedWorkBytes|null=new RetainedWorkBytes();#output:Base64EncodedBytes|null=null;#at=0;#work=0;#last=0;#counter=new RetainedWorkTurnCounter();#phase:"admission"|"bytes"|"publication"|"complete"="admission";#cancelled=false;#transferred=false;#failure:unknown=null;readonly outputLength:number;
- constructor(source:Uint8Array,maximumBytes:number,private readonly prefix=""){
+ private readonly prefix:string;
+ constructor(source:Uint8Array,maximumBytes:number,prefix=""){
+  this.prefix=prefix;
   if(!(source instanceof Uint8Array)||!Number.isSafeInteger(maximumBytes)||maximumBytes<0||![...prefix].every(ch=>ch.charCodeAt(0)<128))throw RangeError("invalid base64 work input");
   const length=prefix.length+Math.ceil(source.length/3)*4;if(!Number.isSafeInteger(length)||length>maximumBytes)throw RangeError("base64 work output limit exceeded");this.#source=source;this.outputLength=length;
  }

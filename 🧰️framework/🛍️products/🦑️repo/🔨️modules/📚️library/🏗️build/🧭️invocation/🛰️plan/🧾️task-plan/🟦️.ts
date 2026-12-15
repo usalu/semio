@@ -13,7 +13,8 @@ export type TaskPlanTaskV1=Readonly<{project:string;target:string;configuration?
 export type TaskPlanV1=Readonly<{version:1;tool:"nx"|"bazel"|"semio";generation:Readonly<{number:number;manifest:string}>;selected:readonly string[];tasks:Readonly<Record<string,TaskPlanTaskV1>>}>;
 
 /** 🚫️ Why a task plan or its pointer is refused; `code` is the language-neutral reason the shared vectors name. */
-export class TaskPlanRefusalV1 extends Error{constructor(readonly code:"schema"|"unknown-task"|"id-mismatch"|"self-dependency"|"cycle"|"digest"|"size"|"unreadable",detail:string){super(`${code}: ${detail}`);}}
+export class TaskPlanRefusalV1 extends Error{readonly code: "schema"|"unknown-task"|"id-mismatch"|"self-dependency"|"cycle"|"digest"|"size"|"unreadable";
+constructor(code:"schema"|"unknown-task"|"id-mismatch"|"self-dependency"|"cycle"|"digest"|"size"|"unreadable",detail:string){super(`${code}: ${detail}`); this.code=code;}}
 
 const identity=(task:TaskPlanTaskV1)=>task.project+":"+task.target+(task.configuration?":"+task.configuration:"");
 

@@ -7,7 +7,8 @@
  * Style: `style` is required and `styling` carries the rendition; the graphic views of a style other than realistic build the `body` scene from the styled body of the rendition (`styledAt`, swatch colours and the `look` of the style, see ./🎨️looks), the measured views stay realistic, and a scale the rendition does not model is refused by name (`model-style-scale-unavailable`), see {@link StyleOptions}.
  * One source of truth: bone frames, thermal fields, structural results and the flow field come from `evaluateDrawing`, `solveThermalAt`, `solveStructure` and `developTransport`, and the colours from the shared `thermalPaint`, `memberPaint` and `flowPaint` of the 2D views; nothing is solved twice or differently, and the analyses are solved once per instant for every scale and mode.
  *
- * Progress and cancellation flow through the kernel `Operation`: every evaluated frame and every slice of the developing air flow reports and checks, and the work yields to the event loop between them.
+ * Progress and cancellation flow through the kernel `Operation`: every evaluated frame checks the cancellation, progress is reported and the event loop is yielded to every 20 ms of work, and every slice of the developing air flow reports and checks.
+ * Clips stream: every frame is evaluated once, handed to the skeleton and to every fragment, and dropped; the key reduction of the kernel (`trackSink`) keeps only the keys, so the memory of a clip follows its keys, not its frames (a clip of at most 600 frames is kept for the next model of the same request).
  * A clip carries the flow of its first instant as static geometry, placed on the figure of that instant: the tubes do not follow the figure while the clip plays (the field of every frame would be a mesh per frame, which neither glTF nor FBX animates).
  *
  * @see ../../🧬️schema/🟦️.ts — `Volumes`
@@ -15,7 +16,7 @@
  */
 import type { Asset, AuthoredVolume, Slug, StyleId, Text } from "../../🧬️schema/🟦️.ts";
 import type { FileStyle } from "../../🧬️schema/🎭️style/🟦️.ts";
-import { CancelledError, silentOperation, type Animation, type Channel, type Material, type ModelDocument, type Node, type Operation, type Pose, type Primitive, type Scene, type Solid, type TransformPatch, type Variant } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { CancelledError, silentOperation, type Animation, type Material, type ModelDocument, type Node, type Operation, type Pose, type Primitive, type Scene, type Solid, type TimedTrack, type Track, type TransformPatch, type Variant } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { scopedId } from "./🪪️ids/🟦️.ts";
 import { MODES, VIEWS, VIEWS_OF, authoredScales as scalesOf, modeOf, sceneIdOf, type DisplayRange, type EvaluatedState, type EvaluationQuery, type FlowField, type ForceQuantity, type Mode, type Styling, type ThermalQuantity, type Vec3, type View } from "../🔗️contracts/🟦️.ts";
 import { THEMES, type Theme } from "../🎨️depiction/🖍️palette/🟦️.ts";
@@ -25,11 +26,11 @@ import { solveStructure } from "../🏗️structure/🟦️.ts";
 import { solveThermalAt, thermalSession, type EnvironmentInput } from "../🌡️thermal/🟦️.ts";
 import { developTransport, developedTimeS } from "../💨️transport/🟦️.ts";
 import { evaluateDrawing } from "../🧮️evaluation/🟦️.ts";
-import { type Local, animationOf, colourChannel, frameTimes, nodeChannels } from "./🎞️clips/🟦️.ts";
+import { type Local, type NodeSink, animationOf, colourSink, frameTimes, nodeSink } from "./🎞️clips/🟦️.ts";
 import { type LookSpec, type Paint, type Surface, baseMaterial, linearOf, lineLook, materialIds, outlineWidthMm, materialOf, solidLook, styleBaseMaterial, styleEdgeVisible, styleLineLook, styleSolidLook, surfacesOf, variantOf } from "./🎨️looks/🟦️.ts";
 import { type Triple } from "./🧭️frame/🟦️.ts";
 import { FLOW_TAG, flowParts } from "./🌊️flow/🟦️.ts";
-import { type Analytic, type FrameData, type FrameSetup, Slots, frameDataOf, glyphOf, glyphPaintOf } from "./🧷️frames/🟦️.ts";
+import { type Analytic, type FrameSetup, Slots, frameDataOf, glyphOf, glyphPaintOf } from "./🧷️frames/🟦️.ts";
 import { ModelRequestError } from "./🚫️refusal/🟦️.ts";
 import { HIDDEN, glyphEdgeOf, modelSizing } from "./🪧️glyphs/🟦️.ts";
 import { type StyledVolume, authoredAt, authoredScales, listOf, solidOf, styledAt } from "./🧊️solids/🟦️.ts";
@@ -64,6 +65,8 @@ export type SharedModelOptions = {
   readonly theme?: Theme;
   /** 🌊️ Whether the thermal scenes carry the developed air flow of the static instant as geometry (default true); a viewer that animates the flow itself asks for none and saves developing it. */
   readonly flowGeometry?: boolean;
+  /** 🔍️ Sees every raw sample of a clip before the key reduction (clip id, time in seconds, target of the track, sampled value). It exists only for the key proof: the glyph and colour samples are formed inside the frame plans and reachable nowhere else. Absent, it costs one undefined check per sample. */
+  readonly onSample?: (clip: Slug, timeS: number, target: Track["target"], value: readonly number[]) => void;
 };
 
 /** 🎭️ Which style a model is of: `style` has no default (as in `DepictionCommon`); `styling` is the registry entry and the rendition of the asset that a style other than realistic needs (the value `evaluate` takes). The graphic views (`dark-line`, `dark-solid`, `light-line`, `light-solid`) of a style other than realistic are built from the styled body `styling.rendition.volumes[scale].body`, coloured by swatch with the `look` of the style; the analytic views (`thermal`, `forces`, `moments`) are measured and always build the realistic scenes, whatever the style. A scale the rendition does not model is refused (`model-style-scale-unavailable`). */
@@ -96,6 +99,11 @@ const rgba = (paint: Paint): number[] => [...linearOf(paint.hex), paint.alpha];
 const ANALYTIC_VIEWS: ReadonlySet<View> = new Set(["thermal", "forces", "moments"]);
 
 type Instant = { readonly query: EvaluationQuery; readonly state: EvaluatedState; readonly analytic: Analytic };
+
+/** 🚰️ What takes one evaluated clip frame (clip index, frame index, the instant). */
+type Consumer = (clip: number, frame: number, instant: Instant) => void;
+
+/** 🗂️ The instants a model shares: the static instant, the poses and the developed flow are held; the clip frames are evaluated by `evaluate` and streamed through {@link playClips}, and held (`kept`) only when the whole request has at most `INSTANTS_FRAMES` of them. */
 type Instants = {
   readonly at: EvaluationQuery;
   readonly poseIds: readonly Slug[];
@@ -103,7 +111,11 @@ type Instants = {
   readonly staticInstant: Instant;
   readonly flow: DevelopedFlow | null;
   readonly poses: readonly { readonly pose: Slug; readonly state: EvaluatedState }[];
-  readonly clips: readonly { readonly clip: Slug; readonly times: readonly number[]; readonly instants: readonly Instant[] }[];
+  readonly clips: readonly { readonly clip: Slug; readonly times: readonly number[] }[];
+  readonly steps: number;
+  readonly total: number;
+  readonly evaluate: (clip: number, frame: number) => Instant;
+  kept?: Instant[][];
 };
 
 type Resolved = { readonly at: EvaluationQuery; readonly poseIds: readonly Slug[]; readonly clipIds: readonly Slug[] };
@@ -167,17 +179,27 @@ async function developedFlowOf(asset: Asset, at: EvaluationQuery, state: Evaluat
 async function instantsOf(asset: Asset, request: Resolved, options: SharedModelOptions, wants: { readonly thermal: boolean; readonly structure: boolean }, operation: Operation): Promise<Instants> {
   const known = instantsCache.get(asset) ?? new Map<string, Promise<Instants>>();
   instantsCache.set(asset, known);
+  const weights = instantWeights.get(known) ?? new Map<string, number>();
+  instantWeights.set(known, weights);
   const key = JSON.stringify([request, options.clipFps, options.clipSpace, options.environment, options.flowGeometry, wants]);
   const cached = known.get(key);
   if (cached !== undefined) return cached.then((instants) => instants, () => instantsBuilt(asset, request, options, wants, operation));
   const pending = instantsBuilt(asset, request, options, wants, operation);
-  if (known.size >= INSTANTS_KEPT) known.delete(known.keys().next().value!);
   known.set(key, pending);
-  pending.catch(() => known.delete(key));
+  pending.then((instants) => {
+    weights.set(key, (instants.total - instants.steps <= INSTANTS_FRAMES ? instants.total - instants.steps : 0) + instants.poses.length);
+    for (const [oldest] of known) {
+      if (known.size <= 1 || known.size <= INSTANTS_KEPT && [...known.keys()].reduce((sum, k) => sum + (weights.get(k) ?? 0), 0) <= INSTANTS_FRAMES) break;
+      known.delete(oldest);
+      weights.delete(oldest);
+    }
+  }, () => known.delete(key));
   return pending;
 }
 
 const INSTANTS_KEPT = 8;
+const INSTANTS_FRAMES = 600;
+const instantWeights = new WeakMap<Map<string, Promise<Instants>>, Map<string, number>>();
 const instantsCache = new WeakMap<Asset, Map<string, Promise<Instants>>>();
 
 async function instantsBuilt(asset: Asset, request: Resolved, options: SharedModelOptions, wants: { readonly thermal: boolean; readonly structure: boolean }, operation: Operation): Promise<Instants> {
@@ -211,23 +233,43 @@ async function instantsBuilt(asset: Asset, request: Resolved, options: SharedMod
     const isStatic = request.at.kind === "pose" && request.at.pose === id;
     poses.push({ pose: id, state: isStatic ? staticInstant.state : evaluateDrawing(asset, { kind: "pose", pose: id }) });
   }
-  const clips: { clip: Slug; times: number[]; instants: Instant[] }[] = [];
   const space = options.clipSpace ?? (request.at.kind === "clip" ? request.at.space : undefined);
-  for (const id of request.clipIds) {
-    const clip = asset.clips.find((c) => c.id === id)!;
-    const times = frameTimes(clip, options.clipFps);
-    const instants: Instant[] = [];
-    for (const timeS of times) {
-      await step();
-      const query: EvaluationQuery = { kind: "clip", clip: id, timeS, ...(space === undefined ? {} : { space }) };
-      instants.push(analyse(query, evaluateDrawing(asset, query)));
-    }
-    clips.push({ clip: id, times, instants });
-  }
-  return { ...request, staticInstant, flow, poses, clips };
+  const clips = request.clipIds.map((clip) => ({ clip, times: frameTimes(asset.clips.find((c) => c.id === clip)!, options.clipFps) }));
+  const evaluate = (c: number, k: number): Instant => {
+    const query: EvaluationQuery = { kind: "clip", clip: clips[c]!.clip, timeS: clips[c]!.times[k]!, ...(space === undefined ? {} : { space }) };
+    return analyse(query, evaluateDrawing(asset, query));
+  };
+  return { ...request, staticInstant, flow, poses, clips, steps: done, total, evaluate };
 }
 
-/** 🧩️ The geometry, materials, variants, glyphs, glyph poses and colour channels of one scale and mode, in the ids of a single model (no scene prefix yet). */
+const YIELD_MS = 20;
+
+/** ▶️ Streams the clip frames through the consumers: each frame is evaluated (or replayed from `kept`), given to every consumer and dropped. Cancellation is checked at every frame, progress and the event loop every `YIELD_MS`. */
+async function playClips(instants: Instants, consumers: readonly Consumer[], operation: Operation): Promise<void> {
+  const kept = instants.kept;
+  const fresh = kept === undefined && instants.total - instants.steps <= INSTANTS_FRAMES ? instants.clips.map((): Instant[] => []) : undefined;
+  let done = instants.steps;
+  let last = performance.now();
+  for (let c = 0; c < instants.clips.length; c++) {
+    const count = instants.clips[c]!.times.length;
+    for (let k = 0; k < count; k++) {
+      if (operation.cancelled()) throw new CancelledError();
+      if (performance.now() - last >= YIELD_MS) {
+        operation.report(Math.min(1, done / instants.total));
+        await yieldToLoop();
+        last = performance.now();
+        if (operation.cancelled()) throw new CancelledError();
+      }
+      const instant = kept === undefined ? instants.evaluate(c, k) : kept[c]![k]!;
+      fresh?.[c]!.push(instant);
+      for (const consume of consumers) consume(c, k, instant);
+      done += 1;
+    }
+  }
+  if (fresh !== undefined) instants.kept = fresh;
+}
+
+/** 🧩️ The geometry, materials, variants, glyphs, glyph poses and colour tracks of one scale and mode, in the ids of a single model (no scene prefix yet). */
 type Fragment = {
   readonly mode: Mode;
   readonly scale: number;
@@ -236,7 +278,7 @@ type Fragment = {
   readonly materials: Material[];
   readonly variants: readonly Variant[];
   readonly poses: ReadonlyMap<Slug, Record<Slug, TransformPatch>>;
-  readonly channels: ReadonlyMap<Slug, Channel[]>;
+  readonly tracks: readonly (readonly TimedTrack[])[];
   readonly notes: readonly Text[];
 };
 
@@ -247,8 +289,8 @@ function titleOfSurface(asset: Asset, surface: Surface): Text {
   return { en: `${bone.en} (${suffix})`, de: `${bone.de} (${suffix})` };
 }
 
-/** 🏭️ The fragment of a scale and mode: the list of solids, its surfaces and base materials, the looks of the mode's views bound as variants, the glyphs the mode's analyses need and their placements at every instant, and in the thermal mode the flow parts of the scale. */
-function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: Instants, options: SharedModelOptions, style?: FileStyle): Fragment {
+/** 🏭️ The plan of the fragment of a scale and mode (its `consume` takes every clip frame, its `finish` gives the fragment once the frames have been played): the list of solids, its surfaces and base materials, the looks of the mode's views bound as variants, the glyphs the mode's analyses need and their placements at every instant, and in the thermal mode the flow parts of the scale. */
+function fragmentPlan(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: Instants, options: SharedModelOptions, style?: FileStyle): { readonly consume: Consumer; readonly finish: () => Fragment } {
   const scale = volume.denominator;
   const theme: Theme = options.theme ?? "light";
   const views = VIEWS_OF[mode];
@@ -267,10 +309,51 @@ function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: 
   const moments = mode === "structure" ? memberLook(asset, { view: "moments", quantity: "moment", range: { mode: "shared" }, theme, eligible }, surfaces) : undefined;
   const slots = new Slots();
   const setup: FrameSetup = { asset, views, theme, mm, longestMm, sizing: modelSizing(mm, Math.max(asset.dimensions.heightM, asset.dimensions.widthM, asset.dimensions.depthM), longestMm), looks: { thermal, forces, moments, fixed }, slots };
-  const frameOf = (instant: Instant): FrameData => frameDataOf(setup, instant.state, instant.analytic);
-
-  const staticFrame = frameOf(instants.staticInstant);
-  const clipFrames = instants.clips.map((c) => ({ clip: c.clip, times: c.times, frames: c.instants.map(frameOf) }));
+  const lookOf = (view: View): LookSpec<never> => (view === "thermal" ? thermal : view === "forces" ? forces : view === "moments" ? moments : fixed[view as "dark-solid"]) as unknown as LookSpec<never>;
+  const staticFrame = frameDataOf(setup, instants.staticInstant.state, instants.staticInstant.analytic);
+  const made = new Map<Slug, ReturnType<typeof glyphOf>>();
+  const glyphBase = new Map<Slug, Local>();
+  const glyphSinks = instants.clips.map(() => new Map<Slug, NodeSink>());
+  const syncGlyphs = (c: number, k: number): void => {
+    for (const root of slots.order) {
+      if (made.has(root)) continue;
+      const glyph = glyphOf(root, slots.map.get(root)!, setup.sizing!, staticFrame.glyphs);
+      made.set(root, glyph);
+      for (const node of glyph.nodes) {
+        if (node.tags?.includes("glyph") !== true || (node.tags.includes(FLOW_TAG) && node.parent !== null)) continue;
+        const base: Local = { translation: node.translation as Triple, rotation: node.rotation as Local["rotation"], scale: node.scale as Triple };
+        glyphBase.set(node.id, base);
+        instants.clips.forEach((clip, i) => {
+          const sink = nodeSink(node.id, base, ["translation", "rotation", "scale"]);
+          glyphSinks[i]!.set(node.id, sink);
+          for (let j = 0, until = i < c ? clip.times.length : i === c ? k : 0; j < until; j++) sink.push(clip.times[j]!, base);
+        });
+      }
+    }
+  };
+  syncGlyphs(-1, 0);
+  const colours = views.filter((view) => ANALYTIC_VIEWS.has(view)).flatMap((view) => {
+    const staticPaints = staticFrame.paints.get(view)!;
+    return [...materialIds(view, surfaces, lookOf(view))].map(([key, material]) => ({ view, key, staticPaints, material, sinks: instants.clips.map(() => colourSink(material, rgba(staticPaints.get(key)!))) }));
+  });
+  const consume: Consumer = (c, k, instant) => {
+    const frame = frameDataOf(setup, instant.state, instant.analytic);
+    syncGlyphs(c, k);
+    const timeS = instants.clips[c]!.times[k]!;
+    const clipId = instants.clips[c]!.clip;
+    const tap = options.onSample;
+    for (const [id, sink] of glyphSinks[c]!) {
+      const local = withNeutral(frame.glyphs.get(id), glyphBase.get(id)!);
+      sink.push(timeS, local);
+      if (tap !== undefined) for (const path of ["translation", "rotation", "scale"] as const) tap(clipId, timeS, { node: id, path }, local[path]);
+    }
+    for (const part of colours) {
+      const colour = rgba(frame.paints.get(part.view)?.get(part.key) ?? part.staticPaints.get(part.key)!);
+      part.sinks[c]!.push(timeS, colour);
+      tap?.(clipId, timeS, { material: part.material, path: "baseColor" }, colour);
+    }
+  };
+  const finish = (): Fragment => {
 
   const nodes: Node[] = [];
   const hullBase = "hull";
@@ -286,9 +369,9 @@ function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: 
     const s = slots.map.get(root)!;
     addGlyphMaterial(s.material, { en: `Glyph ${s.kind} ${s.detail}`, de: `Glyphe ${s.kind} ${s.detail}` });
     addGlyphMaterial(glyphEdgeOf(s.material), { en: `Glyph edge ${s.kind} ${s.detail}`, de: `Glyphenkante ${s.kind} ${s.detail}` });
-    const made = glyphOf(root, s, setup.sizing!, staticFrame.glyphs);
-    nodes.push(...made.nodes);
-    solids.push(...made.solids);
+    const glyph = made.get(root)!;
+    nodes.push(...glyph.nodes);
+    solids.push(...glyph.solids);
   }
   const flow = mode === "thermal" && instants.flow !== null ? flowParts(instants.flow.field, scale, Math.max(asset.dimensions.heightM, asset.dimensions.widthM, asset.dimensions.depthM), theme, range, instants.flow.travel) : null;
   if (flow !== null) {
@@ -301,7 +384,6 @@ function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: 
   const edgeBase = "edge";
   materials.push(materialOf(edgeBase, { en: "Feature edge", de: "Kante" }, { hex: style === undefined ? THEMES.light.ink : style.ink.light, alpha: (style === undefined ? scale <= 100 : style.look.outline !== undefined) ? 1 : 0 }, true));
 
-  const lookOf = (view: View): LookSpec<never> => (view === "thermal" ? thermal : view === "forces" ? forces : view === "moments" ? moments : fixed[view as "dark-solid"]) as unknown as LookSpec<never>;
   const variants = views.map((view) => {
     const bindings: Record<Slug, Slug> = {};
     const paints = staticFrame.paints.get(view);
@@ -340,8 +422,6 @@ function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: 
   });
 
   const glyphIds = nodes.filter((n) => n.tags?.includes("glyph") === true && !(n.tags.includes(FLOW_TAG) && n.parent !== null)).map((n) => n.id);
-  const baseOf = new Map(nodes.map((n) => [n.id, n]));
-  const localOf = (id: Slug): Local => ({ translation: baseOf.get(id)!.translation as Triple, rotation: baseOf.get(id)!.rotation as Local["rotation"], scale: baseOf.get(id)!.scale as Triple });
 
   const poses = new Map<Slug, Record<Slug, TransformPatch>>();
   for (const { pose } of instants.poses) {
@@ -351,33 +431,23 @@ function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: 
     poses.set(pose, patches);
   }
 
-  const channels = new Map<Slug, Channel[]>();
-  for (const { clip, times, frames } of clipFrames) {
-    const out: Channel[] = [];
-    for (const node of glyphIds) {
-      const base = localOf(node);
-      out.push(...nodeChannels(node, times, frames.map((f) => withNeutral(f.glyphs.get(node), base)), base));
-    }
-    for (const view of views) {
-      if (!ANALYTIC_VIEWS.has(view)) continue;
-      const look = lookOf(view);
-      const ids = materialIds(view, surfaces, look);
-      const staticPaints = staticFrame.paints.get(view)!;
-      for (const [key, materialId] of ids) {
-        const channel = colourChannel(materialId, times, frames.map((f) => rgba(f.paints.get(view)?.get(key) ?? staticPaints.get(key)!)), rgba(staticPaints.get(key)!));
-        if (channel !== null) out.push(channel);
-      }
-    }
-    channels.set(clip, out);
-  }
-  return { mode, scale, solids, nodes, materials, variants, poses, channels, notes: volume.decisions };
+  const tracks = instants.clips.map((_, c) => [
+    ...glyphIds.flatMap((id) => glyphSinks[c]!.get(id)?.finish() ?? []),
+    ...colours.flatMap((part) => {
+      const track = part.sinks[c]!.finish();
+      return track === null ? [] : [track];
+    }),
+  ]);
+  return { mode, scale, solids, nodes, materials, variants, poses, tracks, notes: volume.decisions };
+  };
+  return { consume, finish };
 }
 
-/** 🦴️ The skeleton shared by every scene: bone nodes, the bone patches of every pose and the bone channels of every clip (root translation always, as the root moves). */
-function skeletonModel(asset: Asset, instants: Instants): { readonly nodes: Node[]; readonly poseBones: ReadonlyMap<Slug, Record<Slug, TransformPatch>>; readonly clipBones: ReadonlyMap<Slug, Channel[]> } {
+/** 🦴️ The plan of the skeleton shared by every scene: bone nodes, the bone patches of every pose, and per clip the bone tracks its `consume` streams (root translation always, as the root moves; a looping clip's root translation carries its per-cycle travel). */
+function skeletonPlan(asset: Asset, instants: Instants, tap?: SharedModelOptions["onSample"]): { readonly nodes: Node[]; readonly poseBones: ReadonlyMap<Slug, Record<Slug, TransformPatch>>; readonly consume: Consumer; readonly tracksOf: (clip: number) => TimedTrack[] } {
   const nodes = skeletonOf(asset);
   const boneIds = nodes.map((n) => n.id);
-  const baseOf = new Map(nodes.map((n) => [n.id, n]));
+  const baseOf = new Map(nodes.map((n) => [n.id, { translation: n.translation as Triple, rotation: n.rotation as Local["rotation"], scale: n.scale as Triple } as Local]));
   const poseBones = new Map<Slug, Record<Slug, TransformPatch>>();
   for (const { pose, state } of instants.poses) {
     const locals = modelNodePoseOf(state);
@@ -385,30 +455,39 @@ function skeletonModel(asset: Asset, instants: Instants): { readonly nodes: Node
     for (const id of boneIds) patches[id] = { translation: locals[id]!.translation, rotation: locals[id]!.rotation };
     poseBones.set(pose, patches);
   }
-  const clipBones = new Map<Slug, Channel[]>();
-  for (const { clip, times, instants: frames } of instants.clips) {
-    const played = asset.clips.find((candidate) => candidate.id === clip)!;
-    const query = frames[0]!.query;
-    const climbs = query.kind === "clip" && query.space === "world" && (played.inPlaceVelocity?.upMS ?? 0) !== 0;
-    const locals = frames.map((f) => modelNodePoseOf(f.state));
-    const out: Channel[] = [];
-    for (const bone of boneIds) {
-      const node = baseOf.get(bone)!;
-      const base: Local = { translation: node.translation as Triple, rotation: node.rotation as Local["rotation"], scale: node.scale as Triple };
-      const channels = nodeChannels(bone, times, locals.map((l) => ({ translation: l[bone]!.translation, rotation: l[bone]!.rotation, scale: base.scale })), base, bone === asset.rig.root ? ["translation"] : []);
-      if (bone === asset.rig.root && played.loop && locals.length > 1) {
-        const first = locals[0]![bone]!.translation, last = locals[locals.length - 1]![bone]!.translation;
-        const delta: Triple = [last[0] - first[0], climbs ? last[1] - first[1] : 0, last[2] - first[2]];
-        out.push(...channels.map((channel) => "node" in channel.target && channel.target.path === "translation" && Math.hypot(...delta) > 1e-9 ? { ...channel, cycleTranslation: delta } : channel));
-      } else out.push(...channels);
+  const sinks = instants.clips.map(() => new Map(boneIds.map((bone) => [bone, nodeSink(bone, baseOf.get(bone)!, ["translation", "rotation"], bone === asset.rig.root ? ["translation"] : [])] as const)));
+  const climbs = instants.clips.map(() => false);
+  const consume: Consumer = (c, k, instant) => {
+    const locals = modelNodePoseOf(instant.state);
+    if (k === 0) {
+      const played = asset.clips.find((candidate) => candidate.id === instants.clips[c]!.clip)!;
+      climbs[c] = instant.query.kind === "clip" && instant.query.space === "world" && (played.inPlaceVelocity?.upMS ?? 0) !== 0;
     }
-    clipBones.set(clip, out);
-  }
-  return { nodes, poseBones, clipBones };
+    const timeS = instants.clips[c]!.times[k]!;
+    for (const [bone, sink] of sinks[c]!) {
+      sink.push(timeS, locals[bone]!);
+      if (tap !== undefined) for (const path of ["translation", "rotation"] as const) tap(instants.clips[c]!.clip, timeS, { node: bone, path }, locals[bone]![path]);
+    }
+  };
+  const tracksOf = (c: number): TimedTrack[] => {
+    const played = asset.clips.find((candidate) => candidate.id === instants.clips[c]!.clip)!;
+    return boneIds.flatMap((bone) => {
+      const sink = sinks[c]!.get(bone)!;
+      const moving = sink.sinks.get("translation")!;
+      let cycle: Triple | undefined;
+      if (bone === asset.rig.root && played.loop && instants.clips[c]!.times.length > 1) {
+        const first = moving.first!, last = moving.last!;
+        const delta: Triple = [last[0]! - first[0]!, climbs[c] ? last[1]! - first[1]! : 0, last[2]! - first[2]!];
+        if (Math.hypot(...delta) > 1e-9) cycle = delta;
+      }
+      return sink.finish(cycle);
+    });
+  };
+  return { nodes, poseBones, consume, tracksOf };
 }
 
-/** 🪪️ A fragment in the ids of scene `scene`: every solid, material, glyph node and colour channel target gets the prefix `<scene>-`, and every solid rides on an identity child node `<scene>-<bone>` of its bone (the kernel's scene-specific mesh node), so scenes share the skeleton and nothing else. */
-function scoped(fragment: Fragment, scene: Slug, bones: ReadonlySet<Slug>): { readonly nodes: Node[]; readonly solids: Solid[]; readonly materials: Material[]; readonly variants: readonly Variant[]; readonly poses: ReadonlyMap<Slug, Record<Slug, TransformPatch>>; readonly channels: ReadonlyMap<Slug, Channel[]> } {
+/** 🪪️ A fragment in the ids of scene `scene`: every solid, material, glyph node and colour track target gets the prefix `<scene>-`, and every solid rides on an identity child node `<scene>-<bone>` of its bone (the kernel's scene-specific mesh node), so scenes share the skeleton and nothing else. */
+function scoped(fragment: Fragment, scene: Slug, bones: ReadonlySet<Slug>): { readonly nodes: Node[]; readonly solids: Solid[]; readonly materials: Material[]; readonly variants: readonly Variant[]; readonly poses: ReadonlyMap<Slug, Record<Slug, TransformPatch>>; readonly tracks: readonly (readonly TimedTrack[])[] } {
   const p = (id: Slug): Slug => scopedId(scene, id);
   const used = new Set<Slug>();
   const solids: Solid[] = fragment.solids.map((s) => {
@@ -421,9 +500,9 @@ function scoped(fragment: Fragment, scene: Slug, bones: ReadonlySet<Slug>): { re
   const variants: Variant[] = fragment.variants.map((v) => ({ ...v, bindings: Object.fromEntries(Object.entries(v.bindings).map(([from, to]) => [p(from), p(to)])) }));
   const rekey = (patches: Record<Slug, TransformPatch>): Record<Slug, TransformPatch> => Object.fromEntries(Object.entries(patches).map(([id, patch]) => [p(id), patch]));
   const poses = new Map([...fragment.poses].map(([id, patches]) => [id, rekey(patches)] as const));
-  const retarget = (channel: Channel): Channel => ("node" in channel.target ? { ...channel, target: { ...channel.target, node: p(channel.target.node) } } : { ...channel, target: { ...channel.target, material: p(channel.target.material) } });
-  const channels = new Map([...fragment.channels].map(([id, list]) => [id, list.map(retarget)] as const));
-  return { nodes: [...meshNodes, ...glyphs], solids, materials, variants, poses, channels };
+  const retarget = (track: TimedTrack): TimedTrack => ("node" in track.target ? { ...track, target: { ...track.target, node: p(track.target.node) } } : { ...track, target: { ...track.target, material: p(track.target.material) } });
+  const tracks = fragment.tracks.map((list) => list.map(retarget));
+  return { nodes: [...meshNodes, ...glyphs], solids, materials, variants, poses, tracks };
 }
 
 function titleOfPose(asset: Asset, id: Slug): Text {
@@ -441,10 +520,12 @@ export async function modelOf(asset: Asset, options: ModelOptions, operation: Op
   const volume = styled === undefined ? authoredAt(asset.volumes, options.scale, asset.id) : styledAt(styled, options.scale, asset.id);
   const request = resolveRequest(asset, options);
   const instants = await instantsOf(asset, request, options, { thermal: mode === "thermal", structure: mode === "structure" }, operation);
-  const skeleton = skeletonModel(asset, instants);
-  const fragment = fragmentOf(asset, volume, mode, instants, options, styled?.style);
+  const skeleton = skeletonPlan(asset, instants, options.onSample);
+  const plan = fragmentPlan(asset, volume, mode, instants, options, styled?.style);
+  await playClips(instants, [skeleton.consume, plan.consume], operation);
+  const fragment = plan.finish();
   const poses: Pose[] = instants.poses.map(({ pose }) => ({ id: pose, title: titleOfPose(asset, pose), nodes: { ...skeleton.poseBones.get(pose)!, ...fragment.poses.get(pose)! } }));
-  const animations: Animation[] = instants.clips.map(({ clip }) => animationOf(asset.clips.find((c) => c.id === clip)!, [...skeleton.clipBones.get(clip)!, ...(fragment.channels.get(clip) ?? [])]));
+  const animations: Animation[] = instants.clips.map(({ clip }, c) => animationOf(asset.clips.find((candidate) => candidate.id === clip)!, [...skeleton.tracksOf(c), ...fragment.tracks[c]!]));
   operation.report(1);
   return {
     version: "semio.model/v1",
@@ -472,7 +553,7 @@ export async function modelOfAsset(asset: Asset, options: AssetModelOptions, ope
   const bodies = new Map(scales.map((scale) => [scale, styling === undefined ? undefined : styledAt(styling, scale, asset.id)] as const));
   const request = resolveRequest(asset, options);
   const instants = await instantsOf(asset, request, options, { thermal: true, structure: true }, operation);
-  const skeleton = skeletonModel(asset, instants);
+  const skeleton = skeletonPlan(asset, instants, options.onSample);
   const bones = new Set(skeleton.nodes.map((n) => n.id));
   const scenes: Scene[] = [];
   const nodes: Node[] = [...skeleton.nodes];
@@ -481,29 +562,34 @@ export async function modelOfAsset(asset: Asset, options: AssetModelOptions, ope
   const materials: Material[] = [];
   const variantBindings = new Map<View, { title: Text; bindings: Record<Slug, Slug> }>(VIEWS.map((view) => [view, { title: VIEW_TITLES[view], bindings: {} }]));
   const poseGlyphs = new Map<Slug, Record<Slug, TransformPatch>>(instants.poses.map(({ pose }) => [pose, {}]));
-  const clipChannels = new Map<Slug, Channel[]>(instants.clips.map(({ clip }) => [clip, []]));
+  const clipTracks = instants.clips.map((): TimedTrack[] => []);
   const notes: Text[] = [];
-  for (const volume of volumes) {
+  const plans: { readonly volume: AuthoredVolume; readonly mode: Mode; readonly id: Slug; readonly plan: ReturnType<typeof fragmentPlan> }[] = [];
+  for (const volume of volumes)
     for (const mode of MODES) {
       if (operation.cancelled()) throw new CancelledError();
       await yieldToLoop();
-      const id = sceneIdOf(volume.denominator, mode);
       const styledBody = mode === "body" ? bodies.get(volume.denominator) : undefined;
-      const fragment = fragmentOf(asset, styledBody ?? volume, mode, instants, options, styledBody === undefined ? undefined : styling!.style);
-      const scene = scoped(fragment, id, bones);
-      for (const node of scene.nodes) (node.tags?.includes("glyph") === true ? glyphNodes : nodes).push(node);
-      solids.push(...scene.solids);
-      materials.push(...scene.materials);
-      for (const variant of scene.variants) Object.assign(variantBindings.get(variant.id as View)!.bindings, variant.bindings);
-      for (const [pose, patches] of scene.poses) Object.assign(poseGlyphs.get(pose)!, patches);
-      for (const [clip, list] of scene.channels) clipChannels.get(clip)!.push(...list);
-      scenes.push({ id, title: { en: `1:${volume.denominator} ${MODE_TITLES[mode].en}`, de: `1:${volume.denominator} ${MODE_TITLES[mode].de}` }, nodes: [...new Set(scene.solids.map((s) => s.node))], tags: [`scale-${volume.denominator}`, mode] });
-      if (mode === "body") notes.push(...fragment.notes.map((t) => ({ en: `1:${volume.denominator}: ${t.en}`, de: `1:${volume.denominator}: ${t.de}` })));
+      plans.push({ volume, mode, id: sceneIdOf(volume.denominator, mode), plan: fragmentPlan(asset, styledBody ?? volume, mode, instants, options, styledBody === undefined ? undefined : styling!.style) });
     }
+  await playClips(instants, [skeleton.consume, ...plans.map(({ plan }) => plan.consume)], operation);
+  for (const { volume, mode, id, plan } of plans) {
+    if (operation.cancelled()) throw new CancelledError();
+    await yieldToLoop();
+    const fragment = plan.finish();
+    const scene = scoped(fragment, id, bones);
+    for (const node of scene.nodes) (node.tags?.includes("glyph") === true ? glyphNodes : nodes).push(node);
+    solids.push(...scene.solids);
+    materials.push(...scene.materials);
+    for (const variant of scene.variants) Object.assign(variantBindings.get(variant.id as View)!.bindings, variant.bindings);
+    for (const [pose, patches] of scene.poses) Object.assign(poseGlyphs.get(pose)!, patches);
+    scene.tracks.forEach((list, c) => clipTracks[c]!.push(...list));
+    scenes.push({ id, title: { en: `1:${volume.denominator} ${MODE_TITLES[mode].en}`, de: `1:${volume.denominator} ${MODE_TITLES[mode].de}` }, nodes: [...new Set(scene.solids.map((s) => s.node))], tags: [`scale-${volume.denominator}`, mode] });
+    if (mode === "body") notes.push(...fragment.notes.map((t) => ({ en: `1:${volume.denominator}: ${t.en}`, de: `1:${volume.denominator}: ${t.de}` })));
   }
   nodes.push(...glyphNodes);
   const poses: Pose[] = instants.poses.map(({ pose }) => ({ id: pose, title: titleOfPose(asset, pose), nodes: { ...skeleton.poseBones.get(pose)!, ...poseGlyphs.get(pose)! } }));
-  const animations: Animation[] = instants.clips.map(({ clip }) => animationOf(asset.clips.find((c) => c.id === clip)!, [...skeleton.clipBones.get(clip)!, ...clipChannels.get(clip)!]));
+  const animations: Animation[] = instants.clips.map(({ clip }, c) => animationOf(asset.clips.find((candidate) => candidate.id === clip)!, [...skeleton.tracksOf(c), ...clipTracks[c]!]));
   operation.report(1);
   return {
     version: "semio.model/v1",

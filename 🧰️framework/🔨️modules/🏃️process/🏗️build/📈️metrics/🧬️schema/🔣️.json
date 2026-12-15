@@ -70,6 +70,7 @@
         "local-cache": {"label": {"en": "Hot cache of the machine", "de": "Heißer Cache der Maschine"}},
         "remote-cache": {"label": {"en": "Remote cache answers seen by this machine's clients", "de": "Antworten des Remote-Caches an die Clients dieser Maschine"}},
         "remote-cache-refusals": {"label": {"en": "Remote cache refusal reasons seen by this machine's clients", "de": "Ablehnungsgründe des Remote-Caches an die Clients dieser Maschine"}},
+        "remote-cache-misses": {"label": {"en": "Why the remote cache answered lookups of this machine's clients with a miss", "de": "Warum der Remote-Cache Suchen der Clients dieser Maschine mit einem Fehlgriff beantwortet hat"}},
         "offload-counters": {"label": {"en": "Offload counters", "de": "Auslagerungszähler"}},
         "cache-skip-reasons": {"label": {"en": "Unit cache skip reasons", "de": "Überspringgründe des Einheiten-Caches"}},
         "offload-reasons": {"label": {"en": "Offload decline reasons", "de": "Ablehnungsgründe der Auslagerung"}},

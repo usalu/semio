@@ -74,7 +74,8 @@ function tokenize(source: string): Token[] {
 
 class Cursor {
   private index = 0;
-  constructor(private readonly tokens: readonly Token[]) {}
+  private readonly tokens: readonly Token[];
+  constructor(tokens: readonly Token[]) {this.tokens=tokens;}
   peek(): Token { return this.tokens[this.index]!; }
   at(text: string): boolean { const token = this.peek(); return token.kind !== "value" && token.text === text; }
   next(): Token { return this.tokens[this.index++]!; }

@@ -9,7 +9,7 @@ const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:32,totalMega
 
 test("exclusive staging keys constrain only competing work and do not block owner growth",()=>{
  for(const row of fixture.cases as {id:string;grants:{id:string;key?:string;reserved?:number;observed?:number;admitted?:number}[];waiters:{id:string;key?:string;grow?:boolean;priority?:string;holder?:string;elastic?:boolean}[];expected:Partial<Record<string,string[]>>}[]){
-  const grants=row.grants.map(item=>({id:item.id,operation:"run",jobs:1,cpu:1,reservedMegabytes:item.reserved??256,admittedAtMs:item.admitted??0,observedMegabytes:item.observed??256,pid:1,bootAtMs:1,...item.key?{exclusiveKey:item.key}:{}} as HostGrantV1));
+  const grants=row.grants.map(item=>({id:item.id,operation:"run",jobs:1,cpu:1,reservedMegabytes:item.reserved??256,admittedAtMs:item.admitted??0,observedMegabytes:item.observed??256,priority:"interactive",pid:1,bootAtMs:1,...item.key?{exclusiveKey:item.key}:{}} as HostGrantV1));
   const waiters=row.waiters.map((item,index)=>({request:{id:item.id,operation:"run",priority:item.priority??"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:256,perJobMegabytes:0,cpuPerJob:1,...item.key?{exclusiveKey:item.key}:{},...item.holder?{holder:item.holder,elastic:item.elastic}:{}},arrivedAtMs:now-1000+index,pid:1,...item.grow?{grow:true,upgrade:true}:{}} as HostWaiterV1));
   const db=new Database(":memory:");db.run("CREATE TABLE active (id TEXT NOT NULL, key TEXT NOT NULL)");
   const oracle:Record<string,string[]>={},expectations=Object.entries(row.expected).flatMap(([id,expected])=>expected===undefined?[]:[[id,expected] as const]);

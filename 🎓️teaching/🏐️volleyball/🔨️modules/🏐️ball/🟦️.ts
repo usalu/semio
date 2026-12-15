@@ -299,7 +299,8 @@ const derivative = (y: Float64Array, o: Float64Array, p: Prepared, kappa: number
 class Stepper {
   private readonly k = [0, 1, 2, 3].map(() => new Float64Array(N));
   private readonly t = new Float64Array(N);
-  constructor(readonly p: Prepared, readonly kappa: number) {}
+  readonly p: Prepared;readonly kappa: number;
+  constructor(p: Prepared, kappa: number) {this.p=p;this.kappa=kappa;}
   step(y: Float64Array, h: number, out: Float64Array = y): void {
     const [k1, k2, k3, k4] = this.k as [Float64Array, Float64Array, Float64Array, Float64Array];
     const t = this.t;

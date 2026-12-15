@@ -18,7 +18,7 @@ export interface VerifiedPromotionDepsV1{
  readonly stage:(entry:string,generation:NxAuthorizerReadSessionV1)=>Promise<SealedResolutionV1|Readonly<{status:string;pointer:Readonly<{digest:string}>}>>;
  readonly commit:(entry:string,staged:SealedResolutionV1,tested:Readonly<Record<string,unknown>>|null)=>Promise<SealedResolutionV1>;
  readonly discard:(entry:string,staged:SealedResolutionV1)=>unknown;
- readonly run?:(candidate:Readonly<{store:SealedEntryV1;pointer:SealedPointerV1;pin?:string;pinned?:string}>)=>Promise<number|SealedNotRunV1>;
+ readonly run?:(candidate:Readonly<{store:SealedEntryV1;pointer:SealedPointerV1;pin?:string;pinned?:string;pinRoot?:string}>)=>Promise<number|SealedNotRunV1>;
 }
 
 const outcomeOfV1=(status:string):SealedStageOutcomeV1=>status==="staged"?"staged":status==="blocked"||status==="unstable"?status:status==="load-timeout"?"load-timeout":status==="busy"||status==="no-lock"?"lock-timeout":"current";
@@ -26,12 +26,12 @@ const outcomeOfV1=(status:string):SealedStageOutcomeV1=>status==="staged"?"stage
 /** ⚡️ How many entries are staged at once: the policy cap, a quarter of the cores and one per GiB of free memory, at least one. */
 export const stageParallelV1=(policy:SealedPolicyV1,cores=availableParallelism(),free=1<<40):number=>Math.max(1,Math.min(policy.promotion.verify.stageParallel,Math.floor(cores/4),Math.floor(free/1073741824)));
 /** 🏃️ Runs the start that asked for a verified promotion against the candidate group: the sealed door of the candidate (started by the one shared launcher), the candidate group pinned for it when there is one, and nested starts in `sealed` mode (a nested start must never promote). The status of the child; `undefined` when it could not start or did not end in time. */
-export function runCandidateDoorV1(root:string,argv:readonly string[],environment:NodeJS.ProcessEnv,policy:SealedPolicyV1,candidate:Readonly<{store:SealedEntryV1;pointer:SealedPointerV1;pin?:string;pinned?:string}>):Promise<number|SealedNotRunV1>{
+export function runCandidateDoorV1(root:string,argv:readonly string[],environment:NodeJS.ProcessEnv,policy:SealedPolicyV1,candidate:Readonly<{store:SealedEntryV1;pointer:SealedPointerV1;pin?:string;pinned?:string;pinRoot?:string}>):Promise<number|SealedNotRunV1>{
  const loader=readSealedLoaderV1(candidate.store,candidate.pointer);
  if(loader===undefined)return Promise.resolve({stage:"candidate-loader",kind:"loader-missing",line:candidate.store.entry});
  let readsGraph=false;try{readsGraph=repositoryCommandMemoryCappedV1(argv[0]==="repo"?argv.slice(1):argv,environment);}catch{}
  let detail:SealedDoorNotStartedV1|undefined;
- return runSealedDoorV1({onNotStarted:value=>{detail=value;},launch:capturedLoaderArgumentsV1(loader,[candidate.pointer.digest,"--semio-role=door",...argv],candidate.store.directory),snapshotPath:candidate.store.snapshot(candidate.pointer.digest),root,environment,readsGraph,...candidate.pin!==undefined&&candidate.pinned!==undefined?{pin:candidate.pin,pinned:candidate.pinned}:{},overrides:{[policy.modeVariable]:"sealed"},startReportMilliseconds:policy.startReportMilliseconds,timeoutMilliseconds:policy.promotion.verify.maximumMilliseconds}).then(status=>status??sealedNotRunOfDoorV1(detail??{stage:"spawn",exit:null,signal:null,error:"",line:""}));
+ return runSealedDoorV1({onNotStarted:value=>{detail=value;},launch:capturedLoaderArgumentsV1(loader,[candidate.pointer.digest,"--semio-role=door",...argv],candidate.store.directory),snapshotPath:candidate.store.snapshot(candidate.pointer.digest),root,environment,readsGraph,...candidate.pin!==undefined&&candidate.pinned!==undefined?{pin:candidate.pin,pinned:candidate.pinned,...candidate.pinRoot!==undefined?{pinRoot:candidate.pinRoot}:{}}:{},overrides:{[policy.modeVariable]:"sealed"},startReportMilliseconds:policy.startReportMilliseconds,timeoutMilliseconds:policy.promotion.verify.maximumMilliseconds}).then(status=>status??sealedNotRunOfDoorV1(detail??{stage:"spawn",exit:null,signal:null,error:"",line:""}));
 }
 
 /** 🧪️ Promotes with testing before sealing: every entry (the door and each kernel) is staged as an inert candidate, the start that asked for the promotion runs against the candidate group when it is a test operation of the policy, and only a green run moves the pointers (kernels, then door, then the group); any refusal, a failed run, a peer that promoted meanwhile or a failure while committing moves none, or puts back the pointers it moved. The promotion record of the door says what was tested. Answers the exit status of the start.

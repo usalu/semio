@@ -36,7 +36,9 @@ export class SceneLaneResourceReader {
   private reader: WindowResourceReader | undefined;
   private completeText: string | undefined;
 
-  constructor(private readonly lane: SceneResourceLane) {
+  private readonly lane: SceneResourceLane;
+  constructor(lane: SceneResourceLane) {
+    this.lane = lane;
     this.reader = new WindowResourceReader(lane.segments[0]!.page.resource);
   }
 

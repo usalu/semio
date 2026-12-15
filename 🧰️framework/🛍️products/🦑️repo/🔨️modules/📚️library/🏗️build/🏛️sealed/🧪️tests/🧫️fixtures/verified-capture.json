@@ -1,0 +1,8 @@
+{
+  "specifiers": [
+    {"path": "a.ts", "text": "import a from\"./a.ts\";import b from\"./b.json\"with{type:\"json\"};export const x=[a,b];", "expect": "./a.ts\n./b.json"},
+    {"path": "a.ts", "text": "export const x=1;", "expect": ""},
+    {"path": "a.ts", "text": "import{y}from\"./y.ts\";export*from\"./z.ts\";const l=()=>import(\"./lazy.ts\");", "expect": "./lazy.ts\n./y.ts\n./z.ts"},
+    {"path": "a.ts", "text": "// import \"./commented.ts\"\nexport const x=1;", "expect": ""}
+  ]
+}

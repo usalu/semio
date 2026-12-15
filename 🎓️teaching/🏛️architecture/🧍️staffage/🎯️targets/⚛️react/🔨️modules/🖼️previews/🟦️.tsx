@@ -127,6 +127,7 @@ function PreviewDrawing({ asset, clock, query, view, viewpoint, scale, language 
   const ink = useRef<HTMLDivElement>(null);
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   const [fidelity, setFidelity] = useState<Drawing["fidelity"]>();
+  const [inked, setInked] = useState(false);
   const drawing = useMemo(() => {
     const options = depictionOptions({ view, style: "realistic", viewpoint, scale: { denominator: scale }, language, transparent: true, annotations: QUIET });
     const initial = query ?? defaultQuery(asset, 0);
@@ -142,6 +143,7 @@ function PreviewDrawing({ asset, clock, query, view, viewpoint, scale, language 
     const element = ink.current;
     if (element === null) return;
     let shown: Drawing["fidelity"] | undefined;
+    let inkedHere = false;
     return runFigure({
       element, clock, asset, options: drawing.options, wrapLoops: false, liveness: drawing.initial.kind === "pose" ? "still" : "budgeted",
       time: drawing.time,
@@ -149,6 +151,7 @@ function PreviewDrawing({ asset, clock, query, view, viewpoint, scale, language 
       animated: () => true,
       paint: (next) => {
         writeSvgMarkup(element, next.markup);
+        if (!inkedHere) setInked((inkedHere = true));
         if (shown !== next.fidelity) setFidelity((shown = next.fidelity));
       },
       fail: (error) => setFailure({ error }),
@@ -156,7 +159,7 @@ function PreviewDrawing({ asset, clock, query, view, viewpoint, scale, language 
   }, [asset, clock, drawing]);
   if (failure !== null) throw failure.error;
   return (
-    <div data-staffage-figure="" data-fit="contain" data-asset={asset.id} data-view={view} data-viewpoint={viewpoint} data-fidelity={fidelity} className="absolute inset-0 min-h-0 min-w-0 overflow-hidden">
+    <div data-staffage-figure="" data-fit="contain" data-asset={asset.id} data-view={view} data-viewpoint={viewpoint} data-fidelity={fidelity} className={cn("absolute inset-0 min-h-0 min-w-0 overflow-hidden", !inked && "animate-pulse bg-muted/40 motion-reduce:animate-none")}>
       <div ref={ink} className="absolute inset-0" />
       {fidelity === "conventional-symbol" ? <span data-fidelity-note="" style={{ position: "absolute", left: 2, bottom: 2, padding: "0 3px", fontSize: 10, lineHeight: 1.4, background: "rgba(127,127,127,0.25)", color: "inherit" }}>{word("conventionalSymbol", language)}</span> : null}
     </div>

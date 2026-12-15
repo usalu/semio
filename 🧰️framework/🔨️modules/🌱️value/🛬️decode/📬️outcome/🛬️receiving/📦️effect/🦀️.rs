@@ -7,7 +7,7 @@ pub trait NativeReceivingEffectError:crate::retirement::RetireOwned+Send+'static
  fn cause(&self)->Option<&ValueError>{None}}
 impl NativeReceivingEffectError for OriginalReceivingPrimary{fn receiving_progress(&self)->RetainedCloneProgress{self.retained_progress()}fn cause(&self)->Option<&ValueError>{self.primary.as_ref().or(self.quote_refusal.as_ref()).or(self.allocation_refusal.as_ref()).or(self.work_refusal.as_ref()).or(self.work_overrun.as_ref()).or(self.receipt_refusal.as_ref())}}
 impl NativeReceivingEffectError for ValueError{fn receiving_progress(&self)->RetainedCloneProgress{self.retained_progress()}fn cause(&self)->Option<&ValueError>{Some(self)}}
-impl NativeReceivingEffectError for semio_framework_value_retirement::OriginalRetirementFailure{fn receiving_progress(&self)->RetainedCloneProgress{self.retained_progress()}}
+impl NativeReceivingEffectError for semio_framework_value_retirement::OriginalRetirementFailure{fn receiving_progress(&self)->RetainedCloneProgress{self.retained_progress()}fn cause(&self)->Option<&ValueError>{self.primary().or(self.work_refusal()).or(self.receipt_refusal()).or_else(||self.allocation_refusal().and_then(|refusal|refusal.owned())).or_else(||self.child().and_then(NativeReceivingEffectError::cause))}}
 /// 🛂️ Borrows an original settled Post and its finished Work proof.
 pub struct OriginalConstructionPostProof<'a> {
     status: control::OriginalConstructionAcceptStatus,

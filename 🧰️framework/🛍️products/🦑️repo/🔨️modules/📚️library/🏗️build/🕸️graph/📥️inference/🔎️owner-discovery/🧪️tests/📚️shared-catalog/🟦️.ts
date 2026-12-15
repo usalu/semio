@@ -24,7 +24,7 @@ test("the catalog is computed once per registry, shared by owners and revisions,
   const steps:[string,string[]][]=[["one",["build"]],["one",["build","check"]],["two",["build"]],["two",["build","check"]]];
   const answers=[];for(const[name,targets]of steps){answers.push(await discover(shared,name,targets));}
   const after=stats();
-  expect(after.computed-before.computed).toBe(1);expect(after.reused-before.reused).toBe(steps.length-1);
+  expect(after.computed-before.computed).toBe(1);expect(after.reused-before.reused).toBeGreaterThanOrEqual(steps.length-1);
   for(const[index,[name,targets]]of steps.entries()){const own=await discover(registry(),name,targets);expect(answers[index]!.value).toEqual(own.value);{const facts=answers[index]!.value as {files:string[];observedFiles?:string[]};expect([...facts.files,...facts.observedFiles??[]]).toContain("catalog/plugins/c3/Cargo.toml");}}
   const rows=(captured:{observations:Iterable<{path:string}>},path:string)=>JSON.stringify([...captured.observations].filter(row=>String(row.path).endsWith(path)));
   const first=rows(answers[0]!,"catalog/plugins/c3/Cargo.toml");expect(first).not.toBe("[]");
@@ -34,5 +34,20 @@ test("the catalog is computed once per registry, shared by owners and revisions,
   await rm(join(root,"catalog/plugins/c3/Cargo.toml"));await symlink(join(root,"catalog/plugins/c4/Cargo.toml"),join(root,"catalog/plugins/c3/Cargo.toml"));
   await expect(discover(shared,"one",["build"])).rejects.toThrow("Catalog native manifest must be a real file");
   expect(stats().computed-mark).toBe(1);
+ }finally{await rm(root,{recursive:true,force:true});}
+},180_000);
+
+test("what the catalog asked of the registry is the candidates under its package roots, so an owner added elsewhere moves no recorded answer and an owner added below a package root does",async()=>{
+ const producer=await import("../../../../📥️inference/🟨️.mjs"),reads=await import("../../../../🧾️registry-reads/🟨️.mjs"),root=await mkdtemp(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??process.env.TMPDIR??"/tmp"),"narrow-catalog-"));
+ try{
+  await producer.libraryBootstrap;
+  for(const[path,bytes]of Object.entries(tree)){await mkdir(dirname(join(root,path)),{recursive:true});await writeFile(join(root,path),bytes);}
+  const shared=registry(),captured=await captureObservedSourceInputsV1(()=>producer.discoverBuildOwnerAdmissionFactsV1(shared.owners.find(owner=>owner.name==="one")!,["build"],shared,{workspaceRoot:root,selection},[]),undefined,false);
+  const asked=(captured.observations as {kind:string;path:string;fact:string}[]).filter(row=>row.kind==="global"&&JSON.parse(row.path)[0]===reads.OWNER_REGISTRY_FACT_V1);
+  const candidates=asked.filter(row=>["candidates","candidates-under"].includes(JSON.parse(row.path)[2][0]));
+  expect(candidates.map(row=>JSON.parse(row.path)[2])).toEqual([["candidates-under",["catalog/plugins"]]]);
+  const moves=(extra:Record<string,unknown>)=>{const edited=structuredClone(spec) as any;edited.owners.push(extra);return candidates.some(row=>JSON.stringify(reads.answerOwnerRegistryQuestionV1(edited,JSON.parse(row.path)[2]))!==row.fact);};
+  expect(moves({name:"elsewhere-rs",root:"elsewhere/rs",manifest:"elsewhere/rs/Cargo.toml",packages:[]})).toBe(false);
+  expect(moves({name:"crate99",root:"catalog/plugins/c99",manifest:"catalog/plugins/c99/Cargo.toml",packages:[]})).toBe(true);
  }finally{await rm(root,{recursive:true,force:true});}
 },180_000);

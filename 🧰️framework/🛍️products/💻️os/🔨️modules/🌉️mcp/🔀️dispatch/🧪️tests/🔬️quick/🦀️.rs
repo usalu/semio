@@ -10,6 +10,7 @@ use semio_ui_locale::Locale;
 use semio_ui_locale::Terminology;
 use std::sync::Arc;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 #[cfg(any(test, feature = "testkit"))]
 use semio_os_mcp_capabilities::source_builders;
 use crate::actions::{ActionAdapter, INSTANCE_BUSY_MAX_ATTEMPTS};
@@ -835,6 +836,43 @@ fn run_inference_maps_a_stale_generation_to_a_revision_conflict() {
     let command = InferCommand { plugin_id: "neutral".into(), artifact_kind: "test.neutral.record".into(), inference_schema: "test.neutral.record.compute".into(), document_generation:3,retained_policy:semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:3,maximum_capacity_bytes:129,maximum_release_bytes:4096,maximum_depth:2}, revision:7,cancellation_id:"original stale cancellation".into(),work_units:1,maximum_elapsed_milliseconds:13,canonical_payload:Vec::new(),artifact_id:String::new(),artifact_document:None,cancel:InferenceCancel::default() };
     let error = adapter.run_inference(0, command).unwrap_err();
     assert_eq!(error.code, GatewayErrorCode::RevisionConflict);
+}
+
+fn blocking_command(cancellation_id: &str) -> InferCommand {
+    InferCommand { plugin_id: "gis".into(), artifact_kind: "s.gis.gismap".into(), inference_schema: "s.gis.gismap.inference".into(), document_generation: 0, retained_policy: semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 3, maximum_capacity_bytes: 129, maximum_release_bytes: 4096, maximum_depth: 2 }, revision: 0, cancellation_id: cancellation_id.into(), work_units: 1, maximum_elapsed_milliseconds: 120000, canonical_payload: Vec::new(), artifact_id: String::new(), artifact_document: None, cancel: InferenceCancel::default() }
+}
+
+#[test]
+fn a_running_inference_stops_only_through_its_token_within_a_bound_and_never_occupies_the_shared_channel() {
+    let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
+    channel.block_inference_until_cancelled();
+    let lane = channel.clone();
+    adapter.bind_inference_lane(Arc::new(move || ArtifactChannels::Mock(lane.clone())));
+    let adapter = Arc::new(adapter);
+    let (first, second) = (blocking_command("first"), blocking_command("second"));
+    let (first_token, second_token) = (first.cancel.activation().cancel().clone(), second.cancel.activation().cancel().clone());
+    let run = |command: InferCommand| {
+        let adapter = Arc::clone(&adapter);
+        std::thread::spawn(move || adapter.run_inference(0, command))
+    };
+    let (first_run, second_run) = (run(first), run(second));
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(adapter.channel.try_lock().is_ok(), "a running inference must leave the shared channel free");
+    second_token.cancel_now();
+    let started = Instant::now();
+    while !second_run.is_finished() {
+        assert!(started.elapsed() < Duration::from_secs(1), "the second job must settle while the first still runs");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(second_run.join().unwrap().unwrap_err().code, GatewayErrorCode::Cancelled);
+    assert!(!first_run.is_finished(), "the first job has no stop but its own token");
+    first_token.cancel_now();
+    let started = Instant::now();
+    while !first_run.is_finished() {
+        assert!(started.elapsed() < Duration::from_secs(1), "the cancelled run must stop within the bound");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(first_run.join().unwrap().unwrap_err().code, GatewayErrorCode::Cancelled);
 }
 
 //#endregion 💡️Inference

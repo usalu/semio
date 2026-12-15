@@ -276,6 +276,8 @@ pub trait ErasedWindowTransientStoreOwner: Send {
     fn capture(&mut self, window_id: &str, document_generation: u64) -> Result<WindowTransientAuthority, Fault>;
     fn capture_original_header(&mut self,window_id:&str,document_generation:u64,cx:&mut semio_framework_job::StepContext<'_>,admission:&mut semio_framework_job::OriginalConstructionAdmission,output:&mut Option<WindowTransientAuthority>)->Result<bool,semio_framework_job::OriginalTurnFailure>;
     fn capture_generation(&self,window_id:&str)->Option<u64>;
+    #[doc(hidden)]
+    fn write_latest(&mut self, window_id: &str, mutation: &dyn ErasedWindowMutationValue) -> Result<store::os_store::one_item::LaneItemReceipt, Fault>;
 
     fn refresh_demands(&self,authority:&WindowTransientAuthority,body:usize)->Result<RetirementDemand,ValueError>;
     fn refresh(&mut self,authority:&mut WindowTransientAuthority,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<semio_plugin_window_config_mutation::WindowAuthorityRefreshStep,Fault>;
@@ -338,6 +340,7 @@ impl<O: WindowTransientOwner> TypedWindowTransientStoreOwner<O> {
 
 impl<O: WindowTransientOwner> ErasedWindowTransientStoreOwner for TypedWindowTransientStoreOwner<O> {
     fn capture_generation(&self,window_id:&str)->Option<u64>{self.partitions.get(window_id).map(|partition|partition.store.generation_now())}
+    fn write_latest(&mut self, window_id: &str, mutation: &dyn ErasedWindowMutationValue) -> Result<store::os_store::one_item::LaneItemReceipt, Fault> { self.write_latest_typed(window_id, mutation) }
     fn capture_original_header(&mut self,window_id:&str,document_generation:u64,cx:&mut semio_framework_job::StepContext<'_>,admission:&mut semio_framework_job::OriginalConstructionAdmission,output:&mut Option<WindowTransientAuthority>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         let fresh=!self.partitions.contains_key(window_id);
         let copy=2*size_of::<WindowTransientAuthority>()+size_of::<WindowTransientSnapshot>()+size_of::<Arc<dyn store::ArtifactOwnedValueRetirementFactory<O::Mutation>>>();let capacity=CapturedWindowMutationIssuer::birth_bytes::<O::Mutation>()+usize::from(fresh)*size_of::<WindowTransientPartition<O>>();
@@ -720,6 +723,10 @@ impl<T> TransientView<'_, T> {
         self.window.and_then(WindowTransientSnapshot::get::<O>)
     }
 }
+
+#[path="✍️ephemeral-write/🦀️.rs"]
+mod ephemeral_write;
+pub use ephemeral_write::{EphemeralWrite,EPHEMERAL_WRITE_MAXIMUM};
 
 #[path="🎟️capture/🦀️.rs"]
 mod original_capture;

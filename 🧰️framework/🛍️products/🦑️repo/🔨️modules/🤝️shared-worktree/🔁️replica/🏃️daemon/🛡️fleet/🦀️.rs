@@ -13,14 +13,14 @@ use semio_framework_replica_engine::Replica;
 use semio_framework_replica_journal::read::read_flat_heads;
 use semio_framework_trust::{Part, Tracker, Trust};
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, mpsc::{channel, Receiver, RecvTimeoutError, Sender}, Arc, Mutex, MutexGuard}, thread, time::Duration};
+use std::{collections::BTreeMap, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, mpsc::{channel, Receiver, RecvTimeoutError, Sender}, Arc, Mutex, MutexGuard}, thread, time::Duration};
 
 use crate::{report, update::Updater};
 
 fn held(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> { shared.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) }
 
 #[derive(Default)]
-struct Shared { latency: Option<Value>, event_source: Option<Value>, store_ok: bool, failures: Vec<(String, u64, u64)>, busy: bool, events: Vec<Event> }
+struct Shared { faults: Vec<Value>, latency: Option<Value>, event_source: Option<Value>, store_ok: bool, failures: Vec<(String, u64, u64)>, busy: bool, events: Vec<Event> }
 
 struct Inputs { worktree: PathBuf, view: Arc<Mutex<View>>, native: Option<Updater>, shared: Arc<Mutex<Shared>>, probe: NativeProbe, exe: Option<String>, store: PathBuf, origin: String, group: String, running: String, first: Option<(String, u64)> }
 
@@ -83,6 +83,7 @@ impl Ports for Inputs {
     fn refused(&mut self, digest: &str, reason: &str) { let _ = publish_refusal(&self.store, &self.origin, digest, reason, self.now()); }
     fn git(&mut self) -> Option<GitFacts> { Some(GitFacts { present: false, head: None, commit: None, index_tree: None, observation: None }) }
     fn failures(&self) -> Vec<(String, u64, u64)> { held(&self.shared).failures.clone() }
+    fn faults(&self) -> Vec<Value> { held(&self.shared).faults.clone() }
     fn latency(&self) -> Value { held(&self.shared).latency.clone().unwrap_or_else(semio_framework_attest::record::silent_latency) }
     fn event_source(&self) -> Option<Value> { held(&self.shared).event_source.clone() }
     /// 🚪️ This code attests the publish level of its schema policy, so that a receiving replica does not hold its events as those of an old build.
@@ -106,7 +107,7 @@ impl ConvergePorts for Machine {
 }
 
 /// 🛡️ The fleet duties of one daemon.
-pub struct Fleet { first: Arc<AtomicBool>, view: Arc<Mutex<View>>, stop: Arc<AtomicBool>, shared: Arc<Mutex<Shared>>, work: Sender<Work>, done: Receiver<Done>, idle: Arc<AtomicBool>, running: String, trust: Tracker, noted: BTreeMap<String, u64>, origin: String, restart: bool, digest: report::ManifestDigest, digest_at: Option<(u64, u64, (String, u64, u64))> }
+pub struct Fleet { first: Arc<AtomicBool>, view: Arc<Mutex<View>>, stop: Arc<AtomicBool>, shared: Arc<Mutex<Shared>>, work: Sender<Work>, done: Receiver<Done>, idle: Arc<AtomicBool>, running: String, trust: Tracker, noted: BTreeMap<String, u64>, origin: String, restart: bool, digest: report::ManifestDigest, digest_at: Option<(u64, u64, (String, u64, u64))>, rounds: Arc<AtomicU64> }
 
 /// 🩺️ What one round of the fleet duties needs from the replica, copied so that the round can run on the thread of the duties.
 struct Work { snapshot: Snapshot, now: u64 }
@@ -150,7 +151,8 @@ impl Fleet {
         let running = attester.running().to_owned();
         let mut core = Core { phase, store: settings.store.clone(), attester, converge: Converge::new(machine), view: view.clone(), shared: shared.clone(), origin: settings.origin.clone(), judged: 0 };
         let ((work, incoming), (outgoing, done), idle) = (channel::<Work>(), channel::<Done>(), Arc::new(AtomicBool::new(true)));
-        let ready = idle.clone();
+        let (ready, rounds) = (idle.clone(), Arc::new(AtomicU64::new(0)));
+        let counted = rounds.clone();
         thread::spawn(move || {
             let mut latest: Option<(Work, u64)> = None;
             loop {
@@ -165,17 +167,24 @@ impl Fleet {
                 if now.saturating_sub(*received) > SNAPSHOT_STALE_MILLISECONDS { snapshot.sync = false; }
                 let result = core.round(Work { snapshot, now });
                 ready.store(true, Ordering::Release);
+                counted.fetch_add(1, Ordering::Relaxed);
                 if outgoing.send(result).is_err() { break; }
             }
         });
-        Self { first, view, stop, shared, work, done, idle, running, trust: Tracker::new(), noted: BTreeMap::new(), origin: settings.origin.clone(), restart: false, digest: report::ManifestDigest::default(), digest_at: None }
+        Self { first, view, stop, shared, work, done, idle, running, trust: Tracker::new(), noted: BTreeMap::new(), origin: settings.origin.clone(), restart: false, digest: report::ManifestDigest::default(), digest_at: None, rounds }
     }
+
+    /// 🔢️ How many rounds of the duties ran: one at least every heartbeat, so a test waits for rounds and not for seconds.
+    pub fn rounds(&self) -> u64 { self.rounds.load(Ordering::Relaxed) }
 
     /// 🔏️ The digest of the code that runs.
     pub fn code(&self) -> String { self.running.clone() }
 
     /// 🔏️ The trust record for the health file.
     pub fn trust(&self) -> Trust { self.trust.record() }
+
+    /// 🚧️ Feeds the findings of the faults of the engine that the next attestation states (the first five).
+    pub fn faults(&mut self, list: &[Value]) { held(&self.shared).faults = list.iter().take(5).cloned().collect(); }
 
     /// 🚨️ Feeds the failure list; a failure that can make the manifest wrong loses the trust.
     pub fn failures(&mut self, list: &[(String, u64, u64)], now: u64) {

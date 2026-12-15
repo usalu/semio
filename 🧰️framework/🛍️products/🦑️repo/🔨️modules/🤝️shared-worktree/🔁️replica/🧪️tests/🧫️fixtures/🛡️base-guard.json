@@ -1,0 +1,68 @@
+{
+  "description": "Language-agnostic scenario of the base-content guard (`BaseGuardCase`): a receiver holds the base text of `path`, its disk is then overwritten with `disk` and the sender publishes `newest`. Only content decides, never age: a disk file whose bytes the fleet published before (`published`: a copy another machine holds, a version of the path) carries no work, so the entry replaces it and nothing is published back; any other disk content is a local edit however old its modification time is (`diskAgeSeconds`, `appliedAgeSeconds` are kept to prove that the clock decides nothing): it is kept and conflicts with the entry: the local file is untouched (event `held-back`) and publishes on top; only a stale writer (`stale-base`) and a change-set member that conflicts open a held conflict (`conflict-detected`) that publishes nothing until `--resolve` closes it. The applied row of the receiver is stamped `appliedAgeSeconds` ago.",
+  "path": "held.txt",
+  "base": "base text",
+  "newest": "newest text of the sender",
+  "cases": [
+    {
+      "name": "an old-stamped edit nobody published is kept, never replaced by age",
+      "disk": "an older clone copy of the file",
+      "diskAgeSeconds": 3600,
+      "published": false,
+      "expect": {
+        "receiver": "an older clone copy of the file",
+        "sender": "an older clone copy of the file",
+        "kept": true
+      },
+      "appliedAgeSeconds": 0
+    },
+    {
+      "name": "a fresh local edit is kept like an old one",
+      "disk": "a fresh local edit",
+      "diskAgeSeconds": 0,
+      "published": false,
+      "expect": {
+        "receiver": "a fresh local edit",
+        "sender": "a fresh local edit",
+        "kept": true
+      },
+      "appliedAgeSeconds": 0
+    },
+    {
+      "name": "an old copy whose content the fleet already published is replaced by the newest entry and never published again",
+      "disk": "an older clone copy of the file",
+      "diskAgeSeconds": 3600,
+      "published": true,
+      "expect": {
+        "receiver": "newest text of the sender",
+        "sender": "newest text of the sender",
+        "kept": false
+      },
+      "appliedAgeSeconds": 0
+    },
+    {
+      "name": "a local edit written after the apply is kept and published although its entry makes it look ten minutes old",
+      "disk": "a local edit of the hours before",
+      "diskAgeSeconds": 400,
+      "published": false,
+      "expect": {
+        "receiver": "a local edit of the hours before",
+        "sender": "a local edit of the hours before",
+        "kept": true
+      },
+      "appliedAgeSeconds": 600
+    },
+    {
+      "name": "an edit written after the apply whose bytes the fleet published before is still replaced by the newest entry",
+      "disk": "an older clone copy of the file",
+      "diskAgeSeconds": 400,
+      "published": true,
+      "expect": {
+        "receiver": "newest text of the sender",
+        "sender": "newest text of the sender",
+        "kept": false
+      },
+      "appliedAgeSeconds": 600
+    }
+  ]
+}

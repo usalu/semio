@@ -14,7 +14,8 @@ declare module "../🧩️hub/🟦️.ts" {
 /** 🚀️ Reserves the child, activates it on the exact socket Session and opens the guest instance. */
 export class ReservationGuestActivation {
   private readonly session: ReservationSession;
-  constructor(private readonly hub: ReservationHub) { this.session = hub.session; }
+  private readonly hub: ReservationHub;
+  constructor(hub: ReservationHub) {this.hub=hub; this.session = hub.session; }
 
   async reserve(): Promise<void> {
     const fields = this.session.lease.fields();

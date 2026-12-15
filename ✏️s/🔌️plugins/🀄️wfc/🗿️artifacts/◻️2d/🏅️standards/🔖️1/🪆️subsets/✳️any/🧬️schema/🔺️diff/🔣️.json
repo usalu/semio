@@ -7,6 +7,7 @@
   "required": [
     "schema",
     "seed",
+    "solver",
     "slots",
     "edges",
     "tiles",
@@ -28,6 +29,119 @@
         {
           "type": "integer",
           "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "solver": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "heuristic",
+            "restart",
+            "maxAttempts"
+          ],
+          "properties": {
+            "heuristic": {
+              "type": "string",
+              "enum": [
+                "weighted-entropy",
+                "mrv",
+                "scanline"
+              ]
+            },
+            "maxBacktracks": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "restart": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "never",
+                    "fixed",
+                    "geometric",
+                    "luby"
+                  ]
+                },
+                "base": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "factor": {
+                  "type": "number",
+                  "exclusiveMinimum": 1
+                }
+              },
+              "oneOf": [
+                {
+                  "properties": {
+                    "kind": {
+                      "const": "never"
+                    }
+                  },
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "base"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "factor"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "fixed",
+                        "luby"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "base"
+                  ],
+                  "not": {
+                    "required": [
+                      "factor"
+                    ]
+                  }
+                },
+                {
+                  "properties": {
+                    "kind": {
+                      "const": "geometric"
+                    }
+                  },
+                  "required": [
+                    "base",
+                    "factor"
+                  ]
+                }
+              ]
+            },
+            "maxAttempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          }
         },
         {
           "type": "null"

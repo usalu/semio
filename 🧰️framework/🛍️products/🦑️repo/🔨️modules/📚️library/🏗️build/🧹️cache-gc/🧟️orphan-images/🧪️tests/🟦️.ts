@@ -2,8 +2,11 @@
  * @see ../🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
+import {chmodSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {ORPHAN_IMAGE_POLICY_V1,orphanImageAttachedV1,orphanImageVerdictV1,sweepOrphanImagesV1,type OrphanImageAttachV1,type OrphanImagePortsV1} from "../🟦️.ts";
+import {ORPHAN_IMAGE_POLICY_V1,orphanImageAttachedV1,orphanImageVerdictV1,realOrphanImagePortsV1,sweepOrphanImagesV1,type OrphanImageAttachV1,type OrphanImagePortsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 const python=testPythonV1()??"python3",bools=[false,true],holderRows=[null,0,2];
@@ -57,4 +60,31 @@ test("a dry run, an unreadable table, a failed force and the limit keep the imag
  expect((await sweepOrphanImagesV1("/w",ports(gone.slice(0,1),{detach:async()=>false},calls),{dryRun:false})).map(row=>row.reason)).toEqual(["detach-failed"]);
  const limited=await sweepOrphanImagesV1("/w",ports(gone,{},calls),{dryRun:false});
  expect(limited.filter(row=>row.reason==="limit")).toHaveLength(2);expect(calls).toHaveLength(16);
+});
+
+test("the real port detaches a device only while a fresh table still lists it with the same image (a device number another image took over is never detached)",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"orphan-port-")),log=join(directory,"calls.log"),table=join(directory,"table.plist"),path=process.env.PATH;
+ const plist=(image:string,device:string)=>`<plist><dict><key>images</key><array><dict><key>image-path</key><string>${image}</string><key>system-entities</key><array><dict><key>dev-entry</key><string>${device}</string></dict></array></dict></array></dict></plist>`;
+ writeFileSync(join(directory,"hdiutil"),`#!/bin/sh\necho "$@" >> '${log}'\nif [ "$1" = info ]; then cat '${table}'; fi\nexit 0\n`);chmodSync(join(directory,"hdiutil"),0o755);
+ process.env.PATH=directory+":"+path;
+ try{
+  const port=realOrphanImagePortsV1();
+  writeFileSync(table,plist("/Users/x/.cache/semio/cas.sparsebundle","/dev/disk22"));
+  expect(await port.detach("/dev/disk22",false,"/w/.cache/b/n/fixed.dmg")).toBe(false);
+  expect(await port.detach("/dev/disk22",true,"/w/.cache/b/n/fixed.dmg")).toBe(false);
+  expect(readFileSync(log,"utf8").split("\n").filter(line=>line.startsWith("detach"))).toEqual([]);
+  writeFileSync(table,plist("/w/.cache/b/n/fixed.dmg","/dev/disk22"));
+  expect(await port.detach("/dev/disk22",false,"/w/.cache/b/n/fixed.dmg")).toBe(true);
+  expect(readFileSync(log,"utf8").split("\n").filter(line=>line.startsWith("detach"))).toEqual(["detach /dev/disk22"]);
+ }finally{process.env.PATH=path;rmSync(directory,{recursive:true,force:true});}
+});
+
+test("the CAS bundle is never swept, whatever the listing and the checkout root say (the root may be the home folder)",async()=>{
+ const calls:string[]=[],cas={image:"/Users/x/.cache/semio/cas.sparsebundle",device:"/dev/disk30",mounts:["/Users/x/.cache/semio/cas"]},legacy={image:"/Users/x/.cache/semio/cas.dmg",device:"/dev/disk31",mounts:["/Users/x/.cache/semio/cas"]};
+ for(const root of ["/Users/x","/Users/x/.cache/semio","/"]){
+  const rows=await sweepOrphanImagesV1(root,ports([cas,legacy,attach("gone",3)],{live:[]},calls),{dryRun:false});
+  expect(rows.every(row=>row.image.includes("/.cache/b/")||root!=="/Users/x")).toBe(true);
+  expect(rows.some(row=>row.image.includes("cas."))).toBe(false);
+ }
+ expect(calls.some(call=>call==="/dev/disk30"||call==="/dev/disk31")).toBe(false);
 });

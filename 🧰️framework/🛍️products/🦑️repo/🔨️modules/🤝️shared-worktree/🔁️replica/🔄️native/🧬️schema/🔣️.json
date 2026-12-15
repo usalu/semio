@@ -17,7 +17,7 @@
       }
     },
     "Publication": {
-      "const": {"directory": ["v1", "native"], "record": "native.json", "keep": 4, "maximumRecordBytes": 4096, "maximumRecords": 32, "maximumAgeMilliseconds": 604800000, "timeDigits": 15, "upgradeEveryMilliseconds": 300000, "upgradeAfterMilliseconds": 120000, "bootstrap": {"directory": ["v1", "bootstrap", "code"], "seal": "sealed.json", "files": "files", "moduleRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"}},
+      "const": {"directory": ["v1", "native"], "record": "native.json", "keep": 4, "maximumRecordBytes": 4096, "maximumRecords": 32, "maximumAgeMilliseconds": 604800000, "timeDigits": 15, "upgradeEveryMilliseconds": 300000, "upgradeAfterMilliseconds": 120000, "promotion": {"file": "promoted.json", "maximumBytes": 2048, "proofPrefix": "promotion/v1"}, "takeoverDwellMilliseconds": 1800000, "takeoverQuietMilliseconds": 600000, "bootstrap": {"directory": ["v1", "bootstrap", "code"], "seal": "sealed.json", "files": "files", "moduleRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"}},
       "description": "EN: Where an install publishes the native binary of a platform for the fleet: `<store>/v1/native/<target>/<publishedAtMs padded to timeDigits>-<sha256[0..16]>/` holds `native.json` (a `Record`) and the binary under its `Layout` name. Content addressed (the record names the sha256 of the bytes), complete by construction (the directory is renamed into place), the newest `keep` stay. A worker checks every `upgradeEveryMilliseconds`, after `upgradeAfterMilliseconds` of uptime. The same publication also writes the one entry that every native daemon shipped before this layout reads (its updater asks for `<store>/v1/bootstrap/code/<source digest>/files/bin/repo-<target>`, `bootstrap`): a sealed code snapshot named by the record's source digest whose only file is the binary under its `Layout` snapshot name, a hard link to the payload of the record (a copy where the volume cannot link), complete by one rename and checked after it, kept by the code pruning as long as a record names its digest; a record without a source digest writes none. DE: Wo eine Installation die native Binärdatei einer Plattform für die Flotte veröffentlicht: `<store>/v1/native/<target>/<publishedAtMs aufgefüllt auf timeDigits>-<sha256[0..16]>/` enthält `native.json` (ein `Record`) und die Binärdatei unter ihrem `Layout`-Namen. Inhaltsadressiert (der Eintrag nennt das sha256 der Bytes), vollständig durch Konstruktion (das Verzeichnis wird an seinen Platz umbenannt), die neuesten `keep` bleiben. Ein Arbeiter prüft alle `upgradeEveryMilliseconds` nach `upgradeAfterMilliseconds` Laufzeit. Dieselbe Veröffentlichung schreibt auch den einen Eintrag, den jeder vor diesem Layout ausgelieferte native Daemon liest (sein Aktualisierer fragt `<store>/v1/bootstrap/code/<Quell-Digest>/files/bin/repo-<target>`, `bootstrap`): ein versiegelter Code-Snapshot, benannt nach dem Quell-Digest des Eintrags, dessen einzige Datei die Binärdatei unter dem Snapshot-Namen von `Layout` ist, ein Hardlink auf die Nutzdaten des Eintrags (eine Kopie, wo das Volume nicht verlinken kann), vollständig durch eine Umbenennung und danach geprüft, von der Code-Bereinigung behalten, solange ein Eintrag seinen Digest nennt; ein Eintrag ohne Quell-Digest schreibt keinen."
     },
     "Sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
@@ -40,6 +40,52 @@
       "const": {"none": "no record of this target within the maximum age", "current": "the installed binary is the newest record, has its source digest or is newer than it", "stage": "the newest record is newer than the installed binary"},
       "description": "EN: The verdict of the upgrade rule (`UpgradeCase` of the fixture): of the records of this target not older than the maximum age the newest wins (publishedAtMs, then sha256 ascending); the installed binary is current when it has that sha256; when it only has the source digest of that record it is staged when the record that names the installed sha256 comes from the same publisher for the same source digest and is older (a publisher that replaced its own build of unchanged sources), otherwise current (two publishers' builds of one source never swap); else the baseline is the publication time of the record that names the installed sha256 (any record of the target), else the modification time of the installed file (a binary a human copied is never replaced by an older publication); a newest record not after the baseline is current, otherwise it is staged. DE: Das Urteil der Aktualisierungsregel (`UpgradeCase` der Fixture)."
     },
+    "Promotion": {
+      "type": "object",
+      "required": ["version", "target", "sha256", "sourceDigest", "flight", "promotedAtMs", "proof"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"const": 1},
+        "target": {"type": "string", "pattern": "^[a-z0-9]+-[a-z0-9_]+$", "maxLength": 64},
+        "sha256": {"$ref": "#/definitions/Sha256"},
+        "sourceDigest": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Sha256"}]},
+        "flight": {"type": "string", "minLength": 1, "maxLength": 128},
+        "promotedAtMs": {"type": "integer", "minimum": 1},
+        "proof": {"$ref": "#/definitions/Sha256"}
+      },
+      "description": "EN: The marker `<record directory>/promoted.json` that a landed flight writes (the one verb `promote` of the boot program) for a published native binary; a daemon adopts only a record that carries a marker that holds: version 1, the target, the sha256 and the source digest of the record, and `proof` = sha256 of the UTF-8 text `promotion/v1`, target, sha256, source digest (empty when null), flight and promotedAtMs joined by NUL. Newer records without a marker are ignored and never cause a reload. The proof is tamper evidence of the written fields, not a signature: the authority is that only a landed flight runs the verb. DE: Die Markierung `<Datei-Ordner>/promoted.json`, die ein gelandeter Flug (das eine Verb `promote` des Boot-Programms) für eine veröffentlichte native Binärdatei schreibt; ein Daemon übernimmt nur einen Eintrag mit einer Markierung, die gilt: Version 1, Ziel, sha256 und Quellen-Digest des Eintrags und `proof` = sha256 des UTF-8-Textes `promotion/v1`, Ziel, sha256, Quellen-Digest (leer bei null), Flug und promotedAtMs, durch NUL verbunden. Neuere Einträge ohne Markierung werden übergangen und lösen nie einen Neustart aus."
+    },
+    "ProofCase": {
+      "type": "object",
+      "required": ["name", "target", "sha256", "sourceDigest", "flight", "promotedAtMs", "proof"],
+      "properties": {"name": {"type": "string"}, "target": {"type": "string"}, "sha256": {"type": "string"}, "sourceDigest": {"type": ["string", "null"]}, "flight": {"type": "string"}, "promotedAtMs": {"type": "integer"}, "proof": {"type": "string"}}
+    },
+    "PromotionCase": {
+      "type": "object",
+      "required": ["name", "record", "marker", "holds"],
+      "properties": {"name": {"type": "string"}, "record": {"type": "object", "required": ["target", "sha256", "sourceDigest"]}, "marker": {}, "holds": {"type": "boolean"}}
+    },
+    "Hold": {
+      "const": {"rebaseline": "a rebaseline marker is in force and the replica is not yet resynced", "dwell": "the running daemon is younger than takeoverDwellMilliseconds", "quiet": "the newest record is younger than takeoverQuietMilliseconds"},
+      "description": "EN: Why a running native daemon does not hand over to a newer published binary yet (`HoldCase` of the fixture), checked in this order: `rebaseline` (a receive-only catch-up must never be interrupted by a reload), `dwell` (a daemon runs at least `takeoverDwellMilliseconds` before it hands over, so a burst of publications cannot restart it over and over) and `quiet` (the newest record stands unchanged for `takeoverQuietMilliseconds`, so only a binary that stayed newest is taken, never every intermediate one). No reason means the takeover may proceed. A daemon that is not running (boot stage before its start) is never held. DE: Warum ein laufender nativer Daemon noch nicht an eine neuere veröffentlichte Binärdatei übergibt: Neubasierung läuft, Mindestlaufzeit nicht erreicht oder neueste Veröffentlichung noch nicht ruhig."
+    },
+    "HoldReason": {
+      "enum": ["rebaseline", "dwell", "quiet"],
+      "description": "EN: The reasons of a hold in the order they are checked; the one definition of the reasons: the keys of `Hold`, the `expect` of `HoldCase`, the declaration `NativeHoldReasonV1` and the Rust twin `upgrade_hold` are checked against it. DE: Die Gründe einer Zurückhaltung in der Prüfreihenfolge; die eine Definition der Gründe: die Schlüssel von `Hold`, das `expect` von `HoldCase`, die Deklaration `NativeHoldReasonV1` und der Rust-Zwilling `upgrade_hold` werden daran geprüft."
+    },
+    "HoldCase": {
+      "type": "object",
+      "required": ["name", "nowMs", "uptimeMs", "topPublishedAtMs", "rebaselining", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "nowMs": {"type": "integer"},
+        "uptimeMs": {"type": "integer"},
+        "topPublishedAtMs": {"type": "integer"},
+        "rebaselining": {"type": "boolean"},
+        "expect": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/HoldReason"}]}
+      }
+    },
     "UpgradeCase": {
       "type": "object",
       "required": ["name", "target", "nowMs", "installed", "records", "expect"],
@@ -48,7 +94,7 @@
         "target": {"type": "string"},
         "nowMs": {"type": "integer"},
         "installed": {"type": "object", "required": ["sha256", "mtimeMs", "sourceDigest"], "properties": {"sha256": {"type": ["string", "null"]}, "mtimeMs": {"type": ["integer", "null"]}, "sourceDigest": {"type": ["string", "null"]}}},
-        "records": {"type": "array", "items": {"type": "object", "required": ["target", "sha256", "sourceDigest", "publishedAtMs"], "properties": {"publisher": {"type": "string"}}}},
+        "records": {"type": "array", "items": {"type": "object", "required": ["target", "sha256", "sourceDigest", "publishedAtMs", "promoted"], "properties": {"publisher": {"type": "string"}, "promoted": {"type": "boolean"}}}},
         "expect": {"type": "object", "required": ["action", "sha256"], "properties": {"action": {"enum": ["none", "current", "stage"]}, "sha256": {"type": ["string", "null"]}}}
       }
     },
@@ -66,11 +112,14 @@
     },
     "Fixture": {
       "type": "object",
-      "required": ["targets", "digests", "upgrade", "bootstrap"],
+      "required": ["targets", "digests", "upgrade", "hold", "proof", "promotion", "bootstrap"],
       "properties": {
         "targets": {"type": "array", "items": {"type": "object", "required": ["os", "arch", "name"], "properties": {"os": {"type": "string"}, "arch": {"type": "string"}, "name": {"type": "string"}}}},
         "digests": {"type": "array", "items": {"type": "object", "required": ["text", "sha256", "valid"], "properties": {"text": {"type": "string"}, "sha256": {"type": "string"}, "valid": {"type": "boolean"}}}},
         "upgrade": {"type": "array", "items": {"$ref": "#/definitions/UpgradeCase"}},
+        "hold": {"type": "array", "items": {"$ref": "#/definitions/HoldCase"}},
+        "proof": {"type": "array", "items": {"$ref": "#/definitions/ProofCase"}},
+        "promotion": {"type": "array", "items": {"$ref": "#/definitions/PromotionCase"}},
         "bootstrap": {"type": "array", "items": {"$ref": "#/definitions/BootstrapCase"}}
       }
     }

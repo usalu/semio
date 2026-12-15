@@ -147,27 +147,46 @@ pub fn read_state(entry: &Path) -> Option<Value> {
 
 fn last_json_line(text: &str) -> &str { text.trim().lines().rfind(|line| line.starts_with('{')).unwrap_or("") }
 
-/// 🪃️ Refreshes the boot program by running the `install` command of the source `<module_root>/🔁️replica/🥾️entry/*.mjs` with `runtime`: the source proves itself first, a lower or equal version never replaces the installed one and a refused update leaves the installed files untouched. Never panics; any failure is a `refused-selftest` result. `cancelled` is polled every 50 ms.
+/// 🪃️ Refreshes the boot program by running the `install` command of the source `<module_root>/🔁️replica/🥾️entry/*.mjs` with `runtime`: the source proves itself first, a lower or equal version never replaces the installed one and a refused update leaves the installed files untouched. Runs the install through `spawn_install`; `maintain_with` takes any port. Never panics; any failure is a `refused-selftest` result. `cancelled` is polled every 50 ms.
 pub fn maintain(worktree: &Path, module_root: &Path, store: Option<&Path>, entry: Option<&Path>, runtime: &Path, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Value {
-    let refused = |reason: String| json!({"action": "refused-selftest", "version": 1, "reason": reason.chars().take(512).collect::<String>()});
-    let source = module_root.join("🔁️replica").join("🥾️entry");
-    let Some(program) = fs::read_dir(&source).ok().and_then(|rows| rows.flatten().map(|row| row.path()).find(|path| path.extension().is_some_and(|extension| extension == "mjs"))) else { return json!({"action": "refused-incomplete", "version": 1, "reason": format!("no boot program in {}", source.display())}) };
-    let relative = module_root.strip_prefix(worktree).map_or_else(|_| module_root.to_string_lossy().into_owned(), |path| path.to_string_lossy().replace('\\', "/"));
-    let mut command = Command::new(runtime);
-    command.arg(&program).args(["install", "--worktree"]).arg(worktree).args(["--module", &relative]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    if let Some(store) = store { command.arg("--store").arg(store); }
-    if let Some(entry) = entry { command.env("SEMIO_FLEET_ENTRY_DIR", entry); }
-    let mut child = match command.spawn() { Ok(child) => child, Err(error) => return refused(error.to_string()) };
+    maintain_with(worktree, module_root, store, entry, runtime, timeout, cancelled, &spawn_install)
+}
+
+/// 🔌️ What one install of the boot program asks of its spawner: the runtime, the exact arguments, the entry directory it runs for and the time limit.
+pub struct InstallRequest { pub program: PathBuf, pub args: Vec<std::ffi::OsString>, pub entry: Option<PathBuf>, pub timeout: Duration }
+
+/// 🔌️ Runs one install and answers what the boot program printed (standard output, standard error); an error is a failed start. The product's entry point passes `spawn_install`, tests pass a recording fake.
+pub type InstallPort<'a> = &'a dyn Fn(&InstallRequest, &dyn Fn() -> bool) -> Result<(String, String), String>;
+
+/// 🚀️ The real install port: starts the program as a child of this process and kills it on the time limit or a cancellation.
+pub fn spawn_install(request: &InstallRequest, cancelled: &dyn Fn() -> bool) -> Result<(String, String), String> {
+    let mut command = Command::new(&request.program);
+    command.args(&request.args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    if let Some(entry) = &request.entry { command.env("SEMIO_FLEET_ENTRY_DIR", entry); }
+    let mut child = command.spawn().map_err(|error| error.to_string())?;
     let (mut out, mut err) = (child.stdout.take().expect("piped stdout"), child.stderr.take().expect("piped stderr"));
     let (sender, receiver) = mpsc::channel();
     let reader = thread::spawn(move || { let (mut text, mut error) = (String::new(), String::new()); let _ = out.read_to_string(&mut text); let _ = err.read_to_string(&mut error); let _ = sender.send((text, error)); });
     let started = std::time::Instant::now();
-    let (text, error) = loop {
+    let done = loop {
         if let Ok(done) = receiver.recv_timeout(Duration::from_millis(50)) { break done; }
-        if started.elapsed() >= timeout || cancelled() { let _ = child.kill(); let _ = child.wait(); return refused(if cancelled() { "cancelled".to_owned() } else { "the install command timed out".to_owned() }); }
+        if started.elapsed() >= request.timeout || cancelled() { let _ = child.kill(); let _ = child.wait(); return Err(if cancelled() { "cancelled".to_owned() } else { "the install command timed out".to_owned() }); }
     };
     let _ = child.wait();
     let _ = reader.join();
+    Ok(done)
+}
+
+/// 🪃️ `maintain` with an explicit install port.
+pub fn maintain_with(worktree: &Path, module_root: &Path, store: Option<&Path>, entry: Option<&Path>, runtime: &Path, timeout: Duration, cancelled: &dyn Fn() -> bool, install: InstallPort<'_>) -> Value {
+    let refused = |reason: String| json!({"action": "refused-selftest", "version": 1, "reason": reason.chars().take(512).collect::<String>()});
+    let source = module_root.join("🔁️replica").join("🥾️entry");
+    let Some(program) = fs::read_dir(&source).ok().and_then(|rows| rows.flatten().map(|row| row.path()).find(|path| path.extension().is_some_and(|extension| extension == "mjs"))) else { return json!({"action": "refused-incomplete", "version": 1, "reason": format!("no boot program in {}", source.display())}) };
+    let relative = module_root.strip_prefix(worktree).map_or_else(|_| module_root.to_string_lossy().into_owned(), |path| path.to_string_lossy().replace('\\', "/"));
+    let mut args: Vec<std::ffi::OsString> = vec![program.into_os_string(), "install".into(), "--worktree".into(), worktree.as_os_str().to_owned(), "--module".into(), relative.into()];
+    if let Some(store) = store { args.push("--store".into()); args.push(store.as_os_str().to_owned()); }
+    let request = InstallRequest { program: runtime.to_path_buf(), args, entry: entry.map(Path::to_path_buf), timeout };
+    let (text, error) = match install(&request, cancelled) { Ok(done) => done, Err(reason) => return refused(reason) };
     match serde_json::from_str::<Value>(last_json_line(&text)) { Ok(result) if validator("EntryResult").validate_json(&result.to_string()).is_ok() => result, _ => refused(if error.is_empty() { if text.is_empty() { "the install command gave no result".to_owned() } else { text } } else { error }) }
 }
 

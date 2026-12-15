@@ -63748,9 +63748,9 @@
        0.07215
       ],
       "p1": [
-       0.22706,
-       -0.14709,
-       0.07631
+       0.19425,
+       -0.10857,
+       0.0666
       ],
       "r0": 0.00525,
       "r1": 0.00525,
@@ -63770,9 +63770,9 @@
        -0.07215
       ],
       "p1": [
-       0.22706,
-       -0.14709,
-       -0.07631
+       0.19425,
+       -0.10857,
+       -0.0666
       ],
       "r0": 0.00525,
       "r1": 0.00525,
@@ -63922,8 +63922,8 @@
       "de": "Thermik 1:50: Shirt und Ärmel sind der Jersey über der Unterhemdlage bis zu den Handgelenken, Hose, Socken, Turnschuhe und Haar je eine Lage auf ihren Körpervolumen, der Rucksack seine Volumen; die nackten Hände sind an den Bündchen geschnitten, das Gesicht ist der Kopf unter dem Pony, der Hals der Teil über dem Kragen; Atemöffnungen und Auftriebsfahne sitzen an ihren Ankern."
      },
      {
-      "en": "Structure 1:50: the skeleton of a eight-year-old as one connected load path, each girdle on its own bone of the rig. Skull: large neurocranium with frontal bulge and flat base, small face with open orbits between brow, lateral rim and cheek bone, zygomatic arch to the temporal bone, mandible as one arch from condyle to chin. Column with its curves and spinous processes, twelve rib pairs to sternum, costal arch or free. Shoulder girdle on the clavicle bones (sternoclavicular to acromioclavicular joint, 110 mm, biacromial 0.28 m): S-curved clavicle, scapula blade on the back of the ribcage with spine, acromion, coracoid and glenoid that carries the humeral head. Pelvic girdle on the hip bones (sacroiliac joint to hip joint): ilium blade with crest from the posterior to the anterior superior spine, acetabulum, pubic and ischial rami meeting at the symphysis, sacrum on the pelvis bone. Femur with head, neck and trochanter, patella, tibia, fibula, tarsus, metatarsals, toes, humerus, ulna, radius, carpus, metacarpus and phalanges. The backbackpack panel hangs by its two straps from the clavicles; the feet stand on their contact anchors.",
-      "de": "Tragwerk 1:50: das Skelett eines Sechsjährigen als ein zusammenhängender Lastpfad, jeder Gürtel auf eigenen Knochen des Rigs. Schädel: grosser Hirnschädel mit Stirnwölbung und flacher Basis, kleines Gesicht mit offenen Augenhöhlen zwischen Brauenbogen, seitlichem Rand und Jochbein, Jochbogen zum Schläfenbein, Unterkiefer als ein Bogen vom Gelenkkopf bis zum Kinn. Wirbelsäule mit ihren Krümmungen und Dornfortsätzen, zwölf Rippenpaare zum Brustbein, zum Rippenbogen oder frei. Schultergürtel auf den Schlüsselbeinknochen (Brustbein-Schlüsselbein-Gelenk bis Schultereckgelenk, 110 mm, Schulterhöhenbreite 0,25 m): S-förmiges Schlüsselbein, Schulterblatt auf der Rückseite des Brustkorbs mit Gräte, Schulterhöhe, Rabenschnabelfortsatz und der Pfanne, die den Oberarmkopf trägt. Beckengürtel auf den Hüftbeinknochen (Kreuzbein-Darmbein-Gelenk bis Hüftgelenk): Darmbeinschaufel mit Kamm vom hinteren zum vorderen oberen Darmbeinstachel, Hüftpfanne, Scham- und Sitzbeinäste bis zur Schambeinfuge, Kreuzbein auf dem Beckenknochen. Oberschenkelknochen mit Kopf, Hals und Rollhügel, Kniescheibe, Schienbein, Wadenbein, Fusswurzel, Mittelfuss, Zehen, Oberarmknochen, Elle, Speiche, Handwurzel, Mittelhand und Fingerglieder. Die Rucksackplatte hängt mit ihren zwei Riemen an den Schlüsselbeinen; die Füsse stehen auf ihren Kontaktankern."
+      "en": "Structure 1:50: the skeleton of a eight-year-old as one connected load path, each girdle on its own bone of the rig. Skull: large neurocranium with frontal bulge and flat base, small face with open orbits between brow, lateral rim and cheek bone, zygomatic arch to the temporal bone, mandible as one arch from condyle to chin. Column with its curves and spinous processes, twelve rib pairs to sternum, costal arch or free. Shoulder girdle on the clavicle bones (sternoclavicular to acromioclavicular joint, 110 mm, biacromial 0.28 m): S-curved clavicle, scapula blade on the back of the ribcage with spine, acromion, coracoid and glenoid that carries the humeral head. Pelvic girdle on the hip bones (sacroiliac joint to hip joint): ilium blade with crest from the posterior to the anterior superior spine, acetabulum, pubic and ischial rami meeting at the symphysis, sacrum on the pelvis bone. Femur with head, neck and trochanter, patella, tibia, fibula, tarsus, metatarsals, toes, humerus, ulna, radius, carpus, metacarpus and phalanges. The backbackpack panel hangs by its two straps from the clavicles; the feet stand on their contact anchors. Each shoulder strap runs from the top of the pack to the front of the shoulder, where the strap of the body ends, over the clavicle that carries it.",
+      "de": "Tragwerk 1:50: das Skelett eines Sechsjährigen als ein zusammenhängender Lastpfad, jeder Gürtel auf eigenen Knochen des Rigs. Schädel: grosser Hirnschädel mit Stirnwölbung und flacher Basis, kleines Gesicht mit offenen Augenhöhlen zwischen Brauenbogen, seitlichem Rand und Jochbein, Jochbogen zum Schläfenbein, Unterkiefer als ein Bogen vom Gelenkkopf bis zum Kinn. Wirbelsäule mit ihren Krümmungen und Dornfortsätzen, zwölf Rippenpaare zum Brustbein, zum Rippenbogen oder frei. Schultergürtel auf den Schlüsselbeinknochen (Brustbein-Schlüsselbein-Gelenk bis Schultereckgelenk, 110 mm, Schulterhöhenbreite 0,25 m): S-förmiges Schlüsselbein, Schulterblatt auf der Rückseite des Brustkorbs mit Gräte, Schulterhöhe, Rabenschnabelfortsatz und der Pfanne, die den Oberarmkopf trägt. Beckengürtel auf den Hüftbeinknochen (Kreuzbein-Darmbein-Gelenk bis Hüftgelenk): Darmbeinschaufel mit Kamm vom hinteren zum vorderen oberen Darmbeinstachel, Hüftpfanne, Scham- und Sitzbeinäste bis zur Schambeinfuge, Kreuzbein auf dem Beckenknochen. Oberschenkelknochen mit Kopf, Hals und Rollhügel, Kniescheibe, Schienbein, Wadenbein, Fusswurzel, Mittelfuss, Zehen, Oberarmknochen, Elle, Speiche, Handwurzel, Mittelhand und Fingerglieder. Die Rucksackplatte hängt mit ihren zwei Riemen an den Schlüsselbeinen; die Füsse stehen auf ihren Kontaktankern. Jeder Schultergurt läuft von der Oberkante des Rucksacks bis vorn auf die Schulter, wo der Gurt des Körpers endet, über dem Schlüsselbein, das ihn trägt."
      }
     ]
    },
@@ -78638,9 +78638,9 @@
        0.07215
       ],
       "p1": [
-       0.22706,
-       -0.15031,
-       0.07631
+       0.19425,
+       -0.10857,
+       0.0666
       ],
       "r0": 0.01025,
       "r1": 0.01025,
@@ -78660,9 +78660,9 @@
        -0.07215
       ],
       "p1": [
-       0.22706,
-       -0.15031,
-       -0.07631
+       0.19425,
+       -0.10857,
+       -0.0666
       ],
       "r0": 0.01025,
       "r1": 0.01025,
@@ -78812,8 +78812,8 @@
       "de": "Thermik 1:100: eine Oberfläche je Region auf den Körpervolumen dieses Massstabs mit denselben Schnitten an Bündchen und Schuhen."
      },
      {
-      "en": "Structure 1:100: the same connected skeleton for a 15 mm feature, girdles on the clavicle and hip bones of the rig: skull of cranium, base, face block, cheek bones and mandible arch; six rib pairs, no spinous processes; clavicle in two bars, scapula blade with spine and glenoid; ilium blade with crest in two bars, acetabulum, pubis, ischium and ramus; two metatarsal rays per foot, one finger blade beside the thumb; backpack panel and straps kept.",
-      "de": "Tragwerk 1:100: dasselbe zusammenhängende Skelett für 15 mm Mindestmass, die Gürtel auf den Schlüsselbein- und Hüftbeinknochen des Rigs: Schädel aus Hirnschädel, Basis, Gesichtsblock, Jochbeinen und Unterkieferbogen; sechs Rippenpaare, keine Dornfortsätze; Schlüsselbein in zwei Stäben, Schulterblatt mit Gräte und Pfanne; Darmbeinschaufel mit Kamm in zwei Stäben, Hüftpfanne, Schambein, Sitzbein und Ast; zwei Mittelfussstrahlen je Fuss, eine Fingerfläche neben dem Daumen; Rucksackplatte und Riemen bleiben."
+      "en": "Structure 1:100: the same connected skeleton for a 15 mm feature, girdles on the clavicle and hip bones of the rig: skull of cranium, base, face block, cheek bones and mandible arch; six rib pairs, no spinous processes; clavicle in two bars, scapula blade with spine and glenoid; ilium blade with crest in two bars, acetabulum, pubis, ischium and ramus; two metatarsal rays per foot, one finger blade beside the thumb; backpack panel and straps kept. Each shoulder strap runs from the top of the pack to the front of the shoulder, where the strap of the body ends, over the clavicle that carries it.",
+      "de": "Tragwerk 1:100: dasselbe zusammenhängende Skelett für 15 mm Mindestmass, die Gürtel auf den Schlüsselbein- und Hüftbeinknochen des Rigs: Schädel aus Hirnschädel, Basis, Gesichtsblock, Jochbeinen und Unterkieferbogen; sechs Rippenpaare, keine Dornfortsätze; Schlüsselbein in zwei Stäben, Schulterblatt mit Gräte und Pfanne; Darmbeinschaufel mit Kamm in zwei Stäben, Hüftpfanne, Schambein, Sitzbein und Ast; zwei Mittelfussstrahlen je Fuss, eine Fingerfläche neben dem Daumen; Rucksackplatte und Riemen bleiben. Jeder Schultergurt läuft von der Oberkante des Rucksacks bis vorn auf die Schulter, wo der Gurt des Körpers endet, über dem Schlüsselbein, das ihn trägt."
      }
     ]
    },
@@ -86709,9 +86709,9 @@
        0.07215
       ],
       "p1": [
-       0.22271,
-       -0.14109,
-       0.07631
+       0.19425,
+       -0.10857,
+       0.0666
       ],
       "r0": 0.02036,
       "r1": 0.02036,
@@ -86731,9 +86731,9 @@
        -0.07215
       ],
       "p1": [
-       0.22271,
-       -0.14109,
-       -0.07631
+       0.19425,
+       -0.10857,
+       -0.0666
       ],
       "r0": 0.02036,
       "r1": 0.02036,
@@ -86883,8 +86883,8 @@
       "de": "Thermik 1:200: eine Oberfläche je Region mit denselben Schnitten an Bündchen und Schuhen."
      },
      {
-      "en": "Structure 1:200: the load path in members of 30 mm: skull with jaw, column, ribcage basket, per side one clavicle from sternum to shoulder top with the scapula strut and the strut to the shoulder joint on the clavicle bone, pelvis basin with one hip strut from the sacroiliac joint to the hip joint on the hip bone, one member per limb bone with femur, tibia and humerus at their true shaft of 18, 17 and 15 mm, backpack panel on its straps.",
-      "de": "Tragwerk 1:200: der Lastpfad in Gliedern von 30 mm: Schädel mit Kiefer, Wirbelsäule, Brustkorb als Korb, je Seite ein Schlüsselbein vom Brustbein zur Schulterhöhe mit Schulterblattstrebe und Strebe zum Schultergelenk auf dem Schlüsselbeinknochen, Beckenschale mit einer Hüftstrebe vom Kreuzbein-Darmbein-Gelenk zum Hüftgelenk auf dem Hüftbeinknochen, ein Glied je Gliedmassenknochen, Oberschenkel-, Schien- und Oberarmknochen mit ihrem wahren Schaft von 18, 17 und 15 mm, Rucksackplatte an ihren Riemen."
+      "en": "Structure 1:200: the load path in members of 30 mm: skull with jaw, column, ribcage basket, per side one clavicle from sternum to shoulder top with the scapula strut and the strut to the shoulder joint on the clavicle bone, pelvis basin with one hip strut from the sacroiliac joint to the hip joint on the hip bone, one member per limb bone with femur, tibia and humerus at their true shaft of 18, 17 and 15 mm, backpack panel on its straps. Each shoulder strap runs from the top of the pack to the front of the shoulder, where the strap of the body ends, over the clavicle that carries it.",
+      "de": "Tragwerk 1:200: der Lastpfad in Gliedern von 30 mm: Schädel mit Kiefer, Wirbelsäule, Brustkorb als Korb, je Seite ein Schlüsselbein vom Brustbein zur Schulterhöhe mit Schulterblattstrebe und Strebe zum Schultergelenk auf dem Schlüsselbeinknochen, Beckenschale mit einer Hüftstrebe vom Kreuzbein-Darmbein-Gelenk zum Hüftgelenk auf dem Hüftbeinknochen, ein Glied je Gliedmassenknochen, Oberschenkel-, Schien- und Oberarmknochen mit ihrem wahren Schaft von 18, 17 und 15 mm, Rucksackplatte an ihren Riemen. Jeder Schultergurt läuft von der Oberkante des Rucksacks bis vorn auf die Schulter, wo der Gurt des Körpers endet, über dem Schlüsselbein, das ihn trägt."
      }
     ]
    },

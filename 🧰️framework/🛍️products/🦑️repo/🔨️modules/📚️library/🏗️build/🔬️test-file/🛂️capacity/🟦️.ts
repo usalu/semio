@@ -16,7 +16,9 @@ export type TestFileCapacityWaitV1=Readonly<{milliseconds?:number;signal?:AbortS
 /** ⏳️ A wait for a capacity grant that outlasted its bound: nothing ran. `waitedMs` is how long it waited, `holder` the last wait line the gate printed (who it waited behind). */
 export class TestFileCapacityExpiredV1 extends Error{
  readonly code="capacity-wait-expired";
- constructor(readonly waitedMs:number,readonly holder:string){super("capacity-wait-expired after "+waitedMs+" ms: "+holder);}
+ readonly waitedMs: number;
+ readonly holder: string;
+ constructor(waitedMs:number,holder:string){super("capacity-wait-expired after "+waitedMs+" ms: "+holder); this.waitedMs=waitedMs;this.holder=holder;}
 }
 
 /** 🛂️ Runs `body` under a capacity grant, queueing like every other repo work, for at most `wait.milliseconds` before the grant is held; a port so tests replace the gate. A declared nested Repo command supplies the arguments needed to reserve its native or graph orchestration. */

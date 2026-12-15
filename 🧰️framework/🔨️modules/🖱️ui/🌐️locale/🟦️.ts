@@ -4,12 +4,14 @@ export type LabelValue = { readonly kind: "null" } | { readonly kind: "boolean";
 
 /** 🚫️ Reports an owned semantic path without exposing an external validation interface. */
 export class LocaleContractError extends Error {
-  constructor(readonly path: string, reason: string) { super(path + ": " + reason); }
+  readonly path: string;
+  constructor(path: string, reason: string) { super(path + ": " + reason);this.path=path; }
 }
 
 /** 🌐️ Requires a declared locale selected by its caller. */
 export class Locale {
-  private constructor(readonly id: string) {}
+  readonly id: string;
+  private constructor(id: string) {this.id=id;}
   static parse(value: unknown): Locale {
     if (typeof value !== "string" || !axes.locales.some(row => row.id === value)) throw new LocaleContractError("locale", "an explicit declared locale is required");
     return new Locale(value);
@@ -24,7 +26,8 @@ export class Locale {
 
 /** 🗣️ Requires a declared terminology selected by its caller. */
 export class Terminology {
-  private constructor(readonly id: string) {}
+  readonly id: string;
+  private constructor(id: string) {this.id=id;}
   static parse(value: unknown): Terminology {
     if (typeof value !== "string" || !axes.terminologies.some(row => row.id === value)) throw new LocaleContractError("terminology", "an explicit declared terminology is required");
     return new Terminology(value);
@@ -46,7 +49,8 @@ function fields(value: LabelValue, allowed: readonly string[], path: string): Ma
 
 /** 🏷️ Admits exactly the complete locale and terminology matrix, including duplicate-key refusal. */
 export class LocalizedLabel {
-  private constructor(private readonly cells: ReadonlyMap<string, string>) {}
+  private readonly cells: ReadonlyMap<string, string>;
+  private constructor(cells: ReadonlyMap<string, string>) {this.cells=cells;}
   static fromValue(value: LabelValue): LocalizedLabel {
     const rows = fields(value, axes.terminologies.map(row => row.id), ""), cells = new Map<string, string>();
     for (const terminology of axes.terminologies) {

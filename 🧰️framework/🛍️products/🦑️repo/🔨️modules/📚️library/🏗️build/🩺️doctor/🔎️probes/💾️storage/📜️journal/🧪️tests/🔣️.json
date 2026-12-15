@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "valid-reserve-commit",
+      "lines": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:nx-store",
+            "kind": "artifact-publication",
+            "bytes": 1024,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "schemaValid": [
+        true,
+        true
+      ],
+      "verdict": "ok",
+      "line": null
+    },
+    {
+      "id": "valid-lifecycle-to-retired",
+      "lines": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:nx-store",
+            "kind": "artifact-publication",
+            "bytes": 1024,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "type": "retiring",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "type": "retired",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "schemaValid": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "verdict": "ok",
+      "line": null
+    },
+    {
+      "id": "valid-checkpoint-first",
+      "lines": [
+        {
+          "type": "checkpoint",
+          "state": {
+            "version": 1,
+            "sequence": 0,
+            "allocations": []
+          }
+        }
+      ],
+      "schemaValid": [
+        true
+      ],
+      "verdict": "ok",
+      "line": null
+    },
+    {
+      "id": "empty-journal",
+      "lines": [],
+      "schemaValid": [],
+      "verdict": "ok",
+      "line": null
+    },
+    {
+      "id": "namespace-created-at-line-four",
+      "lines": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:nx-store",
+            "kind": "artifact-publication",
+            "bytes": 1024,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "owner": "repository:nx-store",
+            "kind": "artifact-publication",
+            "bytes": 2048,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "namespace-created",
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "namespace": {
+            "directory": "/fixture/m/cccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 65536
+          }
+        }
+      ],
+      "schemaValid": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "verdict": "incompatible",
+      "line": 4
+    },
+    {
+      "id": "unknown-allocation-member",
+      "lines": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:nx-store",
+            "kind": "artifact-publication",
+            "bytes": 1024,
+            "phase": "reserved",
+            "extra": 1
+          }
+        }
+      ],
+      "schemaValid": [
+        false
+      ],
+      "verdict": "incompatible",
+      "line": 1
+    },
+    {
+      "id": "unknown-event-member",
+      "lines": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:nx-store",
+            "kind": "artifact-publication",
+            "bytes": 1024,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "extra": 1
+        }
+      ],
+      "schemaValid": [
+        true,
+        false
+      ],
+      "verdict": "incompatible",
+      "line": 2
+    },
+    {
+      "id": "valid-shape-but-never-reserved",
+      "lines": [
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "schemaValid": [
+        true
+      ],
+      "verdict": "incompatible",
+      "line": 1
+    },
+    {
+      "id": "blank-line",
+      "raw": "\n",
+      "verdict": "incompatible",
+      "line": 1
+    },
+    {
+      "id": "torn-tail-is-no-verdict",
+      "raw": "{\"type\":\"committed\",\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "verdict": "none",
+      "line": null
+    }
+  ]
+}

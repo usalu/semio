@@ -5,7 +5,7 @@
  * @see ../../🔨️modules/🗂️catalog/🩺️check/⚖️moment/🎹️keyer/🟦️.ts — the keyer */
 import { readFileSync } from "node:fs";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
-import { PENDULUM_SAMPLES, drawnIn, footIntervals, hipAbductionDeg, pendulumCentre, stanceTarget, stanceWeights } from "../../🔨️modules/🗂️catalog/🩺️check/⚖️moment/🎹️keyer/🟦️.ts";
+import { PENDULUM_SAMPLES, alongTarget, anchorWeights, drawnIn, footIntervals, hipAbductionDeg, pendulumCentre, stanceTarget, stanceWeights } from "../../🔨️modules/🗂️catalog/🩺️check/⚖️moment/🎹️keyer/🟦️.ts";
 
 const doc = JSON.parse(readFileSync(new URL("../../🧫️fixtures/🎹️sway-keyer/🔣️.json", import.meta.url), "utf8"));
 const intervals = footIntervals(doc.spans, doc.footOf, doc.durationS, doc.loop);
@@ -22,6 +22,11 @@ export default defineTestAdapter({
         const placed = Object.fromEntries(feet.map((foot) => [foot, drawnIn(doc.footZM[foot], doc.stepHalfWidthM)]));
         return { projection: doc.times.map((t: number) => ({ t, targetM: round(stanceTarget(weightsAt(t), placed, doc.reach)) })) };
       },
+    },
+    "along-target": {
+      subject: () => ({
+        projection: doc.times.map((t: number) => ({ t, targetM: round(alongTarget(weightsAt(t), doc.footOf, anchorWeights(doc.spans, doc.durationS, doc.loop, doc.along.rampS, t), doc.along.anchorXM)!) })),
+      }),
     },
     "hip-abduction": { subject: () => ({ projection: doc.hip.shiftM.map((shift: number) => round(hipAbductionDeg(shift, doc.hip.legM))) }) },
     "pendulum-centre": {

@@ -1,3 +1,5 @@
+import {realHostScheduleV1} from "../⏱️schedule/🟦️.ts";
+import type {HostScheduleV1} from "../📋️contract/🟦️.ts";
 import {spawn,type ChildProcess} from "node:child_process";
 import {evaluateHostCapacityV1,type HostEvaluationV1} from "../../📏️decision/🟦️.ts";
 import type {HostCapacityPolicyV1,HostGrantV1,HostSampleV1,HostWaiterV1} from "../../📏️decision/🟦️.ts";
@@ -22,9 +24,9 @@ export async function evaluateCurrentHostCapacityV1(input:HostDecisionInputV1,po
 }
 
 /** 🔁️ One fresh evaluator: a child process that loads the decision code once and answers one JSON line per request (the same child serves every poll of the snapshot, so a promotion costs one process start, not one per poll); it ends itself when idle, is started again on the next request, and after a failure or a timeout it is not started again for `retryMilliseconds` (the caller decides with its own code meanwhile). */
-export function freshHostEvaluatorV1(spec:Readonly<{execPath?:string;program:string;entry:string;timeoutMilliseconds?:number;idleMilliseconds?:number;retryMilliseconds?:number;onSpawn?:()=>void;nowMs?:()=>number}>):(input:HostDecisionInputV1)=>Promise<HostEvaluationV1|undefined>{
+export function freshHostEvaluatorV1(spec:Readonly<{execPath?:string;program:string;entry:string;timeoutMilliseconds?:number;idleMilliseconds?:number;retryMilliseconds?:number;onSpawn?:()=>void;nowMs?:()=>number;schedule?:HostScheduleV1}>):(input:HostDecisionInputV1)=>Promise<HostEvaluationV1|undefined>{
  let child:ChildProcess|undefined,pending:((line:string|undefined)=>void)|undefined,buffer="",failedAt=-Infinity,chain:Promise<unknown>=Promise.resolve();
- const now=spec.nowMs??Date.now,answer=(line:string|undefined)=>{const done=pending;pending=undefined;done?.(line);};
+ const schedule=spec.schedule??realHostScheduleV1,now=spec.nowMs??schedule.now,answer=(line:string|undefined)=>{const done=pending;pending=undefined;done?.(line);};
  const start=():ChildProcess=>{
   spec.onSpawn?.();
   const started=spawn(spec.execPath??process.execPath,[spec.program,spec.entry,String(spec.idleMilliseconds??30_000)],{stdio:["pipe","pipe","ignore"]});
@@ -39,9 +41,9 @@ export function freshHostEvaluatorV1(spec:Readonly<{execPath?:string;program:str
  const once=(input:HostDecisionInputV1):Promise<HostEvaluationV1|undefined>=>new Promise(done=>{
   if(now()-failedAt<(spec.retryMilliseconds??30_000))return done(undefined);
   const running=child??=start();let expired=false;
-  const timer=setTimeout(()=>{expired=true;failedAt=now();running.kill("SIGKILL");},spec.timeoutMilliseconds??10_000);
+  const stopTimer=schedule.after(()=>{expired=true;failedAt=now();running.kill("SIGKILL");},spec.timeoutMilliseconds??10_000);
   pending=line=>{
-   clearTimeout(timer);
+   stopTimer();
    if(line===undefined||expired)return done(undefined);
    try{const value=JSON.parse(line) as {evaluation?:HostEvaluationV1};if(value.evaluation===undefined){failedAt=now();return done(undefined);}done(value.evaluation);}catch{failedAt=now();done(undefined);}
   };

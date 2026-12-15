@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "current-committed",
+      "intent": {
+        "version": 1,
+        "plan": {
+          "source": "inference/np",
+          "identity": "2:16877",
+          "directories": [
+            {
+              "path": "",
+              "identity": "2:16877"
+            }
+          ],
+          "members": [
+            {
+              "path": "aaaaaaaaaaaaaaaaaaaaaaaa.json",
+              "kind": "inference",
+              "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stamp": "1:33188:1:7:5:6",
+              "bytes": 7
+            }
+          ],
+          "references": [],
+          "retention": "exact"
+        },
+        "committed": true
+      },
+      "schemaValid": true,
+      "verdict": "ok"
+    },
+    {
+      "id": "current-prepared",
+      "intent": {
+        "version": 1,
+        "plan": {
+          "source": "inference/np",
+          "identity": "2:16877",
+          "directories": [
+            {
+              "path": "",
+              "identity": "2:16877"
+            }
+          ],
+          "members": [
+            {
+              "path": "aaaaaaaaaaaaaaaaaaaaaaaa.json",
+              "kind": "inference",
+              "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stamp": "1:33188:1:7:5:6",
+              "bytes": 7
+            }
+          ],
+          "references": [],
+          "retention": "exact"
+        },
+        "committed": false
+      },
+      "schemaValid": true,
+      "verdict": "ok"
+    },
+    {
+      "id": "legacy-device-identity",
+      "intent": {
+        "version": 1,
+        "plan": {
+          "source": "inference/np",
+          "identity": "1:2:493",
+          "directories": [
+            {
+              "path": "",
+              "identity": "1:2:493"
+            }
+          ],
+          "members": [
+            {
+              "path": "aaaaaaaaaaaaaaaaaaaaaaaa.json",
+              "kind": "inference",
+              "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stamp": "1:33188:1:7:5:6",
+              "bytes": 7
+            }
+          ],
+          "references": [],
+          "retention": "exact"
+        },
+        "committed": true
+      },
+      "schemaValid": false,
+      "verdict": "closed-intent"
+    },
+    {
+      "id": "legacy-member-stamp",
+      "intent": {
+        "version": 1,
+        "plan": {
+          "source": "inference/np",
+          "identity": "2:16877",
+          "directories": [
+            {
+              "path": "",
+              "identity": "2:16877"
+            }
+          ],
+          "members": [
+            {
+              "path": "aaaaaaaaaaaaaaaaaaaaaaaa.json",
+              "kind": "inference",
+              "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stamp": "9:1:33188:1:7:5:6",
+              "bytes": 7
+            }
+          ],
+          "references": [],
+          "retention": "exact"
+        },
+        "committed": true
+      },
+      "schemaValid": false,
+      "verdict": "closed-intent"
+    },
+    {
+      "id": "extra-member",
+      "intent": {
+        "version": 1,
+        "plan": {
+          "source": "inference/np",
+          "identity": "2:16877",
+          "directories": [
+            {
+              "path": "",
+              "identity": "2:16877"
+            }
+          ],
+          "members": [
+            {
+              "path": "aaaaaaaaaaaaaaaaaaaaaaaa.json",
+              "kind": "inference",
+              "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stamp": "1:33188:1:7:5:6",
+              "bytes": 7
+            }
+          ],
+          "references": [],
+          "retention": "exact"
+        },
+        "committed": true,
+        "extra": true
+      },
+      "schemaValid": false,
+      "verdict": "closed-intent"
+    },
+    {
+      "id": "version-two",
+      "intent": {
+        "version": 2,
+        "plan": {
+          "source": "inference/np",
+          "identity": "2:16877",
+          "directories": [
+            {
+              "path": "",
+              "identity": "2:16877"
+            }
+          ],
+          "members": [
+            {
+              "path": "aaaaaaaaaaaaaaaaaaaaaaaa.json",
+              "kind": "inference",
+              "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stamp": "1:33188:1:7:5:6",
+              "bytes": 7
+            }
+          ],
+          "references": [],
+          "retention": "exact"
+        },
+        "committed": true
+      },
+      "schemaValid": false,
+      "verdict": "closed-intent"
+    },
+    {
+      "id": "empty-members",
+      "intent": {
+        "version": 1,
+        "plan": {
+          "source": "inference/np",
+          "identity": "2:16877",
+          "directories": [
+            {
+              "path": "",
+              "identity": "2:16877"
+            }
+          ],
+          "members": [],
+          "references": [],
+          "retention": "exact"
+        },
+        "committed": true
+      },
+      "schemaValid": false,
+      "verdict": "closed-intent"
+    },
+    {
+      "id": "unknown-kind",
+      "intent": {
+        "version": 1,
+        "plan": {
+          "source": "inference/np",
+          "identity": "2:16877",
+          "directories": [
+            {
+              "path": "",
+              "identity": "2:16877"
+            }
+          ],
+          "members": [
+            {
+              "path": "a.json",
+              "kind": "retired",
+              "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stamp": "1:33188:1:7:5:6",
+              "bytes": 7
+            }
+          ],
+          "references": [],
+          "retention": "exact"
+        },
+        "committed": true
+      },
+      "schemaValid": false,
+      "verdict": "closed-intent"
+    },
+    {
+      "id": "committed-not-boolean",
+      "intent": {
+        "version": 1,
+        "plan": {
+          "source": "inference/np",
+          "identity": "2:16877",
+          "directories": [
+            {
+              "path": "",
+              "identity": "2:16877"
+            }
+          ],
+          "members": [
+            {
+              "path": "aaaaaaaaaaaaaaaaaaaaaaaa.json",
+              "kind": "inference",
+              "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stamp": "1:33188:1:7:5:6",
+              "bytes": 7
+            }
+          ],
+          "references": [],
+          "retention": "exact"
+        },
+        "committed": "yes"
+      },
+      "schemaValid": false,
+      "verdict": "closed-intent"
+    },
+    {
+      "id": "not-json",
+      "raw": "{\"version\":",
+      "schemaValid": false,
+      "verdict": "closed-intent"
+    }
+  ]
+}

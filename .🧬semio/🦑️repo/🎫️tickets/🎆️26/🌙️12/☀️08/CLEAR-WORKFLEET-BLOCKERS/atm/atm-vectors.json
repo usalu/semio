@@ -1,0 +1,713 @@
+{
+ "version": 1,
+ "policy": {
+  "waitSeconds": 60,
+  "abandonSeconds": 300,
+  "horizonSeconds": 900,
+  "minMembers": 2,
+  "maxMembers": 4,
+  "maxBytes": 100
+ },
+ "baseGuards": [
+  {
+   "name": "the file already holds the incoming content",
+   "operation": "put",
+   "base": "A",
+   "incoming": "S",
+   "local": "S",
+   "applied": "A",
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "same"
+  },
+  {
+   "name": "a path that is new to the machine and to the fleet",
+   "operation": "put",
+   "base": null,
+   "incoming": "S",
+   "local": null,
+   "applied": null,
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a path new to the machine whose base is a version it never saw",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": null,
+   "applied": null,
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "the local file is exactly the base",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "B",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "the machine is behind: it holds an earlier version than the base",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "A",
+   "applied": "A",
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a blind put with no base over a file the fleet published is a stale writer",
+   "operation": "put",
+   "base": null,
+   "incoming": "S",
+   "local": "A",
+   "applied": "A",
+   "relation": "ahead",
+   "published": false,
+   "staleTree": false,
+   "verdict": "stale-base"
+  },
+  {
+   "name": "a local file that no published version matches is a conflict, never unknown",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "X",
+   "applied": "A",
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  },
+  {
+   "name": "a stale writer: the author never saw what the machine holds",
+   "operation": "put",
+   "base": "O",
+   "incoming": "S",
+   "local": "N",
+   "applied": "N",
+   "relation": "ahead",
+   "published": false,
+   "staleTree": false,
+   "verdict": "stale-base"
+  },
+  {
+   "name": "a stale writer is judged even if the local bytes are published",
+   "operation": "put",
+   "base": "O",
+   "incoming": "S",
+   "local": "N",
+   "applied": "N",
+   "relation": "ahead",
+   "published": true,
+   "staleTree": false,
+   "verdict": "stale-base"
+  },
+  {
+   "name": "a stale tree declaration does not excuse a stale writer",
+   "operation": "put",
+   "base": "O",
+   "incoming": "S",
+   "local": "N",
+   "applied": "N",
+   "relation": "ahead",
+   "published": false,
+   "staleTree": true,
+   "verdict": "stale-base"
+  },
+  {
+   "name": "a local edit on the base the author used",
+   "operation": "put",
+   "base": "A",
+   "incoming": "S",
+   "local": "X",
+   "applied": "A",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  },
+  {
+   "name": "a local edit on a base the machine never saw",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "X",
+   "applied": "A",
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  },
+  {
+   "name": "the local file is the base though the register says otherwise",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "B",
+   "applied": "A",
+   "relation": "behind",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "an older copy whose bytes the fleet published",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "P",
+   "applied": "B",
+   "relation": "same",
+   "published": true,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "an unpublished edit is never an older copy",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "X",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  },
+  {
+   "name": "a declared stale tree is set back",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": "X",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": true,
+   "verdict": "set-back"
+  },
+  {
+   "name": "a declared stale tree restores a file deleted locally",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": null,
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": true,
+   "verdict": "set-back"
+  },
+  {
+   "name": "a local delete of a file the machine applied",
+   "operation": "put",
+   "base": "B",
+   "incoming": "S",
+   "local": null,
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "local-deleted"
+  },
+  {
+   "name": "a delete of the base content",
+   "operation": "delete",
+   "base": "B",
+   "incoming": null,
+   "local": "B",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a delete of a file that is already gone",
+   "operation": "delete",
+   "base": "B",
+   "incoming": null,
+   "local": null,
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "same"
+  },
+  {
+   "name": "a delete over a local edit",
+   "operation": "delete",
+   "base": "B",
+   "incoming": null,
+   "local": "X",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  },
+  {
+   "name": "a delete by a stale writer",
+   "operation": "delete",
+   "base": "O",
+   "incoming": null,
+   "local": "N",
+   "applied": "N",
+   "relation": "ahead",
+   "published": false,
+   "staleTree": false,
+   "verdict": "stale-base"
+  },
+  {
+   "name": "a link over an untouched link",
+   "operation": "link",
+   "base": "B",
+   "incoming": "S",
+   "local": "B",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a link over a local edit",
+   "operation": "link",
+   "base": "B",
+   "incoming": "S",
+   "local": "X",
+   "applied": "B",
+   "relation": "same",
+   "published": false,
+   "staleTree": false,
+   "verdict": "diverged"
+  }
+ ],
+ "setVerdicts": [
+  {
+   "name": "every member is ready",
+   "size": 3,
+   "missing": 0,
+   "ready": 3,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a member is missing, the wait has just begun",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "wait"
+  },
+  {
+   "name": "a member is missing at the wait bound",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 60,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "escalate"
+  },
+  {
+   "name": "a member is missing below the abandon bound",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 299,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "escalate"
+  },
+  {
+   "name": "a member is missing at the abandon bound",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 300,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "abandon"
+  },
+  {
+   "name": "a conflict holds the whole set",
+   "size": 3,
+   "missing": 0,
+   "ready": 2,
+   "conflicts": 1,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "conflict"
+  },
+  {
+   "name": "a conflict never times out into a half-landed set",
+   "size": 3,
+   "missing": 0,
+   "ready": 2,
+   "conflicts": 1,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 3600,
+   "hlcAgeSeconds": 100,
+   "vetoed": false,
+   "verdict": "conflict"
+  },
+  {
+   "name": "a conflict with a missing member is still a conflict",
+   "size": 3,
+   "missing": 1,
+   "ready": 1,
+   "conflicts": 1,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "conflict"
+  },
+  {
+   "name": "a veto holds a complete set",
+   "size": 3,
+   "missing": 0,
+   "ready": 3,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": true,
+   "verdict": "veto"
+  },
+  {
+   "name": "a missing member comes before a veto",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": true,
+   "verdict": "wait"
+  },
+  {
+   "name": "a member superseded by a newer entry drops out",
+   "size": 3,
+   "missing": 0,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 1,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "a member of a path that is not shared drops out",
+   "size": 3,
+   "missing": 0,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 1,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "apply"
+  },
+  {
+   "name": "every member superseded leaves nothing to gate",
+   "size": 2,
+   "missing": 0,
+   "ready": 0,
+   "conflicts": 0,
+   "superseded": 2,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "release"
+  },
+  {
+   "name": "a set older than the horizon is not gated",
+   "size": 3,
+   "missing": 2,
+   "ready": 1,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 901,
+   "vetoed": false,
+   "verdict": "release"
+  },
+  {
+   "name": "a set at the horizon is still gated",
+   "size": 3,
+   "missing": 1,
+   "ready": 2,
+   "conflicts": 0,
+   "superseded": 0,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 900,
+   "vetoed": false,
+   "verdict": "wait"
+  },
+  {
+   "name": "a superseded member is not missing",
+   "size": 4,
+   "missing": 0,
+   "ready": 3,
+   "conflicts": 0,
+   "superseded": 1,
+   "foreign": 0,
+   "ageSeconds": 0,
+   "hlcAgeSeconds": 0,
+   "vetoed": false,
+   "verdict": "apply"
+  }
+ ],
+ "setPlans": [
+  {
+   "name": "one file is never a set",
+   "files": [
+    {
+     "path": "a.ts",
+     "bytes": 10
+    }
+   ],
+   "sets": [],
+   "unmarked": [
+    "a.ts"
+   ]
+  },
+  {
+   "name": "two files form one set",
+   "files": [
+    {
+     "path": "b.ts",
+     "bytes": 10
+    },
+    {
+     "path": "a.ts",
+     "bytes": 10
+    }
+   ],
+   "sets": [
+    [
+     "a.ts",
+     "b.ts"
+    ]
+   ],
+   "unmarked": []
+  },
+  {
+   "name": "the git and cache realms are never members",
+   "files": [
+    {
+     "path": "a.ts",
+     "bytes": 1
+    },
+    {
+     "path": ".git/HEAD",
+     "bytes": 1
+    },
+    {
+     "path": ".cache/f/x",
+     "bytes": 1
+    },
+    {
+     "path": "b.ts",
+     "bytes": 1
+    }
+   ],
+   "sets": [
+    [
+     "a.ts",
+     "b.ts"
+    ]
+   ],
+   "unmarked": [
+    ".cache/f/x",
+    ".git/HEAD"
+   ]
+  },
+  {
+   "name": "a batch over maxMembers splits in path order",
+   "files": [
+    {
+     "path": "f5",
+     "bytes": 1
+    },
+    {
+     "path": "f3",
+     "bytes": 1
+    },
+    {
+     "path": "f1",
+     "bytes": 1
+    },
+    {
+     "path": "f2",
+     "bytes": 1
+    },
+    {
+     "path": "f4",
+     "bytes": 1
+    },
+    {
+     "path": "f6",
+     "bytes": 1
+    }
+   ],
+   "sets": [
+    [
+     "f1",
+     "f2",
+     "f3",
+     "f4"
+    ],
+    [
+     "f5",
+     "f6"
+    ]
+   ],
+   "unmarked": []
+  },
+  {
+   "name": "a trailing chunk of one member is unmarked",
+   "files": [
+    {
+     "path": "f1",
+     "bytes": 1
+    },
+    {
+     "path": "f2",
+     "bytes": 1
+    },
+    {
+     "path": "f3",
+     "bytes": 1
+    },
+    {
+     "path": "f4",
+     "bytes": 1
+    },
+    {
+     "path": "f5",
+     "bytes": 1
+    }
+   ],
+   "sets": [
+    [
+     "f1",
+     "f2",
+     "f3",
+     "f4"
+    ]
+   ],
+   "unmarked": [
+    "f5"
+   ]
+  },
+  {
+   "name": "a batch over maxBytes splits",
+   "files": [
+    {
+     "path": "a",
+     "bytes": 60
+    },
+    {
+     "path": "b",
+     "bytes": 60
+    },
+    {
+     "path": "c",
+     "bytes": 30
+    }
+   ],
+   "sets": [
+    [
+     "b",
+     "c"
+    ]
+   ],
+   "unmarked": [
+    "a"
+   ]
+  },
+  {
+   "name": "a file larger than maxBytes is unmarked",
+   "files": [
+    {
+     "path": "a",
+     "bytes": 101
+    },
+    {
+     "path": "b",
+     "bytes": 1
+    },
+    {
+     "path": "c",
+     "bytes": 1
+    }
+   ],
+   "sets": [
+    [
+     "b",
+     "c"
+    ]
+   ],
+   "unmarked": [
+    "a"
+   ]
+  },
+  {
+   "name": "an empty batch has no set",
+   "files": [],
+   "sets": [],
+   "unmarked": []
+  }
+ ]
+}

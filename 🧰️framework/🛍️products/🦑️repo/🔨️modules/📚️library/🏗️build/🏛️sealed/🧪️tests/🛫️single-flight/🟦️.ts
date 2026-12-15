@@ -21,19 +21,22 @@ test("the first claim starts the background promotion, every later one joins the
  expect(promotionLeaderLivesV1(entry,6,sealedPolicyV1)).toBe(false);
 });
 
-test("a follower of a live promotion does not wait when a promoted snapshot younger than the aged bound exists: it runs it and says why, in both languages",async()=>{
- const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),options={policy:testPolicyV1,capture:fixtureCaptureV1(root),loader:fixtureLoaderV1};
+const holdLock=(lock:string,milliseconds:number)=>Bun.spawn([process.execPath,"-e",`const {Database}=require("bun:sqlite");const d=new Database(${JSON.stringify(lock)});d.exec("BEGIN EXCLUSIVE");console.log("held");setTimeout(()=>{},${milliseconds});`],{stdout:"pipe"});
+
+test("a follower never joins a promotion in flight: it waits for the lock to its short bound, says why in both languages and then runs the newest sound snapshot as drifted-served, never as served",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),options={policy:{...testPolicyV1,lock:{...testPolicyV1.lock,followerMaximumMilliseconds:400,currentMaximumMilliseconds:400,leaderMaximumMilliseconds:400}},capture:fixtureCaptureV1(root),loader:fixtureLoaderV1};
  await resolveSealedImplementationV1(root,entry,options);
  setFixtureTreeV1(root,"B");
- const lines:string[]=[],holder=Bun.spawn([process.execPath,"-e",`const {Database}=require("bun:sqlite");const d=new Database(${JSON.stringify(entry.lock)});d.exec("BEGIN EXCLUSIVE");console.log("held");setTimeout(()=>{},20000);`],{stdout:"pipe"});
+ const lines:string[]=[],holder=holdLock(entry.lock,20000);
  try{
   await holder.stdout.getReader().read();
-  const began=Date.now(),joined=await resolveSealedImplementationV1(root,entry,{...options,environment:{SEMIO_LANGUAGE:undefined,LC_ALL:undefined,LANG:undefined},write:text=>{lines.push(text);}});
-  expect(Date.now()-began).toBeLessThan(5000);
-  expect(joined.status).toBe("busy");
+  const began=Date.now(),waited=await resolveSealedImplementationV1(root,entry,{...options,environment:{SEMIO_LANGUAGE:undefined,LC_ALL:undefined,LANG:undefined},write:text=>{lines.push(text);}});
+  expect(Date.now()-began).toBeGreaterThanOrEqual(300);
+  expect(waited.status).toBe("drifted-served");
   const text=lines.join("");
   expect(text).toContain("promotion-in-flight");
-  expect(text).toContain("Eine Beförderung");
+  expect(text).toContain("Wartet auf die Beförderung");
+  expect(text).not.toContain("does not wait");
  }finally{holder.kill();}
 });
 
@@ -43,21 +46,20 @@ test("without a promoted snapshot a follower waits and names the typed reason an
  try{
   await holder.stdout.getReader().read();
   let ticks=0;
-  const outcome=await withPromotionLockV1(entry,{policy:testPolicyV1,signal:new AbortController().signal,sleep:async()=>{ticks++;},now:()=>ticks*1000+(ticks>3?testPolicyV1.lock.leaderMaximumMilliseconds:0),step:()=>{},served:()=>false,waiting:(pid,seconds)=>{lines.push(`${pid}:${seconds}`);}},async()=>"never");
+  const outcome=await withPromotionLockV1(entry,{policy:testPolicyV1,signal:new AbortController().signal,sleep:async()=>{ticks++;},now:()=>ticks*1000+(ticks>3?testPolicyV1.lock.leaderMaximumMilliseconds:0),step:()=>{},served:()=>false,waiting:(pid,seconds)=>{lines.push(`${pid}:${seconds}`);},demanding:false},async()=>"never");
   expect(outcome).toBeUndefined();
   expect(lines.length).toBeGreaterThan(0);
  }finally{holder.kill();}
 });
 
-const holdLock=(lock:string,milliseconds:number)=>Bun.spawn([process.execPath,"-e",`const {Database}=require("bun:sqlite");const d=new Database(${JSON.stringify(lock)});d.exec("BEGIN EXCLUSIVE");console.log("held");setTimeout(()=>{},${milliseconds});`],{stdout:"pipe"});
 
-test("a current command awaits the promotion in flight, then promotes the live tree itself instead of running the older snapshot",async()=>{
+test("a command awaits the promotion in flight, then promotes the live tree itself instead of running the older snapshot",async()=>{
  const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),options={policy:testPolicyV1,capture:fixtureCaptureV1(root),loader:fixtureLoaderV1},first=await resolveSealedImplementationV1(root,entry,options);
  setFixtureTreeV1(root,"B");
  const lines:string[]=[],holder=holdLock(entry.lock,700);
  try{
   await holder.stdout.getReader().read();
-  const began=Date.now(),current=await resolveSealedImplementationV1(root,entry,{...options,current:true,environment:{SEMIO_LANGUAGE:undefined,LC_ALL:undefined,LANG:undefined},write:text=>{lines.push(text);}});
+  const began=Date.now(),current=await resolveSealedImplementationV1(root,entry,{...options,environment:{SEMIO_LANGUAGE:undefined,LC_ALL:undefined,LANG:undefined},write:text=>{lines.push(text);}});
   expect(Date.now()-began).toBeGreaterThanOrEqual(500);
   expect(current.status).toBe("promoted");
   expect(current.pointer.digest).not.toBe(first.pointer.digest);
@@ -67,16 +69,16 @@ test("a current command awaits the promotion in flight, then promotes the live t
  }finally{holder.kill();}
 });
 
-test("a current command never takes a snapshot that is not fresh against the live tree as served, and a cancelled wait ends it",async()=>{
- const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),options={policy:{...testPolicyV1,lock:{...testPolicyV1.lock,waitMaximumMilliseconds:300,leaderMaximumMilliseconds:300}},capture:fixtureCaptureV1(root),loader:fixtureLoaderV1};
+test("a command that needs the current tree never takes a snapshot that is not fresh against the live tree as served, and a cancelled wait ends it",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),options={policy:{...testPolicyV1,lock:{...testPolicyV1.lock,followerMaximumMilliseconds:300,currentMaximumMilliseconds:300,leaderMaximumMilliseconds:300}},capture:fixtureCaptureV1(root),loader:fixtureLoaderV1};
  await resolveSealedImplementationV1(root,entry,options);
  setFixtureTreeV1(root,"B");
  const holder=holdLock(entry.lock,5000);
  try{
   await holder.stdout.getReader().read();
   const timedOut=await resolveSealedImplementationV1(root,entry,{...options,current:true});
-  expect(timedOut.status,"the lock was never obtained: the older snapshot is busy, never served").toBe("busy");
+  expect(timedOut.status,"the lock was never obtained: a command that needs the current tree gets the older snapshot as busy, never as served").toBe("busy");
   const stop=new AbortController();setTimeout(()=>stop.abort(),150);
-  await expect(resolveSealedImplementationV1(root,entry,{...options,policy:testPolicyV1,current:true,signal:stop.signal})).rejects.toBeDefined();
+  await expect(resolveSealedImplementationV1(root,entry,{...options,current:true,policy:testPolicyV1,signal:stop.signal})).rejects.toBeDefined();
  }finally{holder.kill();}
 });

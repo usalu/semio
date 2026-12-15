@@ -12,7 +12,8 @@ const fits=(d:PostDemand,g:PostGrant)=>g.items>0&&g.copyBytes>=d.copyBytes&&g.ca
 export class OriginalPostRead<S>{
  private source:OriginalPostAuthority<S>|undefined;
  static readonly logicalMovementBytes=128;
- constructor(private readonly issuer:OriginalPostIssuer<S>){}
+ private readonly issuer:OriginalPostIssuer<S>;
+ constructor(issuer:OriginalPostIssuer<S>){this.issuer=issuer;}
  demand(post:Readonly<OriginalPostSlot<S>>,mode:PostMode,body:number):PostDemand|undefined{
   if((post.value!==undefined)===(this.source!==undefined))throw Error('Exactly one original post owner is required');
   const child=mode==='original'&&this.source===undefined?this.issuer.openingDemand(post.value!):mode==='mutable'&&this.source!==undefined?this.source.takeDemand(Math.max(0,body-OriginalPostRead.logicalMovementBytes)):undefined;

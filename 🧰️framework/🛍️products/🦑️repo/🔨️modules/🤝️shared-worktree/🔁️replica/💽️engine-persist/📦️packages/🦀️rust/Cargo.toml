@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-engine-persist"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The saved state of a shared-worktree replica: the checkpoint and log read into known files and manifest, and a snapshot written on a thread of its own"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-engine-persist"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-engine-base = { path = "../../../🧱️engine-base/📦️packages/🦀️rust" }
+semio-framework-replica-book = { path = "../../../📇️book/📦️packages/🦀️rust" }
+semio-framework-replica-state = { path = "../../../💾️state/📦️packages/🦀️rust" }
+semio-framework-replica-manifest-proof = { path = "../../../🧾️manifest-proof/📦️packages/🦀️rust" }
+semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

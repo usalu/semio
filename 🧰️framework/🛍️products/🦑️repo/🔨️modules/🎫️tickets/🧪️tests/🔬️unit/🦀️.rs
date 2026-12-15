@@ -58,14 +58,16 @@ fn an_open_close_reopen_round_trip_emits_three_events() {
     assert_eq!(opened.id, "26/09/06/SOME-TICKET");
     let closed = service.close(&TicketCloseRequest { id: opened.id, summary: "done".to_string(), files: vec!["a/b.rs".to_string()], no_management: true, bulk: false }).unwrap();
     assert_eq!(closed.status, "closed");
-    assert!(!store.exists(&service.layout.important_path(&TicketId::parse(&closed.id).unwrap())));
+    let id = TicketId::parse(&closed.id).unwrap();
     let reopened = service.reopen(&TicketReopenRequest { id: closed.id, prompt: "again".to_string(), client: "claude-code".to_string(), no_management: true, ..Default::default() }).unwrap();
     assert_eq!(reopened.status, "open");
+    let folder = service.layout.ticket_dir(&id);
+    assert_eq!(store.paths().into_iter().filter(|path| path.starts_with(&format!("{folder}/"))).collect::<Vec<String>>(), vec![service.layout.document_path(&id)]);
     assert_eq!(events.recorded().iter().map(|event| event.kind.clone()).collect::<Vec<String>>(), vec!["ticket.open.ended", "ticket.close.ended", "ticket.reopen.ended"]);
 }
 
 #[test]
-fn a_failed_save_rolls_the_important_document_back() {
+fn a_failed_reopen_save_leaves_the_ticket_closed() {
     let store = MemoryTicketStore::new();
     let tracker = ManagementProviders::Null(NullManagementProvider);
     let clock = FixedClock::new(26, 9, 6, "2026-09-06 12:00:00");
@@ -79,8 +81,7 @@ fn a_failed_save_rolls_the_important_document_back() {
     store.fail_write(&service.layout.document_path(&id), "disk is full");
     let error = service.reopen(&TicketReopenRequest { id: opened.id, prompt: "again".to_string(), client: "claude-code".to_string(), no_management: true, ..Default::default() }).unwrap_err();
     assert_eq!(error.message, "disk is full");
-    assert!(!store.exists(&service.layout.important_path(&id)));
-    assert!(!store.exists(&service.layout.important_dir(&id)));
+    assert_eq!(service.read(&id).unwrap().status, TicketStatus::Closed);
 }
 
 #[test]

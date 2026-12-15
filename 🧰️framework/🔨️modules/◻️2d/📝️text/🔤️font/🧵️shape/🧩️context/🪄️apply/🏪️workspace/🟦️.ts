@@ -20,7 +20,8 @@ export function retireFontGlyphSequence(value:FontGlyphSequence,work:RetainedWor
 /** 🏬️ One original gap publishes, moves and clears actual paged cells with no raw-array transfer. */
 export class FontWorkingMapping{
  private slots:RetainedWorkBuffer<FontMappedScalar|undefined>|null=new RetainedWorkBuffer<FontMappedScalar|undefined>(64);private admitted=false;private gapStart=0;private gapCount:number;private moved=false;private closed=false;private closing=false;private counter=new RetainedWorkTurnCounter();private last=0;private semantic=0;private move:{to:number;source:number;direction:number}|null=null;private deleting:{count:number;remaining:number}|null=null;
- constructor(readonly face:number,readonly maximum:number){if(!Number.isSafeInteger(maximum)||maximum<0)throw Error("Invalid glyph gap capacity");this.gapCount=maximum;}
+ readonly face:number;readonly maximum:number;
+ constructor(face:number,maximum:number){this.face=face;this.maximum=maximum;if(!Number.isSafeInteger(maximum)||maximum<0)throw Error("Invalid glyph gap capacity");this.gapCount=maximum;}
  lastTurnWork():number{return this.last;}
  lastTurnSemanticWork():number{return this.semantic;}
  private live():RetainedWorkBuffer<FontMappedScalar|undefined>{if(this.moved||this.closed||this.closing||!this.slots)throw Error("Glyph gap ownership transferred or closed");return this.slots;}

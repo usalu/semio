@@ -20,7 +20,6 @@ use semio_plugin::BuiltNode;
 use semio_plugin::Canvas2dScene;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::SurfaceKind;
-use semio_plugin::ToolRunView;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowOptions;
@@ -128,7 +127,7 @@ fn segment_json(segment: &Wfc2dPathSegment) -> String {
 
 /// 🎨 One bounds layer per slot plus, for a vector tile, one path layer per subpath whose
 /// `transform` maps tile space `0..1` onto the slot rectangle.
-fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTile>, layers: &mut Vec<String>) {
+fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTile>, layers: &mut Vec<String>, bitmaps: &mut std::collections::HashMap<String, Option<String>>) {
     let name = tile.map_or_else(|| slot.id.clone(), |tile| format!("{}·{}", slot.id, tile.id));
     layers.push(format!(
         "{{\"id\":\"slot-{}\",\"kind\":\"rect\",\"name\":{},\"x\":{:.6},\"y\":{:.6},\"width\":{:.6},\"height\":{:.6}}}",
@@ -158,12 +157,12 @@ fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTil
                 ));
             }
         }
-        Wfc2dTileMedia::Bitmap(Wfc2dBitmapMedia { width, height, .. }) => match crate::standards::v1::subsets::any::io::binary::snapshot::tile_media_png_data_url(&tile.media) {
+        Wfc2dTileMedia::Bitmap(Wfc2dBitmapMedia { width, height, .. }) => match bitmaps.entry(tile.id.clone()).or_insert_with(|| crate::standards::v1::subsets::any::io::binary::snapshot::tile_media_png_data_url(&tile.media)) {
             Some(data_url) => layers.push(format!(
                 "{{\"id\":\"tile-{}-{}-bitmap\",\"kind\":\"image\",\"dataUrl\":{},\"x\":{:.6},\"y\":{:.6},\"width\":{:.6},\"height\":{:.6}}}",
                 slot.id,
                 tile.id,
-                semio_framework_pack_json::to_json_string(&data_url),
+                semio_framework_pack_json::to_json_string(&*data_url),
                 slot.x,
                 slot.y,
                 slot.width,
@@ -194,33 +193,73 @@ fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTil
     }
 }
 
-/// 🖼️ Live fill payload while the run is non-terminal; otherwise `None`.
-pub fn live_fill_payload(tool_run: Option<&ToolRunView>) -> Option<Wfc2dFillTickPayload> {
-    let run = tool_run.filter(|run| run.tool_id == fill::TOOL_ID && !run.state.is_terminal())?;
-    fill::decode_fill_payload(run.payload.as_deref()?).filter(|payload| crate::editor::wfc2d::transient::source_matches(&payload.source_revision, Some(&run.identity.base_revision)))
+/// 🖼️ Wire shape of one fill tick, keyframe or delta.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FillWire { source_revision: Vec<u8>, #[serde(deserialize_with = "unique_assignments")] assignments: std::collections::BTreeMap<String, Option<String>>, contradiction: bool, done: bool, #[serde(default)] trace: Vec<FillTraceWire>, #[serde(default)] delta: bool, #[serde(default)] run: u64, #[serde(default)] revision: u64, #[serde(default)] base: u64, #[serde(default)] removed: Vec<String>, #[serde(default)] decided: u32 }
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FillTraceWire { slot_id: String, tile_id: String, discarded: bool }
+fn unique_assignments<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<std::collections::BTreeMap<String, Option<String>>, D::Error> {
+    struct Visitor;
+    impl<'de> serde::de::Visitor<'de> for Visitor {
+        type Value = std::collections::BTreeMap<String, Option<String>>;
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { formatter.write_str("unique slot assignments") }
+        fn visit_map<M: serde::de::MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
+            let mut rows = std::collections::BTreeMap::new();
+            while let Some((key, value)) = map.next_entry::<String, Option<String>>()? {
+                if rows.insert(key, value).is_some() { return Err(serde::de::Error::custom("duplicate slot assignment")); }
+            }
+            Ok(rows)
+        }
+    }
+    deserializer.deserialize_map(Visitor)
+}
+pub fn decode_original_fill<R: std::io::Read>(reader: R) -> Option<Wfc2dFillTickPayload> {
+    let wire: FillWire = serde_json::from_reader(reader).ok()?;
+    Some(Wfc2dFillTickPayload { source_revision: wire.source_revision, assignments: wire.assignments, contradiction: wire.contradiction, done: wire.done, trace: wire.trace.into_iter().map(|event| fill::Wfc2dFillTraceEvent { slot_id: event.slot_id, tile_id: event.tile_id, discarded: event.discarded }).collect(), delta: wire.delta, run: wire.run, revision: wire.revision, base: wire.base, removed: wire.removed, decided: wire.decided })
+}
+pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_tool_run::ToolRunState,base_revision:&[u8;32],reader:R)->Option<Wfc2dFillTickPayload> {
+    if tool_id!=fill::TOOL_ID || matches!(state,semio_framework_tool_run::ToolRunState::Aborting|semio_framework_tool_run::ToolRunState::Aborted|semio_framework_tool_run::ToolRunState::Faulted){return None;}
+    let payload=decode_original_fill(reader)?;
+    ((state!=semio_framework_tool_run::ToolRunState::Finalized||payload.done)&&crate::editor::wfc2d::transient::source_matches(&payload.source_revision,Some(base_revision))).then_some(payload)
+}
+/// 🖼️ Live fill payload while the run is non-terminal, else `None`; a delta tick is resolved through the run's local fold, and is unpainted until the next keyframe when that fold is gone.
+pub fn live_fill_payload(tool_run: Option<semio_plugin::OriginalToolRunView<'_>>) -> Option<Wfc2dFillTickPayload> {
+    let run=tool_run?;
+    let tick=select_fill_payload(run.tool_id,run.state,&run.identity.base_revision,run.payload?.reader()?)?;
+    fill::Wfc2dFillFolds::resolve(run.identity.id,tick)
 }
 
 /// 🖼️ The whole board's layer array — one entry per slot, in document order.
 pub fn preview_layers_json(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill: Option<&Wfc2dFillTickPayload>) -> String {
     let fit = preview_fit(document);
     let mut layers: Vec<String> = Vec::new();
+    let tiles: std::collections::HashMap<&str, &Wfc2dTile> = document.tiles.iter().map(|tile| (tile.id.as_str(), tile)).collect();
+    let traced: std::collections::HashMap<&str, &str> = match fill {
+        Some(payload) if !payload.done => payload.trace.iter().map(|event| (event.slot_id.as_str(), event.tile_id.as_str())).collect(),
+        _ => std::collections::HashMap::new(),
+    };
+    let mut bitmaps: std::collections::HashMap<String, Option<String>> = std::collections::HashMap::new();
     for slot in &document.slots {
-        let traced = fill.filter(|payload| !payload.done).and_then(|payload| payload.trace.iter().rev().find(|event| event.slot_id == slot.id).map(|event| event.tile_id.clone()));
-        let tile_id = traced
-            .or_else(|| fill.and_then(|payload| payload.assignments.get(&slot.id).cloned().flatten()))
-            .or_else(|| assigned_tile(transient, &slot.id).map(str::to_string))
-            .or_else(|| slot.pinned_tile_id.clone());
-        let tile = tile_id.and_then(|id| document.tiles.iter().find(|tile| tile.id == id));
-        slot_layers(&fitted_slot(slot, fit), tile, &mut layers);
+        let tile_id = match fill {
+            Some(payload) => traced.get(slot.id.as_str()).copied().or_else(|| payload.assignments.get(&slot.id).and_then(Option::as_deref)),
+            None => assigned_tile(transient, &slot.id),
+        };
+        let tile = tile_id.or(slot.pinned_tile_id.as_deref()).and_then(|id| tiles.get(id).copied());
+        slot_layers(&fitted_slot(slot, fit), tile, &mut layers, &mut bitmaps);
     }
     format!("[{}]", layers.join(","))
 }
 //#endregion 🔖️Paint
 
 //#region 🔖️Render
-pub fn render(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, tool_run: Option<&ToolRunView>, camera_x: f64, camera_y: f64, zoom: f64, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+pub fn render(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, camera_x: f64, camera_y: f64, zoom: f64, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
     let fill = live_fill_payload(tool_run);
-    let layers = preview_layers_json(document, transient, fill.as_ref());
+    render_with_payload(document, transient, fill.as_ref(), camera_x, camera_y, zoom, locale)
+}
+pub fn render_with_payload(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill: Option<&Wfc2dFillTickPayload>, camera_x:f64, camera_y:f64, zoom:f64, locale:semio_ui_locale::Locale)->UiAssemblyResult<BuiltNode>{
+    let layers = preview_layers_json(document, transient, fill);
     scene_surface(WFC_2D_PREVIEW_SURFACE, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene::base(camera_x, camera_y, zoom, layers), semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)
 }
 //#endregion 🔖️Render

@@ -68,11 +68,34 @@ export interface GraphRule {
   allowed: boolean;
 }
 
+/** 🎯️ Which unresolved slot the solver collapses next. */
+export type Wfc3dHeuristic = "weighted-entropy" | "mrv" | "scanline";
+
+/** 🎰️ How a failed attempt's backtrack budget is scheduled. */
+export type Wfc3dRestartKind = "never" | "fixed" | "geometric" | "luby";
+
+/** 🔁️ `base` is the budget unit of `fixed`/`geometric`/`luby` (at least 1), `factor` the growth of `geometric` (finite, above 1); `never` carries neither. */
+export interface Wfc3dRestart {
+  kind: Wfc3dRestartKind;
+  base?: bigint;
+  factor?: Binary64;
+}
+
+/** ⚙️ The persisted solver settings; the default `{ weighted-entropy, no backtrack limit, never, 1 }` is omitted from the document. `maxAttempts` is at least 1. */
+export interface Wfc3dSolver {
+  heuristic: Wfc3dHeuristic;
+  maxBacktracks?: bigint;
+  restart: Wfc3dRestart;
+  maxAttempts: number;
+}
+
 export interface Wfc3dSnapshot {
   /** 🧬️ @state artifact */
   schema: string;
   /** 🌱️ @state artifact */
   seed: bigint;
+  /** ⚙️ @state artifact — absent while the settings are the default */
+  solver?: Wfc3dSolver;
   /** 🎰️ @state artifact */
   slots: Slot3d[];
   /** ➖️ @state artifact */

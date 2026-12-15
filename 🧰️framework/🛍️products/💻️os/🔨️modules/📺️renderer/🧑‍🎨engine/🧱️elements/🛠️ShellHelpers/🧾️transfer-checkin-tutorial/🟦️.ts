@@ -250,10 +250,9 @@ export function beginDocumentTransferV1(flight: { current: boolean }): boolean {
   return true;
 }
 
-/** ⏹️ Whether a whole-document load ended by a cancel: the caller's `signal`, or the guest's own (a person's Cancel in the
- * history body), which the stepped archive load reports as an `AbortError`. */
+/** ⏹️ Recognizes the caller’s abort reason or the guest’s explicit AbortError. */
 export function documentLoadCancelledV1(error: unknown, signal?: AbortSignal): boolean {
-  return signal?.aborted === true || (error instanceof DOMException && error.name === "AbortError");
+  return (signal?.aborted === true && Object.is(error, signal.reason)) || (error instanceof DOMException && error.name === "AbortError");
 }
 
 /** 🗣️ The localized notice for one outcome; an unknown locale renders every language. */

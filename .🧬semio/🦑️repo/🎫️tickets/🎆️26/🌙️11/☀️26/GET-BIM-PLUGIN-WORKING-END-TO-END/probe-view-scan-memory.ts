@@ -1,0 +1,12 @@
+const mb = () => { const m = process.memoryUsage(); return `rss=${(m.rss/1048576)|0} heap=${(m.heapUsed/1048576)|0} ext=${(m.external/1048576)|0}`; };
+const step = (name: string) => { Bun.gc(true); console.log(name.padEnd(28), mb()); };
+const workspace = process.cwd(), P = "../../../../../../../🧰️framework/🛍️products/";
+const { TAXONOMY } = await import(P + "💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts");
+const { discoverCatalogPackages, registryCatalogInputView } = await import(P + "🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts");
+step("imports");
+const base = registryCatalogInputView(workspace, TAXONOMY); step("view");
+const seen = new Set<string>(); let calls = 0, dirs = 0;
+const view = { ...base, kind(p: string) { calls++; seen.add(p); return base.kind(p); }, entries(p: string) { dirs++; return base.entries(p); } };
+const packages = discoverCatalogPackages(workspace, TAXONOMY, view); step("packages " + packages.length);
+console.log({ calls, distinct: seen.size, dirs });
+process.exit(0);

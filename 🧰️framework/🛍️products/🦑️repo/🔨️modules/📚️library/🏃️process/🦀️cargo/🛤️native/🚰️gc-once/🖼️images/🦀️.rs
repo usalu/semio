@@ -27,10 +27,8 @@ pub fn mounted(path: &Path) -> bool {
     { let _ = path; false }
 }
 
-fn detach(layout: &shards::Layout) -> bool {
-    if !mounted(&layout.mount_path()) { return true; }
-    let Some((program, arguments)) = shards::lifecycle_command("darwin", "detach", &[("mountPoint", layout.mount_point.clone())]) else { return false };
-    std::process::Command::new(program).args(arguments).output().is_ok_and(|done| done.status.success()) && !mounted(&layout.mount_path())
+fn detach(layout: &shards::Layout, cancelled: &dyn Fn() -> bool) -> bool {
+    !mounted(&layout.mount_path()) || (shards::detach_layout(layout, cancelled).is_ok() && !mounted(&layout.mount_path()))
 }
 
 /// 🗑️ Retires every idle lane image of the cache root `u_root` under the ledger claim and answers the retired ids.
@@ -48,7 +46,7 @@ pub fn retire_idle(u_root: &Path, now_ms: u64, cancelled: &dyn Fn() -> bool) -> 
         let (layout, Some(paths)) = (shards::shard_layout(&directory.to_string_lossy(), record, shards::Flavor::host()), lanes::lane_paths(u_root, &record.key)) else { continue };
         if paths.base.exists() && (!mounted(&layout.mount_path()) || paths.metadata.exists()) { continue }
         let Some(claim) = lanes::try_claim(&locks, &format!("lane-{}", record.key), None) else { continue };
-        if !lanes::lane_live(&paths) && detach(&layout) {
+        if !lanes::lane_live(&paths) && detach(&layout, cancelled) {
             let _ = std::fs::remove_dir_all(&layout.directory);
             let _ = std::fs::remove_dir(layout.mount_path());
             if shards::append_event(&directory, &shards::Event::Retired { id: record.id.clone(), at_ms: now_ms as i64 }).is_ok() { retired.push(record.id.clone()); }

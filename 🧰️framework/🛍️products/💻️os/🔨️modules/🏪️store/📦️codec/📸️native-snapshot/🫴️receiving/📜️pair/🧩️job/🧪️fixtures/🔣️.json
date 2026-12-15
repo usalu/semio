@@ -1,0 +1,116 @@
+{
+  "base": {
+    "document": "document-a",
+    "schema": "layout.layout",
+    "kind": "s.layout.layout",
+    "standard": "1",
+    "subset": "*"
+  },
+  "cases": [
+    {
+      "name": "exact",
+      "expected": {
+        "document": "document-a",
+        "schema": "layout.layout",
+        "kind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "received": {
+        "document": "document-a",
+        "schema": "layout.layout"
+      },
+      "admits": true
+    },
+    {
+      "name": "other-document",
+      "expected": {
+        "document": "document-b",
+        "schema": "layout.layout",
+        "kind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "received": {
+        "document": "document-a",
+        "schema": "layout.layout"
+      },
+      "admits": false
+    },
+    {
+      "name": "other-schema",
+      "expected": {
+        "document": "document-a",
+        "schema": "layout.other",
+        "kind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "received": {
+        "document": "document-a",
+        "schema": "layout.layout"
+      },
+      "admits": false
+    },
+    {
+      "name": "prefix-document",
+      "expected": {
+        "document": "document-",
+        "schema": "layout.layout",
+        "kind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "received": {
+        "document": "document-a",
+        "schema": "layout.layout"
+      },
+      "admits": false
+    },
+    {
+      "name": "case-schema",
+      "expected": {
+        "document": "document-a",
+        "schema": "LAYOUT.LAYOUT",
+        "kind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "received": {
+        "document": "document-a",
+        "schema": "layout.layout"
+      },
+      "admits": false
+    },
+    {
+      "name": "empty-document",
+      "expected": {
+        "document": "",
+        "schema": "layout.layout",
+        "kind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "received": {
+        "document": "document-a",
+        "schema": "layout.layout"
+      },
+      "admits": false
+    },
+    {
+      "name": "unicode-document",
+      "expected": {
+        "document": "document-a源",
+        "schema": "layout.layout",
+        "kind": "s.layout.layout",
+        "standard": "1",
+        "subset": "*"
+      },
+      "received": {
+        "document": "document-a",
+        "schema": "layout.layout"
+      },
+      "admits": false
+    }
+  ]
+}

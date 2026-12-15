@@ -16,7 +16,9 @@ export class NativeDecodeControl implements NativeDecodeCloseControl {
   private stage=0;
   private maximum:number;
   private retiring=false;
-  constructor(maximumBytes:number,private progress:(event:NativeDecodeProgress)=>boolean,private readonly signal?:AbortSignal) {
+  private progress: (event:NativeDecodeProgress)=>boolean;
+  private readonly signal?: AbortSignal;
+  constructor(maximumBytes:number,progress:(event:NativeDecodeProgress)=>boolean,signal?:AbortSignal) { this.progress=progress;this.signal=signal;
     if(!Number.isSafeInteger(maximumBytes)||maximumBytes<0)throw new ValueError("ownershipLimit", "Invalid native decoding allocation ceiling");
     this.maximum=maximumBytes;
   }

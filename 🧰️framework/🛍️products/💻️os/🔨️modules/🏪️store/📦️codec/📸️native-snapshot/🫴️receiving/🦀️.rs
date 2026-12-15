@@ -74,7 +74,7 @@ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> OriginalSnapshotRecordReceivin
   let child=child(effect.grant());
   if !self.binding.is_ready(){
    let selected=match self.binding.select_advance(&self.generic.value,body,effect.maximum_work_units()){Ok(selected)=>selected,Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:effect.performed_work()})};
-   return match selected{OwnedAdvanceSelection::Local{..}=>self.binding.advance_local(&mut self.generic.value,body,&mut effect.nested(child)),OwnedAdvanceSelection::Nested=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"local snapshot receiver cannot drive nested Source actions").into()),work:effect.performed_work()})}
+   return match selected{OwnedAdvanceSelection::Local{..}=>self.binding.advance_local(&mut self.generic.value,body,&mut effect.nested(child)),OwnedAdvanceSelection::Nested{..}=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"local snapshot receiver cannot drive nested Source actions").into()),work:effect.performed_work()})}
   }
   match self.binding.take_into(&mut self.output.value,&mut effect.nested(child)){
    RetainedWorkPoll::Pending{work}=>RetainedWorkPoll::Pending{work},
@@ -91,7 +91,7 @@ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> OriginalSnapshotRecordReceivin
    3=>{
     if !self.binding.is_ready(){return match self.binding.select_advance(&self.generic.value,body,effect.maximum_work_units())?{
      OwnedAdvanceSelection::Local{..}=>unpoll(self.binding.advance_local(&mut self.generic.value,body,&mut effect.nested(child))).result,
-     OwnedAdvanceSelection::Nested=>{let witness=native.source_witness()?;unpoll(self.binding.advance_nested(&mut self.generic.value,native,witness,body,effect.maximum_work_units(),child)).result}
+     OwnedAdvanceSelection::Nested{..}=>{let witness=native.source_witness()?;unpoll(self.binding.advance_nested(&mut self.generic.value,native,witness,body,effect.maximum_work_units(),child)).result}
     }}
     let turn=unpoll(self.binding.take_into(&mut self.output.value,&mut effect.nested(child)));if self.output.value.is_some(){self.phase=4;}turn.result.map_err(OriginalReceivingPrimary::from)
    },
@@ -163,4 +163,4 @@ mod tests;
 
 #[path="📜️pair/🦀️.rs"]
 mod pair;
-pub use pair::{OriginalArtifactHistoryReadLimits,OriginalArtifactPairBirth,OriginalArtifactPairReceiving,OriginalArtifactPairFailure,OriginalArtifactPairCause};
+pub use pair::{OriginalArtifactHistoryReadLimits,OriginalArtifactPairBirth,OriginalArtifactPairReceiving,OriginalArtifactPairFailure,OriginalArtifactPairCause,OriginalOwnedPairJob,OriginalPairIdentity,OriginalPairStage,OriginalTypedPairStage,OriginalVerifiedPair};

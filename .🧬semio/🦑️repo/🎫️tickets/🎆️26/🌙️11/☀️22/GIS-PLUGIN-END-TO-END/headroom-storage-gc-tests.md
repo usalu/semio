@@ -1,0 +1,52 @@
+# Headroom, inputs-storage and cache-gc test failures
+
+All three suites were stale tests or one product gap; no disk was actually full. Disk checked first: 18 GiB free on the data volume. The graph-progress retirement change was not touched.
+
+## headroom (`…/📏️headroom/🧪️tests/🟦️.ts`): 21 pass / 6 fail -> 26 pass / 0 fail
+
+- Five failures (`callerMachineWorkspaceV1 is not defined`, plus the two that depended on the throw): `prepareNxGraphCacheStorageV1(caller, invocation, …)` now derives the workspace with `callerMachineWorkspaceV1(invocation.capabilities, caller)`. The tests extract the function and inject ports by name, and the four port objects lacked that port. Fix: added the identity port `callerMachineWorkspaceV1:(_capabilities,caller)=>caller` to each.
+- `queued-cancel`: declared a primary rejection (`Owned graph headroom cancellation`) of the isolated child. The runtime law in `🏃️process/🧭️routing/…/🏃️process/🟦️.ts` (`ownedStops` / `ownedCancellation`) treats a rejection equal to the reason of a caller-owned, still-live cancellation as handled and never poisons the shared Original, so the child now correctly ends with exit 0 and no primary record. Fix: removed the `queued-cancel` entry from `headroomRejections`; the body still asserts the exact cancellation message and that all files survive.
+
+## inputs storage (`🏗️build/📥️inputs/💾️storage/🧪️tests/🟦️.ts`): 17 / 5 -> 22 / 0
+
+- `warm-lease-infrastructure`, `no-pressure`: `withGraphFactWriterV1` now reads `ledger.opening` and `ledger.recount()` (the real ledger API in `📒️ledger/🟨️.mjs`); the stubs only had `observe`. Stubs now return `{opening, observe, recount, close}`.
+- `deferred-then-original-ex`: the schema (`retainedOptionalBytes: number`) and the product (`optionalInventoryV1` returns total bytes) agree; the stub returned the entry array. Stub now returns the byte sum (as the `💧️headroom` suite already did).
+- `deferred-optional-funds-original-writer` (`/workspace`): same missing `callerMachineWorkspaceV1` port as above.
+- `selected Graph state …`: `graphImplementationUrlsV1` is now a function over the schema-first material list `🕸️graph/🔐️authority/📋️sources/🔣️.json` (`graphAdditional`), so scanning the source for `new URL(...)` literals found nothing. The test now asserts the writer module is in `graphAdditional`.
+
+## cache-gc (`🏗️build/🧹️cache-gc/🧪️tests/🟦️.ts`): 30 / 1 -> 31 / 0
+
+The ENOSPC is synthetic (the test's delegate throws it to model a refusing cargo owner), not a full volume. The test law is: a delegate refusal is structured (`failed: [{target:"rest", name:"cargo", message}]`), completed owners are preserved (`delegated` still holds nx), exit code 1. The product let the throw escape `collectCacheV1`. Fix in `🏃️runner/🟦️.ts`: each delegation is wrapped; a non-abort error is recorded in `failed` (target = area id, name = owner), the area's note shows `failed: <message>`, and the loop continues; aborts still propagate.
+
+## Cache-gc suites: launch hermeticity and rust-image exit code
+
+Root causes
+- `cache-gc/🧪️tests/🚀️launch`: the last test (public build door) called `repositoryLeaseDirectoryV1(workspace)` with a bare `mkdtemp` directory. Lease paths resolve through the checkout's cache partition layout, which hit the fenced live store. It now takes `privateRepositoryWorkspaceV1("store").root` for both the admission lease and the child process (`SEMIO_PRIVATE_REPOSITORY=root`).
+- `cache-gc/🧪️tests/🧊️rust-image`: 2 pass / 0 fail but exit 1. `runCacheLedgerV1` assigned `process.exitCode` itself (post-gc tool verification not ready in the private sandbox, and the ledger code). In an in-process caller (the test) that leaked into the bun runner exit code. `runCacheLedgerV1` now returns the exit code (`Promise<number>`); only the CLI caller (`build/⌨️command/💾️cache/📋️ledger`) assigns `process.exitCode`. The test asserts `process.exitCode` stays unset and the return is a number.
+- Delegate failures: the nx, cargo, test-evidence, remote-execution and remote-cache delegates converted thrown errors to `"failed: ..."` strings, bypassing the runner's `failed:[{target,name,message}]` path. The delegates now throw, so the runner records one structured refusal for all (`unit-cache/cargo: ENOENT ... fixed.dmg` now appears as a refusal line and in `failed`, exit code 1 from the command).
+
+Files: `cache-gc/⌨️command/🟦️.ts`, `build/⌨️command/💾️cache/📋️ledger/🟦️.ts`, `cache-gc/🧪️tests/🚀️launch/🟦️.ts`, `cache-gc/🧪️tests/🧊️rust-image/🟦️.ts`.
+
+Results: launch 16 pass; rust-image 2 pass, suite passed. `--affected` over the changed files: all 30 cache-gc test files pass; 3 failures outside cache-gc and not touched by this change: `storage/🧾️ledger/🧪️tests/🔮️sqlite` (machine footprint 4096 vs 12288), `build/⌨️command/🧪️tests` (pinned graph boundary includes `/🕸️graph/📥️load`), `host-capacity/🧹️disk-recovery/🧪️tests` (a registry command names an area absent from the cache ledger).
+
+## Three failing suites reconciled (ledger sqlite, build command boundary, host-capacity disk recovery)
+
+1. `storage/ledger/tests/sqlite` (5 of 10 failed). Not a footprint-law defect: footprint is `max(allocated ?? envelope ?? used, used)` and the vectors hold. Three causes. (a) `collectCacheV1` and `cache status` read the live host volume (`machineHostFreeBytesV1`), so a nearly full disk put the plan under pressure (reserve 24 GB, effective total 0) and changed `evictBytes`/`blockedBytes`; fixed by a `hostSpace` runner port (`HostSpaceV1`, `machineHostSpaceV1`) that the tests pin to `null`/`null`. (b) the host root `~/.l` now holds the undeclared `.snapshot-leases` directory written by `snapshot/lease`; declared as ledger area `snapshot-leases` (host, control, owner control) in `ledger/policy.json`. (c) the walk progress stage became `<area>-<n>-entries-<n>-MiB`, the test compared the bare area id; test matches that shape once.
+2. `build/command/tests` pinned graph boundary. The 2026-12-09 provider roots table (`authorizers/schema` `ComputedImportSites`, `process/providers` roots) makes every provider module a declared companion of the reader closure, so the closure holds the cargo, typescript and repository-tooling providers and their graph load, inference, farm, host-capacity and typecheck modules. Law reconciled: the boundary is now asserted over the imports reachable from the entry without the `semio-root:` provider-root edges (static and dynamic imports of the reader itself), still against the independent sqlite `json_each` oracle, plus a check that the closure is larger than that reach. Also fixed schema drift: `test-rust` was in the selection fixture `freeVerbs` but not in the schema const (kernel test failed `Ajv`); schema updated.
+3. `host-capacity/disk-recovery/tests`: registry row `cargo-unit-hashes` named `--area=cargo-unit-hashes`, a native cargo area, not a ledger area; command now `--area=unit-cache` (ledger area of the same `u` directory, routed by `cacheCargoRouteV1`). The inode-sweep test hardcoded `cargo-incremental` as first byte-priority writer; now derived from the registry priorities, and the real-writer area check covers the new row.
+
+Remaining, outside these three: 4 tests in `build/command/tests` ("actual command ingress", "captured command publication", "environment projection", unnamed) fail under `repo test-file` because the test places its artifacts under the real worktree `.cache/test-sandbox` while the entry is resolved against the snapshot root, giving `Closed authorizer relative source path required: "../../../../../Documents/..."`.
+
+## `build/command/tests` under `repo test-file`: sandbox root versus snapshot root
+
+Root cause (confirmed). `repo test-file` runs the file from a source snapshot (`~/.lv/o/3f08/s/repo-N`) that mirrors `.cache` only as links into the original; the test sandbox is deliberately created below the original checkout (`privateRepositoryParentsV1` maps the snapshot to its frozen origin, so a private repository can never reach the live store through a snapshot workspace). The ingress test then used `repositoryRootV1` (the snapshot) as capture workspace while its entry lives in the original `.cache/test-sandbox`; the closed authorizer (`sourcePath`) correctly refused the `../../../../../Documents/semio/...` path. The other three failures were not authorizer failures: the first test's rejection leaked as an unhandled error into the next tests (`(unnamed)`, 0.2 ms), and two ("captured command publication", "environment projection") evaluate the actual `executeCapturedBuildSourceV1` text with injected ports and the product had gained two imports the shared ports lacked (`refuseBuildV1`, `withRecapturedSnapshotV1`).
+
+Fix, no authorizer change (it stays closed; the sandbox is not widened):
+- `🧪️testing/🧫️private-repository/📥️invocation/🟦️.ts`: new `testMachineRootV1()` = the checkout holding machine state (original inside a snapshot, else the checkout); re-exported from `🧫️private-repository/🟦️.ts`. A test that captures Source it places in the sandbox names this root as workspace.
+- `🏗️build/⌨️command/🧪️tests/🟦️.ts`: ingress test `workspace=testMachineRootV1()`; import added.
+- `🏗️build/📥️source/🔏️closure/🧱️materialization/🧪️tests/stream-ports.ts`: shared ports now include `refuseBuildV1` and `withRecapturedSnapshotV1`.
+- `🏗️build/📥️source/🔏️closure/🧪️tests/📥️stream/🟦️.ts`: the same sandbox-versus-snapshot defect in "actual captured workspace CommonJS facades" (root was `process.cwd()`); root is `testMachineRootV1()` and the physical origin is mapped to the same relative location below it.
+
+Results (`repo test-file`): `⌨️command/🧪️tests` 9 pass / 0 fail (before 6 / 4); `📥️stream` 24 pass / 0 fail (before 23 / 2); `🚪️command/🧪️tests` 2 pass; `🏗️compiler/🧪️tests` 1 pass. Not touched, separate defect: `⏱️profile/📊️cpu/🧪️tests` "sealed launcher port" fails with `ReferenceError: partitionRootOfV1 is not defined` (a product import missing from the test's injected ports, same class as the ports drift above).
+
+Follow-up: `⏱️profile/📊️cpu/🧪️tests/🟦️.ts` "the sealed launcher port retains exact custody and add only the closed profiler prefix" fixed. The launcher function body reads `partitionRootOfV1` as a free identifier, so the test's injected ports now supply it from the real partition retention module (`🏛️sealed/🔀️partition/📌️retention/🟦️.ts`, imported as `retention` next to `establishing`). Result (`repo test-file`): 5 pass / 0 fail, exit 0.

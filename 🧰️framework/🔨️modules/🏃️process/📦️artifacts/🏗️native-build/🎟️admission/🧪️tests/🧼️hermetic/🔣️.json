@@ -1,0 +1,335 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "host-environment",
+      "scope": "code",
+      "pattern": "\\bprocess\\.env\\b"
+    },
+    {
+      "id": "host-home",
+      "scope": "code",
+      "pattern": "\\bhomedir\\s*\\(|\\buserInfo\\s*\\("
+    },
+    {
+      "id": "host-cache",
+      "scope": "text",
+      "pattern": "Library/Caches|[\"'`]\\.cache[\"'`]|/\\.cache\\b|~/\\."
+    },
+    {
+      "id": "path-toolchain",
+      "scope": "text",
+      "pattern": "\\b(?:spawn|spawnSync|execFile|execFileSync|exec|execSync)\\(\\s*[\"'`](?:cargo|rustc|rustup|python3?|repo)[\"'`]"
+    },
+    {
+      "id": "real-endpoint",
+      "scope": "text",
+      "pattern": "https?://(?!(?:localhost|127\\.0\\.0\\.1|\\[::1\\]|[\\w.-]+\\.(?:test|invalid|localhost|example)|json-schema\\.org)\\b)"
+    }
+  ],
+  "vectors": [
+    {
+      "text": "const a = process.env.PATH;",
+      "flags": [
+        "host-environment"
+      ]
+    },
+    {
+      "text": "const a = { ...process.env, X: \"1\" };",
+      "flags": [
+        "host-environment"
+      ]
+    },
+    {
+      "text": "const code = `console.log(process.env.STUB_MODE)`;",
+      "flags": []
+    },
+    {
+      "text": "const code = `${process.env.HOME}/x`;",
+      "flags": [
+        "host-environment"
+      ]
+    },
+    {
+      "text": "// process.env in a comment\nconst a = 1;",
+      "flags": []
+    },
+    {
+      "text": "/* process.env.X */ const a = \"process.env\";",
+      "flags": []
+    },
+    {
+      "text": "const e = hermeticEnvironmentV1({ A: \"1\" });",
+      "flags": []
+    },
+    {
+      "text": "import { homedir } from \"node:os\"; const h = homedir();",
+      "flags": [
+        "host-home"
+      ]
+    },
+    {
+      "text": "const c = join(root, \".cache\", \"b\");",
+      "flags": [
+        "host-cache"
+      ]
+    },
+    {
+      "text": "const c = \"/Users/x/Library/Caches/semio\";",
+      "flags": [
+        "host-cache"
+      ]
+    },
+    {
+      "text": "const c = join(root, \"scratch\", \"b\"); const served = unit.cache ?? null;",
+      "flags": []
+    },
+    {
+      "text": "spawnSync(\"cargo\", [\"build\"]);",
+      "flags": [
+        "path-toolchain"
+      ]
+    },
+    {
+      "text": "spawnSync(\"python3\", [\"-I\"]);",
+      "flags": [
+        "path-toolchain"
+      ]
+    },
+    {
+      "text": "spawnSync(rust.cargo, [\"build\"]);",
+      "flags": []
+    },
+    {
+      "text": "const e = \"http://fleet.test:6094\"; const s = \"http://json-schema.org/draft-07/schema#\"; const l = \"http://127.0.0.1:6094\";",
+      "flags": []
+    },
+    {
+      "text": "const e = \"https://cache.real-fleet.io/api\";",
+      "flags": [
+        "real-endpoint"
+      ]
+    }
+  ],
+  "residual": {
+    "⚙️configuration/📥️capture/🧪️tests/🟦️.test.ts": [
+      "host-environment"
+    ],
+    "🌱️growth/🧪️tests/🚀️spawn/🟦️.ts": [
+      "host-environment"
+    ],
+    "🎯️recipe/🧪️tests/hub-final.test.ts": [
+      "host-environment"
+    ],
+    "🎯️recipe/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "🎰️jobserver/🧪️tests/🔁️resize/🟦️.ts": [
+      "host-environment",
+      "host-home"
+    ],
+    "🎰️jobserver/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🌐️platform/📋️contract/📐️statfs/🧪️tests/🆓️unknown/🟦️.ts": [
+      "host-cache"
+    ],
+    "💾️storage/🌐️platform/📋️contract/🧪️tests/🟦️.ts": [
+      "host-cache"
+    ],
+    "💾️storage/🌐️platform/📋️contract/🧪️tests/🧷️consumers.test.ts": [
+      "host-cache"
+    ],
+    "💾️storage/🌐️platform/🥾️boot/🧪️tests/🚚️relocation/🟦️.ts": [
+      "host-cache"
+    ],
+    "💾️storage/🌐️platform/🥾️boot/🩹️recovery/🧪️tests/💥️crash/🔌️preload/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🌐️platform/🥾️boot/🩹️recovery/🧪️tests/💥️crash/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🌐️platform/🥾️boot/🩹️recovery/🧪️tests/🩺️heal/🟦️.ts": [
+      "host-cache"
+    ],
+    "💾️storage/🍎️image/♻️reclaim/🧪️tests/🟦️.ts": [
+      "real-endpoint"
+    ],
+    "💾️storage/🍎️image/📡️roster/🧪️tests/🟦️.ts": [
+      "real-endpoint"
+    ],
+    "💾️storage/🍎️image/📥️information/🧪️tests/🟦️.ts": [
+      "real-endpoint"
+    ],
+    "💾️storage/🍎️image/🔗️attach/🧪️tests/🟦️.ts": [
+      "host-cache"
+    ],
+    "💾️storage/🍎️image/🚰️drain/🧪️tests/🟦️.ts": [
+      "path-toolchain"
+    ],
+    "💾️storage/🍎️image/🤲️shared-read/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🍎️image/🧪️tests/📚️checkpoint/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🍎️image/🧪️tests/🟦️.ts": [
+      "host-environment",
+      "host-home"
+    ],
+    "💾️storage/📜️journal/🧷️append/🧪️tests/🟦️.ts": [
+      "path-toolchain"
+    ],
+    "💾️storage/📤️publication/🌐️platform/🧮️read-plan/🧪️tests/🟦️.ts": [
+      "path-toolchain"
+    ],
+    "💾️storage/📤️publication/🌐️platform/🧮️read-plan/🧪️tests/🪣️chunks/🟦️.ts": [
+      "path-toolchain"
+    ],
+    "💾️storage/📤️publication/📚️witness/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🔌️backends/🍎️mounted-image/✍️sealing/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🔌️backends/🧪️tests/🧭️selection/🟦️.ts": [
+      "path-toolchain"
+    ],
+    "💾️storage/🛂️root-capability/🧪️tests/🚪️entries/🟦️.ts": [
+      "host-cache"
+    ],
+    "💾️storage/🛂️root-capability/🧪️tests/🟦️.ts": [
+      "host-cache"
+    ],
+    "💾️storage/🧪️tests/🟦️.ts": [
+      "host-cache"
+    ],
+    "💾️storage/🧰️programs/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🧹️cleanup/🎛️command/🧪️tests/🟦️.ts": [
+      "host-cache"
+    ],
+    "💾️storage/🧹️cleanup/📥️operation/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🧹️cleanup/📥️receiver/🧪️tests/📎️existing/🟦️.ts": [
+      "path-toolchain"
+    ],
+    "💾️storage/🧹️cleanup/📥️receiver/🧪️tests/🔐️mounted-read/🟦️.ts": [
+      "path-toolchain"
+    ],
+    "💾️storage/🧹️cleanup/📥️receiver/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🧹️cleanup/🧪️tests/🛑️failed-birth/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🧹️cleanup/🧪️tests/🤫️silence/🟦️.ts": [
+      "host-environment"
+    ],
+    "💾️storage/🧹️whole/🧪️tests/🟦️.ts": [
+      "path-toolchain"
+    ],
+    "💾️storage/🪟️conditional-retirement/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "📏️path-envelope/📐️budget/🧪️tests/🟦️.ts": [
+      "host-cache"
+    ],
+    "📥️inputs/🧪️tests/⚙️operation/🟦️.ts": [
+      "host-environment"
+    ],
+    "📥️inputs/🧪️tests/✍️writer/🟦️.ts": [
+      "host-environment",
+      "path-toolchain"
+    ],
+    "📥️source/🎟️admission/🧪️tests/🏎️throughput/🟦️.ts": [
+      "path-toolchain"
+    ],
+    "📥️source/🎟️admission/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "📥️source/🎟️admission/🧪️tests/🧠️memo/🟦️.ts": [
+      "host-environment"
+    ],
+    "🔀️snapshot-rebase/🧪️tests/🟦️.ts": [
+      "host-environment",
+      "path-toolchain"
+    ],
+    "🔒️lease/🎯️target/🧪️tests/📋️callers/🟦️.ts": [
+      "host-cache",
+      "host-environment"
+    ],
+    "🔒️lease/🧪️tests/🔐️custody/🟦️.ts": [
+      "host-environment"
+    ],
+    "🔒️lease/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "🔒️lease/🧪️tests/🧱️unit-exclusion/🟦️.ts": [
+      "host-environment"
+    ],
+    "🕸️units/📥️capture/🧠️memo/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "🕸️units/🧪️tests/⚓️plan-stability/🟦️.ts": [
+      "host-environment"
+    ],
+    "🧩️component-pass/🎟️stage/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "🧩️component-pass/🧪️tests/🎭️stub/🟦️.ts": [
+      "host-environment",
+      "path-toolchain"
+    ],
+    "🧩️component-pass/🧪️tests/🎭️stub/🧱️workspace/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "🧩️component-pass/🧪️tests/📸️snapshot/🟦️.ts": [
+      "host-environment"
+    ],
+    "🧩️component-pass/🧪️tests/🔎️diagnostic.test.ts": [
+      "host-environment"
+    ],
+    "🧩️component-pass/🧪️tests/🚪️upfront/🟦️.ts": [
+      "path-toolchain"
+    ],
+    "🧩️component-pass/🧪️tests/🛑️cancellation/🟦️.ts": [
+      "host-environment"
+    ],
+    "🧩️component-pass/🧪️tests/🟦️.ts": [
+      "real-endpoint"
+    ],
+    "🧩️component-pass/🧪️tests/🦀️real/🟦️.ts": [
+      "host-environment"
+    ],
+    "🧩️component-pass/🧪️tests/🧶️feature-unification/🟦️.ts": [
+      "host-environment"
+    ],
+    "🧪️tests/🔐️live-origin/🟦️.ts": [
+      "host-environment",
+      "path-toolchain"
+    ],
+    "🧪️tests/🟦️.ts": [
+      "host-environment",
+      "path-toolchain"
+    ],
+    "🧪️tests/🦀️cargo/🟦️.ts": [
+      "host-environment"
+    ],
+    "🧪️tests/🧮️ledger-root/🟦️.test.ts": [
+      "host-environment"
+    ],
+    "🧮️phase-ledger/🧪️tests/🟦️.ts": [
+      "host-environment",
+      "path-toolchain"
+    ],
+    "🧾️receipt/📦️retention/🧪️tests/🟦️.ts": [
+      "host-environment"
+    ],
+    "🧾️receipt/🧭️ancestor/🧪️tests/🟦️.test.ts": [
+      "host-cache"
+    ]
+  }
+}

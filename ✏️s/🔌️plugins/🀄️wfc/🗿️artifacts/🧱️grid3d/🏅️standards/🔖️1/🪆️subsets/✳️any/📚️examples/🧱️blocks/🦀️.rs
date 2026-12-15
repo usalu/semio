@@ -7,7 +7,7 @@
 //! cell anchors the ground, one masked cell carves a notch out of the box — so the example exercises
 //! the pin lane, the mask lane and the non-uniform geometry at once, and is still satisfiable.
 
-use crate::schema::snapshot::{Grid3dCell, Grid3dColor, Grid3dDirection, Grid3dMesh, Grid3dPinnedCell, Grid3dRule, Grid3dSnapshot, Grid3dTile, Grid3dTileMedia, WFC_GRID3D_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{Grid3dCell, Grid3dColor, Grid3dDirection, Grid3dMesh, Grid3dPinnedCell, Grid3dRule, Grid3dSnapshot, Grid3dSolver, Grid3dTile, Grid3dTileMedia, WFC_GRID3D_DOCUMENT_SCHEMA};
 use semio_plugin::ExampleSource;
 use semio_ui_locale::LocalizedLabel;
 
@@ -78,6 +78,7 @@ pub fn snapshot() -> Grid3dSnapshot {
         rules: rules(),
         pinned: vec![Grid3dPinnedCell { x: 0, y: 0, z: 0, tile_id: "floor".into() }],
         masked: vec![Grid3dCell { x: 3, y: 2, z: 3 }],
+        solver: Grid3dSolver::default(),
     }
 }
 

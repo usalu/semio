@@ -15,7 +15,10 @@
   {"op": "loft", "scale": "100", "solid": "hand-r", "views": ["plan"]},
   {"op": "loft", "scale": "100", "solid": "shirt", "id": "shirt-core", "views": ["plan"]},
   {"op": "loft", "scale": "50", "solid": "hair"},
-  {"op": "loft", "scale": "50", "solid": "shorts", "views": ["front", "plan"]},
+  {"op": "loft", "scale": "50", "solid": "shorts"},
   {"op": "loft", "scale": "50", "solid": "shirt-hem", "views": ["front", "plan"]},
-  {"op": "loft", "scale": "50", "solid": "shirt", "views": ["front", "plan"]}
+  {"op": "loft", "scale": "50", "solid": "shirt-hem", "views": ["elevation"], "like": "shirt"},
+  {"op": "loft", "scale": "50", "solid": "shirt"},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids: both shoes with their soles, the left shank, the left upper arm with its armband in side view, headband and left shoulder in front view, and hair, top, hem and shorts in all three views, so the views agree while the figure turns.", "de": "Als Lofts ihrer Körper gezeichnet: beide Schuhe mit ihren Sohlen, der linke Unterschenkel, der linke Oberarm mit seinem Armband in der Seitenansicht, Stirnband und linke Schulter in der Vorderansicht sowie Haar, Oberteil, Saum und Shorts in allen drei Ansichten, damit die Ansichten übereinstimmen, während sich die Figur dreht."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Drawn as the lofts of their body solids: the right shoulder in front view and plan, the left shoulder, the right hand and the top in plan.", "de": "Als Lofts ihrer Körper gezeichnet: die rechte Schulter in Vorderansicht und Grundriss, die linke Schulter, die rechte Hand und das Oberteil im Grundriss."}
 ]

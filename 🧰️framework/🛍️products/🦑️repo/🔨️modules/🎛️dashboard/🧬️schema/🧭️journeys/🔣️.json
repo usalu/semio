@@ -434,7 +434,6 @@
             "commandId",
             "id",
             "documentPath",
-            "importantPath",
             "document",
             "prompt",
             "expectedLine"
@@ -447,9 +446,6 @@
               "type": "string"
             },
             "documentPath": {
-              "type": "string"
-            },
-            "importantPath": {
               "type": "string"
             },
             "document": {

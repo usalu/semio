@@ -161,13 +161,43 @@ def LP(id, pts, y0, y1, mat, holes=None, **kw):
     f = lambda q: [(lz + HZ, lx + HX) for lx, lz in q]
     return El(id, "y", f(pts), y0, y1, mat, holes=[f(h) for h in (holes or [])], **kw)
 
+def untwisted(pts):
+    """🌀 One rotation per station of a round pipe, [x, y, z, w]: the section stands across the centre line (central difference, as the loft does on its own) and its x axis is carried from station to station without turning about the pipe, so that no stretch of the tube is wrung to a waist where the centre line passes the bone axis."""
+    out, x = [], None
+    for k in range(len(pts)):
+        a, b = pts[max(k - 1, 0)], pts[min(k + 1, len(pts) - 1)]
+        L = math.dist(a, b)
+        t = [(b[i] - a[i]) / L for i in range(3)]
+        if x is None:
+            x = [1 - t[0] * t[0], -t[1] * t[0], -t[2] * t[0]]
+            if math.hypot(*x) < 1e-6:
+                x = [-t[0] * t[2], -t[1] * t[2], 1 - t[2] * t[2]]
+        d = sum(x[i] * t[i] for i in range(3))
+        x = [x[i] - d * t[i] for i in range(3)]
+        L = math.hypot(*x)
+        x = [v / L for v in x]
+        y = [t[1] * x[2] - t[2] * x[1], t[2] * x[0] - t[0] * x[2], t[0] * x[1] - t[1] * x[0]]
+        m = [[x[0], y[0], t[0]], [x[1], y[1], t[1]], [x[2], y[2], t[2]]]
+        tr = m[0][0] + m[1][1] + m[2][2]
+        if tr > 0:
+            q = [m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1], 1 + tr]
+        elif m[0][0] > m[1][1] and m[0][0] > m[2][2]:
+            q = [1 + m[0][0] - m[1][1] - m[2][2], m[0][1] + m[1][0], m[0][2] + m[2][0], m[2][1] - m[1][2]]
+        elif m[1][1] > m[2][2]:
+            q = [m[0][1] + m[1][0], 1 + m[1][1] - m[0][0] - m[2][2], m[1][2] + m[2][1], m[0][2] - m[2][0]]
+        else:
+            q = [m[0][2] + m[2][0], m[1][2] + m[2][1], 1 + m[2][2] - m[0][0] - m[1][1], m[1][0] - m[0][1]]
+        L = math.sqrt(sum(v * v for v in q))
+        out.append([round(v / L + 0.0, 6) for v in q])
+    return out
+
 def solid_of(e):
     """🧊 The volume solid of an element in the rest frame of its bone."""
     ox, oy, oz = BONES[e.bone]
     s = {"id": e.id, "bone": e.bone, "material": e.mat, "role": e.role, "tone": e.tone}
     if e.pipe is not None:
         s["kind"] = "loft"
-        s["sections"] = [{"at": [r5(x - ox), r5(y - oy), r5(z - oz)], "rx": r5(e.pipe[1]), "ry": r5(e.pipe[1])} for x, y, z in e.pipe[0]]
+        s["sections"] = [{"at": [r5(x - ox), r5(y - oy), r5(z - oz)], "rx": r5(e.pipe[1]), "ry": r5(e.pipe[1]), "rotation": q} for (x, y, z), q in zip(e.pipe[0], untwisted(e.pipe[0]))]
         s["capStart"] = True; s["capEnd"] = True
         return s
     if e.isrect():
@@ -548,8 +578,8 @@ def crossings(rings, i, c):
 def rect(x0, x1, y0, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
-def thick(pts, r):
-    """〰️ The outline of a polyline of half width r (mitred joins, flat ends)."""
+def thick(pts, r, b0=0.0, b1=0.0, n=8):
+    """〰️ The outline of a polyline of half width r (mitred joins); each end is flat (a cut) or bulges by `b0`, `b1`: the half ellipse of an end face that is turned towards the viewer, or the half circle of radius r that closes a joint between two runs of one pipe."""
     P = [pts[0]]
     for p in pts[1:]:
         if math.hypot(p[0] - P[-1][0], p[1] - P[-1][1]) > 1e-4:
@@ -572,7 +602,11 @@ def thick(pts, r):
         nx, ny = nx / L, ny / L
         m = r / max(0.3, nx * -dirs[0][1] + ny * dirs[0][0])
         left.append((p[0] + nx * m, p[1] + ny * m)); right.append((p[0] - nx * m, p[1] - ny * m))
-    return left + right[::-1]
+    def cap(c, o, g, bulge):
+        L = math.hypot(g[0] - o[0], g[1] - o[1])
+        t = ((g[0] - o[0]) / L, (g[1] - o[1]) / L)
+        return [(c[0] - t[1] * r * math.cos(math.pi * k / n) + t[0] * bulge * math.sin(math.pi * k / n), c[1] + t[0] * r * math.cos(math.pi * k / n) + t[1] * bulge * math.sin(math.pi * k / n)) for k in range(1, n)] if bulge > 1e-6 else []
+    return left + cap(P[-1], P[-2], P[-1], b1) + right[::-1] + cap(P[0], P[1], P[0], b0)
 
 def inside(pt, poly):
     x, y = pt
@@ -674,7 +708,10 @@ def project(E, view, facing="forward", cut=None, ground_cut=False, every_region=
                         parts.append(cur)
                     for m, part in enumerate(parts):
                         mm = ("xyz".index(ax), "xyz".index(ay))
-                        pl = thick([(p[mm[0]], p[mm[1]]) for p in part], r)
+                        towards = lambda a, b: r * abs(b[idx] - a[idx]) / math.dist(a, b)
+                        b0 = 0.0 if part[0] is not run[0] else r if n else towards(part[0], part[1])
+                        b1 = 0.0 if part[-1] is not run[-1] else r if n < len(e0.runs) - 1 else towards(part[-2], part[-1])
+                        pl = thick([(p[mm[0]], p[mm[1]]) for p in part], r, b0, b1)
                         if pl is None:
                             c0 = part[0]
                             pl = [(c0[mm[0]] + r * math.cos(math.radians(22.5 + 45 * q)), c0[mm[1]] + r * math.sin(math.radians(22.5 + 45 * q))) for q in range(8)]
@@ -1191,7 +1228,7 @@ def volume(scale, E, M):
     st.append(own("support-foundation-west", "house", 0.5, 0.5 + sw, 0.0, SLAB_BOT, 0.5, 6.0, "concrete", member="house", part="support", anchor="foundation-west"))
     st.append(own("support-foundation-east", "house", 12.5 - sw, 12.5, 0.0, SLAB_BOT, 0.5, 6.0, "concrete", member="house", part="support", anchor="foundation-east"))
     st.append(own("support-foundation-south", "house", 0.5, 6.0, 0.0, SLAB_BOT, -9.0, -9.0 + sw, "concrete", member="house", part="support", anchor="foundation-south"))
-    st.append({"id": "support-pipe", "of": "yellow-pipe", "member": "house", "part": "support", "anchor": "pipe-prop"})
+    st.append({"id": "support-pipe", "of": "yellow-pipe", "member": "cantilever", "part": "support", "anchor": "pipe-prop"})
     for b in ("house", "cantilever"):
         c = M[b][1]
         ox, oy, oz = BONES[b]
@@ -1250,7 +1287,7 @@ def document():
         {"id": "foundation-west", "bone": "house", "x": 0.25, "y": 0, "z": -2.95, "kind": "support", "title": T("Strip foundation under the west end of the bar", "Streifenfundament unter dem Westende des Riegels"), "support": "pin"},
         {"id": "foundation-east", "bone": "house", "x": 11.75, "y": 0, "z": -2.95, "kind": "support", "title": T("Strip foundation at the plinth edge where the cantilever starts", "Streifenfundament an der Sockelkante, wo die Auskragung beginnt"), "support": "pin"},
         {"id": "foundation-south", "bone": "house", "x": 2.75, "y": 0, "z": -14.95, "kind": "support", "title": T("Strip foundation under the south end of the bedroom wing", "Streifenfundament unter dem Südende des Schlaftrakts"), "support": "pin"},
-        {"id": "pipe-prop", "bone": "house", "x": round(CX - 0.5 + 5.15, 5), "y": 3.2, "z": -6.0, "kind": "support", "title": T("The yellow pipe props the south-east roof corner (fin plate)", "Das gelbe Rohr stützt die südöstliche Dachecke (Fahnenblech)"), "support": "roller"},
+        {"id": "pipe-prop", "bone": "cantilever", "x": 5.15, "y": 3.2, "z": -6.0, "kind": "support", "title": T("The yellow pipe props the south-east roof corner (fin plate)", "Das gelbe Rohr stützt die südöstliche Dachecke (Fahnenblech)"), "support": "roller"},
         {"id": "tip-facade", "bone": "cantilever", "x": 5.0, "y": 1.6, "kind": "load", "title": T("Centre of the tip facade", "Mitte der Stirnfassade")},
     ]
     mats = []
@@ -1283,7 +1320,7 @@ def document():
                                     T("Walls and roof U 0.20 W/m²K (160 mm mineral wool 035), floor over the cantilever U 0.36 W/m²K, triple glazing U_g 0.6 W/m²K; nameplates: heat pump 2.8 kW electrical input, LED lighting 0.6 kW.", "Wände und Dach U 0,20 W/m²K (160 mm Mineralwolle 035), Boden über der Auskragung U 0,36 W/m²K, Dreifachverglasung U_g 0,6 W/m²K; Typenschilder: Wärmepumpe 2,8 kW elektrische Aufnahme, LED-Beleuchtung 0,6 kW.")]},
         "structure": {"gravityMS2": 9.81, "dynamics": "quasi-static", "supports": ["foundation-west", "foundation-east", "foundation-south", "pipe-prop"],
                       "assumptions": [T("The house is one rigid body on three strip foundations of the plinth and on the yellow pipe under the south-east roof corner; the member line is the north wall beam (reinforced concrete 200 x 3600 mm, E 33 GPa) that back-spans 12.5 m over the plinth and cantilevers 4.8 m.", "Das Haus ist ein starrer Körper auf drei Streifenfundamenten des Sockels und auf dem gelben Rohr unter der südöstlichen Dachecke; die Stablinie ist die Nordwandscheibe (Stahlbeton 200 x 3600 mm, E 33 GPa), die 12,5 m über dem Sockel rückverankert ist und 4,8 m auskragt."),
-                                      T("Loads are line loads of the 6.1 m wide bar; the south wall of the cantilever, a storey-high wall beam with four tiny windows like the north one, spans from the foundation at the plinth edge to the pipe (CHS 168.3 x 10, S355) at the south-east corner; the pipe prop is therefore a support of the rigid body and not of the member line, and the north wall beam is checked as a cantilever clamped at the plinth edge that carries the whole cantilever alone.", "Lasten sind Linienlasten des 6,1 m breiten Riegels; die Südwand der Auskragung, eine geschosshohe Wandscheibe mit vier winzigen Fenstern wie die Nordwand, spannt vom Fundament an der Sockelkante zum Rohr (RHP 168,3 x 10, S355) an der Südostecke; die Rohrstütze ist deshalb ein Auflager des starren Körpers und nicht der Stablinie, und die Nordwandscheibe wird als an der Sockelkante eingespannter Kragarm nachgewiesen, der die ganze Auskragung allein trägt.")], "clinical": False},
+                                      T("Loads are line loads of the 6.1 m wide bar; the south wall of the cantilever, a storey-high wall beam with four tiny windows like the north one, spans from the foundation at the plinth edge to the pipe (CHS 168.3 x 10, S355) at the south-east corner.", "Lasten sind Linienlasten des 6,1 m breiten Riegels; die Südwand der Auskragung, eine geschosshohe Wandscheibe mit vier winzigen Fenstern wie die Nordwand, spannt vom Fundament an der Sockelkante zum Rohr (RHP 168,3 x 10, S355) an der Südostecke.")], "clinical": False},
         "volumes": {str(s): volume(s, scenes[s], M) for s in (50, 100, 200, 500)},
         "presentation": {"defaultPose": "self-weight", "defaultClip": "sun-and-shade", "defaultScale": 100},
         "exports": ["svg", "pdf", "dxf", "dwg", "png-sequence", "mp4", "webm", "component", "glb", "fbx", "model", "model-zip"],

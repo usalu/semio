@@ -5,7 +5,11 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {dirname,isAbsolute,join} from "node:path";
 import {readyRepoBinaryV1} from "../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts";
-import {runTestRustCliV1} from "../⌨️command/🟦️.ts";
+import {EventEmitter} from "node:events";
+import {Readable} from "node:stream";
+import type {spawn} from "node:child_process";
+import {NATIVE_CARGO_CONTRACT_PIN_V1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🦀️cargo/🛤️native/🟦️.ts";
+import {runRepoV1,runTestRustCliV1,testRustProgramV1} from "../⌨️command/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import mergeEnvironment from "./merge-environment.json" with {type:"json"};
 import automaticTargets from "./automatic-targets.json" with {type:"json"};
@@ -289,4 +293,28 @@ test("requests of different Cargo workspaces never share a merge group",async()=
  const root=await group("root_crate::check"),nested=await group("nested_crate::check");
  expect(root).toBeDefined();expect(nested).toBeDefined();expect(nested).not.toBe(root);
  expect(testRustWorkspaceKeyV1([testRustSelectionV1("nested_crate::check",[{package:"nested-crate",lib:"nested_crate",tests:[],workspace:"nested/Cargo.toml"}])],[{package:"nested-crate",lib:"nested_crate",tests:[],workspace:"nested/Cargo.toml"}])).toBe("nested/Cargo.toml");
+});
+
+test("the nested repo calls run the native entry in a clean public caller environment, never the bootstrap launcher",async()=>{
+ const calls:{program:string;args:readonly string[];env:NodeJS.ProcessEnv}[]=[];
+ const fake=((program:string,args:readonly string[],options:{env:NodeJS.ProcessEnv})=>{
+  calls.push({program,args,env:options.env});
+  const child=new EventEmitter() as EventEmitter&{stdout:Readable;stderr:Readable;kill:()=>void};
+  child.stdout=Readable.from(["cargo\n"]);child.stderr=Readable.from([]);child.kill=()=>{};
+  setTimeout(()=>child.emit("close",0,null),5);
+  return child;
+ }) as unknown as typeof spawn;
+ const dirty={PATH:process.env.PATH,SEMIO_SCRIPT_PROCESS_INVOCATION:"x",SEMIO_SOURCE_SNAPSHOT:"y",SEMIO_SOURCE_SNAPSHOT_USED:"y",SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT:"y"};
+ const lines:string[]=[];
+ expect(await runRepoV1(["cargo","--","check"],import.meta.dir,dirty,new AbortController().signal,line=>lines.push(line),undefined,fake,()=>"/native/repo")).toBe(0);
+ expect(await runRepoV1(["cargo"],import.meta.dir,{...dirty,SEMIO_REPO_BINARY:"/explicit/repo"},new AbortController().signal,()=>{},undefined,fake,()=>"/native/repo")).toBe(0);
+ expect(calls.map(call=>call.program)).toEqual(["/native/repo","/explicit/repo"]);
+ expect(lines).toEqual(["cargo"]);
+ for(const call of calls){
+  for(const name of ["SEMIO_SCRIPT_PROCESS_INVOCATION","SEMIO_SOURCE_SNAPSHOT","SEMIO_SOURCE_SNAPSHOT_USED","SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT"])expect(call.env[name]).toBeUndefined();
+  expect(call.env.SEMIO_REPO_BINARY).toBe(call.program);
+  expect(call.env.SEMIO_NATIVE_CARGO_CONTRACT_SHA256).toBe(NATIVE_CARGO_CONTRACT_PIN_V1);
+ }
+ expect(testRustProgramV1({},()=>undefined)).toBe("repo");
+ expect(testRustProgramV1({SEMIO_REPO_BINARY:""},()=>"/native/repo")).toBe("/native/repo");
 });

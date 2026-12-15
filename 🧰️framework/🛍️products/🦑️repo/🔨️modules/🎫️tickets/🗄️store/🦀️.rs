@@ -39,8 +39,6 @@ pub trait TicketStore {
     fn read(&self, path: &str) -> TicketResult<String>;
     /// ✍️ Writes a document, creating parent directories.
     fn write(&self, path: &str, content: &str) -> TicketResult<()>;
-    /// ✨️ Creates an empty file, failing when anything already occupies the path.
-    fn create_exclusive(&self, path: &str, mode: u32) -> TicketResult<()>;
     /// 🗂️ Creates a directory and every missing ancestor.
     fn create_directory(&self, path: &str) -> TicketResult<()>;
     /// 🏁️ Claims a new leaf directory after creating its missing ancestors.
@@ -212,18 +210,6 @@ impl TicketStore for MemoryTicketStore {
         Ok(())
     }
 
-    fn create_exclusive(&self, path: &str, mode: u32) -> TicketResult<()> {
-        let path = normalize_separators(path);
-        if let Some(message) = self.injected(&path) {
-            return Err(TicketError::store(message));
-        }
-        if self.nodes.borrow().contains_key(&path) {
-            return Err(TicketError::conflict(format!("{path} already exists")));
-        }
-        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::File, content: String::new(), mode, modified: self.tick() });
-        Ok(())
-    }
-
     fn create_directory(&self, path: &str) -> TicketResult<()> {
         let path = normalize_separators(path);
         if let Some(message) = self.injected(&path) {
@@ -350,10 +336,6 @@ impl TicketStore for FileTicketStore {
             std::fs::create_dir_all(&parent).map_err(|error| TicketError::store(format!("create {parent}: {error}")))?;
         }
         std::fs::write(path, content).map_err(|error| TicketError::store(format!("write {path}: {error}")))
-    }
-
-    fn create_exclusive(&self, path: &str, _mode: u32) -> TicketResult<()> {
-        std::fs::OpenOptions::new().write(true).create_new(true).open(path).map(|_| ()).map_err(|error| TicketError::store(format!("create {path}: {error}")))
     }
 
     fn create_directory(&self, path: &str) -> TicketResult<()> {

@@ -12,7 +12,7 @@ const world=lendFixture.worlds.find(row=>row.name.startsWith("16 GB machine, the
 const host=(change:Partial<HostSampleV1>={}):HostSampleV1=>({...world.host,...change}) as HostSampleV1;
 const waiter=(request:Record<string,unknown>={}):HostWaiterV1=>({...world.queue[0]!,request:{...world.queue[0]!.request,...request}}) as HostWaiterV1;
 const ledger=world.ledger as HostGrantV1[];
-const sibling={id:"child000001",operation:"exec",jobs:1,cpu:1,reservedMegabytes:1536,admittedAtMs:world.nowMs-1000,observedMegabytes:900,pid:4300,bootAtMs:1700000000000,label:"graph-farm",holder:"showholder1"} as HostGrantV1;
+const sibling={id:"child000001",operation:"exec",jobs:1,cpu:1,reservedMegabytes:1536,admittedAtMs:world.nowMs-1000,observedMegabytes:900,priority:"interactive",pid:4300,bootAtMs:1700000000000,label:"graph-farm",holder:"showholder1"} as HostGrantV1;
 const verdict=(waiters:HostWaiterV1[],grants:HostGrantV1[]=ledger,sample:HostSampleV1=host())=>evaluateHostCapacityV1(policy,sample,grants,waiters,world.nowMs).decisions.find(row=>row.id==="farmreq0001")!;
 
 test("the baseline: an elastic farm request that is not essential waits for memory when the parent holds its reservation",()=>{

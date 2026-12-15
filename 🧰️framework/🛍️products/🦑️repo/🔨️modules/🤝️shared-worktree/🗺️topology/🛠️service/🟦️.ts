@@ -9,7 +9,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 /** 🔑️ The topology script, relative to the worktree, that renders `service-bootstrap`: the one privileged step that installs the fixed system units of a Linux machine. */
 export const SERVICE_BOOTSTRAP_SCRIPT_V1="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/📜️script.ts";
 
-/** 🧮️ The numbers of the reload: the quiet period of a difference (the debounce of a code restart), the seconds a reloaded job has to settle before the previous definition comes back, and the seconds the helper waits before it starts. See `./🧬️schema/🔣️.json`. */
+/** 🧮️ The numbers of the reload: the quiet period of a difference (the debounce of a code restart), the seconds a reloaded job has to settle before the previous definition comes back, the seconds the helper waits before it starts, the seconds an old job may take to leave the service manager (longer than its `ExitTimeOut`) and the seconds `bootstrap` is retried until the service manager accepts it. See `./🧬️schema/🔣️.json`. */
 export const SERVICE_DEFINITION_LIMITS_V1=Object.freeze({...schema.definitions.Limits.const});
 
 /** 🔌️ The operating system of the reload, replaceable by tests: the platform and the account, the entry directory that keeps state and previous definitions, the clock, file access (`write` is atomic and creates folders), a runner for the platform's own commands (`launchctl`, `systemctl`, `schtasks`, `plutil`) and whether a sidecar is in the middle of a restart. */
@@ -18,7 +18,7 @@ export type ServiceDefinitionPortsV1=Readonly<{platform:FleetPlatformV1;home:str
 /** 📋️ What one maintenance pass did: `absent` (nothing installed here), `current`, `pending` (a difference waits for its quiet period, `dueMs` says how long), `reloading` (written, the detached helper reloads the service manager and records the outcome), `applied`, `restored`, `needs-privilege`, `refused`. */
 export type ServiceDefinitionResultV1=Readonly<{action:"absent"|"current"|"pending"|"reloading"|"applied"|"restored"|"needs-privilege"|"refused";reason?:string;dueMs?:number;services?:readonly string[];path?:string;command?:string}>;
 
-type Unit=Readonly<{name:"replica"|"compact"|"mount"|"cache"|"relay";target:string;label:string;desired:string;installed:string|undefined}>;
+type Unit=Readonly<{name:"replica"|"compact"|"mount"|"relay";target:string;label:string;desired:string;installed:string|undefined}>;
 type Launch=Readonly<{name:Unit["name"];target:string;desired:string;installed:string|undefined}>;
 type State=Readonly<{version:1;pendingDigest:string;pendingMs:number;appliedDigest:string;appliedMs:number;reportedMs:number}>;
 
@@ -42,16 +42,16 @@ export function serviceDefinitionTextV1(result:ServiceDefinitionResultV1):string
  return `${fill("en")} / ${fill("de")}`;
 }
 
-/** 🍎️ The shell script of the detached helper that swaps LaunchAgents: for each item `bootout`, `bootstrap`, wait until the job runs (or is loaded), and when it does not, copy the previous plist back and bootstrap that; it records the outcome in `result` and boots itself out last. launchd reads a plist only at `bootstrap`, and `bootout` of the replica ends the daemon that would do it, so the swap runs as a job of its own. See https://keith.github.io/xcode-man-pages/launchctl.1.html */
-export function reloadScriptV1(input:Readonly<{domain:string;helper:string;result:string;items:readonly Readonly<{label:string;plist:string;previous:string;expect:"running"|"loaded"}>[];delaySeconds?:number;settleSeconds?:number}>):string{
- const steps=input.items.map(item=>`swap ${quoted(item.label)} ${quoted(item.plist)}\nif ! settled ${quoted(item.label)} ${item.expect}; then\n cp ${quoted(item.previous)} ${quoted(item.plist)}.restore && mv ${quoted(item.plist)}.restore ${quoted(item.plist)}\n swap ${quoted(item.label)} ${quoted(item.plist)}\n if settled ${quoted(item.label)} ${item.expect}; then [ "$outcome" = failed ] || outcome=restored; else outcome=failed; fi\nfi`);
+/** 🍎️ The shell script of the detached helper that swaps LaunchAgents: for each item `bootout`, `bootstrap`, wait until the job runs (or is loaded), and when it does not, copy the previous plist back and bootstrap that; `bootout` is asynchronous, so the swap waits until the old job has left the service manager and retries `bootstrap` until it is accepted (the exiting old job still shows `state = running`, so a refused `bootstrap` must never count as settled), and every item must be loaded at the end or the outcome is `failed` after one last `bootstrap`; it records the outcome in `result` and boots itself out last. launchd reads a plist only at `bootstrap`, and `bootout` of the replica ends the daemon that would do it, so the swap runs as a job of its own. See https://keith.github.io/xcode-man-pages/launchctl.1.html */
+export function reloadScriptV1(input:Readonly<{domain:string;helper:string;result:string;items:readonly Readonly<{label:string;plist:string;previous:string;expect:"running"|"loaded"}>[];delaySeconds?:number;settleSeconds?:number;unloadSeconds?:number;bootstrapSeconds?:number}>):string{
+ const steps=input.items.map(item=>`if ! swap ${quoted(item.label)} ${quoted(item.plist)} || ! settled ${quoted(item.label)} ${item.expect}; then\n cp ${quoted(item.previous)} ${quoted(item.plist)}.restore && mv ${quoted(item.plist)}.restore ${quoted(item.plist)}\n if swap ${quoted(item.label)} ${quoted(item.plist)} && settled ${quoted(item.label)} ${item.expect}; then [ "$outcome" = failed ] || outcome=restored; else outcome=failed; fi\nfi\nloaded ${quoted(item.label)} || { swap ${quoted(item.label)} ${quoted(item.plist)}; loaded ${quoted(item.label)} || outcome=failed; }`);
  return [
   "#!/bin/sh",
-  `domain=${quoted(input.domain)}`,`settle=${input.settleSeconds??SERVICE_DEFINITION_LIMITS_V1.settleSeconds}`,"outcome=applied",
+  `domain=${quoted(input.domain)}`,`settle=${input.settleSeconds??SERVICE_DEFINITION_LIMITS_V1.settleSeconds}`,`unload=${input.unloadSeconds??SERVICE_DEFINITION_LIMITS_V1.unloadSeconds}`,`retry=${input.bootstrapSeconds??SERVICE_DEFINITION_LIMITS_V1.bootstrapSeconds}`,"outcome=applied",
   'loaded() { launchctl print "$domain/$1" >/dev/null 2>&1; }',
   'running() { launchctl print "$domain/$1" 2>/dev/null | grep -q "state = running"; }',
   'settled() { i=0; while [ "$i" -lt "$settle" ]; do if [ "$2" = running ]; then running "$1" && return 0; else loaded "$1" && return 0; fi; sleep 1; i=$((i+1)); done; return 1; }',
-  'swap() { launchctl bootout "$domain/$1" >/dev/null 2>&1; i=0; while loaded "$1" && [ "$i" -lt 30 ]; do sleep 1; i=$((i+1)); done; launchctl bootstrap "$domain" "$2"; }',
+  'swap() { launchctl bootout "$domain/$1" >/dev/null 2>&1; i=0; while loaded "$1" && [ "$i" -lt "$unload" ]; do sleep 1; i=$((i+1)); done; i=0; until launchctl bootstrap "$domain" "$2" >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt "$retry" ] || return 1; sleep 1; done; }',
   `sleep ${input.delaySeconds??SERVICE_DEFINITION_LIMITS_V1.helperDelaySeconds}`,
   ...steps,
   `printf '{"version":1,"atMs":%s,"outcome":"%s"}\\n' "$(($(date +%s)*1000))" "$outcome" > ${quoted(input.result)}`,
@@ -99,12 +99,12 @@ function planOf(topology:FleetTopologyV1,groupId:string,ports:ServiceDefinitionP
  const definitions:readonly Readonly<{name:Unit["name"];target:string;definition:string}>[]=[
   {name:"replica",target:parts["target"]!,definition:parts["definition"]!},{name:"compact",target:parts["compact-target"]!,definition:parts["compact-definition"]!},
   ...parts["mount-target"]===undefined?[]:[{name:"mount" as const,target:parts["mount-target"],definition:parts["mount-definition"]!}],
-  ...extra["cache-target"]===undefined?[]:[{name:"cache" as const,target:extra["cache-target"],definition:extra["cache-unit"]!},{name:"relay" as const,target:extra["relay-target"]!,definition:extra["relay-unit"]!}]
+  ...extra["relay-target"]===undefined?[]:[{name:"relay" as const,target:extra["relay-target"],definition:extra["relay-unit"]!}]
  ];
  const launches:Launch[]=[];
  if(platform==="linux"){
-  const scripts:Readonly<Record<string,string|undefined>>={replica:parts["launch-definition"],compact:parts["compact-launch-definition"],cache:extra["cache-launch"],relay:extra["relay-launch"]};
-  const targets:Readonly<Record<string,string|undefined>>={replica:parts["launch-target"],compact:parts["compact-launch-target"],cache:extra["cache-launch-target"],relay:extra["relay-launch-target"]};
+  const scripts:Readonly<Record<string,string|undefined>>={replica:parts["launch-definition"],compact:parts["compact-launch-definition"],relay:extra["relay-launch"]};
+  const targets:Readonly<Record<string,string|undefined>>={replica:parts["launch-target"],compact:parts["compact-launch-target"],relay:extra["relay-launch-target"]};
   for(const {name,target:unit} of definitions)if(ports.read(fill(unit,ports))!==undefined){const target=fill(targets[name]!,ports);launches.push({name,target,desired:normal(fill(scripts[name]!,ports))!,installed:normal(ports.read(target))});}
  }
  const units=definitions.map((item):Unit|undefined=>{
@@ -187,9 +187,9 @@ export function maintainServiceDefinitionV1(options:Readonly<{topology:FleetTopo
    const reload=ports.run("systemctl",["daemon-reload"]);
    if(reload.status!==0){for(const unit of written)ports.write(unit.target,`${unit.installed}\n`);ports.run("systemctl",["daemon-reload"]);return done({action:"restored",reason:"systemctl daemon-reload failed"},false);}
   }
-  const services:Readonly<Record<string,string>>={replica:`semio-fleet-replica@${ports.user}.service`,cache:"semio-fleet-cache.service",relay:"semio-fleet-relay.service"};
+  const services:Readonly<Record<string,string>>={replica:`semio-fleet-replica@${ports.user}.service`,relay:"semio-fleet-relay.service"};
   const touched=new Set([...changed.map(unit=>unit.name),...changedLaunches.map(launch=>launch.name)]);
-  for(const name of["cache","relay","replica"])if(touched.has(name as Unit["name"])){
+  for(const name of["relay","replica"])if(touched.has(name as Unit["name"])){
    const pid=ports.run("systemctl",["show","--property=MainPID","--value",services[name]!]).stdout.trim();
    if(/^[1-9]\d*$/u.test(pid))ports.run("kill",["-TERM",pid]);
   }
@@ -210,19 +210,19 @@ export function maintainServiceDefinitionV1(options:Readonly<{topology:FleetTopo
   }
   registered.push(unit);
  }
- for(const unit of registered)if(unit.name==="cache"||unit.name==="relay"){ports.run("schtasks",["/End","/TN",unit.label]);ports.run("schtasks",["/Run","/TN",unit.label]);}
+ for(const unit of registered)if(unit.name==="relay"){ports.run("schtasks",["/End","/TN",unit.label]);ports.run("schtasks",["/Run","/TN",unit.label]);}
  return done({action:"applied",services:units.map(unit=>unit.label)},true);
 }
 
-/** 🔑️ The one privileged step of a Linux machine, as a POSIX shell script for `sh` run as root: it installs the fixed system units (replica, compaction and its timer, and cache and relay for a server) and, as the worker account, the launch scripts they run, reloads systemd and restarts the services. Afterwards the account changes services, scheduling classes and environments through the launch scripts alone, so no later service change needs privileges. Idempotent; prints every step in English and German. */
+/** 🔑️ The one privileged step of a Linux machine, as a POSIX shell script for `sh` run as root: it installs the fixed system units (replica, compaction and its timer, and relay for a server; the cache is a role of the replica) and, as the worker account, the launch scripts they run, reloads systemd and restarts the services. Afterwards the account changes services, scheduling classes and environments through the launch scripts alone, so no later service change needs privileges. Idempotent; prints every step in English and German. */
 export function serviceBootstrapScriptV1(topology:FleetTopologyV1,groupId:string,options:Readonly<{user:string;server:boolean}>):string{
  if(!/^[a-z_][a-z0-9_-]{0,31}$/u.test(options.user))throw Error(`Valid account name required: ${options.user}`);
  const parts=workerPartsV1(topology,groupId,"linux",options.server),extra=options.server?serverPartsV1(topology,groupId):{};
- if(options.server&&extra["cache-launch"]===undefined)throw Error(`Server platform required: ${groupId} does not run its server on linux`);
- const units:readonly (readonly [string,string])[]=[[parts["target"]!,parts["definition"]!],[parts["compact-target"]!,parts["compact-definition"]!],[parts["timer-target"]!,parts["timer-definition"]!],...options.server?[[extra["cache-target"]!,extra["cache-unit"]!] as const,[extra["relay-target"]!,extra["relay-unit"]!] as const]:[]];
- const launches:readonly (readonly [string,string])[]=[[parts["launch-target"]!,parts["launch-definition"]!],[parts["compact-launch-target"]!,parts["compact-launch-definition"]!],...options.server?[[extra["cache-launch-target"]!,extra["cache-launch"]!] as const,[extra["relay-launch-target"]!,extra["relay-launch"]!] as const]:[]];
+ if(options.server&&extra["relay-launch"]===undefined)throw Error(`Server platform required: ${groupId} does not run its server on linux`);
+ const units:readonly (readonly [string,string])[]=[[parts["target"]!,parts["definition"]!],[parts["compact-target"]!,parts["compact-definition"]!],[parts["timer-target"]!,parts["timer-definition"]!],...options.server?[[extra["relay-target"]!,extra["relay-unit"]!] as const]:[]];
+ const launches:readonly (readonly [string,string])[]=[[parts["launch-target"]!,parts["launch-definition"]!],[parts["compact-launch-target"]!,parts["compact-launch-definition"]!],...options.server?[[extra["relay-launch-target"]!,extra["relay-launch"]!] as const]:[]];
  const heredoc=(index:number,body:string):string=>{const word=`SEMIO_BOOTSTRAP_${index}`;if(body.includes(word))throw Error("Unique here-document word required");return `<<'${word}'\n${body}\n${word}`;};
- const names=["semio-fleet-replica@$user.service",...options.server?["semio-fleet-cache.service","semio-fleet-relay.service"]:[]];
+ const names=["semio-fleet-replica@$user.service",...options.server?["semio-fleet-relay.service"]:[]];
  return [
   "#!/bin/sh","set -eu",
   `user=${quoted(options.user)}`,

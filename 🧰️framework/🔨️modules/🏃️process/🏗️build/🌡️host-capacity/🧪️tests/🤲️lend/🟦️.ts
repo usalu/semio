@@ -57,7 +57,7 @@ test("Law: lending moves the charge and never adds one: once the lent workers ar
   const lent=evaluate(world).decisions.filter(row=>row.reason==="lent");
   if(lent.length===0)continue;
   const active=(ledger:readonly {lentSinceMs?:number;reservedMegabytes:number}[])=>ledger.filter(grant=>grant.lentSinceMs===undefined).reduce((sum,grant)=>sum+grant.reservedMegabytes,0);
-  const started=lent.map(row=>({...world.queue.find(waiter=>waiter.request.id===row.id)!.request,row})).map(({row,...request})=>({id:request.id,operation:request.operation,jobs:row.jobs,cpu:row.jobs*request.cpuPerJob,reservedMegabytes:row.reservedMegabytes,admittedAtMs:world.nowMs,observedMegabytes:null,pid:1,bootAtMs:0,holder:(request as {holder:string}).holder}));
+  const started=lent.map(row=>({...world.queue.find(waiter=>waiter.request.id===row.id)!.request,row})).map(({row,...request})=>({id:request.id,operation:request.operation,jobs:row.jobs,cpu:row.jobs*request.cpuPerJob,reservedMegabytes:row.reservedMegabytes,admittedAtMs:world.nowMs,observedMegabytes:null,priority:request.priority,pid:1,bootAtMs:0,holder:(request as {holder:string}).holder}));
   const after=lendHostHoldersV1(policy,[...world.ledger,...started] as HostGrantV1[],[],world.nowMs);
   expect(active(after.ledger),world.name).toBeLessThanOrEqual(active(world.ledger));
   checked++;
@@ -75,7 +75,7 @@ test("A holder that does not ramp, waits in a queue, is not in the ledger, is qu
 
 test("Law: a graph rebuild keeps its reservation for the whole rebuild: forty minutes in, its farm workers are still lent from the unused part, and a second rebuild of the same size waits instead of being admitted beside it",()=>{
  const nowMs=1800000000000,host={version:1,atMs:nowMs,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:27000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:8000,openFilesMaximum:245760,attachedImages:2} as HostSampleV1;
- const holder=(rampMilliseconds:number)=>({id:"showholder1",operation:"show",jobs:1,cpu:2,reservedMegabytes:14889,admittedAtMs:nowMs-2_400_000,resumedAtMs:nowMs-2_400_000,observedMegabytes:4000,pid:4242,bootAtMs:1700000000000,label:"projects",rampMilliseconds}) as HostGrantV1;
+ const holder=(rampMilliseconds:number)=>({id:"showholder1",operation:"show",jobs:1,cpu:2,reservedMegabytes:14889,admittedAtMs:nowMs-2_400_000,resumedAtMs:nowMs-2_400_000,observedMegabytes:4000,priority:"interactive",pid:4242,bootAtMs:1700000000000,label:"projects",rampMilliseconds}) as HostGrantV1;
  const farm={request:{id:"farmreq0001",operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:6,fixedMegabytes:0,perJobMegabytes:1536,cpuPerJob:1,elastic:true,label:"graph-farm",holder:"showholder1"},arrivedAtMs:nowMs-1000,pid:4243} as HostWaiterV1;
  const second={request:{id:"showsecond1",operation:"show",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:14889,perJobMegabytes:0,cpuPerJob:2,label:"projects"},arrivedAtMs:nowMs-2000,pid:4244} as HostWaiterV1;
  const verdicts=(rampMilliseconds:number)=>Object.fromEntries(evaluateHostCapacityV1(policy,host,[holder(rampMilliseconds)],[second,farm],nowMs).decisions.map(row=>[row.id,`${row.verdict}:${row.reason}`]));

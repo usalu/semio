@@ -119,7 +119,7 @@ def safety(host, subjects, swap_sustained, pending, quiet=None):
     if depth == 2:
         taken = {entry[0] for entry in chosen}
         rest = [s for s in eligible if s["id"] not in taken]
-        rest.sort(key=lambda s: (1 if s.get("capCritical") else 0, 1 if s.get("lastResort") else 0, 1 if s["kind"] in POLICY["memoryForeignKinds"] else 0, 0 if s["suspended"] else 1, tier(s), -beyond(s), 0 if weight(s) >= deficit else 1, s["elapsedSeconds"] if weight(s) >= deficit else -weight(s), s["elapsedSeconds"], -weight(s), s["pid"]))
+        rest.sort(key=lambda s: (1 if inside(s) else 0, 1 if s.get("capCritical") else 0, 1 if s.get("lastResort") else 0, 1 if s["kind"] in POLICY["memoryForeignKinds"] else 0, 0 if s["suspended"] else 1, tier(s), -beyond(s), 0 if weight(s) >= deficit else 1, s["elapsedSeconds"] if weight(s) >= deficit else -weight(s), s["elapsedSeconds"], -weight(s), s["pid"]))
         swap_used = host.get("swapUsedMegabytes") or 0
         relieved = sum((s.get("nonresidentMegabytes") or 0) for s in subjects if s["suspended"])
         ours = host.get("compressedOwnedMegabytes")
@@ -146,7 +146,7 @@ def safety(host, subjects, swap_sustained, pending, quiet=None):
 
         def skipped(subject):
             pause = subject["canSuspend"] and not subject["suspended"] and (subject.get("capCritical") or (trigger == "swap-churn" and subject.get("growing") and subject["megabytes"] <= POLICY["suspendFootprintMaximumMegabytes"]) or (inside(subject) and not dire))
-            return (subject["suspended"] and not dire) or (subject.get("pauseIneffective") and not dire) or (unmanaged and (ours is not None or not pause))
+            return (subject["suspended"] and not dire) or (inside(subject) and not dire and not pause) or (subject.get("pauseIneffective") and not dire) or (unmanaged and (ours is not None or not pause))
 
         def full():
             return freed >= deficit or acted >= per_tick or len(chosen) >= POLICY["memoryTerminateMaximumPerTick"]

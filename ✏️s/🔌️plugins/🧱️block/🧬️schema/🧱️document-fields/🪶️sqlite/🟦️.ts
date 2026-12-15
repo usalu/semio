@@ -22,7 +22,8 @@ export async function ownedText(value:string,operation:SqliteOperation):Promise<
 
 /** 📖️ Validated actual rows retain paid consumed bits and full parent/ordinal indexes. */
 export class Reader{
- private constructor(readonly index:ArtifactSqliteRowIndex,readonly document:SqliteRow,readonly operation:SqliteOperation){}
+ readonly index:ArtifactSqliteRowIndex;readonly document:SqliteRow;readonly operation:SqliteOperation;
+ private constructor(index:ArtifactSqliteRowIndex,document:SqliteRow,operation:SqliteOperation){this.index=index;this.document=document;this.operation=operation;}
  static async create(input:SqliteDatabase,sql:string,options:SqliteDatabaseOptions={}):Promise<Reader>{const operation=sqliteOperation(options);if(!input||!Array.isArray(input.tables))return invalid("database tables required");const database={tables:input.tables.map((table:SqliteTable)=>({name:table.name,sql:table.sql,rows:table.rows.map((row:SqliteRow)=>({rowid:row.rowid,values:[...row.values]}))}))};const tables=await artifactSqliteTables(database,sql,operation);if(tables[0]!.length!==1)return invalid("one document required");const document=tables[0]![0]!,index=await ArtifactSqliteRowIndex.create(database.tables,operation);return new Reader(index,document,operation)}
  async singleton(name:string):Promise<Cursor>{const rows=await this.index.grouped(name,this.document.rowid,null);if(rows.length!==1)return invalid("one owned singleton required");return this.cursor(rows[0]!,2)}
  async group(name:string,parent=this.document.rowid):Promise<SqliteRow[]>{return this.index.grouped(name,parent,2)}
@@ -31,7 +32,8 @@ export class Reader{
 }
 /** 📐️ Exact column cursor rejects optional partial words and scalar disagreement. */
 export class Cursor{
- constructor(readonly row:SqliteRow,private position:number,readonly operation:SqliteOperation){}
+ readonly row:SqliteRow;private position:number;readonly operation:SqliteOperation;
+ constructor(row:SqliteRow,position:number,operation:SqliteOperation){this.row=row;this.position=position;this.operation=operation;}
  private cell():SqliteValue{if(this.position>=this.row.values.length)return invalid("missing owned column");return this.row.values[this.position++]!}
  async text():Promise<string>{return ownedText(text(this.cell()),this.operation)}
  async optionalText():Promise<string|null>{const value=this.cell();return value===null?null:ownedText(text(value),this.operation)}

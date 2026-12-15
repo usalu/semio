@@ -5,7 +5,7 @@ import{lstatSync,mkdirSync,mkdtempSync,realpathSync,rmSync,statSync,statfsSync}f
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import vectors from"./🔣️.json" with {type:"json"};
-import{NATIVE_IMAGE_GROW_V1,createNativeImageDarwinGrowPortV1,growNativeImageV1,nativeImageGrowAdmissionV1,nativeImageGrowArgumentsV1,nativeImageGrowTextV1,nativeImageGrownReceiptV1,type NativeImageGrowPortV1}from"../🟦️.ts";
+import{NATIVE_IMAGE_GROW_V1,createNativeImageDarwinGrowPortV1,growNativeImageV1,NativeImageGrowBusyV1,nativeImageGrowAdmissionV1,nativeImageGrowArgumentsV1,nativeImageGrowTextV1,nativeImageGrownReceiptV1,type NativeImageGrowPortV1}from"../🟦️.ts";
 const tool=(program:string,args:string[])=>spawnSync(program,args,{encoding:"utf8"});
 const python=Bun.spawnSync(["python3","-I",join(import.meta.dirname,"🐍️.py")],{stdin:new TextEncoder().encode(JSON.stringify(vectors))});
 let root="";
@@ -74,7 +74,7 @@ test("a detached image stays detached and a scratch port never mounts canonicall
 });
 
 test.skipIf(process.platform!=="darwin")("a real attached image grows in place, keeps its mount point and shows the larger volume",async()=>{
- const image=join(root,"fixed.dmg"),mount=join(root,"m"),seed=join(root,"seed"),run=async(program:string,args:readonly string[])=>{const done=tool(program,[...args]);if(done.status!==0)throw Error(`${program} ${args.join(" ")}: ${done.stdout}${done.stderr}`);return done.stdout;};
+ const image=join(root,"fixed.dmg"),mount=join(root,"m"),seed=join(root,"seed"),run=async(program:string,args:readonly string[])=>{const done=tool(program,[...args]);if(done.status!==0)throw Error(`${program} ${args.join(" ")} exited with status ${done.status} signal null ${done.stdout}${done.stderr}`);return done.stdout;};
  const MiB=1048576;
  try{
   mkdirSync(seed);mkdirSync(mount);
@@ -91,4 +91,30 @@ test.skipIf(process.platform!=="darwin")("a real attached image grows in place, 
  }finally{
   tool("/usr/bin/hdiutil",["detach","-force",mount]);
  }
+});
+
+test("a mounted image with live holders is never detached by a grow",async()=>{
+ const calls:string[]=[],port:NativeImageGrowPortV1={
+  async attachedDevice(){return"/dev/disk9";},async detach(){calls.push("detach");},async attach(){calls.push("attach");},async resize(){calls.push("resize");},
+  async holders(){return 2;},allocatedBytes:()=>0,dispose(){},mountsCanonically:true,
+ };
+ await expect(growNativeImageV1(port,{check(){},backingBytes:()=>1},1<<30)).rejects.toBeInstanceOf(NativeImageGrowBusyV1);
+ expect(calls).toEqual([]);
+});
+test("a failing holder census counts as busy and a polite detach refusal leaves the image attached",async()=>{
+ const calls:string[]=[],base:NativeImageGrowPortV1={
+  async attachedDevice(){return"/dev/disk9";},async detach(){calls.push("detach");throw new NativeImageGrowBusyV1("busy");},async attach(){calls.push("attach");},async resize(){calls.push("resize");},
+  allocatedBytes:()=>0,dispose(){},mountsCanonically:true,
+ };
+ await expect(growNativeImageV1({...base,async holders(){throw Error("lsof failed");}},{check(){},backingBytes:()=>1},1<<30)).rejects.toBeInstanceOf(NativeImageGrowBusyV1);
+ expect(calls).toEqual([]);
+ await expect(growNativeImageV1({...base,async holders(){return 0;}},{check(){},backingBytes:()=>1},1<<30)).rejects.toBeInstanceOf(NativeImageGrowBusyV1);
+ expect(calls).toEqual(["detach"]);
+});
+const listing='<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array><dict><key>image-path</key><string>/i/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk9</string></dict></array></dict></array></dict></plist>';
+test("the Darwin grow port maps a busy polite detach to the typed busy refusal and never forces",async()=>{
+ const seen:string[][]=[],run=async(program:string,args:readonly string[])=>{seen.push([...args]);if(args[0]==="info")return listing;if(args[0]==="detach")throw Error("/usr/bin/hdiutil detach /dev/disk9 exited with status 16 signal null");return"";};
+ const port=createNativeImageDarwinGrowPortV1({image:"/i/fixed.dmg",cwd:"/i",run,cleanupRun:run});
+ await expect(port.detach("/dev/disk9")).rejects.toBeInstanceOf(NativeImageGrowBusyV1);
+ expect(seen.filter(args=>args.includes("-force"))).toEqual([]);
 });

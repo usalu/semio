@@ -5,7 +5,7 @@ import ts from "typescript";
 import fixture from "./retained-control.json" with {type:"json"};
 
 test("retained preparation carries the restricted store phase into its overlay",async()=>{
- const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("cut.ts",source,ts.ScriptTarget.Latest,true),fn=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="withRetainedPreparationOverlayV1");
+ const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("cut.ts",source,ts.ScriptTarget.Latest,true),fn=tree.statements.find((node):node is ts.FunctionDeclaration=>ts.isFunctionDeclaration(node)&&node.name?.text==="withRetainedPreparationOverlayV1");
  if(!fn)throw Error("Actual retained overlay scope required");
  const code=ts.transpileModule(fn.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText,db=new Database(":memory:"),parent={name:"store",signal:new AbortController().signal},phase={name:"retained",signal:parent.signal},cut={sourceRoot:"/cut",sourceDigest:"a".repeat(64)},overlay={},cuts=new WeakMap<object,unknown>();
  db.run("create table controls (name text, parent text)");db.run("insert into controls values ('store',null),('retained','store')");

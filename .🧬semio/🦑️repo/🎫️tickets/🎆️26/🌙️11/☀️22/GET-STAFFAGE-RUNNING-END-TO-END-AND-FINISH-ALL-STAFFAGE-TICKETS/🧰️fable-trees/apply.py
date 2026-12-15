@@ -1,5 +1,5 @@
 """🌳 Writes the handcrafted volumes and drawings of the fig tree and the honey locust: apply.py <slug> <source asset json> <target asset json>.
-Per asset (`SPEC`): the outermost foliage of each scale is set to the extent that `dimensions` states (the box of 1:200), the 1:500 crown solids are stated in the frame of the first leader segment and carried by their limb (skin weight 1) so that one `body` shape draws the crown as one outline in every pose, every foliage cluster and limb of 1:200, 1:100 and 1:50 becomes a `body` shape of its own solids, and the honey locust gets its leader spray moved up and the two plan gaps of 1:500 closed.
+Per asset (`SPEC`): the outermost foliage of each scale is set to the extent that `dimensions` states (the box of 1:200), the 1:500 crown solids are stated in the frame of the first leader segment and carried by their limb (skin weight 1) so that one `body` shape draws the crown as one outline in every pose, every foliage cluster and limb of 1:200, 1:100 and 1:50 becomes a `body` shape of its own solids, and the honey locust gets its leader spray moved up (at 1:500 the lower leader mass is the core spray alone and the upper one the two sprays of the last leader segment) and the two plan gaps of 1:500 closed, and four 1:500 masses thickened by 0.1 to 0.3 m (`grow`, found with search.py) so that no see-through island is left inside the foliage in elevation and front.
 Only the lists that change are rewritten; every other byte of the asset stays."""
 import json
 import math
@@ -22,8 +22,9 @@ SPEC = {
             "100": {"cl-m3-4": (-0.0644, 0, 0), "cl-m1-4": (0.0088, 0, 0), "cl-leader-top": (0, 0.0474, 0), "cl-m4-4": (0, 0, -0.0616), "cl-m2-4": (0, 0, 0.0616)},
             "50": {"cl-m3-4": (-0.0552, 0, 0), "cl-m1-4": (0.0552, 0, 0), "cl-leader-top": (0, -0.0033, 0), "cl-m4-4": (0, 0, -0.0528), "cl-m2-4": (0, 0, 0.0024)},
         },
-        "spray": {"cluster": "cl-leader-high", "bone": "leader-3", "along": 0.95, "mass": "m-top-a", "anchor": "tp-sun-6", "emitter": "th-tp-sun-6", "load": "wind-leader-3"},
+        "spray": {"cluster": "cl-leader-high", "bone": "leader-3", "along": 0.95, "masses": {"m-top-a": (0, 2.0, 0.95), "m-top-b": (2, 3.5016, 1.5)}, "anchor": "tp-sun-6", "emitter": "th-tp-sun-6", "load": "wind-leader-3"},
         "close": {"m-main-4-a": 0.45, "m-main-2-a": 0.45},
+        "grow": {"m-main-1-a": {1: 0.2, 2: 0.1}, "m-main-3-a": {2: 0.1}, "m-riser-2-a": {2: 0.3}, "m-riser-4-a": {1: 0.1}},
     },
 }
 CROWN_TEXT = {
@@ -183,9 +184,9 @@ def main(slug, source, target):
             for solid in named:
                 translate(solid, frame, world)
         move_marks(asset, frames, spray["cluster"], spray["bone"], world)
-        mass = next(s for s in asset["volumes"]["500"]["body"] if s["id"] == spray["mass"])
-        mass["radii"][0] = round(mass["radii"][0] + spray["along"] / 2, 4)
-        mass["transform"]["translation"][0] = round(mass["transform"]["translation"][0] + spray["along"] / 2, 4)
+        for name, (axis, along, radius) in spray["masses"].items():
+            mass = next(s for s in asset["volumes"]["500"]["body"] if s["id"] == name)
+            mass["radii"][axis], mass["transform"]["translation"][0] = radius, along
         anchor = next(i for i, a in enumerate(asset["anchors"]) if a["id"] == spray["anchor"])
         asset["anchors"][anchor]["x"] = round(asset["anchors"][anchor]["x"] + spray["along"], 4)
         changed.append(["anchors", anchor, "x"])
@@ -205,6 +206,10 @@ def main(slug, source, target):
         reach = math.hypot(centre[0], centre[2])
         translate(solid, frames[solid["bone"]], (-centre[0] / reach * by, 0, -centre[2] / reach * by))
         solid["radii"][0] = round(solid["radii"][0] + by, 4)
+    for name, axes in spec.get("grow", {}).items():
+        solid = next(s for s in asset["volumes"]["500"]["body"] if s["id"] == name)
+        for axis, by in axes.items():
+            solid["radii"][axis] = round(solid["radii"][axis] + by, 4)
     crown(asset, frames)
     for scale in ("200", "100", "50"):
         bodies(asset, scale)
@@ -222,4 +227,5 @@ def main(slug, source, target):
     print(f"{slug}: {len(edits)} values written")
 
 
-main(*sys.argv[1:])
+if __name__ == "__main__":
+    main(*sys.argv[1:])

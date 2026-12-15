@@ -22,7 +22,8 @@ export class ToolRunPresentationUpdate{
  private output:ToolRunPresentation<ToolRunPresentationFields>|undefined;
  private closingStep:ToolRunStep|undefined;
  private steps:(ToolRunStep|undefined)[];
- constructor(private original:ToolRunPresentation<ToolRunPresentationFields>,private input:ToolRunPresentationDelta){this.steps=input.steps;}
+ private original:ToolRunPresentation<ToolRunPresentationFields>;private input:ToolRunPresentationDelta;
+ constructor(original:ToolRunPresentation<ToolRunPresentationFields>,input:ToolRunPresentationDelta){this.original=original;this.input=input;this.steps=input.steps;}
  get complete(){return this.phase===8&&!this.cancelled&&!this.spent;}
  get retained(){return this.phase!==9;}
  cancel(){this.cancelled=true;this.clone?.cancel();this.provenance?.cancel();this.ring?.cancel();}

@@ -20,7 +20,9 @@ const ownerRegistryFailure="Native dependency has no build project owner: "+root
 type Mode="ok"|"fail"|"registry"|"silent"|"verdict";
 class Scripted extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;
- constructor(readonly mode:Mode,readonly log:string[]){super();if(mode!=="silent")setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));}
+ readonly mode: Mode;
+ readonly log: string[];
+ constructor(mode:Mode,log:string[]){super(); this.mode=mode;this.log=log;if(mode!=="silent")setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));}
  send(message:{type:string;id?:number;jobFile?:string}){
   if(message.type==="run"){
    const observing=JSON.parse(readFileSync(message.jobFile!,"utf8")).observe===true;

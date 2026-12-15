@@ -33,160 +33,6 @@ func GetTicketPath(year, month, day int, slug string) string {
 	return filepath.Join(GetTicketsDir(), model.FormatYearDir(year), model.FormatMonthDir(month), model.FormatDayDir(day), slug)
 }
 
-// 📥️GetImportantFilePath MUST return the stored value without modification.
-// 📥️GetImportantFilePath returns the important file path of the value.
-func GetImportantFilePath(year, month, day int, slug string) string {
-	return filepath.Join(GetTicketPath(year, month, day, slug), "📌️important", "📝️.md")
-}
-
-type ticketImportantPreimage struct {
-	path string
-	dir  string
-	mode os.FileMode
-}
-
-type ticketImportantCreation struct {
-	path        string
-	dir         string
-	fileCreated bool
-	dirCreated  bool
-}
-
-// 🧷️canonicalTicketImportantPath returns and stores the ticket-owned important document path.
-func canonicalTicketImportantPath(ticket *model.Ticket) (string, error) {
-	if ticket == nil {
-		return "", fmt.Errorf("ticket is nil")
-	}
-	if ticket.Slug == "" {
-		return "", fmt.Errorf("ticket slug is required")
-	}
-	ticket.ImportantPath = GetImportantFilePath(ticket.Year, ticket.Month, ticket.Day, ticket.Slug)
-	return ticket.ImportantPath, nil
-}
-
-// 🔎️inspectTicketImportantDocument requires the canonical document to be an exact empty regular-file bundle.
-func inspectTicketImportantDocument(ticket *model.Ticket) (ticketImportantPreimage, error) {
-	path, err := canonicalTicketImportantPath(ticket)
-	if err != nil {
-		return ticketImportantPreimage{}, err
-	}
-	info, err := os.Lstat(path)
-	if err != nil {
-		return ticketImportantPreimage{}, fmt.Errorf("cannot finish ticket: required important document %s is unavailable: %w", path, err)
-	}
-	if !info.Mode().IsRegular() {
-		return ticketImportantPreimage{}, fmt.Errorf("cannot finish ticket: important document %s is not a regular file", path)
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return ticketImportantPreimage{}, fmt.Errorf("cannot finish ticket: read important document %s: %w", path, err)
-	}
-	if len(data) != 0 {
-		return ticketImportantPreimage{}, fmt.Errorf("cannot finish ticket: important document %s is not empty", path)
-	}
-	dir := filepath.Dir(path)
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return ticketImportantPreimage{}, fmt.Errorf("cannot finish ticket: read important directory %s: %w", dir, err)
-	}
-	if len(entries) != 1 || entries[0].Name() != filepath.Base(path) {
-		return ticketImportantPreimage{}, fmt.Errorf("cannot finish ticket: important directory %s must contain only %s", dir, filepath.Base(path))
-	}
-	return ticketImportantPreimage{path: path, dir: dir, mode: info.Mode()}, nil
-}
-
-// 🔄️restoreTicketImportantDocument restores an empty document without overwriting an existing node.
-func restoreTicketImportantDocument(preimage ticketImportantPreimage) error {
-	if err := os.MkdirAll(preimage.dir, 0755); err != nil {
-		return err
-	}
-	file, err := os.OpenFile(preimage.path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, preimage.mode.Perm())
-	if err != nil {
-		return err
-	}
-	return file.Close()
-}
-
-// 🗑️removeTicketImportantDocument removes the exact empty document bundle and restores it on partial failure.
-func removeTicketImportantDocument(preimage ticketImportantPreimage) error {
-	if err := os.Remove(preimage.path); err != nil {
-		return err
-	}
-	if err := os.Remove(preimage.dir); err != nil {
-		if restoreErr := restoreTicketImportantDocument(preimage); restoreErr != nil {
-			return fmt.Errorf("remove important directory: %w; restore important document: %v", err, restoreErr)
-		}
-		return fmt.Errorf("remove important directory: %w", err)
-	}
-	return nil
-}
-
-// ✨️ensureTicketImportantDocument preserves an existing regular document or exclusively creates an empty one.
-func ensureTicketImportantDocument(ticket *model.Ticket) (ticketImportantCreation, error) {
-	path, err := canonicalTicketImportantPath(ticket)
-	if err != nil {
-		return ticketImportantCreation{}, err
-	}
-	creation := ticketImportantCreation{path: path, dir: filepath.Dir(path)}
-	info, err := os.Lstat(path)
-	if err == nil {
-		if !info.Mode().IsRegular() {
-			return creation, fmt.Errorf("important document %s is not a regular file", path)
-		}
-		if _, err := os.ReadFile(path); err != nil {
-			return creation, fmt.Errorf("read important document %s: %w", path, err)
-		}
-		return creation, nil
-	}
-	if !os.IsNotExist(err) {
-		return creation, err
-	}
-	dirInfo, dirErr := os.Lstat(creation.dir)
-	if dirErr == nil {
-		if !dirInfo.IsDir() || dirInfo.Mode()&os.ModeSymlink != 0 {
-			return creation, fmt.Errorf("important directory %s is not a physical directory", creation.dir)
-		}
-	} else if os.IsNotExist(dirErr) {
-		if err := os.MkdirAll(creation.dir, 0755); err != nil {
-			return creation, err
-		}
-		creation.dirCreated = true
-	} else {
-		return creation, dirErr
-	}
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
-	if err != nil {
-		if creation.dirCreated {
-			_ = os.Remove(creation.dir)
-		}
-		return ticketImportantCreation{}, err
-	}
-	if err := file.Close(); err != nil {
-		_ = os.Remove(path)
-		if creation.dirCreated {
-			_ = os.Remove(creation.dir)
-		}
-		return ticketImportantCreation{}, err
-	}
-	creation.fileCreated = true
-	return creation, nil
-}
-
-// ↩️rollbackTicketImportantCreation removes only nodes created by the current reopen operation.
-func rollbackTicketImportantCreation(creation ticketImportantCreation) error {
-	if creation.fileCreated {
-		if err := os.Remove(creation.path); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-	}
-	if creation.dirCreated {
-		if err := os.Remove(creation.dir); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-	}
-	return nil
-}
-
 // 🛤️GetTicketJsonPath MUST return the stored value without modification.
 // ⬛️GetTicketJsonPath returns the ticket json path of the value.
 func GetTicketJsonPath(year, month, day int, slug string) string {
@@ -341,7 +187,6 @@ func UpdateTicketTitle(ticket *model.Ticket, title string) error {
 	ticket.Slug = slug
 	ticket.FolderPath = newFolderPath
 	ticket.JsonPath = GetTicketJsonPath(ticket.Year, ticket.Month, ticket.Day, slug)
-	ticket.ImportantPath = GetImportantFilePath(ticket.Year, ticket.Month, ticket.Day, slug)
 	return nil
 }
 
@@ -463,8 +308,6 @@ func CreateTicket(emoji, title, prompt, llm, effort, client, draft string, noIss
 	}
 	jsonPath := GetTicketJsonPath(year, month, day, slug)
 
-	importantFilePath := GetImportantFilePath(year, month, day, slug)
-
 	if draft != "" {
 		draftPath := filepath.Join(workspace.GetDraftsPath(), draft)
 		if workspace.IsDir(draftPath) {
@@ -483,24 +326,19 @@ func CreateTicket(emoji, title, prompt, llm, effort, client, draft string, noIss
 		}
 	}
 
-	if err := workspace.WriteTextFile(importantFilePath, ""); err != nil {
-		return nil, fmt.Errorf("failed to write important file: %w", err)
-	}
-
 	ticket := &model.Ticket{
-		Year:          year,
-		Month:         month,
-		Day:           day,
-		Slug:          slug,
-		Title:         title,
-		Emoji:         emoji,
-		Status:        model.TicketStatusOpen,
-		Description:   prompt,
-		Goal:          goal,
-		Parent:        parent,
-		FolderPath:    ticketDir,
-		JsonPath:      jsonPath,
-		ImportantPath: importantFilePath,
+		Year:        year,
+		Month:       month,
+		Day:         day,
+		Slug:        slug,
+		Title:       title,
+		Emoji:       emoji,
+		Status:      model.TicketStatusOpen,
+		Description: prompt,
+		Goal:        goal,
+		Parent:      parent,
+		FolderPath:  ticketDir,
+		JsonPath:    jsonPath,
 		Interactions: []model.Interaction{{
 			Kind:   "ticket.open",
 			Prompt: prompt,

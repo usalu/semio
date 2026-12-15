@@ -2,7 +2,7 @@ import {binary64} from "@semio-tech/framework/value/ieee754";
 // 🚪️ Example `two-room-corridor` — the TypeScript twin of `🦀️.rs`'s builder, ported row by row.
 
 import type { Wfc2dColor, Wfc2dSnapshot, Wfc2dTileMedia } from "../../🧬️schema/📸️snapshot/🟦️.ts";
-import { WFC_2D_DEFAULT_RELATION, WFC_2D_DOCUMENT_SCHEMA } from "../../🧬️schema/📸️snapshot/🟦️.ts";
+import { WFC_2D_DEFAULT_RELATION, WFC_2D_DOCUMENT_SCHEMA, defaultWfc2dSolver } from "../../🧬️schema/📸️snapshot/🟦️.ts";
 
 export const ID = "two-room-corridor";
 export const SEED = 7;
@@ -30,6 +30,7 @@ export function document(): Wfc2dSnapshot {
   return {
     schema: WFC_2D_DOCUMENT_SCHEMA,
     seed: BigInt(SEED),
+    solver: defaultWfc2dSolver(),
     slots: [slot("corridor", 2), slot("room-a", 0), slot("room-b", 4)],
     edges: [edge("edge-a-corridor", "room-a", "corridor"), edge("edge-corridor-b", "corridor", "room-b")],
     tiles: [

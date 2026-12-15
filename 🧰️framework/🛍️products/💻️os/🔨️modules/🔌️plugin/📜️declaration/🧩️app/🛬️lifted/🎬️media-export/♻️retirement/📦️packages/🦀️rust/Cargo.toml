@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../../../../../.."
+name = "semio-plugin-decl-media-export-retirement"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The paid retirement of one media-export job request"
+
+[package.metadata.semio]
+role = "framework"
+id = "plugin-decl-media-export-retirement"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+semio-plugin-decl-media = { path = "../../../../../../🎞️media/📦️packages/🦀️rust" }
+semio-plugin-decl-views = { path = "../../../../../../👁️view/📦️packages/🦀️rust" }
+semio-plugin-ownership = { path = "../../../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
+semio-plugin-store-lifecycle = { path = "../../../../../../../♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
+semio-plugin-decl-app = { path = "../../../../../📦️packages/🦀️rust" }

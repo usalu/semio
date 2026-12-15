@@ -72,8 +72,11 @@ export class AtomicDocumentAssembly<Row extends BoundRow> {
   private candidate: { digest: Uint8Array; extent: number; parts: (Uint8Array | undefined)[]; remaining: number } | undefined;
   private sealing = false;
   private retired = false;
+  private readonly decode: (batch: Uint8Array) => readonly Row[];
+  private readonly trustedRemoteAuthor: boolean;
 
-  constructor(scope: AtomicDocumentScope, private readonly decode: (batch: Uint8Array) => readonly Row[], private readonly trustedRemoteAuthor = false) {
+  constructor(scope: AtomicDocumentScope, decode: (batch: Uint8Array) => readonly Row[], trustedRemoteAuthor = false) {
+    this.decode = decode; this.trustedRemoteAuthor = trustedRemoteAuthor;
     if (!scope.documentId || !scope.actor || !scope.generation) throw new Error("atomic backbone: actor binding");
     this.constScope = { ...scope };
   }

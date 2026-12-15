@@ -42,7 +42,9 @@ export class Part21Control {
   readonly budget: number;
   readonly depth: number;
   private reported = -256;
-  constructor(readonly options: Part21Options) {
+  readonly options: Part21Options;
+  constructor(options: Part21Options) {
+    this.options = options;
     this.budget = options.maxWork ?? 64_000_000;
     this.depth = options.maxDepth ?? 64;
     if (!Number.isSafeInteger(this.budget) || this.budget < 1 || !Number.isSafeInteger(this.depth) || this.depth < 1) throw new Error("part21: invalid work or depth limit");
@@ -66,7 +68,10 @@ export class Part21Control {
 class Reader {
   at = 0;
   readonly control: Part21Control;
-  constructor(readonly text: string, readonly options: Part21Options, control?: Part21Control) {
+  readonly text: string;readonly options: Part21Options;
+  constructor(text: string, options: Part21Options, control?: Part21Control) {
+    this.text = text;
+    this.options = options;
     if (text.length > (options.maxInputLength ?? 16_000_000)) throw new Error("part21: input length limit");
     this.control = control ?? new Part21Control(options);
   }

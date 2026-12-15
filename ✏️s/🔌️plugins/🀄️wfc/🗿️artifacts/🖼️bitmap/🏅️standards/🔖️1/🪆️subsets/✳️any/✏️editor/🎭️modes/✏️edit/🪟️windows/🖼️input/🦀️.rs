@@ -12,6 +12,7 @@ use crate::editor::bitmap::modes::edit::windows::input::config::BitmapInputWindo
 use crate::BitmapSnapshot;
 use semio_plugin::scene_surface;
 use semio_plugin::ActionArgDef;
+use semio_plugin::ActionArgOption;
 use semio_plugin::ActionDefinition;
 use semio_plugin::CommandDefinition;
 use semio_plugin::ActionKind;
@@ -66,6 +67,18 @@ fn stroke_args() -> Vec<ActionArgDef> {
     vec![points, ActionArgDef::index("color", LocalizedLabel::native("Colour", "Farbe"))]
 }
 
+/// 📍️ One input cell — the eyedropper's arguments.
+fn cell_args() -> Vec<ActionArgDef> {
+    vec![ActionArgDef::index("x", LocalizedLabel::native("X", "X")).required(), ActionArgDef::index("y", LocalizedLabel::native("Y", "Y")).required()]
+}
+
+/// 🪣️ One input cell plus an optional palette colour that defaults to the window's armed one — the flood fill's arguments.
+fn fill_args() -> Vec<ActionArgDef> {
+    let mut args = cell_args();
+    args.push(ActionArgDef::index("color", LocalizedLabel::native("Colour", "Farbe")));
+    args
+}
+
 /// 🎨️ One palette entry — index plus the four 0..255 channels.
 fn palette_color_args() -> Vec<ActionArgDef> {
     vec![
@@ -104,6 +117,8 @@ pub fn definition() -> WindowKindDefinition {
             ..ActionDefinition::bounded_catalog("set-active-color", LocalizedLabel::native("Set Active Colour", "Aktive Farbe setzen"), ActionKind::Mutation)
         },
         ActionDefinition { args: stroke_args(), ..ActionDefinition::bounded_catalog("paint-stroke", LocalizedLabel::native("Paint Stroke", "Strich malen"), ActionKind::Mutation) },
+        ActionDefinition { args: cell_args(), ..ActionDefinition::bounded_catalog("pick-color", LocalizedLabel::native("Pick Colour", "Farbe aufnehmen"), ActionKind::Mutation) },
+        ActionDefinition { args: fill_args(), ..ActionDefinition::bounded_catalog("fill-region", LocalizedLabel::native("Fill Region", "Fläche füllen"), ActionKind::Mutation) },
     ]);
     definition.actions.extend(canvas_actions());
     for action in &mut definition.actions {
@@ -150,6 +165,26 @@ pub fn commands() -> Vec<CommandDefinition> {
         CommandDefinition {
             args: vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).required().default_value(&1.0)],
             ..CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation)
+        },
+        CommandDefinition {
+            args: vec![
+                ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Heuristik"), vec![
+                    ActionArgOption::new("weighted-entropy", LocalizedLabel::native("Weighted entropy", "Gewichtete Entropie")),
+                    ActionArgOption::new("mrv", LocalizedLabel::native("Fewest options first", "Wenigste Optionen zuerst")),
+                    ActionArgOption::new("scanline", LocalizedLabel::native("Scanline", "Zeilenweise")),
+                ]).required().default_value(&"weighted-entropy".to_string()),
+                ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack budget (empty = unlimited)", "Rücksprungbudget (leer = unbegrenzt)")),
+                ActionArgDef::select("restart", LocalizedLabel::native("Restart schedule", "Neustartplan"), vec![
+                    ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
+                    ActionArgOption::new("fixed", LocalizedLabel::native("Fixed", "Fest")),
+                    ActionArgOption::new("geometric", LocalizedLabel::native("Geometric", "Geometrisch")),
+                    ActionArgOption::new("luby", LocalizedLabel::native("Luby", "Luby")),
+                ]).required().default_value(&"never".to_string()),
+                ActionArgDef::number("restartBase", LocalizedLabel::native("Restart base", "Neustart-Basis")),
+                ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart factor", "Neustart-Faktor")),
+                ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts", "Versuche")).required().default_value(&1.0),
+            ],
+            ..CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Solver ändern"), "document", ActionKind::Mutation)
         }
     ];
     for command in &mut commands {

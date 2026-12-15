@@ -8,7 +8,8 @@ export class OriginalReceiptQueue<T> {
   #failure: unknown;
   #wake: (() => void) | undefined;
   #blocked = false;
-  constructor(readonly send: (receipts: readonly T[]) => Promise<void>) {}
+  readonly send: (receipts: readonly T[]) => Promise<void>;
+  constructor(send: (receipts: readonly T[]) => Promise<void>) {this.send=send;}
   get pending(): number { return this.#queued.length + this.#inflight.length; }
   get ready(): boolean { const ready = this.#failure !== undefined || this.pending < OriginalReceiptQueue.capacity; if (!ready) this.#blocked = true; return ready; }
   get failure(): unknown { return this.#failure; }

@@ -3,8 +3,8 @@ import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {budgetOfSelectionV1,scopeBudgetGuardV1,declarationIndexV1,issueScopeAuthorityV1,judgeScopeBudgetV1,producerIndexV1,refuseOverBudgetV1,sourceBoundaryPreflightV1,verdictFromTraceV1,declaredBudgetV1} from "../🟦️.ts";
 import {closeBuildOwnerAdmissionV1} from "../../🟦️.ts";
+import {admitSelectedBuildOwnersV1} from "../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
-import {readFileSync} from "node:fs";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 const oracle=()=>{const r=spawnSync(process.platform==="win32"?"python":"python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:JSON.stringify(fixture),encoding:"utf8"});expect(r.status,r.stderr).toBe(0);return JSON.parse(r.stdout);};
@@ -128,10 +128,13 @@ test("the guard is the budget argument of the real admission walk: a focused tar
  expect(scopeBudgetGuardV1({kind:"all"})).toBeUndefined();
 });
 
-test("the graph load passes the guard of its selection to the admission walk",()=>{
- const source=readFileSync(fileURLToPath(new URL("../../../📥️load/🟦️.ts",import.meta.url)),"utf8");
- expect(source).toContain("scopeBudgetGuardV1(options.selection)");
- expect(source).toMatch(/closeBuildOwnerAdmissionV1\(options\.selection[\s\S]*scopeBudgetGuardV1\(options\.selection\)\);/u);
+test("the selected admission applies the guard of its selection without any caller passing it: a chain over the shared ceiling is refused, one within it is closed",async()=>{
+ const chain=(length:number)=>{const names=Array.from({length},(_,index)=>"chain-"+index);return{names,registry:{version:1 as const,owners:names.map(name=>({name,root:name,manifest:name+"/📋️project.json",packages:[]})),catalogProviders:[]},inspect:async(owner:{name:string})=>{const index=Number(owner.name.slice(6));return{project:{name:owner.name,targets:{build:{dependsOn:["^build"]}}},files:[],dependencies:index+1<length?[names[index+1]]:[]};}};};
+ const selection={kind:"tasks" as const,tasks:[{project:"chain-0",target:"build"}]};
+ const over=chain(schema.defaultOwners+1),refused=await admitSelectedBuildOwnersV1(selection,over.registry as any,over.inspect as any).catch(error=>error);
+ expect(refused.code).toBe("scope-budget-exceeded");expect(refused.verdict.over).toBeGreaterThan(0);
+ const within=chain(3),closed=await admitSelectedBuildOwnersV1(selection,within.registry as any,within.inspect as any);
+ expect(closed.owners).toEqual(within.names);
 });
 
 test("the hub dev target has a bounded allowance above its observed refusal, other hub targets keep the default",()=>{
@@ -141,5 +144,5 @@ test("the hub dev target has a bounded allowance above its observed refusal, oth
  const budgets=selections.map(selection=>budgetOfSelectionV1(selection));
  expect(budgets).toEqual(JSON.parse(result.stdout));
  expect(budgets[0]!.limit).toBe(row.owners);expect(budgets[1]!.limit).toBe(schema.defaultOwners);
- expect((row as any).observedAtRefusal).toBeGreaterThan(schema.defaultOwners);expect((row as any).observedAtRefusal).toBeLessThan(row.owners);
+ expect((row as any).observedAtRefusal).toBeGreaterThan(schema.defaultOwners);expect((row as any).observedAtRefusal).toBeLessThan(row.owners!);
 });

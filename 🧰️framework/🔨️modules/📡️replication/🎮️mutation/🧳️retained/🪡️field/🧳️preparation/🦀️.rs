@@ -61,6 +61,42 @@ impl<T: RetainedClone> RetainedFieldPreparation<T> {
     pub fn close_started(&self)->bool{self.closing}
     pub fn begin_close_paid(&mut self,effect:&mut semio_framework_value_retained_clone::RetainedAllocationEffect<'_>)->semio_framework_value_retained_clone::RetainedWorkOutcome<RetainedCloneProgress,ValueError>{if self.advance_route.is_some()||self.take_reply.is_some(){return semio_framework_value_retained_clone::RetainedWorkOutcome{result:Err(ValueError::invariant("field original action must settle before close")),work:0}}semio_framework_value_retained_clone::retained_clone::start_retained_close(&mut self.closing,effect)}
 
+    /// 🧶️ Quotes closing a consumed field while the caller can still borrow its original source.
+    pub fn close_consumed_source_quote(&self, source: RetainedCloneRef<'_, T>, body: usize) -> Result<(RetirementDemand, u64), ValueError> {
+        if !self.consumed || !self.closing || self.value.is_some() || !self.retirement.is_empty() || self.advance_route.is_some() || self.take_reply.is_some() || self.close_route.is_some() {
+            return Err(ValueError::invariant("consumed field source is not ready to close"));
+        }
+        if !self.cursor.close_started() {
+            return Ok((self.cursor.begin_close_demand()?, self.cursor.begin_close_work_demand()?));
+        }
+        Ok((self.cursor.close_bound_demands(source, body)?, self.cursor.close_bound_work_demand(source, body)?))
+    }
+
+    /// 🔓️ Closes the consumed field cursor through the still-borrowed original source.
+    pub fn close_consumed_source_into<'r>(
+        &mut self,
+        source: RetainedCloneRef<'_, T>,
+        body: usize,
+        effect: &mut semio_framework_value_retained_clone::RetainedAllocationEffect<'_>,
+        reply: semio_framework_value_retained_clone::retained_clone::OriginalEffectReply<'r, RetainedCloneStep, semio_framework_value_retained_clone::OriginalRetirementFailure>,
+        recover: bool,
+    ) -> Result<semio_framework_value_retained_clone::retained_clone::OriginalEffectReplyComplete<'r, RetainedCloneStep, semio_framework_value_retained_clone::OriginalRetirementFailure>, ValueError> {
+        if recover {
+            if self.close_route.is_some() {
+                self.recover_close_into(body, effect, reply)
+            } else {
+                self.cursor.recover_close_bound_into(source, body, effect, reply)
+            }
+        } else {
+            self.close_consumed_source_quote(source, body)?;
+            if self.cursor.close_started() {
+                self.cursor.close_bound_into(source, body, effect, reply)
+            } else {
+                self.close_into(body, effect, reply)
+            }
+        }
+    }
+
     /// ♻️ Quotes the next original field or source alias retirement without an eager drop.
     pub fn close_demand(&self, maximum_body_bytes: usize) -> Result<RetirementDemand, ValueError> {
         if !self.retirement.is_empty() || self.value.is_some() { return self.retirement.next_owner_demands::<T>(self.value.is_some(), &None, maximum_body_bytes); }

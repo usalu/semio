@@ -1,0 +1,53 @@
+import{afterAll,expect,test}from"bun:test";
+import{existsSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,utimesSync,writeFileSync}from"node:fs";
+import{tmpdir}from"node:os";
+import{dirname,join}from"node:path";
+import Ajv from"ajv";
+import{runToolSyncV1}from"../../../../../../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🟦️.ts";
+import{processIdentityOfV1}from"../../../../../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import cases from"./🧫️cases.json";
+import closures from"../../../🧬️schema/🔣️.json";
+import{planSupersededProgressRetirementV1}from"../../../🪟️policy/🟦️.ts";
+
+const scan=await import(new URL("../../🔎️scan/🟦️.ts",import.meta.url).href) as typeof import("../../🔎️scan/🟦️.ts");
+const roots:string[]=[],oracle=join(import.meta.dir,"🐍️.py"),HOUR=3600000;
+afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
+const control=(cancelled=()=>false)=>({cancelled,progress:()=>{}});
+const port=(busy:ReadonlySet<string>=new Set(),taken:string[]=[])=>({async hold<T>(_kind:"selection",identity:string,body:()=>Promise<T>){taken.push(identity);return busy.has(identity)?{held:false as const}:{held:true as const,value:await body()};}});
+const id=(n:number)=>n.toString(16).padStart(64,"0");
+
+test("the planner retires every generation but the current one, like the independent Python model",()=>{
+ const ajv=new Ajv({strict:false});ajv.addSchema(closures,"closures");const validate=ajv.getSchema("closures#/definitions/ProgressPlan")!;
+ for(const row of cases.cases)expect(validate({nowMs:row.nowMs,protectedMs:row.protectedMs,scopes:row.scopes}),JSON.stringify(validate.errors)).toBe(true);
+ const expected=runToolSyncV1("python",["-I",oracle,join(import.meta.dir,readdirSync(import.meta.dir).find(name=>name.endsWith("cases.json"))!)],{encoding:"utf8",maxBuffer:1<<24});expect(expected.status,expected.stderr).toBe(0);
+ const oracleResult=JSON.parse(expected.stdout) as string[][];
+ cases.cases.forEach((row,at)=>{const planned=planSupersededProgressRetirementV1({nowMs:row.nowMs,protectedMs:row.protectedMs,scopes:row.scopes});expect(planned,row.id).toEqual(row.retired);expect(oracleResult[at],row.id).toEqual(row.retired);});
+ expect(()=>planSupersededProgressRetirementV1({nowMs:1,protectedMs:1,scopes:[{identity:id(1),bytes:1,newestMs:1,holder:"dead"},{identity:id(1),bytes:1,newestMs:1,holder:"dead"}]})).toThrow();
+ expect(()=>planSupersededProgressRetirementV1({nowMs:1,protectedMs:1,scopes:[{identity:"x",bytes:1,newestMs:1,holder:"dead"}]})).toThrow();
+});
+
+test("a superseded generation goes whatever the quota, the pins and the plans, the current generation and every selection stay, and a busy or recently written one is skipped",async()=>{
+ const now=Date.now(),root=mkdtempSync(join(realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"superseded-progress-"));roots.push(root);
+ const put=(path:string,bytes:number,ageMs:number)=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,Buffer.alloc(bytes,1));const at=(now-ageMs)/1000;utimesSync(path,at,at);};
+ const scope=(n:number,ageMs:number,holder:"live"|"dead"|"none")=>{const dir=join(root,"inference","progress",id(n));put(join(dir,"0a.pack"),400,ageMs);put(join(dir,"0b.pack"),100,ageMs);if(holder!=="none"){const file=join(dir,"holder.json");writeFileSync(file,JSON.stringify({version:1,holders:holder==="live"?[processIdentityOfV1(process.pid)]:[{pid:2147483646,startMs:1}]}));const at=(now-ageMs)/1000;utimesSync(file,at,at);}put(join(root,"inference","selections",id(n),"inference","emoji-project-json.publication.json"),300,ageMs);};
+ scope(1,5*HOUR,"dead");scope(2,4*HOUR,"none");scope(3,HOUR,"live");scope(4,30000,"dead");scope(5,6*HOUR,"dead");scope(6,7*HOUR,"dead");
+ const taken:string[]=[],dead=JSON.stringify({version:1,holders:[{pid:2147483646,startMs:1}]}).length;
+ const plan=await scan.retireSupersededBuildGraphProgressV1(root,port(new Set(),taken),control(),{dryRun:true,now});
+ expect(plan).toMatchObject({scopes:6,retiredScopes:4,retiredFiles:0,busy:0,cancelled:false});expect(plan.retiredBytes).toBe(4*500+3*dead);expect(taken).toEqual([]);
+ expect(readdirSync(join(root,"inference","progress")).length).toBe(6);
+ const done=await scan.retireSupersededBuildGraphProgressV1(root,port(new Set([id(6)]),taken),control(),{now});
+ expect(done).toMatchObject({scopes:6,retiredScopes:3,busy:1,kept:3,cancelled:false});expect(done.retiredBytes).toBe(3*500+2*dead);expect(done.retiredFiles).toBe(8);
+ expect(readdirSync(join(root,"inference","progress")).sort()).toEqual([id(3),id(4),id(6)].sort());
+ expect(readdirSync(join(root,"inference","selections")).length).toBe(6);expect(existsSync(join(root,"inference","selections",id(1),"inference","emoji-project-json.publication.json"))).toBe(true);
+ const again=await scan.retireSupersededBuildGraphProgressV1(root,port(),control(),{now});
+ expect(again).toMatchObject({scopes:3,retiredScopes:1,kept:2});expect(readdirSync(join(root,"inference","progress")).sort()).toEqual([id(3),id(4)].sort());
+});
+
+test("without a living holder only the newest generation is kept, and an excluded namespace counts as current",async()=>{
+ const now=Date.now(),root=mkdtempSync(join(realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"superseded-progress-"));roots.push(root);
+ for(const[n,age]of[[1,9],[2,5],[3,2]]as const){const path=join(root,"inference","progress",id(n),"0a.pack");mkdirSync(dirname(path),{recursive:true});writeFileSync(path,Buffer.alloc(10,1));const at=(now-age*HOUR)/1000;utimesSync(path,at,at);}
+ const kept=await scan.retireSupersededBuildGraphProgressV1(root,port(),control(),{now,exclude:["selections/"+id(1)]});
+ expect(kept).toMatchObject({retiredScopes:2,kept:1});expect(readdirSync(join(root,"inference","progress"))).toEqual([id(1)]);
+ const rest=await scan.retireSupersededBuildGraphProgressV1(root,port(),control(),{now});expect(rest).toMatchObject({retiredScopes:0,kept:1});
+ expect(await scan.retireSupersededBuildGraphProgressV1(root,port(),control(()=>true),{now,dryRun:true})).toMatchObject({cancelled:true,retiredScopes:0});
+});

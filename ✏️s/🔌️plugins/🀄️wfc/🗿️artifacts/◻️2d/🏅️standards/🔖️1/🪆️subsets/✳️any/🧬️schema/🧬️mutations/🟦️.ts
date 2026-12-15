@@ -5,8 +5,8 @@ import {wfc2dMediaEqual} from "../📸️snapshot/🟦️.ts";
 // cross-language fixture oracle replays every committed quintet through: it must produce the same
 // sparse delta, the same diagnostics and the same inverse as Rust, from the same JSON.
 
-import { applyWfc2dDiff, emptyWfc2dDiff, slotPatch, tilePatch, wfc2dRows, type Wfc2dDiff } from "../🔺️diff/🟦️.ts";
-import { type Wfc2dRule, type Wfc2dSlot, type Wfc2dSlotEdge, type Wfc2dSnapshot, type Wfc2dTile, type Wfc2dTileMedia } from "../📸️snapshot/🟦️.ts";
+import { applyWfc2dDiff, edgePatch, emptyWfc2dDiff, rulePatch, slotPatch, tilePatch, wfc2dRows, type Wfc2dDiff } from "../🔺️diff/🟦️.ts";
+import { wfc2dSolverRefusal, wfc2dSolverToText, type Wfc2dRule, type Wfc2dSlot, type Wfc2dSlotEdge, type Wfc2dSnapshot, type Wfc2dSolver, type Wfc2dTile, type Wfc2dTileMedia } from "../📸️snapshot/🟦️.ts";
 
 /** 🏷️ Every kind, in the Rust enum's declaration order — the binary tag order too. */
 export const WFC_2D_MUTATION_KINDS = [
@@ -27,6 +27,10 @@ export const WFC_2D_MUTATION_KINDS = [
   "delete-rule",
   "drag-slots",
   "set-slot-positions",
+  "change-tile-label",
+  "change-rule",
+  "change-edge-relation",
+  "change-solver",
 ] as const;
 
 /** 🧬️ Externally tagged, exactly as the Rust enum encodes: one variant key per object. */
@@ -47,7 +51,11 @@ export type Wfc2dMutation =
   | { readonly CreateRule: { readonly rule: Wfc2dRule } }
   | { readonly DeleteRule: { readonly id: string } }
   | { readonly DragSlots: { readonly targets: readonly string[]; readonly dx: Binary64; readonly dy: Binary64 } }
-  | { readonly SetSlotPositions: { readonly positions: readonly Wfc2dSlotPosition[] } };
+  | { readonly SetSlotPositions: { readonly positions: readonly Wfc2dSlotPosition[] } }
+  | { readonly ChangeTileLabel: { readonly tileId: string; readonly label?: string } }
+  | { readonly ChangeRule: { readonly id: string; readonly tileAId: string; readonly tileBId: string; readonly relation?: string; readonly allowed: boolean } }
+  | { readonly ChangeEdgeRelation: { readonly id: string; readonly relation: string } }
+  | { readonly ChangeSolver: { readonly solver: Wfc2dSolver } };
 
 /** 📌️ One slot's absolute lower corner, in document units. */
 export type Wfc2dSlotPosition = { readonly id: string; readonly x: Binary64; readonly y: Binary64 };
@@ -141,6 +149,44 @@ export function wfc2dDiff(mutation: Wfc2dMutation, base: Wfc2dSnapshot): Wfc2dOu
     });
     if (moved.length === 0) return ok({}, [...partial(missing), { level: "warning", code: "mutation.no-op" }]);
     return ok({ slots: wfc2dRows(base.slots, { patched: moved }) }, partial(missing));
+  }
+  if ("ChangeTileLabel" in mutation) {
+    const { tileId, label } = mutation.ChangeTileLabel;
+    const tile = base.tiles.find((row) => row.id === tileId);
+    if (!tile) return refuse("error", "mutation.target-missing");
+    if (label !== undefined && label.trim().length === 0) return refuse("fatal", "mutation.invariant");
+    if (tile.label === label) return noop();
+    return ok({ tiles: wfc2dRows(base.tiles, { patched: [tilePatch(tile.id, { label: label ?? null })] }) });
+  }
+  if ("ChangeRule" in mutation) {
+    const { id, tileAId, tileBId, relation, allowed } = mutation.ChangeRule;
+    const rule = base.rules.find((row) => row.id === id);
+    if (!rule) return refuse("error", "mutation.target-missing");
+    for (const tileId of [tileAId, tileBId]) {
+      if (!base.tiles.some((tile) => tile.id === tileId)) return refuse("fatal", "mutation.invariant");
+    }
+    if (relation !== undefined && relation.trim().length === 0) return refuse("fatal", "mutation.invariant");
+    if (rule.tileAId === tileAId && rule.tileBId === tileBId && rule.relation === relation && rule.allowed === allowed) return noop();
+    const fields = {
+      ...(rule.tileAId !== tileAId ? { tileAId } : {}),
+      ...(rule.tileBId !== tileBId ? { tileBId } : {}),
+      ...(rule.allowed !== allowed ? { allowed } : {}),
+      ...(rule.relation !== relation ? { relation: relation ?? null } : {}),
+    };
+    return ok({ rules: wfc2dRows(base.rules, { patched: [rulePatch(rule.id, fields)] }) });
+  }
+  if ("ChangeEdgeRelation" in mutation) {
+    const { id, relation } = mutation.ChangeEdgeRelation;
+    const edge = base.edges.find((row) => row.id === id);
+    if (!edge) return refuse("error", "mutation.target-missing");
+    if (relation.trim().length === 0) return refuse("fatal", "mutation.invariant");
+    if (edge.relation === relation) return noop();
+    return ok({ edges: wfc2dRows(base.edges, { patched: [edgePatch(edge.id, { relation })] }) });
+  }
+  if ("ChangeSolver" in mutation) {
+    const { solver } = mutation.ChangeSolver;
+    if (wfc2dSolverRefusal(solver) !== null) return refuse("fatal", "mutation.invariant");
+    return wfc2dSolverToText(base.solver) === wfc2dSolverToText(solver) ? noop() : ok({ solver });
   }
   if ("ChangeSeed" in mutation) {
     return base.seed === mutation.ChangeSeed.seed ? noop() : ok({ seed: mutation.ChangeSeed.seed });
@@ -269,7 +315,22 @@ export function wfc2dInverse(mutation: Wfc2dMutation, base: Wfc2dSnapshot): read
     const positions = base.slots.filter((slot) => requested.some((position) => position.id === slot.id && (binary64Value(position.x) !== binary64Value(slot.x) || binary64Value(position.y) !== binary64Value(slot.y)))).map((slot) => ({ id: slot.id, x: slot.x, y: slot.y }));
     return positions.length === 0 ? [] : [{ SetSlotPositions: { positions } }];
   }
+  if ("ChangeTileLabel" in mutation) {
+    const tile = base.tiles.find((row) => row.id === mutation.ChangeTileLabel.tileId);
+    return tile ? [{ ChangeTileLabel: tile.label === undefined ? { tileId: tile.id } : { tileId: tile.id, label: tile.label } }] : [];
+  }
+  if ("ChangeRule" in mutation) {
+    const rule = base.rules.find((row) => row.id === mutation.ChangeRule.id);
+    if (!rule) return [];
+    const restored = { id: rule.id, tileAId: rule.tileAId, tileBId: rule.tileBId, allowed: rule.allowed };
+    return [{ ChangeRule: rule.relation === undefined ? restored : { ...restored, relation: rule.relation } }];
+  }
+  if ("ChangeEdgeRelation" in mutation) {
+    const edge = base.edges.find((row) => row.id === mutation.ChangeEdgeRelation.id);
+    return edge ? [{ ChangeEdgeRelation: { id: edge.id, relation: edge.relation } }] : [];
+  }
   if ("ChangeSeed" in mutation) return [{ ChangeSeed: { seed: base.seed } }];
+  if ("ChangeSolver" in mutation) return [{ ChangeSolver: { solver: base.solver } }];
   if ("CreateSlot" in mutation) return [{ DeleteSlot: { id: mutation.CreateSlot.slot.id } }];
   if ("DeleteSlot" in mutation) {
     const id = mutation.DeleteSlot.id;

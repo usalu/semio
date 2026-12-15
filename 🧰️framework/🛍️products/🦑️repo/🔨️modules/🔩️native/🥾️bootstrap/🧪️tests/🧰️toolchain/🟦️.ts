@@ -1279,7 +1279,7 @@ test("owned C driver translates Rust vendors into the pinned backend target gram
 
 const attemptPolicy = bootstrapSchema.definitions.RustupInstallation.const;
 const powerShell = process.platform === "win32" ? "powershell.exe" : process.env.SEMIO_TEST_POWERSHELL;
-const rustupAttemptFixture = (directory: string, row: (typeof attempts.cases)[number], compiler: string) => {
+const rustupAttemptFixture = (directory: string, row: (typeof attempts.cases)[number], suffix: string) => {
   const home = join(directory, "rustup"), tools = join(home, "toolchains");
   const target = join(tools, attempts.toolchain), owner = join(home, attemptPolicy.attemptPrefix + attempts.toolchain);
   mkdirSync(tools, {recursive:true});
@@ -1289,7 +1289,9 @@ const rustupAttemptFixture = (directory: string, row: (typeof attempts.cases)[nu
     symlinkSync(outside, target, process.platform === "win32" ? "junction" : "dir");
   } else if (row.target !== "absent") {
     mkdirSync(join(target, "bin"), {recursive:true});
-    if (row.target === "compiler") writeFileSync(join(target, "bin", compiler), "previous compiler");
+    for (const program of attemptPolicy.requiredPrograms.split(" ")) {
+      if (row.target === "compiler" || row.target === "unrunnable" || row.target === "incomplete" && program !== "rustdoc") writeFileSync(join(target, "bin", program + suffix), row.target === "unrunnable" && program === "rustdoc" ? "broken rustdoc" : "rustc" === program ? "previous compiler" : "previous " + program);
+    }
   }
   if (row.receipt !== "none") writeFileSync(owner, row.receipt === "owned" ? `${attempts.toolchain}\n` : "foreign\n");
   const events = join(directory, "events");
@@ -1298,16 +1300,18 @@ const rustupAttemptFixture = (directory: string, row: (typeof attempts.cases)[nu
 
 for (const [index, row] of attempts.cases.entries()) {
   test.skipIf(process.platform === "win32")(`Unix Rustup recovery: ${row.name}`, () => {
-    const {owner, target, events, env} = rustupAttemptFixture(join(generated, `unix-rust-attempt-${index}`), row, "rustc");
+    const {owner, target, events, env} = rustupAttemptFixture(join(generated, `unix-rust-attempt-${index}`), row, "");
     const program = body("pin_field", "host_pin") + body("ensure_rust_toolchain", "ensure_node") + `
 log() { :; }
 rustup() {
   case "$1 $2" in
     'show active-toolchain')
       if [ "$SELECTED" = false ]; then printf '%s\\n' 'different override'; return 0; fi
-      if [ "$TARGET_STATE" = compiler ]; then printf "%s (overridden by '%s/rust-toolchain.toml')\\n" "$TOOLCHAIN" "$REPO_ROOT"; return 0; fi
+      if [ "$TARGET_STATE" = compiler ] || [ "$TARGET_STATE" = incomplete ] || [ "$TARGET_STATE" = unrunnable ]; then printf "%s (overridden by '%s/rust-toolchain.toml')\\n" "$TOOLCHAIN" "$REPO_ROOT"; return 0; fi
       printf "error: override toolchain '%s' is not installed: the toolchain file at '%s/rust-toolchain.toml' specifies an uninstalled toolchain\\n" "$TOOLCHAIN" "$REPO_ROOT" >&2
       return 1 ;;
+    'run '*)
+      [ "$(cat "$RUSTUP_HOME/toolchains/$TOOLCHAIN/bin/$3" 2>/dev/null)" != "broken rustdoc" ] ;;
     'toolchain uninstall')
       [ "$3" = "$TOOLCHAIN" ] || return 115
       echo uninstall >> "$EVENTS"
@@ -1332,13 +1336,13 @@ install_rustup_toolchain_with_receipt
     if (row.target === "compiler") expect(readFileSync(join(target,"bin","rustc"),"utf8")).toBe("previous compiler");
     const db = new Database(":memory:");
     try {
-      const {retire} = db.query("select (?1 = 'partial' and ?2 = 'owned' and ?3 = 1) as retire").get(row.target, row.receipt, Number(row.selected)) as {retire:number};
+      const {retire} = db.query("select (?1 in ('partial', 'incomplete', 'unrunnable') and ?2 = 1) as retire").get(row.target, Number(row.selected)) as {retire:number};
       expect(row.events.includes("uninstall")).toBe(retire === 1);
     } finally { db.close(); }
   });
 
   test.skipIf(powerShell === undefined)(`PowerShell Rustup recovery: ${row.name}`, () => {
-    const {owner, target, events, env} = rustupAttemptFixture(join(generated, `ps-rust-attempt-${index}`), row, "rustc.exe");
+    const {owner, target, events, env} = rustupAttemptFixture(join(generated, `ps-rust-attempt-${index}`), row, ".exe");
     const source = readFileSync(join(root, attemptPolicy.windows), "utf8");
     const recovery = source.slice(source.indexOf("function Get-RustupAttemptToolchain {"), source.indexOf("function Ensure-RustToolchain {"));
     const script = `
@@ -1348,11 +1352,15 @@ $script:PinsFile = $env:PINS_FILE
 ${recovery}
 function Write-Step { }
 function Get-CapturedRustup {
+  if ($args[0] -ceq 'run') {
+    if ((Get-Content -LiteralPath (Join-Path $env:TARGET ('bin\\' + $args[2] + '.exe')) -Raw) -ceq 'broken rustdoc') { Write-Error 'not runnable' }
+    return
+  }
   if (($args -join ' ') -cne 'show active-toolchain') { throw 'Changes require the owned Rustup process function' }
   if ($env:RUSTUP_AUTO_INSTALL -ne '0') { throw 'Selection must not cause installation' }
   if ($env:SELECTED -eq 'false') { return 'different override' }
   $config = Join-Path $env:REPO_ROOT 'rust-toolchain.toml'
-  if ($env:TARGET_STATE -eq 'compiler') { return "$env:TOOLCHAIN (overridden by '$config')" }
+  if ($env:TARGET_STATE -eq 'compiler' -or $env:TARGET_STATE -eq 'incomplete' -or $env:TARGET_STATE -eq 'unrunnable') { return "$env:TOOLCHAIN (overridden by '$config')" }
   return "error: override toolchain '$env:TOOLCHAIN' is not installed: the toolchain file at '$config' specifies an uninstalled toolchain"
 }
 function Invoke-RustupCommandUnderLock {

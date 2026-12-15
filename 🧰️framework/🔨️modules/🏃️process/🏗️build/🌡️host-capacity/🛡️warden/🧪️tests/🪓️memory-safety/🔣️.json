@@ -6846,6 +6846,243 @@
      "actions": []
     }
    }
+  },
+  {
+   "name": "run 2026-12-15 incident: swap ceiling at 619 MB/s with 2415 MB available pauses the idle 5790 MB slice worker and never ends the 1583 MB build driver within its 3802 MB grant",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2415,
+    "swapUsedMegabytes": 7000,
+    "swapOutMegabytesPerSecond": 618.83,
+    "compressedMegabytes": 2000,
+    "compressedOwnedMegabytes": 6000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 500,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "s3985",
+     "pid": 3985,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 3600,
+     "megabytes": 1583,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 3802
+    },
+    {
+     "id": "s5790",
+     "pid": 5790,
+     "kind": "slice-worker",
+     "rank": 60,
+     "elapsedSeconds": 900,
+     "megabytes": 5790,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "swap-ceiling",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 2904,
+     "terminate": [],
+     "suspend": [
+      "s5790"
+     ],
+     "helplessMegabytes": 0,
+     "inFlightMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "suspend",
+       "id": "s5790",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run 2026-12-15 incident: with only the 1583 MB build driver and a 1400 MB cargo, both cancel-only within their grants, the swap ceiling ends and pauses nothing while the host is not dire",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2415,
+    "swapUsedMegabytes": 7000,
+    "swapOutMegabytesPerSecond": 618.83,
+    "compressedMegabytes": 2000,
+    "compressedOwnedMegabytes": 6000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 500,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "s3985",
+     "pid": 3985,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 3600,
+     "megabytes": 1583,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 3802
+    },
+    {
+     "id": "s4100",
+     "pid": 4100,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 1200,
+     "megabytes": 1400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 1536,
+     "grantMegabytes": 2264
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "swap-ceiling",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 2904,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "inFlightMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "run 2026-12-15: a dire host (700 MB available) ends one of the cancel-only subjects within its grant as the last resort",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 700,
+    "swapUsedMegabytes": 7000,
+    "swapOutMegabytesPerSecond": 618.83,
+    "compressedMegabytes": 2000,
+    "compressedOwnedMegabytes": 6000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 500,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "s3985",
+     "pid": 3985,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 3600,
+     "megabytes": 1583,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 3802
+    },
+    {
+     "id": "s4100",
+     "pid": 4100,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 1200,
+     "megabytes": 1400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 1536,
+     "grantMegabytes": 2264
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "swap-ceiling",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 2904,
+     "terminate": [
+      {
+       "id": "s3985",
+       "trigger": "swap-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "inFlightMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "s3985",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
   }
  ]
 }

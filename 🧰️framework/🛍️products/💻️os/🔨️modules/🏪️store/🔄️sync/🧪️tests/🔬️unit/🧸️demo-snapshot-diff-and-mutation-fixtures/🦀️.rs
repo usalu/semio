@@ -74,6 +74,14 @@ impl ArtifactPack for DemoSnapshot {
         let (record, _report) = pack_rt::decode_document(&inner, &Self::__dsl_spec(), options)?;
         Self::__dsl_from_record(&record).map_err(semio_os_store_text_io::text_error_to_pack_error)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &PackDecodeOptions) -> Result<Self, PackError> {
+        let (envelope, inner) = semio_os_semio::unwrap_binary_source(source).map_err(|error| PackError::from(error.into_value_error()))?;
+        if !envelope.matches_identity(<Self as ArtifactDsl>::envelope_id(), semio_os_semio::Component::Pack, 1) {
+            return Err(PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::UnsupportedOwner, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as ArtifactDsl>::envelope_id(), envelope.binary_token()))));
+        }
+        let (record, _report) = pack_rt::decode_document_from_source(&inner, &Self::__dsl_spec(), options)?;
+        Self::__dsl_from_record(&record).map_err(semio_os_store_text_io::text_error_to_pack_error)
+    }
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
         Some(Self::__dsl_spec())
     }

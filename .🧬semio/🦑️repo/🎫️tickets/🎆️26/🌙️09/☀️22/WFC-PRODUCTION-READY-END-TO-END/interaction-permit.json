@@ -1,0 +1,7 @@
+{
+  "ordered": [
+    "validate_framework_reserved_commit",
+    "dispatch_interaction_action",
+    "apply_interaction_verb"
+  ]
+}

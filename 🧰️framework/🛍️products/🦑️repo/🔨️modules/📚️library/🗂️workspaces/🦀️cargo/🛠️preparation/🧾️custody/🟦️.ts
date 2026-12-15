@@ -1,6 +1,6 @@
 import {bindCapturedPhysicalSourceV1,implementationPinnedV1} from "../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import {readNativeCallerAuthorityV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
-import {requireRetainedPlaygroundPreparationOverlayV1,recheckRetainedPlaygroundPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+import type {PlaygroundSourceCutV1,PlaygroundSourceOverlayV1,RetainedPlaygroundPreparationOverlayV1} from "../../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import type {ScriptInvocation} from "@semio-tech/process/routing";
 import type {ResourceLeaseControl} from "@semio-tech/process/leases";
 import{requireIssuedResourceControlV1,requireIssuedResourceControlRefinementV1,withRequestedIssuedResourceControlV1,readIssuedScriptProcessEnvelopeV1,scriptProcessEnvironment,scriptResourceProcessEnvironmentV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -19,6 +19,15 @@ export type CargoPreparationInputV1 = Readonly<{path:string;kind:"file"|"directo
 export type CargoPreparationResolutionV1 = Readonly<{source:string;specifier:string;selected:string}>;
 export type CargoPreparationObservationV1 = Readonly<{version:1;root:string;sourceRoot:string;script:string;command:readonly string[];sources:readonly CargoPreparationInputV1[];resolverInputs:readonly CargoPreparationInputV1[];inputs:readonly CargoPreparationInputV1[];outputs:readonly CargoPreparationInputV1[];resolutions:readonly CargoPreparationResolutionV1[]}>;
 declare const retainedBridgeBrand:unique symbol;
+/** 🔌️ The retained playground overlay custody the cut owner binds once, so preparation custody never imports the cut owner back. */
+export type RetainedPlaygroundPreparationOverlayPortV1=Readonly<{require:(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl)=>RetainedPlaygroundPreparationOverlayV1;recheck:(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl)=>Promise<RetainedPlaygroundPreparationOverlayV1>}>;
+let overlayPort:RetainedPlaygroundPreparationOverlayPortV1|undefined;
+export function bindRetainedPlaygroundPreparationOverlayPortV1(port:RetainedPlaygroundPreparationOverlayPortV1):void{if(overlayPort&&overlayPort!==port&&(overlayPort.require!==port.require||overlayPort.recheck!==port.recheck))throw Error("Retained playground preparation overlay port is already bound");overlayPort=port}
+const boundOverlayPortV1=():RetainedPlaygroundPreparationOverlayPortV1=>{if(!overlayPort)throw Error("Retained playground preparation overlay port required");return overlayPort};
+/** 🔏️ Delegates to the authority the cut bound. */
+export const requireRetainedPlaygroundPreparationOverlayV1:RetainedPlaygroundPreparationOverlayPortV1["require"]=(invocation,cut,overlay,control)=>boundOverlayPortV1().require(invocation,cut,overlay,control);
+/** 🔏️ Delegates to the authority the cut bound. */
+export const recheckRetainedPlaygroundPreparationOverlayV1:RetainedPlaygroundPreparationOverlayPortV1["recheck"]=(invocation,cut,overlay,control)=>boundOverlayPortV1().recheck(invocation,cut,overlay,control);
 export type RetainedCargoPreparationBridgeV1=Readonly<{readonly [retainedBridgeBrand]:true}>;
 const retainedBridges=new WeakMap<object,{invocation:ScriptInvocation;cut:PlaygroundSourceCutV1;overlay:PlaygroundSourceOverlayV1;control:ResourceLeaseControl}>();
 /** 🔏️ Issues a preparation bridge only for the actual live retained overlay. */

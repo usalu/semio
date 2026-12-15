@@ -7,7 +7,8 @@ export interface XlsxProfileDiagnostic{readonly code:string;readonly severity:"e
 const OFFICE="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",OFFICE_STRICT="http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument",SHEET="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet",SHEET_STRICT="http://purl.oclc.org/ooxml/officeDocument/relationships/worksheet",VML="application/vnd.openxmlformats-officedocument.vmlDrawing",WORKSHEET="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml";
 class ProfileControl{
  readonly work:NativeDecodeControl;
- constructor(readonly options:XlsxProfileOptions){this.work=new NativeDecodeControl(options.maximumBytes??Number.MAX_SAFE_INTEGER,event=>{options.onProgress?.(event);return true;},options.signal);}
+ readonly options:XlsxProfileOptions;
+ constructor(options:XlsxProfileOptions){this.options=options;this.work=new NativeDecodeControl(options.maximumBytes??Number.MAX_SAFE_INTEGER,event=>{options.onProgress?.(event);return true;},options.signal);}
  async admit(bytes:number):Promise<void>{await this.work.charge(bytes);}
  async tick(completed=0,total=0):Promise<void>{await this.work.beginStage(total);if(completed!==0)await this.work.advance(completed);}
  async textBytes(value:string):Promise<number>{let bytes=0;await this.tick(0,value.length);for(let start=0;start<value.length;){let end=Math.min(start+256,value.length);if(end<value.length&&value.charCodeAt(end-1)>=0xd800&&value.charCodeAt(end-1)<=0xdbff)end++;bytes+=textUtf8ByteLength(value.slice(start,end));await this.tick(end,value.length);start=end;}return bytes;}

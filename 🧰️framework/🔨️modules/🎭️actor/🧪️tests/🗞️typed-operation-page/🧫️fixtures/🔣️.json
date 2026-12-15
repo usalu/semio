@@ -75,10 +75,14 @@
     {
       "name": "diagnostic",
       "tag": 15
+    },
+    {
+      "name": "commitWitness",
+      "tag": 16
     }
   ],
   "invalidTags": [
-    16,
+    17,
     255
   ],
   "terminalTag": 10,

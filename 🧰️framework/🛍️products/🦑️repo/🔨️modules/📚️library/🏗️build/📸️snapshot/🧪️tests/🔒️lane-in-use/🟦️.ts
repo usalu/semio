@@ -13,7 +13,8 @@ import {fileURLToPath} from "node:url";
 import policy from "../../🔣️.json" with {type:"json"};
 import {snapshotRefreshLaneV1} from "../../⏩️advance/🟦️.ts";
 import {snapshotAdoptOwnV1,snapshotFreezeOwnV1} from "../../🧊️frozen/🟦️.ts";
-import {snapshotCaptureV1,snapshotPruneV1,snapshotPruneBackingV1,snapshotPruneInodesV1,snapshotTakeLaneV1} from "../../🟦️.ts";
+import {snapshotCaptureV1} from "../../🟦️.ts";
+import {snapshotPruneV1,snapshotPruneBackingV1,snapshotPruneInodesV1,snapshotTakeLaneV1} from "../../🪨️lane-store/🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),main=join(here,"../../🟦️.ts");
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-lane-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};

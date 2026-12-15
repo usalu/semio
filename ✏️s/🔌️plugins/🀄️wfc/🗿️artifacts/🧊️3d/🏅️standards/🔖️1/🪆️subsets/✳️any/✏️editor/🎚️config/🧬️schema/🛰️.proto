@@ -11,4 +11,16 @@ message Wfc3dConfig {
   double camera_zoom = 3;
   // @state config
   string active_tile_id = 4;
+  // @state config
+  double orbit_target_x = 5;
+  // @state config
+  double orbit_target_y = 6;
+  // @state config
+  double orbit_target_z = 7;
+  // @state config
+  double orbit_yaw = 8;
+  // @state config
+  double orbit_pitch = 9;
+  // @state config
+  double orbit_distance = 10;
 }

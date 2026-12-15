@@ -95,6 +95,7 @@ pub struct Input<'a> {
     pub unreached_grace_milliseconds: Option<i64>,
     pub digest: &'a (dyn Fn(&str) -> Option<String> + Sync),
     pub toolchains: Option<&'a HashSet<String>>,
+    pub roots: Option<&'a HashSet<String>>,
     pub retired: &'a HashMap<String, Cause>,
     pub cancelled: &'a (dyn Fn() -> bool + Sync),
 }
@@ -202,7 +203,7 @@ impl<'a> Judge<'a> {
 
 /// 🧮️ Judges every entry against the tree: an entry is stale when a recorded source digest differs from the tree or the file is gone, its toolchain is not the fleet's, or every entry that produced a blob it consumed is stale (a blob nobody holds that an earlier retirement took for stale content counts as stale while the cause of its tombstone still holds); entries that are no root (no workspace sources) are live while a live entry consumes them, in grace while young and unreached otherwise. Answers the verdicts in the order they were reached.
 /// @see ./🟦️.ts `judgeStalenessIndexV1`
-pub fn judge(entries: &[Entry], input: &Input) -> Result<Vec<(String, Verdict)>, Cancelled> {
+pub fn judge(entries: &[Entry], input: &Input<'_>) -> Result<Vec<(String, Verdict)>, Cancelled> {
     let declarations: Vec<Option<&Declaration>> = entries.iter().map(|entry| entry.declaration.as_ref().filter(|declaration| declaration.version == 2)).collect();
     let mut paths: Vec<String> = Vec::new();
     let mut seen: HashSet<&str> = HashSet::new();
@@ -245,7 +246,7 @@ pub fn judge(entries: &[Entry], input: &Input) -> Result<Vec<(String, Verdict)>,
             }
         }
     }
-    let rooted = |row: usize| -> bool { declarations[row].is_some_and(|declaration| !declaration.sources.is_empty() || matches!(declaration.kind.as_str(), "stage-output" | "graph" | "input-manifest")) };
+    let rooted = |row: usize| -> bool { declarations[row].is_some_and(|declaration| !declaration.sources.is_empty() || matches!(declaration.kind.as_str(), "stage-output" | "graph" | "input-manifest")) || input.roots.is_some_and(|roots| roots.contains(&entries[row].key)) };
     let age = |row: usize| input.now - entries[row].stored_at;
     let young = |row: usize| age(row) < input.grace_milliseconds;
     let mut state = vec![false; entries.len()];

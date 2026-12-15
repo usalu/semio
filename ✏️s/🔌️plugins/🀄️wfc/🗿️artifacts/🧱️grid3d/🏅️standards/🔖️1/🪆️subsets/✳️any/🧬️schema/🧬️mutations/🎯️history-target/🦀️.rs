@@ -27,7 +27,10 @@ impl Grid3dMutation {
             UnpinCell(operation) => Some(Segment::Cell(operation.x, operation.y, operation.z)),
             MaskCell(operation) => Some(Segment::Cell(operation.cell.x, operation.cell.y, operation.cell.z)),
             UnmaskCell(operation) => Some(Segment::Cell(operation.x, operation.y, operation.z)),
-            ChangeSeed(_) | ResizeGrid(_) | ChangeCellSizes(_) | ChangePeriodicity(_) => None,
+            ChangeRule(operation) => Some(Segment::Id(&operation.id)),
+            ChangeTileLabel(operation) => Some(Segment::Id(&operation.id)),
+            RenameTile(operation) => Some(Segment::Id(&operation.id)),
+            ChangeSeed(_) | ChangeSolver(_) | ResizeGrid(_) | ChangeCellSizes(_) | ChangePeriodicity(_) => None,
         }
     }
 

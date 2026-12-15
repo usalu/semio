@@ -13,7 +13,7 @@ const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle],{env:{...proc
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity);
 
 for(const item of fixture.cases)test(`gate: ${item.name} equals the oracle`,()=>{
- const grant={id:"heldplan1",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:item.held.reserved,admittedAtMs:fixture.nowMs-200000,observedMegabytes:item.held.observed,pid:item.held.pid,bootAtMs:1,retainReservation:true} as HostGrantV1;
+ const grant={id:"heldplan1",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:item.held.reserved,admittedAtMs:fixture.nowMs-200000,observedMegabytes:item.held.observed,priority:"interactive",pid:item.held.pid,bootAtMs:1,retainReservation:true} as HostGrantV1;
  const waiter={request:{id:"newplan01",operation:"graph-plan",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:2000,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:2000},arrivedAtMs:fixture.nowMs-1000,pid:item.holder} as HostWaiterV1;
  const result=evaluateHostCapacityV1(policy,fixture.host as HostSampleV1,[grant],[waiter],fixture.nowMs);
  expect(result.decisions.find(row=>row.id==="newplan01")!.verdict,item.name).toBe(expected[item.name]!);

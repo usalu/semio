@@ -1,6 +1,7 @@
 {
   "schema": null,
   "seed": 99,
+  "solver": null,
   "input": {
     "size": null,
     "writes": []

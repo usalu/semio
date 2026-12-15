@@ -19,7 +19,8 @@
     "maximumMilliseconds": 10000,
     "pulseMilliseconds": 100,
     "pulses": 16,
-    "reprojectAfterMilliseconds": 1150
+    "reprojectAfterMilliseconds": 1150,
+    "wallClockGranularityMilliseconds": 1
   },
   "abortMessage": "exact renewable descendant abort"
 }

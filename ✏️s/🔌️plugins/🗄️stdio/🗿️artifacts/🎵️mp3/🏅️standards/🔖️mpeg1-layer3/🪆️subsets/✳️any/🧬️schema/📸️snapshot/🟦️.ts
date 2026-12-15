@@ -17,7 +17,7 @@ export interface Mp3Snapshot{
  /** 📜️ @state artifact */ id3v1:Id3v1Tag|null;
 }
 /** 🚫️ An owned snapshot field fails its declared schema. */
-export class Mp3SnapshotRefusal extends Error{constructor(readonly at:string,readonly why:string){super(`${at}: ${why}`)}}
+export class Mp3SnapshotRefusal extends Error{readonly at:string;readonly why:string;constructor(at:string,why:string){super(`${at}: ${why}`);this.at=at;this.why=why;}}
 const refuse=(at:string,why:string):never=>{throw new Mp3SnapshotRefusal(at,why)};
 const object=(value:unknown,at:string):Record<string,unknown>=>value!==null&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:refuse(at,"expected an object");
 const text=(value:unknown,at:string):string=>typeof value==="string"?value:refuse(at,"expected text");

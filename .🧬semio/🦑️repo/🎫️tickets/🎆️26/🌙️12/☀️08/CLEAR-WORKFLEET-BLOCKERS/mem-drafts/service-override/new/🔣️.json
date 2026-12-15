@@ -1,0 +1,1484 @@
+[
+ {
+  "name": "a resident service alone does not count as work of ours",
+  "policy": {
+   "version": 1,
+   "enabled": true,
+   "memory": {
+    "floorBasisPoints": 2000,
+    "floorMinimumMegabytes": 4096,
+    "floorMaximumMegabytes": 8192,
+    "budgetBasisPoints": 10000,
+    "rampMilliseconds": 300000,
+    "maximumRamping": 2,
+    "maximumQuiet": 4,
+    "quietSoftStopGrants": 0
+   },
+   "swap": {
+    "ceilingBasisPoints": 2500,
+    "activeBasisPointsPerSecond": 0.3052,
+    "outBasisPointsPerSecond": 19.53125,
+    "shortBasisPoints": 10000
+   },
+   "pressure": {
+    "psiWarnPercent": 10,
+    "psiCriticalPercent": 30,
+    "availableWarnBasisPoints": 1500,
+    "availableCriticalBasisPoints": 600,
+    "compressedWarnBasisPoints": 3500,
+    "compressedCriticalBasisPoints": 5500
+   },
+   "load": {
+    "perCoreCeiling": 2,
+    "overrideAfterMilliseconds": 120000
+   },
+   "files": {
+    "ceilingBasisPoints": 8000
+   },
+   "attaches": {
+    "maximum": 32
+   },
+   "wait": {
+    "pollMilliseconds": 1000,
+    "progressMilliseconds": 5000,
+    "heartbeatMilliseconds": 15000,
+    "staleMilliseconds": 21600000,
+    "lockStaleMilliseconds": 10000,
+    "custodyLostMilliseconds": 120000,
+    "sampleMaximumAgeMilliseconds": 1000,
+    "maximumWaiters": 256,
+    "maximumWaitersPerSession": 12,
+    "maximumSpawnedWaiters": 8,
+    "bypassMilliseconds": 30000,
+    "maximumBypasses": 6,
+    "agingMilliseconds": 300000,
+    "lendAfterMilliseconds": 30000,
+    "jitterBasisPoints": 2500
+   },
+   "gates": {
+    "typecheck": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "tests": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "cargo": {
+     "cpu": 1,
+     "megabytes": 4096
+    }
+   },
+   "kinds": {
+    "test": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "check": {
+     "cpu": 1,
+     "megabytes": 4096
+    },
+    "generate": {
+     "cpu": 1,
+     "megabytes": 1024
+    },
+    "build": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "script": {
+     "cpu": 1,
+     "megabytes": 768
+    },
+    "service": {
+     "cpu": 1,
+     "megabytes": 2048
+    }
+   },
+   "operations": [
+    {
+     "name": "run",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "run-many",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "affected",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "exec",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "watch",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "interactive"
+    },
+    {
+     "name": "cargo",
+     "shape": "tasks",
+     "kind": "build",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "show",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "graph",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "dependencies",
+     "shape": "fixed",
+     "fixedMegabytes": 6144,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "command",
+     "shape": "fixed",
+     "fixedMegabytes": 2048,
+     "cpu": 1,
+     "priority": "batch"
+    }
+   ],
+   "estimates": {
+    "halfLifeMilliseconds": 259200000,
+    "quantileBasisPoints": 9000,
+    "marginBasisPoints": 2500,
+    "minimumSamples": 3,
+    "maximumSamples": 16,
+    "maximumClasses": 256,
+    "minimumRatioBasisPoints": 3000,
+    "maximumRatioBasisPoints": 20000,
+    "minimumMegabytes": 512,
+    "quickMilliseconds": 120000,
+    "maximumShareBasisPoints": 5000,
+    "fallbackCeilingMegabytes": 8192,
+    "defaultRampMilliseconds": 300000,
+    "maximumRampMilliseconds": 1800000,
+    "phaseReferenceMegabytes": 1024,
+    "rebuildPriorMegabytes": 4096,
+    "rebuildShareBasisPoints": 5000,
+    "maximumRebuildSlots": 4,
+    "quietReferenceMegabytes": 2048,
+    "quietMaximumMegabytes": 4096,
+    "quietFollowUpMilliseconds": 0
+   },
+   "envelopes": [],
+   "classCeilings": []
+  },
+  "now": 1000000000,
+  "host": {
+   "version": 1,
+   "atMs": 1000000000,
+   "platform": "darwin",
+   "cores": 8,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 12000,
+   "pressure": "warn",
+   "swapUsedMegabytes": 0,
+   "swapOutMegabytesPerSecond": 0,
+   "load": 1,
+   "openFiles": 0,
+   "openFilesMaximum": 1,
+   "attachedImages": 0
+  },
+  "ledger": [
+   {
+    "id": "service-one",
+    "operation": "interactive-service",
+    "pid": 21,
+    "bootAtMs": 0,
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 1536,
+    "observedMegabytes": 254,
+    "admittedAtMs": 992800000
+   }
+  ],
+  "waiters": [
+   {
+    "pid": 30,
+    "arrivedAtMs": 996400000,
+    "request": {
+     "id": "idle-request",
+     "operation": "cargo",
+     "priority": "batch",
+     "minimumJobs": 1,
+     "preferredJobs": 1,
+     "fixedMegabytes": 4000,
+     "perJobMegabytes": 0,
+     "cpuPerJob": 1
+    }
+   }
+  ],
+  "expected": {
+   "verdict": "admit",
+   "reason": "override"
+  }
+ },
+ {
+  "name": "a resident service and a quiet run: the quiet run ends on its own and holds the override back",
+  "policy": {
+   "version": 1,
+   "enabled": true,
+   "memory": {
+    "floorBasisPoints": 2000,
+    "floorMinimumMegabytes": 4096,
+    "floorMaximumMegabytes": 8192,
+    "budgetBasisPoints": 10000,
+    "rampMilliseconds": 300000,
+    "maximumRamping": 2,
+    "maximumQuiet": 4,
+    "quietSoftStopGrants": 0
+   },
+   "swap": {
+    "ceilingBasisPoints": 2500,
+    "activeBasisPointsPerSecond": 0.3052,
+    "outBasisPointsPerSecond": 19.53125,
+    "shortBasisPoints": 10000
+   },
+   "pressure": {
+    "psiWarnPercent": 10,
+    "psiCriticalPercent": 30,
+    "availableWarnBasisPoints": 1500,
+    "availableCriticalBasisPoints": 600,
+    "compressedWarnBasisPoints": 3500,
+    "compressedCriticalBasisPoints": 5500
+   },
+   "load": {
+    "perCoreCeiling": 2,
+    "overrideAfterMilliseconds": 120000
+   },
+   "files": {
+    "ceilingBasisPoints": 8000
+   },
+   "attaches": {
+    "maximum": 32
+   },
+   "wait": {
+    "pollMilliseconds": 1000,
+    "progressMilliseconds": 5000,
+    "heartbeatMilliseconds": 15000,
+    "staleMilliseconds": 21600000,
+    "lockStaleMilliseconds": 10000,
+    "custodyLostMilliseconds": 120000,
+    "sampleMaximumAgeMilliseconds": 1000,
+    "maximumWaiters": 256,
+    "maximumWaitersPerSession": 12,
+    "maximumSpawnedWaiters": 8,
+    "bypassMilliseconds": 30000,
+    "maximumBypasses": 6,
+    "agingMilliseconds": 300000,
+    "lendAfterMilliseconds": 30000,
+    "jitterBasisPoints": 2500
+   },
+   "gates": {
+    "typecheck": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "tests": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "cargo": {
+     "cpu": 1,
+     "megabytes": 4096
+    }
+   },
+   "kinds": {
+    "test": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "check": {
+     "cpu": 1,
+     "megabytes": 4096
+    },
+    "generate": {
+     "cpu": 1,
+     "megabytes": 1024
+    },
+    "build": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "script": {
+     "cpu": 1,
+     "megabytes": 768
+    },
+    "service": {
+     "cpu": 1,
+     "megabytes": 2048
+    }
+   },
+   "operations": [
+    {
+     "name": "run",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "run-many",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "affected",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "exec",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "watch",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "interactive"
+    },
+    {
+     "name": "cargo",
+     "shape": "tasks",
+     "kind": "build",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "show",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "graph",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "dependencies",
+     "shape": "fixed",
+     "fixedMegabytes": 6144,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "command",
+     "shape": "fixed",
+     "fixedMegabytes": 2048,
+     "cpu": 1,
+     "priority": "batch"
+    }
+   ],
+   "estimates": {
+    "halfLifeMilliseconds": 259200000,
+    "quantileBasisPoints": 9000,
+    "marginBasisPoints": 2500,
+    "minimumSamples": 3,
+    "maximumSamples": 16,
+    "maximumClasses": 256,
+    "minimumRatioBasisPoints": 3000,
+    "maximumRatioBasisPoints": 20000,
+    "minimumMegabytes": 512,
+    "quickMilliseconds": 120000,
+    "maximumShareBasisPoints": 5000,
+    "fallbackCeilingMegabytes": 8192,
+    "defaultRampMilliseconds": 300000,
+    "maximumRampMilliseconds": 1800000,
+    "phaseReferenceMegabytes": 1024,
+    "rebuildPriorMegabytes": 4096,
+    "rebuildShareBasisPoints": 5000,
+    "maximumRebuildSlots": 4,
+    "quietReferenceMegabytes": 2048,
+    "quietMaximumMegabytes": 4096,
+    "quietFollowUpMilliseconds": 0
+   },
+   "envelopes": [],
+   "classCeilings": []
+  },
+  "now": 1000000000,
+  "host": {
+   "version": 1,
+   "atMs": 1000000000,
+   "platform": "darwin",
+   "cores": 8,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 12000,
+   "pressure": "warn",
+   "swapUsedMegabytes": 0,
+   "swapOutMegabytesPerSecond": 0,
+   "load": 1,
+   "openFiles": 0,
+   "openFilesMaximum": 1,
+   "attachedImages": 0
+  },
+  "ledger": [
+   {
+    "id": "service-one",
+    "operation": "interactive-service",
+    "pid": 21,
+    "bootAtMs": 0,
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 1536,
+    "observedMegabytes": 254,
+    "admittedAtMs": 992800000
+   },
+   {
+    "id": "quiet-one",
+    "operation": "run",
+    "pid": 19,
+    "bootAtMs": 0,
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 512,
+    "observedMegabytes": 100,
+    "admittedAtMs": 992800000,
+    "quiet": true
+   }
+  ],
+  "waiters": [
+   {
+    "pid": 30,
+    "arrivedAtMs": 996400000,
+    "request": {
+     "id": "idle-request",
+     "operation": "cargo",
+     "priority": "batch",
+     "minimumJobs": 1,
+     "preferredJobs": 1,
+     "fixedMegabytes": 4000,
+     "perJobMegabytes": 0,
+     "cpuPerJob": 1
+    }
+   }
+  ],
+  "expected": {
+   "verdict": "wait",
+   "reason": "pressure-warn"
+  }
+ },
+ {
+  "name": "a quiet run alone holds the override back",
+  "policy": {
+   "version": 1,
+   "enabled": true,
+   "memory": {
+    "floorBasisPoints": 2000,
+    "floorMinimumMegabytes": 4096,
+    "floorMaximumMegabytes": 8192,
+    "budgetBasisPoints": 10000,
+    "rampMilliseconds": 300000,
+    "maximumRamping": 2,
+    "maximumQuiet": 4,
+    "quietSoftStopGrants": 0
+   },
+   "swap": {
+    "ceilingBasisPoints": 2500,
+    "activeBasisPointsPerSecond": 0.3052,
+    "outBasisPointsPerSecond": 19.53125,
+    "shortBasisPoints": 10000
+   },
+   "pressure": {
+    "psiWarnPercent": 10,
+    "psiCriticalPercent": 30,
+    "availableWarnBasisPoints": 1500,
+    "availableCriticalBasisPoints": 600,
+    "compressedWarnBasisPoints": 3500,
+    "compressedCriticalBasisPoints": 5500
+   },
+   "load": {
+    "perCoreCeiling": 2,
+    "overrideAfterMilliseconds": 120000
+   },
+   "files": {
+    "ceilingBasisPoints": 8000
+   },
+   "attaches": {
+    "maximum": 32
+   },
+   "wait": {
+    "pollMilliseconds": 1000,
+    "progressMilliseconds": 5000,
+    "heartbeatMilliseconds": 15000,
+    "staleMilliseconds": 21600000,
+    "lockStaleMilliseconds": 10000,
+    "custodyLostMilliseconds": 120000,
+    "sampleMaximumAgeMilliseconds": 1000,
+    "maximumWaiters": 256,
+    "maximumWaitersPerSession": 12,
+    "maximumSpawnedWaiters": 8,
+    "bypassMilliseconds": 30000,
+    "maximumBypasses": 6,
+    "agingMilliseconds": 300000,
+    "lendAfterMilliseconds": 30000,
+    "jitterBasisPoints": 2500
+   },
+   "gates": {
+    "typecheck": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "tests": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "cargo": {
+     "cpu": 1,
+     "megabytes": 4096
+    }
+   },
+   "kinds": {
+    "test": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "check": {
+     "cpu": 1,
+     "megabytes": 4096
+    },
+    "generate": {
+     "cpu": 1,
+     "megabytes": 1024
+    },
+    "build": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "script": {
+     "cpu": 1,
+     "megabytes": 768
+    },
+    "service": {
+     "cpu": 1,
+     "megabytes": 2048
+    }
+   },
+   "operations": [
+    {
+     "name": "run",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "run-many",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "affected",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "exec",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "watch",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "interactive"
+    },
+    {
+     "name": "cargo",
+     "shape": "tasks",
+     "kind": "build",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "show",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "graph",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "dependencies",
+     "shape": "fixed",
+     "fixedMegabytes": 6144,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "command",
+     "shape": "fixed",
+     "fixedMegabytes": 2048,
+     "cpu": 1,
+     "priority": "batch"
+    }
+   ],
+   "estimates": {
+    "halfLifeMilliseconds": 259200000,
+    "quantileBasisPoints": 9000,
+    "marginBasisPoints": 2500,
+    "minimumSamples": 3,
+    "maximumSamples": 16,
+    "maximumClasses": 256,
+    "minimumRatioBasisPoints": 3000,
+    "maximumRatioBasisPoints": 20000,
+    "minimumMegabytes": 512,
+    "quickMilliseconds": 120000,
+    "maximumShareBasisPoints": 5000,
+    "fallbackCeilingMegabytes": 8192,
+    "defaultRampMilliseconds": 300000,
+    "maximumRampMilliseconds": 1800000,
+    "phaseReferenceMegabytes": 1024,
+    "rebuildPriorMegabytes": 4096,
+    "rebuildShareBasisPoints": 5000,
+    "maximumRebuildSlots": 4,
+    "quietReferenceMegabytes": 2048,
+    "quietMaximumMegabytes": 4096,
+    "quietFollowUpMilliseconds": 0
+   },
+   "envelopes": [],
+   "classCeilings": []
+  },
+  "now": 1000000000,
+  "host": {
+   "version": 1,
+   "atMs": 1000000000,
+   "platform": "darwin",
+   "cores": 8,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 12000,
+   "pressure": "warn",
+   "swapUsedMegabytes": 0,
+   "swapOutMegabytesPerSecond": 0,
+   "load": 1,
+   "openFiles": 0,
+   "openFilesMaximum": 1,
+   "attachedImages": 0
+  },
+  "ledger": [
+   {
+    "id": "quiet-one",
+    "operation": "run",
+    "pid": 19,
+    "bootAtMs": 0,
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 512,
+    "observedMegabytes": 100,
+    "admittedAtMs": 992800000,
+    "quiet": true
+   }
+  ],
+  "waiters": [
+   {
+    "pid": 30,
+    "arrivedAtMs": 996400000,
+    "request": {
+     "id": "idle-request",
+     "operation": "cargo",
+     "priority": "batch",
+     "minimumJobs": 1,
+     "preferredJobs": 1,
+     "fixedMegabytes": 4000,
+     "perJobMegabytes": 0,
+     "cpuPerJob": 1
+    }
+   }
+  ],
+  "expected": {
+   "verdict": "wait",
+   "reason": "pressure-warn"
+  }
+ },
+ {
+  "name": "a compiling grant holds the override back",
+  "policy": {
+   "version": 1,
+   "enabled": true,
+   "memory": {
+    "floorBasisPoints": 2000,
+    "floorMinimumMegabytes": 4096,
+    "floorMaximumMegabytes": 8192,
+    "budgetBasisPoints": 10000,
+    "rampMilliseconds": 300000,
+    "maximumRamping": 2,
+    "maximumQuiet": 4,
+    "quietSoftStopGrants": 0
+   },
+   "swap": {
+    "ceilingBasisPoints": 2500,
+    "activeBasisPointsPerSecond": 0.3052,
+    "outBasisPointsPerSecond": 19.53125,
+    "shortBasisPoints": 10000
+   },
+   "pressure": {
+    "psiWarnPercent": 10,
+    "psiCriticalPercent": 30,
+    "availableWarnBasisPoints": 1500,
+    "availableCriticalBasisPoints": 600,
+    "compressedWarnBasisPoints": 3500,
+    "compressedCriticalBasisPoints": 5500
+   },
+   "load": {
+    "perCoreCeiling": 2,
+    "overrideAfterMilliseconds": 120000
+   },
+   "files": {
+    "ceilingBasisPoints": 8000
+   },
+   "attaches": {
+    "maximum": 32
+   },
+   "wait": {
+    "pollMilliseconds": 1000,
+    "progressMilliseconds": 5000,
+    "heartbeatMilliseconds": 15000,
+    "staleMilliseconds": 21600000,
+    "lockStaleMilliseconds": 10000,
+    "custodyLostMilliseconds": 120000,
+    "sampleMaximumAgeMilliseconds": 1000,
+    "maximumWaiters": 256,
+    "maximumWaitersPerSession": 12,
+    "maximumSpawnedWaiters": 8,
+    "bypassMilliseconds": 30000,
+    "maximumBypasses": 6,
+    "agingMilliseconds": 300000,
+    "lendAfterMilliseconds": 30000,
+    "jitterBasisPoints": 2500
+   },
+   "gates": {
+    "typecheck": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "tests": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "cargo": {
+     "cpu": 1,
+     "megabytes": 4096
+    }
+   },
+   "kinds": {
+    "test": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "check": {
+     "cpu": 1,
+     "megabytes": 4096
+    },
+    "generate": {
+     "cpu": 1,
+     "megabytes": 1024
+    },
+    "build": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "script": {
+     "cpu": 1,
+     "megabytes": 768
+    },
+    "service": {
+     "cpu": 1,
+     "megabytes": 2048
+    }
+   },
+   "operations": [
+    {
+     "name": "run",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "run-many",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "affected",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "exec",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "watch",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "interactive"
+    },
+    {
+     "name": "cargo",
+     "shape": "tasks",
+     "kind": "build",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "show",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "graph",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "dependencies",
+     "shape": "fixed",
+     "fixedMegabytes": 6144,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "command",
+     "shape": "fixed",
+     "fixedMegabytes": 2048,
+     "cpu": 1,
+     "priority": "batch"
+    }
+   ],
+   "estimates": {
+    "halfLifeMilliseconds": 259200000,
+    "quantileBasisPoints": 9000,
+    "marginBasisPoints": 2500,
+    "minimumSamples": 3,
+    "maximumSamples": 16,
+    "maximumClasses": 256,
+    "minimumRatioBasisPoints": 3000,
+    "maximumRatioBasisPoints": 20000,
+    "minimumMegabytes": 512,
+    "quickMilliseconds": 120000,
+    "maximumShareBasisPoints": 5000,
+    "fallbackCeilingMegabytes": 8192,
+    "defaultRampMilliseconds": 300000,
+    "maximumRampMilliseconds": 1800000,
+    "phaseReferenceMegabytes": 1024,
+    "rebuildPriorMegabytes": 4096,
+    "rebuildShareBasisPoints": 5000,
+    "maximumRebuildSlots": 4,
+    "quietReferenceMegabytes": 2048,
+    "quietMaximumMegabytes": 4096,
+    "quietFollowUpMilliseconds": 0
+   },
+   "envelopes": [],
+   "classCeilings": []
+  },
+  "now": 1000000000,
+  "host": {
+   "version": 1,
+   "atMs": 1000000000,
+   "platform": "darwin",
+   "cores": 8,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 12000,
+   "pressure": "warn",
+   "swapUsedMegabytes": 0,
+   "swapOutMegabytesPerSecond": 0,
+   "load": 1,
+   "openFiles": 0,
+   "openFilesMaximum": 1,
+   "attachedImages": 0
+  },
+  "ledger": [
+   {
+    "id": "cargo-one",
+    "operation": "cargo",
+    "pid": 19,
+    "bootAtMs": 0,
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 512,
+    "observedMegabytes": 500,
+    "admittedAtMs": 992800000
+   }
+  ],
+  "waiters": [
+   {
+    "pid": 30,
+    "arrivedAtMs": 996400000,
+    "request": {
+     "id": "idle-request",
+     "operation": "cargo",
+     "priority": "batch",
+     "minimumJobs": 1,
+     "preferredJobs": 1,
+     "fixedMegabytes": 4000,
+     "perJobMegabytes": 0,
+     "cpuPerJob": 1
+    }
+   }
+  ],
+  "expected": {
+   "verdict": "wait",
+   "reason": "pressure-warn"
+  }
+ },
+ {
+  "name": "a compiling grant beside a service holds the override back",
+  "policy": {
+   "version": 1,
+   "enabled": true,
+   "memory": {
+    "floorBasisPoints": 2000,
+    "floorMinimumMegabytes": 4096,
+    "floorMaximumMegabytes": 8192,
+    "budgetBasisPoints": 10000,
+    "rampMilliseconds": 300000,
+    "maximumRamping": 2,
+    "maximumQuiet": 4,
+    "quietSoftStopGrants": 0
+   },
+   "swap": {
+    "ceilingBasisPoints": 2500,
+    "activeBasisPointsPerSecond": 0.3052,
+    "outBasisPointsPerSecond": 19.53125,
+    "shortBasisPoints": 10000
+   },
+   "pressure": {
+    "psiWarnPercent": 10,
+    "psiCriticalPercent": 30,
+    "availableWarnBasisPoints": 1500,
+    "availableCriticalBasisPoints": 600,
+    "compressedWarnBasisPoints": 3500,
+    "compressedCriticalBasisPoints": 5500
+   },
+   "load": {
+    "perCoreCeiling": 2,
+    "overrideAfterMilliseconds": 120000
+   },
+   "files": {
+    "ceilingBasisPoints": 8000
+   },
+   "attaches": {
+    "maximum": 32
+   },
+   "wait": {
+    "pollMilliseconds": 1000,
+    "progressMilliseconds": 5000,
+    "heartbeatMilliseconds": 15000,
+    "staleMilliseconds": 21600000,
+    "lockStaleMilliseconds": 10000,
+    "custodyLostMilliseconds": 120000,
+    "sampleMaximumAgeMilliseconds": 1000,
+    "maximumWaiters": 256,
+    "maximumWaitersPerSession": 12,
+    "maximumSpawnedWaiters": 8,
+    "bypassMilliseconds": 30000,
+    "maximumBypasses": 6,
+    "agingMilliseconds": 300000,
+    "lendAfterMilliseconds": 30000,
+    "jitterBasisPoints": 2500
+   },
+   "gates": {
+    "typecheck": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "tests": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "cargo": {
+     "cpu": 1,
+     "megabytes": 4096
+    }
+   },
+   "kinds": {
+    "test": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "check": {
+     "cpu": 1,
+     "megabytes": 4096
+    },
+    "generate": {
+     "cpu": 1,
+     "megabytes": 1024
+    },
+    "build": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "script": {
+     "cpu": 1,
+     "megabytes": 768
+    },
+    "service": {
+     "cpu": 1,
+     "megabytes": 2048
+    }
+   },
+   "operations": [
+    {
+     "name": "run",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "run-many",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "affected",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "exec",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "watch",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "interactive"
+    },
+    {
+     "name": "cargo",
+     "shape": "tasks",
+     "kind": "build",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "show",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "graph",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "dependencies",
+     "shape": "fixed",
+     "fixedMegabytes": 6144,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "command",
+     "shape": "fixed",
+     "fixedMegabytes": 2048,
+     "cpu": 1,
+     "priority": "batch"
+    }
+   ],
+   "estimates": {
+    "halfLifeMilliseconds": 259200000,
+    "quantileBasisPoints": 9000,
+    "marginBasisPoints": 2500,
+    "minimumSamples": 3,
+    "maximumSamples": 16,
+    "maximumClasses": 256,
+    "minimumRatioBasisPoints": 3000,
+    "maximumRatioBasisPoints": 20000,
+    "minimumMegabytes": 512,
+    "quickMilliseconds": 120000,
+    "maximumShareBasisPoints": 5000,
+    "fallbackCeilingMegabytes": 8192,
+    "defaultRampMilliseconds": 300000,
+    "maximumRampMilliseconds": 1800000,
+    "phaseReferenceMegabytes": 1024,
+    "rebuildPriorMegabytes": 4096,
+    "rebuildShareBasisPoints": 5000,
+    "maximumRebuildSlots": 4,
+    "quietReferenceMegabytes": 2048,
+    "quietMaximumMegabytes": 4096,
+    "quietFollowUpMilliseconds": 0
+   },
+   "envelopes": [],
+   "classCeilings": []
+  },
+  "now": 1000000000,
+  "host": {
+   "version": 1,
+   "atMs": 1000000000,
+   "platform": "darwin",
+   "cores": 8,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 12000,
+   "pressure": "warn",
+   "swapUsedMegabytes": 0,
+   "swapOutMegabytesPerSecond": 0,
+   "load": 1,
+   "openFiles": 0,
+   "openFilesMaximum": 1,
+   "attachedImages": 0
+  },
+  "ledger": [
+   {
+    "id": "service-one",
+    "operation": "interactive-service",
+    "pid": 21,
+    "bootAtMs": 0,
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 1536,
+    "observedMegabytes": 254,
+    "admittedAtMs": 992800000
+   },
+   {
+    "id": "cargo-one",
+    "operation": "cargo",
+    "pid": 19,
+    "bootAtMs": 0,
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 512,
+    "observedMegabytes": 500,
+    "admittedAtMs": 992800000
+   }
+  ],
+  "waiters": [
+   {
+    "pid": 30,
+    "arrivedAtMs": 996400000,
+    "request": {
+     "id": "idle-request",
+     "operation": "cargo",
+     "priority": "batch",
+     "minimumJobs": 1,
+     "preferredJobs": 1,
+     "fixedMegabytes": 4000,
+     "perJobMegabytes": 0,
+     "cpuPerJob": 1
+    }
+   }
+  ],
+  "expected": {
+   "verdict": "wait",
+   "reason": "pressure-warn"
+  }
+ },
+ {
+  "name": "an idle host admits it at once",
+  "policy": {
+   "version": 1,
+   "enabled": true,
+   "memory": {
+    "floorBasisPoints": 2000,
+    "floorMinimumMegabytes": 4096,
+    "floorMaximumMegabytes": 8192,
+    "budgetBasisPoints": 10000,
+    "rampMilliseconds": 300000,
+    "maximumRamping": 2,
+    "maximumQuiet": 4,
+    "quietSoftStopGrants": 0
+   },
+   "swap": {
+    "ceilingBasisPoints": 2500,
+    "activeBasisPointsPerSecond": 0.3052,
+    "outBasisPointsPerSecond": 19.53125,
+    "shortBasisPoints": 10000
+   },
+   "pressure": {
+    "psiWarnPercent": 10,
+    "psiCriticalPercent": 30,
+    "availableWarnBasisPoints": 1500,
+    "availableCriticalBasisPoints": 600,
+    "compressedWarnBasisPoints": 3500,
+    "compressedCriticalBasisPoints": 5500
+   },
+   "load": {
+    "perCoreCeiling": 2,
+    "overrideAfterMilliseconds": 120000
+   },
+   "files": {
+    "ceilingBasisPoints": 8000
+   },
+   "attaches": {
+    "maximum": 32
+   },
+   "wait": {
+    "pollMilliseconds": 1000,
+    "progressMilliseconds": 5000,
+    "heartbeatMilliseconds": 15000,
+    "staleMilliseconds": 21600000,
+    "lockStaleMilliseconds": 10000,
+    "custodyLostMilliseconds": 120000,
+    "sampleMaximumAgeMilliseconds": 1000,
+    "maximumWaiters": 256,
+    "maximumWaitersPerSession": 12,
+    "maximumSpawnedWaiters": 8,
+    "bypassMilliseconds": 30000,
+    "maximumBypasses": 6,
+    "agingMilliseconds": 300000,
+    "lendAfterMilliseconds": 30000,
+    "jitterBasisPoints": 2500
+   },
+   "gates": {
+    "typecheck": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "tests": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "cargo": {
+     "cpu": 1,
+     "megabytes": 4096
+    }
+   },
+   "kinds": {
+    "test": {
+     "cpu": 1,
+     "megabytes": 1536
+    },
+    "check": {
+     "cpu": 1,
+     "megabytes": 4096
+    },
+    "generate": {
+     "cpu": 1,
+     "megabytes": 1024
+    },
+    "build": {
+     "cpu": 1,
+     "megabytes": 2048
+    },
+    "script": {
+     "cpu": 1,
+     "megabytes": 768
+    },
+    "service": {
+     "cpu": 1,
+     "megabytes": 2048
+    }
+   },
+   "operations": [
+    {
+     "name": "run",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "run-many",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "affected",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "exec",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "watch",
+     "shape": "tasks",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "interactive"
+    },
+    {
+     "name": "cargo",
+     "shape": "tasks",
+     "kind": "build",
+     "fixedMegabytes": 1536,
+     "cpu": 1,
+     "priority": "batch"
+    },
+    {
+     "name": "show",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "graph",
+     "shape": "fixed",
+     "fixedMegabytes": 5120,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "dependencies",
+     "shape": "fixed",
+     "fixedMegabytes": 6144,
+     "cpu": 2,
+     "priority": "batch"
+    },
+    {
+     "name": "command",
+     "shape": "fixed",
+     "fixedMegabytes": 2048,
+     "cpu": 1,
+     "priority": "batch"
+    }
+   ],
+   "estimates": {
+    "halfLifeMilliseconds": 259200000,
+    "quantileBasisPoints": 9000,
+    "marginBasisPoints": 2500,
+    "minimumSamples": 3,
+    "maximumSamples": 16,
+    "maximumClasses": 256,
+    "minimumRatioBasisPoints": 3000,
+    "maximumRatioBasisPoints": 20000,
+    "minimumMegabytes": 512,
+    "quickMilliseconds": 120000,
+    "maximumShareBasisPoints": 5000,
+    "fallbackCeilingMegabytes": 8192,
+    "defaultRampMilliseconds": 300000,
+    "maximumRampMilliseconds": 1800000,
+    "phaseReferenceMegabytes": 1024,
+    "rebuildPriorMegabytes": 4096,
+    "rebuildShareBasisPoints": 5000,
+    "maximumRebuildSlots": 4,
+    "quietReferenceMegabytes": 2048,
+    "quietMaximumMegabytes": 4096,
+    "quietFollowUpMilliseconds": 0
+   },
+   "envelopes": [],
+   "classCeilings": []
+  },
+  "now": 1000000000,
+  "host": {
+   "version": 1,
+   "atMs": 1000000000,
+   "platform": "darwin",
+   "cores": 8,
+   "totalMegabytes": 16384,
+   "availableMegabytes": 12000,
+   "pressure": "warn",
+   "swapUsedMegabytes": 0,
+   "swapOutMegabytesPerSecond": 0,
+   "load": 1,
+   "openFiles": 0,
+   "openFilesMaximum": 1,
+   "attachedImages": 0
+  },
+  "ledger": [],
+  "waiters": [
+   {
+    "pid": 30,
+    "arrivedAtMs": 996400000,
+    "request": {
+     "id": "idle-request",
+     "operation": "cargo",
+     "priority": "batch",
+     "minimumJobs": 1,
+     "preferredJobs": 1,
+     "fixedMegabytes": 4000,
+     "perJobMegabytes": 0,
+     "cpuPerJob": 1
+    }
+   }
+  ],
+  "expected": {
+   "verdict": "admit",
+   "reason": "override"
+  }
+ }
+]

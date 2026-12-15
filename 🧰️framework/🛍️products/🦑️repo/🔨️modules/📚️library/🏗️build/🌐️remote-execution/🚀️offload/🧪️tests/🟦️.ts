@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {existsSync,readdirSync} from "node:fs";
-import {dirname,isAbsolute,join} from "node:path";
+import {dirname,isAbsolute,join,parse} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {dependencyClosureV1,walkFilesV1} from "../🌳️inputs/🟦️.ts";
@@ -525,7 +525,7 @@ test("a unit whose recorded local cost is below a round trip is not worth a roun
  writeUnitCostV1(root,"tiny",9300);expect(readUnitCostV1(root,"tiny"),"halfway to the new measurement").toBe(4800);expect(worthARoundTripV1(root,"tiny")).toBe("cheap");writeUnitCostV1(root,"tiny",14800);expect(readUnitCostV1(root,"tiny")).toBe(9800);expect(worthARoundTripV1(root,"tiny")).toBe("worth");
  writeUnitCostV1(root,"a/b c",OFFLOAD_POLICY_V1.limits.roundTripMilliseconds);expect(worthARoundTripV1(root,"a/b c")).toBe("worth");
  const checkout=join(root,"ws"),below=join(checkout,"x","y");mkdirSync(join(checkout,".cache","f"),{recursive:true});mkdirSync(below,{recursive:true});writeFileSync(join(checkout,".cache","f","machine.json"),"{}");
- expect(workspaceRootFromV1(below)).toBe(checkout);expect(workspaceRootFromV1(root)).toBeUndefined();
+ expect(workspaceRootFromV1(below)).toBe(checkout);expect(workspaceRootFromV1(parse(root).root)).toBeUndefined();
  rmSync(root,{recursive:true,force:true});
 });
 

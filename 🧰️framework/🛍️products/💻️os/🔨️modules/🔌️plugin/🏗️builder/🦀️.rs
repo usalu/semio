@@ -786,6 +786,8 @@ pub fn asset(mut self, declaration: AssetDeclaration) -> Self {
         }
         semio_plugin_decl_registry::artifact_registration::register_contributions(&plugin_id, &dependencies, &contribution_descriptors).map_err(|error| PluginAssemblyError::new("plugin-assembly.contribution-gate", error.to_string()))?;
         semio_plugin_extension::commit_artifact_declarations(&plugin_id, &declared_artifacts)?;
+        let executable_inference_services: Vec<_> = artifacts.iter().flat_map(|declaration| declaration.inference_services.iter().copied()).chain(contributed_inference_services.iter().copied()).collect();
+        semio_plugin_extension::artifact_inference::register_artifact_inference_services(executable_inference_services).map_err(|error| PluginAssemblyError::new("plugin-assembly.declaration-inference-service", error.to_string()))?;
         runtime.retain_document_bindings(semio_plugin_decl_registry::declarations::artifact_declaration_bindings(&plugin_id, &declared_artifacts));
         runtime.share_schema_documents(schema_documents.into_iter().map(|(_, documents)| documents).collect());
         runtime.publish_declared_catalogs()?;

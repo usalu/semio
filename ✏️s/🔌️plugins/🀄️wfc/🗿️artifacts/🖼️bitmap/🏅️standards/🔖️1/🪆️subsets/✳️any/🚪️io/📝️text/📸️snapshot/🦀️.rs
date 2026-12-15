@@ -12,7 +12,7 @@ pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
 pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.grammar.semio");
 //#endregion 📖️SemioGrammar
 
-use crate::schema::snapshot::{BitmapColor, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapSnapshot};
+use crate::schema::snapshot::{BitmapColor, BitmapHeuristic, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapRestart, BitmapRestartKind, BitmapSnapshot, BitmapSolver};
 
 //#region 🔖️Examples
 /// 📄️ The two authored bitmap problems this subset ships, in their own `.wfcbitmap` DSL.
@@ -57,6 +57,12 @@ pub fn pin_from_dsl(pin: &BitmapPinnedPixelDsl) -> BitmapPinnedPixel {
 pub struct BitmapSnapshotDsl {
     schema: String,
     seed: u64,
+    solver_heuristic: BitmapHeuristic,
+    solver_max_backtracks: Option<u64>,
+    solver_restart: BitmapRestartKind,
+    solver_restart_base: Option<u64>,
+    solver_restart_factor: Option<f64>,
+    solver_max_attempts: u32,
     input_width: u32,
     input_height: u32,
     input_pixels: String,
@@ -88,10 +94,15 @@ pub struct BitmapSnapshotPhysicalFields {
 }
 
 impl BitmapSnapshotDsl {
+    /// ⚙️ The solver settings the flat `solver-*` keys spell.
+    fn solver(&self) -> BitmapSolver {
+        BitmapSolver { heuristic: self.solver_heuristic, max_backtracks: self.solver_max_backtracks, restart: BitmapRestart { kind: self.solver_restart, base: self.solver_restart_base, factor: self.solver_restart_factor }, max_attempts: self.solver_max_attempts }
+    }
+
     /// 🧩️ Hands off the existing persisted fields without duplicating pixel or table backing.
     pub fn into_snapshot_fields(self) -> (BitmapSnapshot, BitmapSnapshotPhysicalFields) {
         let snapshot = BitmapSnapshot {
-            schema: self.schema, seed: self.seed,
+            solver: self.solver(), schema: self.schema, seed: self.seed,
             input: BitmapInput { width: self.input_width, height: self.input_height, palette: Vec::new(), pixels: Vec::new() },
             output: BitmapOutputSpec { width: self.output_width, height: self.output_height, periodic: self.output_periodic },
             model: BitmapOverlappingModel { pattern_size: self.pattern_size, symmetry: self.symmetry, periodic_input: self.periodic_input, ground: self.ground },
@@ -134,6 +145,12 @@ pub fn bitmap_document_to_dsl(document: &BitmapSnapshot) -> BitmapSnapshotDsl {
     BitmapSnapshotDsl {
         schema: document.schema.clone(),
         seed: document.seed,
+        solver_heuristic: document.solver.heuristic,
+        solver_max_backtracks: document.solver.max_backtracks,
+        solver_restart: document.solver.restart.kind,
+        solver_restart_base: document.solver.restart.base,
+        solver_restart_factor: document.solver.restart.factor,
+        solver_max_attempts: document.solver.max_attempts,
         input_width: document.input.width,
         input_height: document.input.height,
         input_pixels: encode_base64(&document.input.pixels),
@@ -151,6 +168,7 @@ pub fn bitmap_document_to_dsl(document: &BitmapSnapshot) -> BitmapSnapshotDsl {
 
 pub fn bitmap_document_from_dsl(parsed: BitmapSnapshotDsl) -> Result<BitmapSnapshot, semio_framework_value::ValueError> {
     Ok(BitmapSnapshot {
+        solver: parsed.solver(),
         schema: parsed.schema,
         seed: parsed.seed,
         input: BitmapInput { width: parsed.input_width, height: parsed.input_height, palette: parsed.palette.iter().map(color_from_dsl).collect(), pixels: decode_pixel_text(&parsed.input_pixels)? },
@@ -325,12 +343,13 @@ pub fn construct_native_record(record:&semio_framework_dsl_record::RecordValue,n
             native.begin_stage(entities)?;
             let mut palette=native.allocate_vec::<BitmapColor>(parsed.palette.len())?;
             let mut pinned=native.allocate_vec::<BitmapPinnedPixel>(parsed.pinned.len())?;
+            let solver=parsed.solver();
             for color in parsed.palette{palette.push(BitmapColor{r:color.r,g:color.g,b:color.b,a:color.a});native.step()?;}
             for pin in parsed.pinned{pinned.push(BitmapPinnedPixel{x:pin.x,y:pin.y,color:pin.color});native.step()?;}
             native.checkpoint()?;
             native.charge(parsed.input_pixels.len()/4*3)?;
             let pixels=decode_pixel_text(&parsed.input_pixels)?;
-            Ok(BitmapSnapshot{schema:parsed.schema,seed:parsed.seed,input:BitmapInput{width:parsed.input_width,height:parsed.input_height,palette,pixels},output:BitmapOutputSpec{width:parsed.output_width,height:parsed.output_height,periodic:parsed.output_periodic},model:BitmapOverlappingModel{pattern_size:parsed.pattern_size,symmetry:parsed.symmetry,periodic_input:parsed.periodic_input,ground:parsed.ground},pinned})
+            Ok(BitmapSnapshot{solver,schema:parsed.schema,seed:parsed.seed,input:BitmapInput{width:parsed.input_width,height:parsed.input_height,palette,pixels},output:BitmapOutputSpec{width:parsed.output_width,height:parsed.output_height,periodic:parsed.output_periodic},model:BitmapOverlappingModel{pattern_size:parsed.pattern_size,symmetry:parsed.symmetry,periodic_input:parsed.periodic_input,ground:parsed.ground},pinned})
         })
     }
 
@@ -351,7 +370,7 @@ pub fn project_native_record(document:&BitmapSnapshot,native:&mut semio_framewor
             for pin in &document.pinned{values.push(BitmapPinnedPixelDsl{x:pin.x,y:pin.y,color:pin.color});native.step()?;}
             native.checkpoint()?;Ok(values)
         })?;
-        BitmapSnapshotDsl{schema,seed:document.seed,input_width:document.input.width,input_height:document.input.height,input_pixels,output_width:document.output.width,output_height:document.output.height,output_periodic:document.output.periodic,pattern_size:document.model.pattern_size,symmetry:document.model.symmetry,periodic_input:document.model.periodic_input,ground:document.model.ground,palette,pinned}.__dsl_to_record_controlled(native)
+        BitmapSnapshotDsl{schema,seed:document.seed,solver_heuristic:document.solver.heuristic,solver_max_backtracks:document.solver.max_backtracks,solver_restart:document.solver.restart.kind,solver_restart_base:document.solver.restart.base,solver_restart_factor:document.solver.restart.factor,solver_max_attempts:document.solver.max_attempts,input_width:document.input.width,input_height:document.input.height,input_pixels,output_width:document.output.width,output_height:document.output.height,output_periodic:document.output.periodic,pattern_size:document.model.pattern_size,symmetry:document.model.symmetry,periodic_input:document.model.periodic_input,ground:document.model.ground,palette,pinned}.__dsl_to_record_controlled(native)
     }
 
 /// 🔤️ Encodes the artifact's intrinsic byte values as compact physical base64 fields.

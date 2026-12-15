@@ -167,7 +167,8 @@ function ecmaDispositionOracle(content: string, analyzer: "typescript" | "javasc
     type Binding = { readonly kind: "pending" | "import-value" | "import-type" | "class" | "parameter" | "data" | "finite" | "receipt" | "module" | "closure" | "router"; readonly imported?: string; readonly module?: string; readonly closure?: ts.ArrowFunction; readonly scope?: Scope };
     class Scope {
       readonly bindings = new Map<string, Binding>();
-      constructor(readonly parent?: Scope) {}
+      readonly parent?: Scope;
+      constructor(parent?: Scope) { this.parent=parent;}
       define(name: string, binding: Binding): boolean { if (this.bindings.has(name)) return false; this.bindings.set(name, binding); return true; }
       initialize(name: string, binding: Binding): boolean { if (this.bindings.get(name)?.kind !== "pending") return false; this.bindings.set(name, binding); return true; }
       resolve(name: string): Binding | undefined { return this.bindings.get(name) ?? this.parent?.resolve(name); }

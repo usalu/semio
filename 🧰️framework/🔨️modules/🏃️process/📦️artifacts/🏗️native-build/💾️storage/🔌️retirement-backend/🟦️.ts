@@ -6,6 +6,7 @@ export interface NativeRetirementBackendV1 {
   requireFailedBirthRetirement(owner: unknown, enrollment: unknown, request: unknown): void;
   requireRecoveredClaim(custody: unknown, cleanup: unknown, enrollment: unknown, request: unknown, claim?: unknown, removed?: boolean): void;
   requireRemovedBirthClaim(owner: unknown, enrollment: unknown, claim: unknown, request: unknown): void;
+  childSuperseded(custody: unknown): boolean;
 }
 export type NativeRetirementBackendKindV1 = "persistent" | "fixed";
 

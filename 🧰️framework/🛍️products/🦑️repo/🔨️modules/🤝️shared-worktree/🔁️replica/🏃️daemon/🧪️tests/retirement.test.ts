@@ -15,5 +15,5 @@ test("native daemon gates both directions on the own retirement view",()=>{
  expect(source).toContain("retirement_allows_work(store_ok, synced, retired, retirement_latched)");
  expect(source).toContain("if working {");
  expect(source).toContain("replica.publish_paths(&list)");
- expect(source).toContain("replica.follow_once()");
+ expect(source).toContain("follow_slice(replica");
 });

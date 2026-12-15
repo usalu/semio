@@ -6,7 +6,8 @@
 use semio_framework_attest::code as source;
 use semio_framework_replica_entry as entry;
 use semio_framework_replica_journal::store::replace_origin_file;
-use semio_framework_replica_sidecars::{check_health, gate_open, protocol as sidecar_protocol, slots::{self, Facts, Gate, Sidecars}, Settings as SidecarSettings};
+use semio_framework_process_js_runtime as js_runtime;
+use semio_framework_replica_sidecars::{check_health, gate_open, protocol as sidecar_protocol, Retirement, slots::{Facts, Gate, Sidecars}, Settings as SidecarSettings};
 use semio_framework_replica_supervisor::{code, code_directory, code_stale_milliseconds, policy, retryable, History, Action, Rule, Watch};
 use serde_json::{json, Value};
 use std::{collections::{BTreeSet, HashMap}, fs, io, path::{Component, Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc::{channel, Receiver}, Arc, LazyLock}, thread, time::{Duration, Instant, SystemTime}};
@@ -67,7 +68,7 @@ impl Config {
         if let Some(stable) = number("SEMIO_FLEET_RESTART_STABLE_MS") { rule.stable = stable; }
         if let Some(limit) = number("SEMIO_FLEET_RESTART_DEFER_MS") { rule.defer_limit = limit; }
         let entry = environment("SEMIO_FLEET_ENTRY_DIR").map(PathBuf::from).or_else(|| (environment("SEMIO_FLEET_ENTRY").as_deref() == Some("boot")).then(entry::own_directory));
-        Self { entry, restart: environment("SEMIO_FLEET_RESTART").as_deref() != Some("off"), rule, timing: Timing::standard(), runtime: slots::runtime(environment), exe: None }
+        Self { entry, restart: environment("SEMIO_FLEET_RESTART").as_deref() != Some("off"), rule, timing: Timing::standard(), runtime: js_runtime::runtime(environment), exe: None }
     }
 }
 
@@ -178,7 +179,7 @@ impl Supervision {
             let topology: Value = serde_json::from_str(&fs::read_to_string(MODULE.split('/').fold(worktree.to_owned(), |base, part| base.join(part)).join("🗺️topology").join("🔣️.json")).ok()?).ok()?;
             let settings = SidecarSettings::from_json(&topology["sidecars"]).ok()?;
             let environment = |name: &str| std::env::var(name).ok();
-            let runtime = config.runtime.clone().or_else(|| slots::runtime(&environment))?;
+            let runtime = config.runtime.clone().or_else(|| js_runtime::runtime(&environment))?;
             let facts = Facts { worktree: worktree.to_owned(), store: store.to_owned(), origin: origin.to_owned(), group: group.to_owned(), platform: platform().to_owned() };
             Some(Sidecars::new(settings, facts, runtime, std::env::var("SEMIO_FLEET_SIDECARS").ok(), std::env::vars().collect()))
         })();
@@ -266,10 +267,11 @@ impl Supervision {
         thread::spawn(move || { let _ = sender.send(entry::maintain(&worktree, &module, Some(&store), Some(&entry_dir), &runtime, Duration::from_secs(180), &|| false)); });
     }
 
-    /// ⏱️ One round of the loop: `healthy` tells the store answers, `retired` that the origin is retired or its sync is off (only `onRetired: run` children start), `busy` that the daemon has work. Never blocks.
-    pub fn tick(&mut self, now: u64, healthy: bool, retired: bool, busy: bool, emit: &mut dyn FnMut(Value)) {
+    /// ⏱️ One round of the loop: `healthy` tells the store answers, `retirement` whether the origin is retired by record (`onRetired: run` and `execute-only` children start), held (sync off or the retirement not read yet: only `run` children start) or not retired, `busy` that the daemon has work. Never blocks.
+    pub fn tick(&mut self, now: u64, healthy: bool, retirement: Retirement, busy: bool, emit: &mut dyn FnMut(Value)) {
+        let retired = retirement != Retirement::None;
         self.publish_health(now, healthy, retired);
-        if gate_open(self.attester_ready, self.boot_ms, now, sidecar_protocol("bootGraceMilliseconds")) { if let Some(sidecars) = &mut self.sidecars { sidecars.tick(healthy, retired); } }
+        if gate_open(self.attester_ready, self.boot_ms, now, sidecar_protocol("bootGraceMilliseconds")) { if let Some(sidecars) = &mut self.sidecars { sidecars.tick(healthy, retirement); } }
         if let Some(hashing) = &self.hashing { if let Ok(digest) = hashing.try_recv() { self.observed = Some(digest); self.hashing = None; } }
         if now.saturating_sub(self.beat_at) >= self.config.timing.heartbeat && self.hashing.is_none() {
             self.beat_at = now;
@@ -348,8 +350,9 @@ impl Supervision {
         } else if healthy && !retired && !self.restarting && self.managed && now.saturating_sub(self.boot_ms) >= self.config.timing.native_after && now >= self.native_at {
             self.native_at = now.saturating_add(self.config.timing.native_every);
             let (entry_dir, store, limit, (sender, receiver)) = (self.config.entry.clone().unwrap_or_default(), self.store.clone(), Duration::from_millis(self.config.timing.self_check), channel());
+            let hold = semio_framework_replica_native::Hold { uptime_ms: now.saturating_sub(self.boot_ms), rebaselining: self.worktree.join(".cache/f/boot/rebaseline.json").exists() && !self.worktree.join(".cache/f/boot/resynced.json").exists() };
             self.upgrading = Some(receiver);
-            thread::spawn(move || { let _ = sender.send(semio_framework_replica_native::upgrade_from_store(&entry_dir, &store, &semio_framework_replica_native::target(), now, &|file| check_digest(file, limit, &|| false))); });
+            thread::spawn(move || { let _ = sender.send(semio_framework_replica_native::upgrade_from_store(&entry_dir, &store, &semio_framework_replica_native::target(), now, Some(hold), &|file| check_digest(file, limit, &|| false))); });
         }
         if let Some(receiver) = &self.maintaining {
             if let Ok(result) = receiver.try_recv() {

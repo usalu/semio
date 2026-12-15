@@ -437,7 +437,7 @@ posixTest("untracked files created and deleted on one machine reach every attest
  for(const who of machines)await shut(who);
  const options=(who:Machine):ReplicaOptionsV1=>({...who.options,attestMilliseconds:100,viewMilliseconds:3_600_000,viewDebounceMilliseconds:50,deltaDebounceMilliseconds:50}),runs=machines.map(who=>runV1(options(who),controller.signal,event=>who.events.push(event)));
  const divergences:Awaited<ReturnType<typeof fleetReportV1>>["differing"][number][]=[];
- const until=async(condition:(report:Awaited<ReturnType<typeof fleetReportV1>>)=>boolean):Promise<number>=>{const began=Date.now();for(;;){const report=await fleetReportV1(store);if(report.rows.some(row=>row.verdict==="diverged"))divergences.push(...report.differing);if(condition(report))return Date.now()-began;if(Date.now()-began>60_000)throw Error(`Timed out: ${JSON.stringify(report.rows.map(row=>[row.originId,row.verdict,row.view]))}`);await Bun.sleep(25);}};
+ const until=async(condition:(report:Awaited<ReturnType<typeof fleetReportV1>>)=>boolean):Promise<number>=>{for(let polls=0;;polls++){const report=await fleetReportV1(store);if(report.rows.some(row=>row.verdict==="diverged"))divergences.push(...report.differing);if(condition(report))return polls;if(polls>2400)throw Error(`Timed out: ${JSON.stringify(report.rows.map(row=>[row.originId,row.verdict,row.view]))}`);await Bun.sleep(25);}};
  try{
   await until(report=>report.ok&&report.rows.length===3&&report.rows.every(row=>row.view!==null&&row.view.stale!==true));
   const [,worker]=machines as [Machine,Machine,Machine];
@@ -446,8 +446,8 @@ posixTest("untracked files created and deleted on one machine reach every attest
   const created=await until(report=>report.ok&&report.rows.every(row=>row.view!==null&&row.view.untracked===40&&row.view.stale!==true));
   rmSync(at(worker,"burst"),{recursive:true,force:true});
   const removed=await until(report=>report.ok&&report.rows.every(row=>row.view!==null&&row.view.untracked===0&&row.view.stale!==true));
-  expect(created).toBeLessThan(20_000);
-  expect(removed).toBeLessThan(20_000);
+  expect(created,"polls of the fleet report until every view saw the burst").toBeLessThan(800);
+  expect(removed,"polls of the fleet report until every view saw the removal").toBeLessThan(800);
   expect(divergences).toEqual([]);
   for(const who of machines)expect((await gitViewV1(who.options.worktree))!.lines).toEqual([]);
  }finally{controller.abort();await Promise.all(runs);}
@@ -465,7 +465,7 @@ posixTest("a stage, a new file and a commit replicate without any watcher: the s
   expect(existsSync(at(b,"by-hand.txt"))).toBe(true);
   expect(tree(a)).toBe(tree(b));
   cli(a,["commit","-q","-m","by hand"]);
-  await until(()=>cli(b,["rev-parse","HEAD"]).trim()===cli(a,["rev-parse","HEAD"]).trim());
+  await until(()=>cli(b,["rev-parse","HEAD"]).trim()===cli(a,["rev-parse","HEAD"]).trim()&&staged(b).length===0);
   expect(staged(b)).toEqual([]);
  }finally{controller.abort();await Promise.all(runs);}
 },120_000);

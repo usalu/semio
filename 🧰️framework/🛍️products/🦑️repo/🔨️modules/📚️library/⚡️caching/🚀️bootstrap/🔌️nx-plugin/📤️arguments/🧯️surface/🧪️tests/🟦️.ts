@@ -33,5 +33,5 @@ test("a descendant that outlives the failed task is reported and cancelled",asyn
 test("the descendant walk follows parent links transitively and the texts exist in en and de",()=>{
  expect([...descendantsOfV1(1,[[2,1],[3,2],[4,9]])].sort()).toEqual([2,3]);
  expect(readProcessTableV1().some(([pid])=>pid===process.pid)).toBe(true);
- for(const key of ["owner-task-failed","owner-task-threw","owner-task-orphans","owner-task-orphans-left"])for(const language of ["en","de"])expect(BOOTSTRAP_TEXTS_V1.catalog.messages["nx."+key][language].length).toBeGreaterThan(0);
+ for(const key of ["owner-task-failed","owner-task-threw","owner-task-orphans","owner-task-orphans-left"])for(const language of ["en","de"])expect((BOOTSTRAP_TEXTS_V1.catalog.messages as Record<string,Record<string,string>>)["nx."+key]![language]!.length).toBeGreaterThan(0);
 });

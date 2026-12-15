@@ -85,3 +85,61 @@ The 2,050-symbol fixture asserts every post-admission initialization quote and p
 `huffman::symbols::resident::PagedSymbolResident` funds native backing, seeds the seven vacant owner fields directly at their final address through the existing NativeSeedTemplate, then binds the caller alphabet and drives the existing symbol owner. Each prefix contains only vacant fields and can be released without constructing or dropping an incomplete table. Cancellation closes the table before pointer-only boxed handoff and funded empty-box release. The fixture checks the 64-Work admission and each later turn, 24 cancellation cuts including partially seeded metadata, owner movement with a selected frontier, and the same cross-page symbol oracle. Both resident and original storage fixtures passed under real `test-rust` (run 20261213T220402489Z-60193-9wudqm).
 
 The active VP8L Huffman decoder still owns inline arrays. A real splice needs one shared builder that writes through the paged storage, paid paged lookups, and disposal of both partial and completed trees through description and set ownership. No second decoder or hidden inline duplicate was introduced.
+
+## Shared canonical builder and paged symbols
+
+The inline Huffman builder now shares its canonical counting, validation, placement frontier and prefix-slot calculation with `huffman::paged::PagedCanonicalBuilder`. The paged builder borrows the exact initialized resident and original code-length roster, funds each page write and lookup, and returns control before the resident is retired; it does not construct an inline mirror. In the actual paged WebP owner fixture, the builder consumes the green roster parsed from that fixture, reaches completed placement in 64-Work turns, preserves the frontier on cancellation or denied work, compares paged prefix results to the inline result, then pays resident retirement. The fixture WebP raster had previously been independently checked using system `sips`.
+
+The existing inline canonical and actual WebP owner fixtures passed in run 20261213T221536205Z-69406-23a97e. Invalid-tree, paid-detach and bounded-initialization tests passed in run 20261213T221607731Z-69632-d6wy70. An independent neutral three-symbol canonical-code fixture passed in run 20261213T221657893Z-70574-9o2bxa. The actual entropy and durable decode owner still use inline Huffman tables; the new shared paged builder is exercised by these fixtures but is not mounted into that decoder.
+
+## Paid paged lookup in the existing literal cursor
+
+`Vp8lLiteralCursor` now uses a shared `PrefixTable` interface with its existing inline Huffman table as the default. The paged canonical builder supplies an original page-read demand and receipt. The cursor derives the candidate bit and prefix first, checks the combined item, copy, depth and Work grants, then commits the source frontier only after the funded lookup succeeds. This retains the existing exact input borrow and inline path.
+
+The actual WebP fixture builds five paged tables from the decoded rosters, drives the shared literal cursor over the original controlled donor and compares the first RGBA pixel and cursor frontier with the inline cursor and the previously checked `sips` oracle. A separate neutral two-symbol fixture verifies that a denied lookup leaves the input frontier unchanged, then pays the paged lookup and yields its expected pixel; donor identity and funded retirement are checked. Those two tests and the existing inline ImageIO pixel/refusal test passed together in run 20261213T222419290Z-74597-zoyum0.
+
+The production retained output owner still holds inline tables. Mounting the paged route requires moving canonical control into an owned snapshot with per-turn reborrowing of the original roster and resident tables, then integrating the backreference/output and retirement paths. The current paged builder is a borrow-based primitive and is not a self-referential retained owner.
+
+## Durable paged canonical owner and output cursor
+
+`OwnedPagedCanonical` takes each original roster Vec, retains its pointer, places canonical control and the paged symbol resident in separate paid stable native backings, and lends both to shared canonical build and lookup turns. Cleanup first retires the symbol resident, releases stable child backings and retires the exact roster. Twenty-four partial-construction cancellation cuts passed with zero-Work denial and terminal cleanup (run 20261213T222920310Z-78673-8xruo3).
+
+The existing literal, backreference and output cursors now accept the same PrefixTable contract, defaulting to the previous inline table. They preflight the original lookup item, copy, depth and Work quote before advancing a source bit. The real paged WebP owner fixture transfers all five parsed roster Vecs to durable paged canonical owners, drives the existing output cursor over the exact controlled source, compares all four RGBA pixels with the previously system-sips-checked oracle, and retires all owners. That focused test passed in run 20261213T223307418Z-81397-xs2bln.
+
+A separate two-symbol distance-table variant checks that denied paged backreference lookup preserves its bit frontier, then produces the independent ImageIO overlap pixels; it and two existing inline backreference/output regressions passed in run 20261213T223551011Z-83382-1i05ts. The variant changes the distance roster to force the paid non-singleton lookup, so it is a cursor guard test rather than a claim about the original encoded tree.
+
+This remains below the production retained decode job: the currently mounted `OwnedHuffmanSet` and `OwnedOutputWorkspace` still store inline tables. Replacing them requires a paid pointer-sized table owner handoff and staged retirement rather than moving five large control headers or building a duplicate table set.
+
+## Pointer-sized canonical handle and normal roster preparation
+
+`PagedCanonicalSlot` now takes the exact roster before staging a vacant canonical owner in final native storage. It binds that roster, builds in place and publishes the completed original as a pointer-sized `PagedCanonicalHandle`; slot and handle both have funded cancellation and retirement paths. The actual WebP output fixture was updated to build five of these handles, move the outer slots and check original roster pointers, then drive the existing full output cursor. A separate fixture covers 32 cancellation cuts through slot construction.
+
+The shared `NormalRosterCursor` now accepts the same paid PrefixTable contract, defaulting to its existing inline meta-tree. Candidate bits are not committed until the paged lookup grant succeeds. A normal-roster fixture builds a paged meta-table from the ImageIO prelude and checks the original controlled source, token frontier, decoded lengths and cleanup. This prepares the upstream description parser to consume a paged meta table; it is not yet a production table-set mount. `DescriptionState` still embeds an inline meta tree and final tree, so changing only the set/workspace fields would leave the >64-Work upstream block.
+
+Rustfmt parsed the new handle, roster and fixture sources, exiting 1 for formatting differences. The exact native Rust selectors are queued for the next available Cargo lane; no Cargo build was started during the concurrent Layout run. These edits are not yet type-checked or runtime verified.
+
+## Shared description control and exact handle retirement quotes
+
+The same description parser control now drives both the original inline meta-table route and the paid PrefixTable route. The real ImageIO normal-description fixture starts at its original discriminator, supplies a paid paged meta-table at the backend boundary, resumes the same parser to expand the real roster, and verifies donor identity and retirement. It and the full WebP output fixture passed in run 20261213T225400253Z-96301-1yk7ih. The meta handle is supplied by the fixture: production `DescriptionState` still owns inline meta and output trees.
+
+`PagedCanonicalSlot` also has a per-field vacant native template and a separate exact-roster bind, so an enclosing owner can create it at its final address without moving its control header. Its vacant-seed/bind/handle/cleanup fixture passed alongside the actual output and paged normal-meta fixtures in run 20261213T225203196Z-95057-2dkojm. The slot handle is exactly one pointer wide. Exact copy, capacity, release and depth retirement quotes now propagate through the resident, canonical owner, slot and handle; 32 construction-cancellation cuts driven with those exact grants passed in run 20261213T225559277Z-97566-6vuhqq.
+
+The remaining genuine mount is the paged description backend which must privately retain the exact original source, stage and retire the normal meta roster/handle, move the completed final roster into a handle, and return source plus handle under paid custody. The source is not safely replaceable by an unbound same-length borrow. `OwnedHuffmanSet` and `OwnedOutputWorkspace` remain inline until that lifecycle is connected.
+
+## Enclosing source custody during table parsing
+
+The existing production `OwnedHuffmanSet` now keeps the exact source owner and all roster buffers in the set throughout each description. Its child is the existing description state alone; each turn temporarily borrows the private same source and roster. Completion takes the built table, and cancellation discards only the fully paid inline child state. This removes repeated source-controller and roster handoffs while retaining the existing inline route. The real source/roster composition, paged donor/output, Sharp publication and one-item cancellation/retirement fixtures passed in run 20261213T225914602Z-99596-871hax.
+
+This source-owner step does not mount paged description tables: `DescriptionState` still has inline meta and final arrays. The next backend can reuse the same privately held source and `DescriptionControl::advance_parse`, the paid paged meta-table and the final pointer-sized handle without trusting a caller-supplied same-length source.
+
+
+### Shared canonical owner checkpoint
+
+The paged canonical table now factors its funded core and symbol lifecycle into `CanonicalOwner`, borrowing the retained lengths during a turn. `OwnedPagedCanonical` keeps the exact roster and delegates to that lifecycle; the final-slot seed initializes the nested fields in place. This enables a later description meta owner to lend its own nineteen lengths without another parser or roster allocation. The production description and owned output are still inline; this checkpoint does not mount paged WebP decoding.
+
+The grouped native run `20261213T230546775Z-6040-y8a2v0` passed four tests: vacant seed/bind, cancellation custody, the shared paged meta parser, and the original source through shared output. A preceding compile caught a stale `closing` field projection, fixed before this run. The broker automatically reclaimed an idle lane when the host fell below its 8 GiB gate; no manual cleanup was performed.
+
+
+### Retained set mounting seam
+
+The active `OwnedWebpDecoder` selects `OwnedHuffmanSet<Vec<u8>>` and inline output. The paged prelude currently reaches that set only in tests; the set embeds five large inline tables and an inline description, so a backend enum inside that allocation would remain unschedulable at 64 Work. A funded paged route needs staged native placement for its set and description, a canonical meta owner borrowing the description’s nineteen retained lengths, exact roster transfer into each paged canonical slot, and paid retirement of partial seeds and handles before source release. The resulting handles must then enter the shared generic entropy/output cursor via a paid retained workspace. The previously passing shared-parser fixture supplies its meta roster manually and does not prove this mount.

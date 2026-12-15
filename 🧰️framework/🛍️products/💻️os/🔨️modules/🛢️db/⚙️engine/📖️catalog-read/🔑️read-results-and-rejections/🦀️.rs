@@ -106,7 +106,7 @@ impl DatabaseCatalogReadRejected {
     }
 }
 
-struct DatabaseCatalogReadRejectedClose {
+pub(crate) struct DatabaseCatalogReadRejectedClose {
     pub pool: Arc<WorkerPool>,
     pub owner: Mutex<Option<DatabaseCatalogReadRejected>>,
     pub retry_job: Mutex<Option<semio_framework_async::Job>>,

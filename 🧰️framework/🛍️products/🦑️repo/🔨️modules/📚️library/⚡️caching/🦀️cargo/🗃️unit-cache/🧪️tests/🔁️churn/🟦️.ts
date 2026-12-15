@@ -4,7 +4,7 @@ import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} fr
 import {join} from "node:path";
 import {ensureUnitCacheShimV1} from "../../🚪️launch/🟦️.ts";
 import {shellQuoteV1} from "../../🎰️jobserver/🟦️.ts";
-import {cargoScratchBaseV1} from "../🏖️scratch/🟦️.ts";
+import {cargoScratchSessionV1} from "../🏖️scratch/🟦️.ts";
 import {differingComponentsV1,keyEnvironmentV1,normalizeRustcArgumentsV1,unitKeyComponentsV1,unitKeyV1} from "../../🔏️key/🟦️.ts";
 import {putCasObjectSyncV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
 import {casRootV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
@@ -18,7 +18,7 @@ import {externIdentityFileV1,externIdentityV1} from "../../🪪️extern/🟦️
 import {manageV1} from "../../📜️script.ts";
 
 /** 🔁️ Churn laws: what must not split a unit (the member selection, the terminal, the primary package, the build directory, the checkout, the lane) does not, what really is another unit (features, profile, emit) is named by the report, and a dependency that is rebuilt to the same artifact leaves its dependants' keys alone. */
-const base=cargoScratchBaseV1(),cargo=process.env.SEMIO_TEST_CARGO??"cargo";
+const base=cargoScratchSessionV1(),cargo=process.env.SEMIO_TEST_CARGO??"cargo";
 const scratch:string[]=[];
 const directory=(label:string)=>{const path=realpathSync(mkdtempSync(join(base,"ch-"+label+"-")));scratch.push(path);return path;};
 afterAll(()=>{if(!process.env.SEMIO_TEST_KEEP)for(const path of scratch)rmSync(path,{recursive:true,force:true});});

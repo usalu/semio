@@ -5,7 +5,16 @@
     "role": "plugin",
     "manifest": {
       "pluginId": "neutral",
-      "label": "neutral",
+      "label": {
+        "native": {
+          "en": "neutral",
+          "de": "neutral"
+        },
+        "reuse": {
+          "en": "neutral",
+          "de": "neutral"
+        }
+      },
       "version": "1.0.0",
       "apps": [],
       "examples": [],
@@ -204,11 +213,6 @@
           "contributor": "neutral"
         }
       ]
-    },
-    "hashes": {
-      "wasmSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "coreWasmSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "descriptorSha256": "0000000000000000000000000000000000000000000000000000000000000000"
     }
   },
   {
@@ -217,7 +221,16 @@
     "role": "plugin",
     "manifest": {
       "pluginId": "neutral-remote",
-      "label": "neutral-remote",
+      "label": {
+        "native": {
+          "en": "neutral-remote",
+          "de": "neutral-remote"
+        },
+        "reuse": {
+          "en": "neutral-remote",
+          "de": "neutral-remote"
+        }
+      },
       "version": "1.0.0",
       "apps": [],
       "examples": [],
@@ -268,11 +281,6 @@
           "contributor": "neutral-remote"
         }
       ]
-    },
-    "hashes": {
-      "wasmSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "coreWasmSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "descriptorSha256": "0000000000000000000000000000000000000000000000000000000000000000"
     }
   },
   {
@@ -281,7 +289,16 @@
     "role": "plugin",
     "manifest": {
       "pluginId": "neutral-host",
-      "label": "neutral-host",
+      "label": {
+        "native": {
+          "en": "neutral-host",
+          "de": "neutral-host"
+        },
+        "reuse": {
+          "en": "neutral-host",
+          "de": "neutral-host"
+        }
+      },
       "version": "1.0.0",
       "apps": [],
       "examples": [],
@@ -320,11 +337,6 @@
     },
     "contributions": {
       "inferenceServices": []
-    },
-    "hashes": {
-      "wasmSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "coreWasmSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "descriptorSha256": "0000000000000000000000000000000000000000000000000000000000000000"
     }
   },
   {
@@ -333,7 +345,16 @@
     "role": "plugin",
     "manifest": {
       "pluginId": "neutral-extension",
-      "label": "neutral-extension",
+      "label": {
+        "native": {
+          "en": "neutral-extension",
+          "de": "neutral-extension"
+        },
+        "reuse": {
+          "en": "neutral-extension",
+          "de": "neutral-extension"
+        }
+      },
       "version": "1.0.0",
       "apps": [],
       "examples": [],
@@ -363,11 +384,6 @@
           ]
         }
       ]
-    },
-    "hashes": {
-      "wasmSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "coreWasmSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "descriptorSha256": "0000000000000000000000000000000000000000000000000000000000000000"
     }
   }
 ]

@@ -1,0 +1,130 @@
+{
+  "title": "Provision Mac Worker G1 M20",
+  "emoji": "🖥️",
+  "status": "closed",
+  "description": "Set up this machine as a new fleet worker after cloning, safely adopt its existing checkout, install services and verify fleet health.",
+  "summary": "g1-m20 joined the fleet as a receive-only rebaseline, without `--adopt`.\nEngine fixes against resurrected fleet deletes, each with a Rust implementation, a TS twin, a shared fixture scenario and the Python model:\n- the follow `remove()` keeps a stale copy under lost/;\n- compare includes delete heads;\n- the restore runs before the marker lifts.\nRust scenarios: 144 passed. TS: 12 + 39 passed. The 241 resurrected files were cleaned up.\nStep 8 merged the local work into the fleet files with compare-and-swap writes:\n- 312 written, 160 deleted, 28 conflicts resolved;\n- 6 stale-snapshot reverts fixed by hand;\n- 2 lockfiles regenerated.\nThe wfc and grid2d workspaces pass `check --tests`. The remaining build errors are pre-existing or are fleet work in transit during a re-scan.\nOpen:\n- `repo replica confirm` for the quarantined peer deletes;\n- a coordinator native publish of the engine fix.\nDetails are in 📓️merge-report.md.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-12 04:36:42",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "prompt": "Set up this machine as a new fleet worker after cloning, safely adopt its existing checkout, install services and verify fleet health.",
+      "llm": "codex"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-14 21:27:27",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "summary": "g1-m20 joined the fleet as a receive-only rebaseline, without `--adopt`.\nEngine fixes against resurrected fleet deletes, each with a Rust implementation, a TS twin, a shared fixture scenario and the Python model:\n- the follow `remove()` keeps a stale copy under lost/;\n- compare includes delete heads;\n- the restore runs before the marker lifts.\nRust scenarios: 144 passed. TS: 12 + 39 passed. The 241 resurrected files were cleaned up.\nStep 8 merged the local work into the fleet files with compare-and-swap writes:\n- 312 written, 160 deleted, 28 conflicts resolved;\n- 6 stale-snapshot reverts fixed by hand;\n- 2 lockfiles regenerated.\nThe wfc and grid2d workspaces pass `check --tests`. The remaining build errors are pre-existing or are fleet work in transit during a re-scan.\nOpen:\n- `repo replica confirm` for the quarantined peer deletes;\n- a coordinator native publish of the engine fix.\nDetails are in 📓️merge-report.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📓️merge-report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📓️conflict-notes.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📓️setup.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/🔣️merge-applied.tsv"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/🔣️preserved-g1-m20-20261214T052945.sha256.tsv"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📜️reconcile-classify.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📜️reconcile-merge.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📜️provenance.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📜️conflict-kit.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📜️recheck-applied.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📜️staleness.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📜️apply-resolved.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📜️merge-stats.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📜️hunks.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/PROVISION-MAC-WORKER-G1-M20/📜️hunk-scores.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🌐️scenarios.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧭️rebaseline.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🛤️light-lane/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🧳️source/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs"
+        },
+        {
+          "path": "🌎️hub/🧩️compositions/🀄️wfc/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🀄️wfc/⚙️engine/🔍️search/🧪️tests/🔬️unit/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock"
+        }
+      ]
+    }
+  ]
+}

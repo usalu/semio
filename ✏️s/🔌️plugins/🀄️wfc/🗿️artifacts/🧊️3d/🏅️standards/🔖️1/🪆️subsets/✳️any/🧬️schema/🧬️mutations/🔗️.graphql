@@ -18,6 +18,10 @@ type ChangeSeed { seed: Float! }
 type DragSlots { targets: [String!]! dx: Float! dy: Float! dz: Float! }
 type Wfc3dSlotPosition { id: String! x: Float! y: Float! z: Float! }
 type SetSlotPositions { positions: [Wfc3dSlotPosition!]! }
+type ChangeTileLabel { id: String! label: String }
+type ChangeRule { id: String! relation: String allowed: Boolean! }
+type ChangeEdge { id: String! fromSlotId: String! toSlotId: String! relation: String! }
+type ChangeSolver { solver: Wfc3dSolver! }
 
 union Wfc3dMutation =
   CreateSlot
@@ -37,3 +41,7 @@ union Wfc3dMutation =
   | ChangeSeed
   | DragSlots
   | SetSlotPositions
+  | ChangeTileLabel
+  | ChangeRule
+  | ChangeEdge
+  | ChangeSolver

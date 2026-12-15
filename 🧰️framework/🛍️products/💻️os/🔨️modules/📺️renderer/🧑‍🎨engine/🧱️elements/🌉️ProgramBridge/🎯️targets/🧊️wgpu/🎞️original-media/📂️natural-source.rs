@@ -22,7 +22,7 @@ struct Transfer {
 }
 
 /// 🎛️ Keeps one read page until the guest admits its exact position and reports progress.
-pub(super) async fn stream<F: Future<Output = Result<CommandIngressStatus, String>>>(
+pub async fn stream<F: Future<Output = Result<CommandIngressStatus, String>>>(
     prepare: NaturalSourcePrepare,
     mut source: impl Read,
     mut cross: impl FnMut(Event, bool) -> F,

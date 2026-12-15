@@ -1,7 +1,7 @@
 {
   "beforeBytes": 0,
   "requiredBytes": 1048576,
-  "afterBytes": 2097152,
+  "afterBytes": 2147483648,
   "events": [
     "read-acquired",
     "low",

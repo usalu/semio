@@ -10,7 +10,7 @@ import {CAS_POLICY_V1,type CasRoleV1} from "../../🧬️schema/🟦️.ts";
 const GiB=2**30,path=fileURLToPath(new URL("./🔣️.json",import.meta.url));
 const vectors=JSON.parse(readFileSync(path,"utf8")) as {sizing:typeof CAS_POLICY_V1.sizing;rows:{role:CasRoleV1;volume:{total:number;free:number};host:{total:number;free:number}}[];expected:[number,number,number][]};
 const run=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:readFileSync(path),encoding:"utf8"});
-const ports=(inside:{total:number;free:number},outside:{total:number;free:number},owned=true,role:CasRoleV1="cache-host"):CasMeasurePortsV1=>({space:target=>{const row=target.endsWith(".dmg")||!owned?outside:inside;return {totalBytes:row.total,availableBytes:row.free};},owned:()=>owned,role:()=>role});
+const ports=(inside:{total:number;free:number},outside:{total:number;free:number},owned=true,role:CasRoleV1="cache-host"):CasMeasurePortsV1=>({space:target=>{const row=target.endsWith(".sparsebundle")||!owned?outside:inside;return {totalBytes:row.total,availableBytes:row.free};},owned:()=>owned,role:()=>role});
 
 test("the independent oracle ran and the free bytes and reserve of every volume row equal it and the frozen values",()=>{
  expect(run.status,run.stderr).toBe(0);const independent=JSON.parse(run.stdout) as [number,number,number][];

@@ -1,6 +1,6 @@
 //! 🧪️ Runs the golden blob store written by the TypeScript client (`🧫️fixtures/golden-blobs.json`): the blob tree, the snapshot text, the newest-snapshot choice, the streaming member reader on malformed and chunked documents, the staging reclaim and the tombstone horizon; plus the copy, verify, repair and cancellation cases that only the Rust client runs.
 
-use super::{blob::{blob_path, copy_hashed, copy_verified, repair_blob, store_blob, touch_blob, write_blob, CopyOptions, Repair, StoreOptions, Stored, Sync, LARGE_BLOB_BYTES}, event::{Cursor, Entry}, reclaim::{reclaim_staging, Reclaimed}, snapshot::{expired_horizon, expired_tombstone, read_newest_snapshot, stream_members, write_snapshot}, store::store_paths, Error};
+use super::{blob::{blob_path, chmod_file_only, copy_hashed, copy_verified, repair_blob, store_blob, touch_blob, write_blob, CopyOptions, Repair, StoreOptions, Stored, Sync, LARGE_BLOB_BYTES}, event::{Cursor, Entry}, reclaim::{reclaim_staging, Reclaimed}, snapshot::{expired_horizon, expired_tombstone, read_newest_snapshot, stream_members, write_snapshot}, store::store_paths, Error};
 use serde_json::Value;
 use std::{cell::Cell, collections::{BTreeMap, HashSet}, fs, path::{Path, PathBuf}};
 
@@ -177,4 +177,29 @@ fn a_large_blob_is_cloned_or_streamed_and_a_republished_one_is_neither_staged_no
     assert_eq!((second.sha256.as_str(), second.created), (first.sha256.as_str(), false));
     assert!(fs::read_dir(store_paths(&store).tmp).unwrap().next().is_none());
     let _ = fs::remove_dir_all(root);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_mode_is_applied_to_a_regular_file_only_as_the_shared_vectors_say() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let vectors: Value = serde_json::from_str(include_str!("../../🔏️file-mode/🧬️vectors.json")).unwrap();
+    for case in vectors["cases"].as_array().unwrap() {
+        let (kind, before, mode) = (case["kind"].as_str().unwrap(), case["before"].as_u64().unwrap() as u32, case["mode"].as_u64().unwrap() as u32);
+        let root = scratch("file-mode");
+        let (path, target) = (root.join("subject"), if kind.starts_with("link") { root.join("subject.t") } else { root.join("subject") });
+        match kind {
+            "file" => { fs::write(&path, "").unwrap(); }
+            "directory" => { fs::create_dir(&path).unwrap(); }
+            "link-to-directory" => { fs::create_dir(&target).unwrap(); symlink(&target, &path).unwrap(); }
+            "link-to-file" => { fs::write(&target, "").unwrap(); symlink(&target, &path).unwrap(); }
+            _ => {}
+        }
+        if target.exists() { fs::set_permissions(&target, fs::Permissions::from_mode(before)).unwrap(); }
+        assert_eq!(chmod_file_only(&path, mode), case["changed"].as_bool().unwrap(), "{kind}");
+        let after = fs::metadata(&target).map(|info| info.permissions().mode() & 0o7777).unwrap_or(0);
+        assert_eq!(after as u64, case["after"].as_u64().unwrap(), "{kind}");
+        let _ = fs::set_permissions(&target, fs::Permissions::from_mode(0o755));
+        let _ = fs::remove_dir_all(&root);
+    }
 }

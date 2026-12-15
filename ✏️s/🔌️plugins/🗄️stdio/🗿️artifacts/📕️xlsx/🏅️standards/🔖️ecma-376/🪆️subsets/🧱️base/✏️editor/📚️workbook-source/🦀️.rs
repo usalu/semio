@@ -16,4 +16,4 @@ pub mod insertion_lookup;
 #[path = "🧪️tests/🔬️discovery/🦀️.rs"]
 mod discovery_laws;
 
-pub use semio_s_artifact_stdio_xlsx_base_worksheet_source::insertion_revision;
+pub use semio_s_artifact_stdio_xlsx_base_worksheet_source::{insertion_revision,OriginalWorksheetRead};

@@ -18,7 +18,7 @@ const wait={...shipped.hostCapacity.wait,backfillAllowanceMilliseconds:600000,ba
 const withAllowance=readHostCapacityPolicyV1({...pinned.hostCapacity,wait:{...pinned.hostCapacity.wait,backfillAllowanceMilliseconds:wait.backfillAllowanceMilliseconds,backfillAssumedMilliseconds:wait.backfillAssumedMilliseconds,backfillFreezeMilliseconds:wait.backfillFreezeMilliseconds}});
 const classic=readHostCapacityPolicyV1(pinned.hostCapacity);
 
-const ledgerOf=(grants:readonly number[]):HostGrantV1[]=>grants.map((megabytes,at)=>({id:`grant${at}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs:now-900_000,observedMegabytes:megabytes,pid:1,startMs:1,bootAtMs:0}) as HostGrantV1);
+const ledgerOf=(grants:readonly number[]):HostGrantV1[]=>grants.map((megabytes,at)=>({id:`grant${at}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs:now-900_000,observedMegabytes:megabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0}) as HostGrantV1);
 const ledger=ledgerOf(fixture.grants);
 const hostOf=(available:number,ledger:readonly HostGrantV1[]=ledgerOf(fixture.grants))=>withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0},ledger);
 const request=(id:string,megabytes:number,extra:object={})=>({operation:"command",minimumJobs:1,cpuPerJob:1,id,priority:"batch" as const,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,...extra});

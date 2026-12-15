@@ -1,0 +1,569 @@
+{
+  "version": 1,
+  "tiles": [
+    "a",
+    "b",
+    "c"
+  ],
+  "cases": [
+    {
+      "id": "netting-and-keyframes",
+      "slots": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "keyframeInterval": 3,
+      "ticks": [
+        {
+          "flips": [
+            {
+              "slot": "s0",
+              "tile": "a",
+              "discarded": false
+            },
+            {
+              "slot": "s1",
+              "tile": "b",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "key",
+            "revision": 1,
+            "base": 0,
+            "assignments": {
+              "s0": "a",
+              "s1": "b"
+            },
+            "removed": [],
+            "decided": 2,
+            "traceLen": 2,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s1": "b"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s2",
+              "tile": "c",
+              "discarded": false
+            },
+            {
+              "slot": "s3",
+              "tile": "a",
+              "discarded": false
+            },
+            {
+              "slot": "s3",
+              "tile": "a",
+              "discarded": true
+            }
+          ],
+          "expect": {
+            "kind": "delta",
+            "revision": 2,
+            "base": 1,
+            "assignments": {
+              "s2": "c"
+            },
+            "removed": [],
+            "decided": 3,
+            "traceLen": 3,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s1": "b",
+              "s2": "c"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s1",
+              "tile": "b",
+              "discarded": true
+            },
+            {
+              "slot": "s1",
+              "tile": "c",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "delta",
+            "revision": 3,
+            "base": 2,
+            "assignments": {
+              "s1": "c"
+            },
+            "removed": [],
+            "decided": 3,
+            "traceLen": 2,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s1": "c",
+              "s2": "c"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s2",
+              "tile": "c",
+              "discarded": true
+            }
+          ],
+          "expect": {
+            "kind": "delta",
+            "revision": 4,
+            "base": 3,
+            "assignments": {},
+            "removed": [
+              "s2"
+            ],
+            "decided": 2,
+            "traceLen": 1,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s1": "c"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s5",
+              "tile": "a",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "key",
+            "revision": 5,
+            "base": 0,
+            "assignments": {
+              "s0": "a",
+              "s1": "c",
+              "s5": "a"
+            },
+            "removed": [],
+            "decided": 3,
+            "traceLen": 9,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s1": "c",
+              "s5": "a"
+            }
+          }
+        },
+        {
+          "flips": [],
+          "done": true,
+          "expect": {
+            "kind": "key",
+            "revision": 6,
+            "base": 0,
+            "assignments": {
+              "s0": "a",
+              "s1": "c",
+              "s5": "a"
+            },
+            "removed": [],
+            "decided": 3,
+            "traceLen": 9,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s1": "c",
+              "s5": "a"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "backtrack-resync",
+      "slots": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "keyframeInterval": 64,
+      "ticks": [
+        {
+          "flips": [
+            {
+              "slot": "s0",
+              "tile": "a",
+              "discarded": false
+            },
+            {
+              "slot": "s1",
+              "tile": "b",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "key",
+            "revision": 1,
+            "base": 0,
+            "assignments": {
+              "s0": "a",
+              "s1": "b"
+            },
+            "removed": [],
+            "decided": 2,
+            "traceLen": 2,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s1": "b"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s2",
+              "tile": "c",
+              "discarded": false
+            }
+          ],
+          "resync": [
+            {
+              "slot": "s0",
+              "tile": "a"
+            }
+          ],
+          "expect": {
+            "kind": "delta",
+            "revision": 2,
+            "base": 1,
+            "assignments": {},
+            "removed": [
+              "s1"
+            ],
+            "decided": 1,
+            "traceLen": 1,
+            "admitted": true,
+            "folded": {
+              "s0": "a"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s3",
+              "tile": "b",
+              "discarded": false
+            },
+            {
+              "slot": "s1",
+              "tile": "a",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "delta",
+            "revision": 3,
+            "base": 2,
+            "assignments": {
+              "s1": "a",
+              "s3": "b"
+            },
+            "removed": [],
+            "decided": 3,
+            "traceLen": 2,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s1": "a",
+              "s3": "b"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "base-gap-is-ignored-until-the-next-keyframe",
+      "slots": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "keyframeInterval": 2,
+      "ticks": [
+        {
+          "flips": [
+            {
+              "slot": "s0",
+              "tile": "a",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "key",
+            "revision": 1,
+            "base": 0,
+            "assignments": {
+              "s0": "a"
+            },
+            "removed": [],
+            "decided": 1,
+            "traceLen": 1,
+            "admitted": true,
+            "folded": {
+              "s0": "a"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s1",
+              "tile": "b",
+              "discarded": false
+            }
+          ],
+          "drop": true,
+          "expect": {
+            "kind": "delta",
+            "revision": 2,
+            "base": 1,
+            "assignments": {
+              "s1": "b"
+            },
+            "removed": [],
+            "decided": 2,
+            "traceLen": 1,
+            "admitted": false,
+            "folded": {
+              "s0": "a"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s2",
+              "tile": "c",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "delta",
+            "revision": 3,
+            "base": 2,
+            "assignments": {
+              "s2": "c"
+            },
+            "removed": [],
+            "decided": 3,
+            "traceLen": 1,
+            "admitted": false,
+            "folded": {
+              "s0": "a"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s3",
+              "tile": "a",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "key",
+            "revision": 4,
+            "base": 0,
+            "assignments": {
+              "s0": "a",
+              "s1": "b",
+              "s2": "c",
+              "s3": "a"
+            },
+            "removed": [],
+            "decided": 4,
+            "traceLen": 4,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s1": "b",
+              "s2": "c",
+              "s3": "a"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s4",
+              "tile": "b",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "delta",
+            "revision": 5,
+            "base": 4,
+            "assignments": {
+              "s4": "b"
+            },
+            "removed": [],
+            "decided": 5,
+            "traceLen": 1,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s1": "b",
+              "s2": "c",
+              "s3": "a",
+              "s4": "b"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "recollapse-nets-out",
+      "slots": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "keyframeInterval": 64,
+      "ticks": [
+        {
+          "flips": [
+            {
+              "slot": "s0",
+              "tile": "a",
+              "discarded": false
+            },
+            {
+              "slot": "s5",
+              "tile": "c",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "key",
+            "revision": 1,
+            "base": 0,
+            "assignments": {
+              "s0": "a",
+              "s5": "c"
+            },
+            "removed": [],
+            "decided": 2,
+            "traceLen": 2,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s5": "c"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s5",
+              "tile": "c",
+              "discarded": true
+            },
+            {
+              "slot": "s5",
+              "tile": "c",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "delta",
+            "revision": 2,
+            "base": 1,
+            "assignments": {},
+            "removed": [],
+            "decided": 2,
+            "traceLen": 2,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s5": "c"
+            }
+          }
+        },
+        {
+          "flips": [
+            {
+              "slot": "s0",
+              "tile": "a",
+              "discarded": true
+            },
+            {
+              "slot": "s0",
+              "tile": "b",
+              "discarded": false
+            },
+            {
+              "slot": "s0",
+              "tile": "b",
+              "discarded": true
+            },
+            {
+              "slot": "s0",
+              "tile": "a",
+              "discarded": false
+            },
+            {
+              "slot": "s4",
+              "tile": "b",
+              "discarded": false
+            }
+          ],
+          "expect": {
+            "kind": "delta",
+            "revision": 3,
+            "base": 2,
+            "assignments": {
+              "s4": "b"
+            },
+            "removed": [],
+            "decided": 3,
+            "traceLen": 5,
+            "admitted": true,
+            "folded": {
+              "s0": "a",
+              "s4": "b",
+              "s5": "c"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

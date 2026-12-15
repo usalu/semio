@@ -41,10 +41,13 @@ export type ModelRefusal = keyof typeof MODEL_REFUSALS;
 export class ModelRequestError extends Error {
   readonly reason: Text;
 
-  constructor(readonly code: ModelRefusal, readonly detail?: Slug | string) {
+  readonly code: ModelRefusal;readonly detail?: Slug | string;
+  constructor(code: ModelRefusal, detail?: Slug | string) {
     const reason = MODEL_REFUSALS[code];
     const suffix = detail === undefined ? "" : ` (${detail})`;
     super(`${code}: ${reason.en}${suffix} / ${reason.de}${suffix}`);
+    this.code = code;
+    this.detail = detail;
     this.name = "ModelRequestError";
     this.reason = reason;
   }

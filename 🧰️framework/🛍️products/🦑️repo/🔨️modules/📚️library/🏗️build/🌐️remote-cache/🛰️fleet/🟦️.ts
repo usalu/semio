@@ -9,7 +9,8 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {readRemoteCachePolicyV1,readRemoteCacheTokenV1,resolveRemoteCacheContractV1,type RemoteCacheContractV1,type RemoteCachePolicyV1} from "../🟦️.ts";
 import {fleetSignedFetchV1,loadFleetSignerV1,readFleetOriginKeyV1,syncFleetIdentityV1} from "./🪪️identity/🟦️.ts";
 import {countRemoteCacheClientV1} from "./🧮️client-counters/🟦️.ts";
-import {cacheRefusalStampV1,cacheRequestClassV1,classifyCacheRefusalV1,createCacheRefusalHoldsV1,heldCacheRefusalResponseV1} from "./🚧️refusal/🟦️.ts";
+import {REMOTE_CACHE_MISS_HEADER_V1} from "../🪦️dropped-keys/🟦️.ts";
+import {CACHE_VOLUME_HEALING_V1,cacheRefusalStampV1,cacheVolumeHealingWaitV1,cacheRequestClassV1,classifyCacheRefusalV1,createCacheRefusalHoldsV1,heldCacheRefusalResponseV1} from "./🚧️refusal/🟦️.ts";
 import {createSealedFetchV1} from "../🔐️sealed/🟦️.ts";
 import {fleetEndpointCandidatesV1,fleetTcpProbeV1,readFleetAddressMirrorV1,readFleetAddressSetV1,readFleetLastGoodV1,resolveFleetEndpointV1,type FleetAddressLanguageV1,type FleetResolutionPathV1} from "../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
@@ -124,14 +125,22 @@ async function retryRefusedOnceV1(send:typeof fetch,input:RequestInfo|URL,init?:
   await new Promise(resolve=>setTimeout(resolve,REMOTE_CACHE_RETRY_DELAY_MILLISECONDS_V1));
   return send(input,init);
  }
- if(!RETRYABLE_STATUSES_V1.has(first.status))return first;
+ let current=first;
+ for(let attempt=0;attempt<CACHE_VOLUME_HEALING_V1.maximumRetries;attempt++){
+  const healing=cacheVolumeHealingWaitV1(current);
+  if(healing===undefined||init?.signal?.aborted)break;
+  await current.body?.cancel().catch(()=>{});
+  await new Promise(resolve=>setTimeout(resolve,Math.max(REMOTE_CACHE_RETRY_DELAY_MILLISECONDS_V1,healing)));
+  current=await send(input,init);
+ }
+ if(current!==first||!RETRYABLE_STATUSES_V1.has(current.status))return current;
  await first.body?.cancel().catch(()=>{});
  await new Promise(resolve=>setTimeout(resolve,REMOTE_CACHE_RETRY_DELAY_MILLISECONDS_V1));
  return send(input,init);
 }
 
 /** 🪝️ The `fetch` every client of the remote cache uses: it adds what the resolved credential needs. An operator token of the environment becomes a bearer header. Otherwise, for an origin that the fleet facts of this machine name (the cache endpoints and the scheduler), every request is signed with the machine's role key (`cache-read` for reads, `cache-write` for writes, `submit` or `worker` as `roleOf` says), so no secret is ever sent; any other URL is requested as it is. */
-export function remoteCacheFetchV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;base?:typeof fetch;audience?:"cache"|"execution";maximumResponseBytes?:number;roleOf?:(method:string,pathname:string)=>import("./🪪️identity/🟦️.ts").FleetRoleV1}>={}):typeof fetch{
+export function remoteCacheFetchV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;base?:typeof fetch;retryRefused?:boolean;audience?:"cache"|"execution";maximumResponseBytes?:number;roleOf?:(method:string,pathname:string)=>import("./🪪️identity/🟦️.ts").FleetRoleV1}>={}):typeof fetch{
  const policy=readRemoteCachePolicyV1(),root=options.root??fleetCacheRootV1(environment),base=options.base??fetch,tokenName=filled(environment,policy.environment.tokenEnvironment)??policy.defaults.tokenEnvironment,token=filled(environment,tokenName),audience=options.audience??"cache";
  const signed=root===undefined?undefined:fleetSignedFetchV1({root,audience,...(options.roleOf===undefined?{}:{roleOf:options.roleOf}),fetch:base});
  const named=(url:string):boolean=>{if(root===undefined)return false;const copy=facted(root);if(copy===undefined)return false;const where=origin(url);return copy.candidates.some(endpoint=>origin(endpoint)===where)||(copy.selectedExecution!==null&&(origin(copy.selectedExecution)===where||sameHost(copy.selectedExecution,url)))||(copy.facts.execution!==undefined&&copy.candidates.some(endpoint=>sameHost(endpoint,url)));};
@@ -145,19 +154,22 @@ export function remoteCacheFetchV1(environment:Readonly<Record<string,string|und
   return base(input,init);
  }) as typeof fetch;
  const counted=(input:RequestInfo|URL,init?:RequestInit):Promise<Response>=>{
-  const pending=retryRefusedOnceV1(send,input,init);
+  const pending=options.retryRefused===false?send(input,init):retryRefusedOnceV1(send,input,init);
   if(root===undefined)return pending;
-  const target=typeof input==="string"||input instanceof URL?String(input):input.url,method=init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET";return pending.then(response=>{countRemoteCacheClientV1(root,target,method,response.status);return response;},error=>{const name=(error as {name?:string}|null)?.name;if(name!=="AbortError")countRemoteCacheClientV1(root,target,method,0,name);throw error;});
+  const target=typeof input==="string"||input instanceof URL?String(input):input.url,method=init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET";return pending.then(response=>{countRemoteCacheClientV1(root,target,method,response.status,undefined,{miss:response.headers.get(REMOTE_CACHE_MISS_HEADER_V1),refusal:response.headers.get(CACHE_VOLUME_HEALING_V1.header)});return response;},error=>{const name=(error as {name?:string}|null)?.name;if(name!=="AbortError")countRemoteCacheClientV1(root,target,method,0,name);throw error;});
  };
  if(root===undefined)return counted as typeof fetch;
  const credentialed=(url:string):boolean=>named(url)||(token!==undefined&&(explicit=>explicit!==undefined&&origin(url)===origin(explicit))(explicitNow())),holds=createCacheRefusalHoldsV1({root,policy:policy.refusal,...token===undefined?{}:{token}}),refreshed=new Set<string>(),refusing=(status:number):boolean=>status===401||status===403;
  return ((input:RequestInfo|URL,init?:RequestInit)=>{
   const target=typeof input==="string"||input instanceof URL?String(input):input.url;
   if(!credentialed(target))return counted(input,init);
-  const kind=cacheRequestClassV1((init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET").toUpperCase()),held=holds.held(kind);
+  const kind=cacheRequestClassV1((init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET").toUpperCase()),outage=`unreachable:${origin(target)}`,down=holds.held(outage);
+  if(down!==undefined)return Promise.resolve(heldCacheRefusalResponseV1(down));
+  const held=holds.held(kind);
   if(held!==undefined)return Promise.resolve(heldCacheRefusalResponseV1(held));
   const stamp=holds.stamp();
   return counted(input,init).then(async response=>{
+   holds.clear(outage);
    if(!refusing(response.status)){if(response.status<500)holds.clear(kind);return response;}
    if(replayable(input,init)&&!refreshed.has(stamp)){
     if(refreshed.size>=8)refreshed.clear();
@@ -172,7 +184,7 @@ export function remoteCacheFetchV1(environment:Readonly<Record<string,string|und
    }
    holds.refuse(kind,stamp,classifyCacheRefusalV1(root));
    return response;
-  });
+  },error=>{const name=(error as {name?:string}|null)?.name;if(name!=="AbortError"&&name!=="TimeoutError")holds.refuse(outage,stamp,"unreachable");throw error;});
  }) as typeof fetch;
 }
 /** 🔁️ Asks again for everything a refused credential depends on: forgets the server key and the fleet facts this process holds, makes sure the identity of this machine exists and its registration is published to the group store, and names the credential afterwards (`cacheRefusalStampV1`), so the caller retries once only when it has changed. Never throws. */

@@ -124,6 +124,23 @@ export function cacheDedupePressedV1(machine:MachinePlanV1|null,declared:Machine
  return machine!==null&&machine.stores.some(plan=>plan.excessBytes>0&&declared.dedupe.some(target=>declared.stores.find(store=>store.id===plan.id)?.partition===target.partition));
 }
 
+/** 🎯️ Whether a collection is a targeted recovery that must free what it was asked for now (`--reclaim`): it then skips the adoption and the automatic dedupe, which spend time and I/O before any byte is freed. */
+function cacheTargetedRecoveryV1(parsed:Pick<CacheArgumentsV1,"reclaimBytes"|"reclaimFiles">):boolean{return parsed.reclaimBytes!==undefined||parsed.reclaimFiles!==undefined;}
+
+/** 🧲️ Runs the adoption of the shared store and then its collection: a targeted recovery skips the adoption (`adoption` is `null`), and a cancellation stops before the next phase.
+ * @see ./🧪️tests/pressure-adoption.test.ts */
+export async function runCasCollectionPhasesV1<A,C>(parsed:Pick<CacheArgumentsV1,"reclaimBytes"|"reclaimFiles">,signal:AbortSignal,adopt:()=>Promise<A>,collect:()=>Promise<C>):Promise<Readonly<{adoption:A|null;collection:C}>>{
+ const adoption=cacheTargetedRecoveryV1(parsed)?null:await adopt();
+ signal.throwIfAborted();
+ return{adoption,collection:await collect()};
+}
+
+/** 👯️ Runs the automatic dedupe of a collection unless the collection is a targeted recovery, and answers its exit code (0 when it was skipped).
+ * @see ./🧪️tests/pressure-adoption.test.ts */
+export async function runCacheDedupePhaseV1(parsed:Pick<CacheArgumentsV1,"reclaimBytes"|"reclaimFiles">,dedupe:()=>Promise<number>):Promise<number>{
+ return cacheTargetedRecoveryV1(parsed)?0:dedupe();
+}
+
 /** 🚀️ Runs `repo cache status|gc|verify|dedupe`: status reads the ledger without any lease and without walking a tree (statfs of the partitions plus the size ledger; `--deep` walks everything with progress and cancellation and records the sizes); gc collects retired roots, undeclared entries and over-budget areas under the lease-aware runner; `verify --deep` reads every indexed optional graph leaf and every content-addressed closure inventory again and reports what disagrees with its recorded hash or name, with progress and cancellation. Returns the process exit code. */
 export async function runCacheLedgerCommandV1(args:readonly string[],context:CacheCommandContextV1,ports:CacheRunnerPortsV1):Promise<number>{
  if(args[0]==="cas"){
@@ -163,7 +180,7 @@ export async function runCacheLedgerCommandV1(args:readonly string[],context:Cac
   const total=inodePressure===undefined?await machineTotalV1(context,parsed,ledger):undefined,result=await(parsed.within===undefined?collectCacheV1:(...input:Parameters<typeof collectCacheV1>)=>collectCacheWithinV1(parsed.within!,...input))(context.workspace,ledger,{dryRun:parsed.dryRun,only:parsed.only,...parsed.except===undefined?{}:{except:parsed.except},...parsed.reclaimBytes===undefined?{}:{reclaimBytes:parsed.reclaimBytes},...parsed.reclaimFiles===undefined?{}:{reclaimFiles:parsed.reclaimFiles},...inodePressure===undefined?{}:{inodePressure},...total===undefined?{}:{machine:{totalBytes:total.bytes,source:total.source}}},ports,{language,write:parsed.json?()=>{}:context.write},context.partitions);
   const pruned=parsed.resource==="inodes"&&!parsed.dryRun&&parsed.reclaimFiles!==undefined&&(parsed.only===undefined||parsed.only.has("source-snapshots"))?await pruneSnapshotLanesForInodesV1(context,ledger,parsed.reclaimFiles,ports.signal):[];
   if(pruned.length>0&&!parsed.json)context.write(cacheTextV1(language,"gc.lanesRetired",{lanes:pruned.join(", ")}));
-  const dedupeCode=parsed.only===undefined&&context.leaseDirectory!==undefined&&cacheDedupePressedV1(result.machine,context.machinePolicy??machinePolicyV1())?await runDedupeV1(parsed.json?{...context,write:()=>{}}:context,parsed,language,ports):0;
+  const dedupeCode=parsed.only===undefined&&context.leaseDirectory!==undefined&&cacheDedupePressedV1(result.machine,context.machinePolicy??machinePolicyV1())?await runCacheDedupePhaseV1(parsed,()=>runDedupeV1(parsed.json?{...context,write:()=>{}}:context,parsed,language,ports)):0;
   const host=parsed.only===undefined&&parsed.within===undefined?await collectHostStoreV1(context,ledger,language,parsed,ports,result.sizeUpdates):undefined,bounds=parsed.only===undefined&&parsed.within===undefined?await collectMachineBoundsOfCommandV1(context,language,parsed,ports):undefined;
   if(parsed.json)context.write(JSON.stringify({version:1,dryRun:result.dryRun,freedBytes:result.freedBytes,kept:result.kept,removed:result.removed,failed:result.failed,delegated:result.delegated,machine:result.machine,...result.fleetStatePartial?{fleetStatePartial:true}:{},plans:result.plans,hostStore:host,machineBounds:bounds?.freed},null,2));
   else{for(const failure of result.failed)context.write(failure.target+"/"+failure.name+": "+failure.message);if(host)context.write(host.line);for(const line of bounds?.lines??[])context.write(line);}
@@ -178,7 +195,7 @@ export async function runCacheLedgerCommandV1(args:readonly string[],context:Cac
 async function pruneSnapshotLanesForInodesV1(context:CacheCommandContextV1,ledger:CacheLedgerV1,reclaimFiles:number,signal:AbortSignal):Promise<readonly string[]>{
  const quietMs=ledger.areas.find(area=>area.id==="source-snapshots")?.collect?.quietMs;
  if(quietMs===undefined)return [];
- const{snapshotBaseV1,snapshotPruneInodesV1}=await import("../../📸️snapshot/🟦️.ts"),{readFreeSpaceV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts");
+ const{snapshotBaseV1,snapshotPruneInodesV1}=await import("../../📸️snapshot/🪨️lane-store/🟦️.ts"),{readFreeSpaceV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts");
  const base=await snapshotBaseV1(context.environment.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT??context.workspace,context.environment),free=()=>{const facts=readFreeSpaceV1(base,{nearest:true});return facts.known?facts.freeInodes:null;},start=free();
  return start===null?[]:snapshotPruneInodesV1(base,Date.now(),{targetFreeInodes:start+reclaimFiles,quietMs,freeInodes:free},{signal});
 }
@@ -190,8 +207,8 @@ async function collectHostStoreV1(context:CacheCommandContextV1,ledger:CacheLedg
  const sizes=await loadCacheSizesV1(context.workspace,ledger),records={...sizes.records};
  for(const [id,record] of Object.entries(sizeUpdates)){if(record===null)delete records[id];else records[id]=record;}
  const external=cacheSizeChargeV1(ledger,{...sizes,records});
- const root=casRootV1(context.environment,process.platform,home),adoption=await adoptCasV1({root,places:casPlacesOfWorkspaceV1(context.workspace),signal:ports.signal,dryRun:parsed.dryRun,progress:event=>ports.progress("cas-adopt-"+event.entries+"-files-"+Math.round(event.savedBytes/1048576)+"-MiB-shared")}),partition=measureCasPartitionV1(root),{policy}=await casJudgementV1(root,partition),result=await collectCasV1({root,policy,areas:await casAreasOfWorkspaceV1(context.workspace,home),externalBytes:external,partition,signal:ports.signal,dryRun:parsed.dryRun});
- return{line:formatCasAdoptionV1(adoption,language)+"\n"+formatCasCollectionV1(result,policy,language),result:{adoption,collection:result}};
+ const root=casRootV1(context.environment,process.platform,home),phases=await runCasCollectionPhasesV1(parsed,ports.signal,()=>adoptCasV1({root,places:casPlacesOfWorkspaceV1(context.workspace),signal:ports.signal,dryRun:parsed.dryRun,progress:event=>ports.progress("cas-adopt-"+event.entries+"-files-"+Math.round(event.savedBytes/1048576)+"-MiB-shared")}),async()=>{const partition=measureCasPartitionV1(root),{policy}=await casJudgementV1(root,partition);return{policy,result:await collectCasV1({root,policy,areas:await casAreasOfWorkspaceV1(context.workspace,home),externalBytes:external,partition,signal:ports.signal,dryRun:parsed.dryRun})};});
+ return{line:(phases.adoption===null?"":formatCasAdoptionV1(phases.adoption,language)+"\n")+formatCasCollectionV1(phases.collection.result,phases.collection.policy,language),result:{adoption:phases.adoption,collection:phases.collection.result}};
 }
 
 /** 🧺️ Applies the in-process bounds of the machine after the host store: the owner-pool waves, the footprint logs, the read verdicts, the staging and temporary directories of gone owners and the files the replica overwrote, each by its declared age and count; a dry run only reports what would go. A bound that fails is skipped, never the command. @see ../../🌡️host-capacity/🧹️disk-recovery/🧺️bounds/🟦️.ts */
@@ -223,9 +240,10 @@ async function graphReclaim(root:string,dryRun:boolean,language:CacheLanguageV1,
 }
 
 const CACHE_IMAGE_ORDER_V1:readonly RepositoryCachePartitionIdV1[]=Object.freeze(["rust","dependencies","graph","products","tools","diagnostics","nx"]);
-/** 🕳️ The images whose areas a selected collection touched, in the order the images are compacted: the blocks that collecting inside an image freed go back to the host after the run, not only after a whole collection; no selection is every image. */
-export function cacheSelectedImagesV1(ledger:CacheLedgerV1,only:ReadonlySet<string>|undefined):readonly RepositoryCachePartitionIdV1[]{
- return Object.freeze(CACHE_IMAGE_ORDER_V1.filter(partition=>only===undefined||only.has(partition)||ledger.areas.some(area=>area.partition===partition&&only.has(area.id))));
+/** 🕳️ The images whose areas a selected collection touched (a background collection leaves the rust image to the runs that name `rust` or one of its Cargo areas, never to its temporary areas), in the order the images are compacted: the blocks that collecting inside an image freed go back to the host after the run, not only after a whole collection; no selection is every image. */
+export function cacheSelectedImagesV1(ledger:CacheLedgerV1,only:ReadonlySet<string>|undefined,background?:string):readonly RepositoryCachePartitionIdV1[]{
+ const explicitRust=only===undefined||background!=="1"||["rust",...CARGO_IMAGE_AREAS_V1].some(id=>only.has(id));
+ return Object.freeze(CACHE_IMAGE_ORDER_V1.filter(partition=>(partition!=="rust"||explicitRust)&&(only===undefined||only.has(partition)||ledger.areas.some(area=>area.partition===partition&&only.has(area.id)))));
 }
 
 /** 🧭️ Which cargo area answers for the rust image reclaim of one run: the first selected of the areas the image holds (`unit-cache`, `cargo-store`) runs it and every other leaves it to that one, so selecting only `unit-cache` reclaims the image as the whole run does and selecting both never reclaims twice; any other area is not the image's. */
@@ -464,7 +482,7 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
  if(code!==0)process.exitCode=code;
  if(invocation.control.signal.aborted||code===130)return;
  if(wholeGc||dependencyArea){await collectDependencies(args.includes("--dry-run"),false);if(wholeGc)await reclaimImages(CACHE_IMAGE_ORDER_V1);}
- else if(args[0]==="gc"&&!args.includes("--dry-run"))await reclaimImages(cacheSelectedImagesV1(cacheLedgerV1(),cacheArgumentsV1(args).only));
-  if(collecting&&!invocation.control.signal.aborted)await verifyToolsAfterCollection();
+ else if(args[0]==="gc"&&!args.includes("--dry-run"))await reclaimImages(cacheSelectedImagesV1(cacheLedgerV1(),cacheArgumentsV1(args).only,process.env.SEMIO_CACHE_BACKGROUND));
+  if(collecting&&!invocation.control.signal.aborted&&single!.cacheGcVerifiesToolsV1(cacheArgumentsV1(args).only))await verifyToolsAfterCollection();
  });
 }

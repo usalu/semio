@@ -23,6 +23,9 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-framework-replica-engine = { path = "../../../⚙️engine/📦️packages/🦀️rust" }
+semio-framework-replica-engine-base = { path = "../../../🧱️engine-base/📦️packages/🦀️rust" }
+semio-framework-replica-engine-follow = { path = "../../../🛬️engine-follow/📦️packages/🦀️rust" }
+semio-framework-replica-engine-persist = { path = "../../../💽️engine-persist/📦️packages/🦀️rust" }
 semio-framework-replica-lock = { path = "../../../🔒️lock/📦️packages/🦀️rust" }
 semio-framework-process-identity = { path = "../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
 semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
@@ -35,6 +38,7 @@ semio-framework-replica-watcher = { path = "../../../👁️watcher/📦️packa
 semio-framework-watch-policy = { path = "../../../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/📦️packages/🦀️rust" }
 semio-framework-replica-native = { path = "../../../🔄️native/📦️packages/🦀️rust" }
 semio-framework-replica-sidecars = { path = "../../../🧷️sidecars/📦️packages/🦀️rust" }
+semio-framework-process-js-runtime = { path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️js-runtime/📦️packages/🦀️rust" }
 semio-framework-replica-supervisor = { path = "../../../🛟️supervisor/📦️packages/🦀️rust" }
 semio-framework-replica-entry = { path = "../../../🥾️entry/📦️packages/🦀️rust" }
 semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }

@@ -31,7 +31,8 @@ where
 impl DragSlots {
     /// 🛂️ Whether the payload is well-formed: at least one target, none twice, a finite offset.
     pub fn holds_invariants(&self) -> bool {
-        !self.targets.is_empty() && !self.targets.iter().enumerate().any(|(at, id)| self.targets[..at].contains(id)) && self.dx.is_finite() && self.dy.is_finite()
+        let mut seen = std::collections::HashSet::with_capacity(self.targets.len());
+        !self.targets.is_empty() && self.targets.iter().all(|id| seen.insert(id.as_str())) && self.dx.is_finite() && self.dy.is_finite()
     }
 }
 

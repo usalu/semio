@@ -4,6 +4,7 @@
   "$defs": {
     "Protocol": {
       "const": {
+        "automaticRustReclaim": ["run", "repo-cache-reset:cache-reclaim-rust"],
         "project": "repo-mcp",
         "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp",
         "targets": [

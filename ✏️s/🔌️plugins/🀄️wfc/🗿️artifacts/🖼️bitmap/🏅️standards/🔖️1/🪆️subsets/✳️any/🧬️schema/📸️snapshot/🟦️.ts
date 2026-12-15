@@ -37,6 +37,23 @@ export interface BitmapOverlappingModel {
   ground?: number | null;
 }
 
+export type BitmapHeuristic = "weighted-entropy" | "mrv" | "scanline";
+
+export type BitmapRestartKind = "never" | "fixed" | "geometric" | "luby";
+
+export interface BitmapRestart {
+  kind: BitmapRestartKind;
+  base?: bigint | null;
+  factor?: number | null;
+}
+
+export interface BitmapSolver {
+  heuristic: BitmapHeuristic;
+  maxBacktracks?: bigint | null;
+  restart: BitmapRestart;
+  maxAttempts: number;
+}
+
 export interface BitmapPinnedPixel {
   x: number;
   y: number;
@@ -48,6 +65,8 @@ export interface BitmapSnapshot {
   schema: string;
   /** 🌱️ @state artifact */
   seed: bigint;
+  /** 🎛️ @state artifact */
+  solver: BitmapSolver;
   /** ⌨️ @state artifact */
   input: BitmapInput;
   /** 📬️ @state artifact */

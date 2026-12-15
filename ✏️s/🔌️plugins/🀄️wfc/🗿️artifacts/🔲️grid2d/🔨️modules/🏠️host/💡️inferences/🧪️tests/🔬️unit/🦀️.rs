@@ -7,7 +7,7 @@ use crate::schema::snapshot::Grid2dSnapshot;
 use crate::host::inferences::*;
 use crate::standards::v1::subsets::any::schema::inferences::{shannon_entropy_over_tiles, Grid2dEntropy };
 use semio_framework_job::InteractiveJob;
-use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcTile2d, WfcTileMedia2d};
+use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcHeuristic2d, WfcPinnedCell2d, WfcRestart2d, WfcRestartKind2d, WfcSolver2d, WfcTile2d, WfcTileMedia2d};
 
 fn tile(id: &str, weight: f64) -> WfcTile2d {
     WfcTile2d { id: id.into(), label: None, weight, media: WfcTileMedia2d::default() }
@@ -159,4 +159,45 @@ fn the_inference_job_publishes_a_twenty_five_byte_preview() {
     }
     driver.close(&mut job);
     panic!("no preview published");
+}
+
+/// 🔁️ Three cells in a ring where only unlike neighbours may touch: every domain keeps support, so only search proves the odd cycle unsatisfiable.
+fn odd_ring(solver: WfcSolver2d) -> Grid2dSnapshot {
+    let mut document = permissive(3, 1);
+    document.periodic_x = true;
+    document.rules.retain(|rule| rule.direction != WfcDirection2d::Right || rule.tile_a_id != rule.tile_b_id);
+    document.solver = solver;
+    document
+}
+
+fn failure_of(snapshot: &Grid2dSnapshot) -> Option<semio_s_plugin_wfc_engine::job::WfcFailureKind> {
+    let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
+    let mut job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).expect("the job builds");
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+    driver.completed_output(&mut job, 64, 2_000_000).expect("the contradicted solve still completes");
+    job.failure
+}
+
+#[test]
+fn the_default_solver_proves_an_odd_ring_unsatisfiable() {
+    assert_eq!(failure_of(&odd_ring(WfcSolver2d::default())), Some(semio_s_plugin_wfc_engine::job::WfcFailureKind::Unsatisfiable));
+}
+
+#[test]
+fn a_zero_backtrack_budget_reaches_the_solve_and_exhausts_it() {
+    let solver = WfcSolver2d { max_backtracks: Some(0), ..WfcSolver2d::default() };
+    assert_eq!(failure_of(&odd_ring(solver)), Some(semio_s_plugin_wfc_engine::job::WfcFailureKind::BacktrackBudgetExhausted));
+}
+
+#[test]
+fn a_restarting_solver_with_two_attempts_exhausts_its_attempts() {
+    let solver = WfcSolver2d { heuristic: WfcHeuristic2d::Mrv, restart: WfcRestart2d { kind: WfcRestartKind2d::Fixed, base: Some(1), factor: None }, max_attempts: 2, ..WfcSolver2d::default() };
+    assert_eq!(failure_of(&odd_ring(solver)), Some(semio_s_plugin_wfc_engine::job::WfcFailureKind::AttemptsExhausted));
+}
+
+#[test]
+fn a_satisfiable_document_records_no_failure_under_any_solver() {
+    let mut document = permissive(4, 3);
+    document.solver = WfcSolver2d { heuristic: WfcHeuristic2d::Scanline, max_backtracks: Some(0), ..WfcSolver2d::default() };
+    assert_eq!(failure_of(&document), None);
 }

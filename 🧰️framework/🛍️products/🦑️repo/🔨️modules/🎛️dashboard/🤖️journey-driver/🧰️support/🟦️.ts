@@ -69,7 +69,8 @@ const PORT_B = "47102";
 
 /** 🏗️ Isolated fixture metadata with free ports, its own daemon and immutable source behavior. */
 export class Workspace {
-  private constructor(readonly root: string, readonly portA: number, readonly portB: number, private readonly runtime: string) {}
+  readonly root: string;readonly portA: number;readonly portB: number;private readonly runtime: string;
+  private constructor(root: string, portA: number, portB: number, runtime: string) {this.root=root;this.portA=portA;this.portB=portB;this.runtime=runtime;}
 
   static async open(name: string, options: { bulkTools?: number } = {}): Promise<Workspace> {
     const artifacts = resolve(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir());

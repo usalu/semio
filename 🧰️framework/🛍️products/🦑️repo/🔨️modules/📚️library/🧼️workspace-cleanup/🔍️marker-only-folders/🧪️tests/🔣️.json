@@ -106,7 +106,6 @@
  "marker": {
   "expectedNames": [
    "📌️.empty.md",
-   "📝️.md",
    "🚫️.absent"
   ],
   "files": [
@@ -128,7 +127,7 @@
    },
    {
     "path": "j/📝️.md",
-    "expected": true
+    "expected": false
    },
    {
     "path": "c/inner/deep/🚫️.absent",
@@ -170,7 +169,7 @@
    },
    {
     "path": "j",
-    "expected": true
+    "expected": false
    },
    {
     "path": "l",
@@ -192,7 +191,6 @@
      "a",
      "c",
      "g",
-     "j",
      "l"
     ]
    },
@@ -203,7 +201,6 @@
     "expected": [
      "a",
      "c",
-     "j",
      "l"
     ]
    },
@@ -215,7 +212,6 @@
     "expected": [
      "c",
      "g",
-     "j",
      "l"
     ]
    }

@@ -21,7 +21,9 @@ export class HubSessionPortClientV1 {
   private readonly pending = new Map<string, PendingHubSessionRequestV1>();
   private initializationTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private readonly port: MessagePort, capability: string) {
+  private readonly port: MessagePort;
+  constructor(port: MessagePort, capability: string) {
+    this.port = port;
     port.onmessage = (event: MessageEvent<unknown>) => {
       const message = parseHubSessionPortResponseV1(event.data);
       if (!message || this.phase === "closed") return;

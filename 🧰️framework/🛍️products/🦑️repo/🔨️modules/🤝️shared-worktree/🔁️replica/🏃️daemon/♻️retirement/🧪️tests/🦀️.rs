@@ -26,6 +26,9 @@ fn attest(store: &Path, origin: &str, wall_ms: u64, incoming: u64, publish_code:
     attestation["originId"] = json!(origin);
     attestation["wallMs"] = json!(wall_ms);
     attestation["queue"]["incoming"] = json!(incoming);
+    attestation["expected"] = json!(357_000);
+    attestation["daemonDigest"] = json!("a".repeat(64));
+    semio_framework_attest::record::write_activity(store, &json!({"version": 1, "originId": origin, "stage": "pause", "done": 1, "total": 1, "wallMs": wall_ms, "sinceMs": wall_ms, "progressMs": wall_ms, "startedMs": wall_ms, "turnMs": 1, "stages": {}, "absorb": {"examined": 0, "left": 0, "settled": 0}})).unwrap();
     match publish_code { Some(level) => attestation["publishCode"] = json!(level), None => { attestation.as_object_mut().unwrap().remove("publishCode"); } }
     write_attestation(store, &attestation).unwrap();
 }
@@ -35,6 +38,7 @@ fn a_drained_origin_with_auto_lift_is_lifted_onto_probation_and_every_other_reco
     let (store, now) = (store(), 1_800_000_000_000u64);
     let old = now - retirement_policy("minimumRetiredMilliseconds") - 1000;
     for (origin, auto_lift, ms) in [("drained", true, old), ("busy", true, old), ("manual", false, old), ("young", true, now - 1000), ("old-code", true, old), ("silent", true, old)] { retire(&store, origin, auto_lift, ms); }
+    attest(&store, "server", now, 0, Some(semio_framework_replica_tiers::minimum_publish_code()));
     attest(&store, "drained", now, 5, Some(semio_framework_replica_tiers::minimum_publish_code()));
     attest(&store, "busy", now, 500, Some(semio_framework_replica_tiers::minimum_publish_code()));
     attest(&store, "manual", now, 5, Some(semio_framework_replica_tiers::minimum_publish_code()));
@@ -55,6 +59,7 @@ fn a_drained_origin_with_auto_lift_is_lifted_onto_probation_and_every_other_reco
 fn a_breach_retires_the_origin_again_once_and_the_record_reads_like_the_one_of_the_twin() {
     let (store, now) = (store(), 1_800_000_000_000u64);
     retire(&store, "m14", true, now - retirement_policy("minimumRetiredMilliseconds") - 1000);
+    attest(&store, "server", now, 0, Some(semio_framework_replica_tiers::minimum_publish_code()));
     attest(&store, "m14", now, 0, Some(semio_framework_replica_tiers::minimum_publish_code()));
     lift_drained(&store, "server", now);
     let lifted = read_retirement(&store, "m14").unwrap();

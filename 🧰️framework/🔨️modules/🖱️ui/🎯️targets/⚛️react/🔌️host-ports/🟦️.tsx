@@ -125,8 +125,10 @@ export function sunPositionFromAzimuthElevation(azimuthDeg: number, elevationDeg
 }
 
 class GlbTransportFailure extends Error {
-  constructor(message: string, readonly retryable: boolean) {
+  readonly retryable: boolean;
+  constructor(message: string, retryable: boolean) {
     super(message);
+    this.retryable = retryable;
   }
 }
 

@@ -203,6 +203,7 @@ impl pack::snapshot::ArtifactPack for Puzzle3dPlaySnapshot {
     fn decode_pack_with(bytes: &[u8], options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
         <Puzzle3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack_with(bytes, options).map(Self::from_typed)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> { Self::decode_pack_from_source_owned(source, options) }
 
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
         <Puzzle3dSnapshot as pack::snapshot::ArtifactPack>::record_spec()

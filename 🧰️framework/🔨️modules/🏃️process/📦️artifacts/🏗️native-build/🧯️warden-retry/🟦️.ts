@@ -42,6 +42,11 @@ export function componentStageWardenCancelV1(error:unknown,pid:number,startedMs:
  const typed=new HostWardenCancelledErrorV1(cancels);Object.defineProperty(typed,"cause",{value:error});return typed;
 }
 const publishingStages=new Set(["browser","complete"]);
+/** ⏳️ Whether a failed component build ended only on units that waited too long for compiler admission: every failed Cargo pass was tempfail-only (`passes`, one flag per failed pass, no compile error), and nothing else failed (no cancellation, no driver failure, no failed stage or job). Only then is the whole build run again after a pause; a compile error fails at once. */
+export function componentPassTempfailOnlyV1(passes:readonly boolean[],other:Readonly<{cancelled:boolean;driverFailed:boolean;stageFailed:boolean;jobFailed:boolean}>):boolean{
+ return passes.length>0&&passes.every(Boolean)&&!other.cancelled&&!other.driverFailed&&!other.stageFailed&&!other.jobFailed;
+}
+
 /** 🧾️ Whether no component of the failed driver run published a browser product yet, so the whole pass can be entered again (every completed stage is restored from the stage cache, every compile unit from the unit cache). */
 export function componentStageReplayV1(stages:readonly Readonly<{stage:string;ok:boolean}>[]):boolean{
  return stages.every(row=>!row.ok||!publishingStages.has(row.stage));

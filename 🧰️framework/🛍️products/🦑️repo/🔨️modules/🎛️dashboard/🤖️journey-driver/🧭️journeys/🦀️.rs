@@ -799,7 +799,7 @@ pub fn two_dashboard_clients_open_the_first_ticket_without_overwriting() {
     assert_eq!(document["title"], flow["title"]);
     assert_eq!(document["goal"], flow["goal"]);
     assert_eq!(document["emoji"], flow["emoji"]);
-    assert_eq!(std::fs::read(folder.join("📌️important/📝️.md")).unwrap(), b"");
+    assert_eq!(std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().file_name()).collect::<Vec<_>>(), ["🎫️ticket.json"]);
     let interactions = document["interactions"].as_array().unwrap();
     assert_eq!(interactions.len(), 1);
     let event = &interactions[0];
@@ -897,7 +897,6 @@ pub fn a_closed_ticket_reopens_with_the_required_durable_human_prompt() {
     let reopen = &flow["reopen"];
     let ws = Workspace::new("ticket-reopen-human-flow");
     let document = ws.root.join(reopen["documentPath"].as_str().unwrap());
-    let important = ws.root.join(reopen["importantPath"].as_str().unwrap());
     std::fs::create_dir_all(document.parent().unwrap()).unwrap();
     let original = serde_json::to_vec_pretty(&reopen["document"]).unwrap();
     std::fs::write(&document, &original).unwrap();
@@ -907,13 +906,11 @@ pub fn a_closed_ticket_reopens_with_the_required_durable_human_prompt() {
     term.wait_for("required", SLOW).unwrap();
     assert!(tasks(&ws).is_empty());
     assert_eq!(std::fs::read(&document).unwrap(), original);
-    assert!(!important.exists());
     term.send(b"\x1b[A\x1b[A\x1b[A");
     term.type_text(reopen["prompt"].as_str().unwrap());
     term.send(b"\x1b[B\x1b[B\x1b[B\r");
     term.wait_for(flow["confirmation"].as_str().unwrap(), SLOW).unwrap();
     assert_eq!(std::fs::read(&document).unwrap(), original);
-    assert!(!important.exists());
     term.checkpoint("ticket-reopen-confirmation");
     term.send(terminal::ENTER);
     term.wait_for(reopen["expectedLine"].as_str().unwrap(), SLOW).unwrap();
@@ -929,7 +926,7 @@ pub fn a_closed_ticket_reopens_with_the_required_durable_human_prompt() {
     assert_eq!(history.last().unwrap()["prompt"], reopen["prompt"]);
     assert_eq!(history.last().unwrap()["client"], "claude-code");
     assert!(history.last().unwrap()["date"].as_str().is_some_and(|date| !date.is_empty()));
-    assert_eq!(std::fs::read(&important).unwrap(), b"");
+    assert_eq!(std::fs::read_dir(document.parent().unwrap()).unwrap().map(|entry| entry.unwrap().file_name()).collect::<Vec<_>>(), ["🎫️ticket.json"]);
     assert_eq!(tasks(&ws).len(), 1);
     term.checkpoint("ticket-reopened");
     ws.assert_paths();

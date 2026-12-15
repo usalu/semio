@@ -21,13 +21,15 @@ impl Grid2dMutation {
             DeleteTile(operation) => Some(Segment::Id(&operation.id)),
             ChangeTileWeight(operation) => Some(Segment::Id(&operation.id)),
             ChangeTileMedia(operation) => Some(Segment::Id(&operation.id)),
+            ChangeTileLabel(operation) => Some(Segment::Id(&operation.id)),
+            ChangeRule(operation) => Some(Segment::Id(&operation.id)),
             CreateRule(operation) => Some(Segment::Id(&operation.rule.id)),
             DeleteRule(operation) => Some(Segment::Id(&operation.id)),
             PinCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
             UnpinCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
             MaskCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
             UnmaskCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
-            ChangeSeed(_) | ResizeGrid(_) | ChangeCellSize(_) | ChangePeriodicity(_) => None,
+            ChangeSeed(_) | ChangeSolver(_) | ResizeGrid(_) | ChangeCellSize(_) | ChangePeriodicity(_) => None,
         }
     }
 

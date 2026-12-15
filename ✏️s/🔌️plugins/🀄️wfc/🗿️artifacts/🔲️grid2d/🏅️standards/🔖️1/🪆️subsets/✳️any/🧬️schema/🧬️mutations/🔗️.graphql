@@ -67,6 +67,24 @@ type UnmaskCell {
   y: Int!
 }
 
+type ChangeTileLabel {
+  id: String!
+  label: String
+}
+
+type ChangeRule {
+  id: String!
+  direction: WfcDirection2d!
+  allowed: Boolean!
+}
+
+type ChangeSolver {
+  heuristic: WfcHeuristic2d!
+  maxBacktracks: Int
+  restart: WfcRestart2d!
+  maxAttempts: Int!
+}
+
 union Grid2dMutation =
     ChangeSeed
   | ResizeGrid
@@ -82,3 +100,6 @@ union Grid2dMutation =
   | UnpinCell
   | MaskCell
   | UnmaskCell
+  | ChangeTileLabel
+  | ChangeRule
+  | ChangeSolver

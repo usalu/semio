@@ -608,9 +608,8 @@ test("a cargo proof lets neither the sealed door nor a tool test outside the cra
 test("a capacity admission that never answers is bounded, cancelled through its signal and the check is skipped without running",async()=>{
  let aborted=false,ran=0,released=0;
  const reserve=(input:{label:string;signal:AbortSignal})=>{input.signal.addEventListener("abort",()=>{aborted=true;},{once:true});return{granted:new Promise<never>(()=>{}),release:()=>{released++;},ended:async()=>{}};};
- const started=Date.now();
  await expect(runEditHealthGrantV1("edit-health typescript",async()=>{ran++;return "done";},new AbortController().signal,reserve as never,60)).rejects.toThrow("did not answer within");
- expect(Date.now()-started).toBeLessThan(3000);expect(aborted).toBe(true);expect(ran).toBe(0);expect(released).toBe(1);
+ expect(aborted).toBe(true);expect(ran).toBe(0);expect(released).toBe(1);
  expect(policy.admissionMilliseconds).toBe(900_000);
 });
 

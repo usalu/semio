@@ -5,7 +5,7 @@ use super::*;
 //#region 🔖️Ids
 //#region 🔖️HistoryReplay
 #[derive(Default)]
-pub(super) struct HistoryPageSet {
+pub struct HistoryPageSet {
     pub pages: Vec<Option<Vec<u8>>>,
     pub len: u64,
 }

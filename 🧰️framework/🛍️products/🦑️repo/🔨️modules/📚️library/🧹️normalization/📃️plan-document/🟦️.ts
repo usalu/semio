@@ -2,7 +2,7 @@ import { type UnknownRecord } from "@semio-tech/schema-validator-ts";
 import { normalizeRelative, splitLeadingEmoji } from "../🛣️path/🟦️.ts";
 import { sha256 } from "../📁️input/🟦️.ts";
 import { canonicalJson } from "../../🧾️serialization/🔣️json/🟦️.ts";
-import { basename, dirname, posix } from "node:path";
+import { posix } from "node:path";
 import { PLAN_COMMIT_ID, PLAN_HASH, PLAN_OPERATION_ID, type TaxonomyDestinationAncestorPreimage, type TaxonomyEmbeddedTicketRootDisposition, type TaxonomyEmbeddedTicketRootRelocation, type TaxonomyEvidenceRemoval, type TaxonomyPlan, type TaxonomySymlinkTargetEdit, requireTaxonomyValue } from "../📜️plan-contracts/🟦️.ts";
 import { dispositionOperationId, generatorPathCompare, parseLeafPreimage, parseMove, parseNoFollowTreeDigest, parseOpaqueDigest, parsePathPreimage, parsePlanViolation, parseReferenceEdit, parseRegeneration, parseRemovalAuthority, planPath, planRecord, planString, planStringArray } from "../🧾️plan-parsing/🟦️.ts";
 import { taxonomyPlanDigest } from "../🗃️affected-state/🟦️.ts";
@@ -33,7 +33,7 @@ export function parseTaxonomyPlan(value: unknown): TaxonomyPlan {
   const evidenceRemovals = (row.evidenceRemovals as unknown[]).map((value, index) => {
     const name = `taxonomy plan evidenceRemovals[${index}]`;
     const entry = planRecord(value, name, ["operationId", "sourcePath", "preimage", "authority", "rationaleRule", "ownerId"], ["embeddedTicketRootId"]);
-    if (entry.rationaleRule !== "redundant-ticket-evidence-v1" && entry.rationaleRule !== "ticket-important-closed-empty-v1" && entry.rationaleRule !== "ticket-important-exact-empty-residue-v1" && entry.rationaleRule !== "exact-owner-generated-source-retirement-v1" && entry.rationaleRule !== "nested-cargo-generated-source-retirement-v1") throw new Error(`${name}.rationaleRule is invalid`);
+    if (entry.rationaleRule !== "redundant-ticket-evidence-v1" && entry.rationaleRule !== "exact-owner-generated-source-retirement-v1" && entry.rationaleRule !== "nested-cargo-generated-source-retirement-v1") throw new Error(`${name}.rationaleRule is invalid`);
     const operationId = parseOperationId(entry, name);
     const result: TaxonomyEvidenceRemoval = { operationId, sourcePath: planPath(entry.sourcePath, `${name}.sourcePath`), preimage: parseLeafPreimage(entry.preimage, `${name}.preimage`), authority: parseRemovalAuthority(entry.authority, `${name}.authority`), embeddedTicketRootId: entry.embeddedTicketRootId === undefined ? undefined : planString(entry.embeddedTicketRootId, `${name}.embeddedTicketRootId`, PLAN_OPERATION_ID), rationaleRule: entry.rationaleRule, ownerId: planString(entry.ownerId, `${name}.ownerId`) };
     if (result.authority.kind === "nested-cargo-generated-source") {
@@ -43,10 +43,6 @@ export function parseTaxonomyPlan(value: unknown): TaxonomyPlan {
     } else if (result.authority.kind === "byte-and-mode-identical") {
       const removals = result.authority.members.filter((member) => member.disposition === "remove" && member.sourcePath === result.sourcePath && canonicalJson(member.preimage) === canonicalJson(result.preimage));
       if (result.rationaleRule !== "redundant-ticket-evidence-v1" || removals.length !== 1) throw new Error(`${name} is not bound to exactly one redundant evidence member`);
-    } else if (result.authority.kind === "owner-manifest-status") {
-      if (result.rationaleRule !== "ticket-important-closed-empty-v1" || result.embeddedTicketRootId !== undefined || dirname(result.sourcePath) !== result.authority.ownerPath || result.authority.manifestPath !== `${result.authority.ownerPath}/🎫️ticket.json` || basename(result.sourcePath) !== "📌️important.md" || result.preimage.nodeKind !== "file" || result.preimage.size !== 0) throw new Error(`${name} ticket lifecycle authority is not bound to its exact owner and zero-byte source`);
-    } else if (result.authority.kind === "exact-path-mutation") {
-      if (result.rationaleRule !== "ticket-important-exact-empty-residue-v1" || result.embeddedTicketRootId !== undefined || result.sourcePath !== result.authority.sourcePath || canonicalJson(result.preimage) !== canonicalJson(result.authority.sourcePreimage)) throw new Error(`${name} exact path authority is not bound to its frozen removal`);
     }
     const { operationId: _id, ...digestible } = result;
     if (operationId !== dispositionOperationId("evidence-removal", digestible)) throw new Error(`${name}.operationId does not match its fields`);

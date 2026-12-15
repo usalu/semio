@@ -10,7 +10,8 @@ export function wgpuDocumentEffectOriginMatches(origin: unknown, instance: numbe
 /** 🧳️ Holds only already-observed document effects while an asynchronous response owns them. */
 export class WgpuDocumentEffectHandoffs {
   readonly #active = new Set<{ instance: number; effects: readonly unknown[]; cancelled: Set<number>; retired: boolean }>();
-  constructor(readonly capacity = 64) { if (!Number.isSafeInteger(capacity) || capacity < 1) throw new Error("wgpu-document-handoff.capacity"); }
+  readonly capacity: number;
+  constructor(capacity = 64) {this.capacity=capacity; if (!Number.isSafeInteger(capacity) || capacity < 1) throw new Error("wgpu-document-handoff.capacity"); }
   hold<T>(instance: number, effects: readonly T[]): { take(): T[]; retired(): boolean } {
     const owner = { instance, effects, cancelled: new Set<number>(), retired: false };
     const attributed = effects.some(effect => this.#origin(effect, instance) !== undefined);
@@ -47,7 +48,9 @@ export const wgpuDocumentEffectHandoffs = new WgpuDocumentEffectHandoffs();
 export class WgpuOperationDocumentLoads {
   readonly #active = new Map<string, { readonly instance: number; readonly controller: AbortController }>();
 
-  constructor(readonly capacity: number = 64) {
+  readonly capacity: number;
+  constructor(capacity: number = 64) {
+    this.capacity = capacity;
     if (!Number.isSafeInteger(capacity) || capacity < 1) throw new Error("wgpu-document-load.capacity");
   }
 

@@ -56,7 +56,12 @@ export class BufferBuilder {
   private readonly float = new Float32Array(1);
   private readonly bits = new Uint32Array(this.float.buffer);
 
-  constructor(private readonly pace: Pace = new Pace(), private readonly compact = false) {}
+  private readonly pace: Pace;
+  private readonly compact: boolean;
+  constructor(pace: Pace = new Pace(), compact = false) {
+    this.pace = pace;
+    this.compact = compact;
+  }
 
   private lane(target: number | undefined, stride: number | undefined): Lane {
     const found = this.lanes.find((lane) => lane.target === target && lane.stride === stride);

@@ -144,6 +144,7 @@ type Wfc3dRulesDelta {
 type Wfc3dDiff {
   schema: String @state(class: ARTIFACT)
   seed: Float @state(class: ARTIFACT)
+  solver: Wfc3dSolver @state(class: ARTIFACT)
   slots: Wfc3dSlotsDelta! @state(class: ARTIFACT)
   edges: Wfc3dEdgesDelta! @state(class: ARTIFACT)
   tiles: Wfc3dTilesDelta! @state(class: ARTIFACT)

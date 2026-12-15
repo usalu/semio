@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {registeredToolExecutableV1} from "../../../../🧰️tools/🏃️run/🟦️.ts";
 import { phaseCompilerAdmissionControlV1, type CompilerAdmissionControl } from "../../../../🏗️build/🎟️capacity/🟦️.ts";
 import { captureOwnedCommandV1 } from "../../../../🎛️owned-execution/🟦️.ts";
@@ -24,7 +25,7 @@ import type { NativeImageStorageV1 } from "../../💾️storage/🌐️platform/
 import type { CargoSourceBoundaryPolicyV1 } from "../../📥️source/🎟️admission/🟦️.ts";
 import policy from "./🧫️fixtures/🔣️.json" with { type: "json" };
 
-const artifacts = resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!), lawWorkspaceV1 = resolve(import.meta.dirname, "../../../../../../..");
+const artifacts = resolve(hermeticScratchRootV1("native-build")!), lawWorkspaceV1 = resolve(import.meta.dirname, "../../../../../../..");
 
 /** 🧾️ Writes the issued-free compiler configuration (central profile tables only, no compiler ingress) a Cargo-backed law compiles under. */
 export function lawCompilerConfigurationV1(directory: string): string { const path = join(directory, "compiler.toml"); writeFileSync(path, policy.compilerConfiguration); return path; }

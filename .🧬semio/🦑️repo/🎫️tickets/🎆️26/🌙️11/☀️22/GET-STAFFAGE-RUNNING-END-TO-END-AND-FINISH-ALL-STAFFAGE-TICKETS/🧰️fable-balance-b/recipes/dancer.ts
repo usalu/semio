@@ -23,7 +23,7 @@ export default ({ asset, clip, before, was, key, anchor }: Bench): void => {
         const [a, b] = [leg(straight, bone), leg(target, bone)];
         offsets[bone] = { angleDeg: a.angleDeg + (b.angleDeg - a.angleDeg) * weight, abductionDeg: a.abductionDeg + (b.abductionDeg - a.abductionDeg) * weight, twistDeg: a.twistDeg + (b.twistDeg - a.twistDeg) * weight, dx: 0, dy: 0 };
       }
-      if (t <= 2) {
+      if (t > 0 && t <= 2) {
         const tilt = (deg: number): number => {
           offsets[`foot-${side}`]!.angleDeg = deg;
           return anchor(offsets, `heel-${side}`).y - anchor(offsets, `contact-${side}`).y;

@@ -1,0 +1,31 @@
+[
+  {
+    "tabs": [
+      [
+        "framework.panel.toolRun",
+        "framework.body.toolRun"
+      ],
+      [
+        "other",
+        "example.other"
+      ]
+    ],
+    "guest": [
+      "example.other"
+    ],
+    "expected": [
+      "example.other",
+      "framework.body.toolRun"
+    ]
+  },
+  {
+    "tabs": [
+      [
+        "other",
+        "example.other"
+      ]
+    ],
+    "guest": [],
+    "expected": []
+  }
+]

@@ -10,13 +10,16 @@ import admissionSchema from "../../🧬️schema/🚪️admission.json" with {ty
 import projectSchema from "../../🧬️schema/📋️project/🔣️.json" with {type:"json"};
 
 /** 🎯️ Declares exact task admission or intentional complete workspace ownership; `excludeDependencies` admits exactly the owners of the named tasks, plus the owners of its declared inputs, while leaving dependency tasks unscheduled. */
-export type BuildGraphSelectionV1={kind:"all"}|{kind:"owners";projects:string[];exclude:string[];targets?:string[]}|{kind:"tasks";tasks:{project:string;target:string;configuration?:string}[];excludeDependencies?:true};
+export type BuildGraphSelectionV1={kind:"all"}|{kind:"owners";projects:string[];exclude:string[];targets?:string[]}|{kind:"tasks";tasks:{project:string;target:string;configuration?:string}[];excludeDependencies?:true}|{kind:"closure";roots:{project:string;target:string;configuration?:string}[]};
+/** 🎯️ The task rows a selection names (`tasks` and `closure` roots), or undefined for a selection of owners. */
+export function selectionTaskRowsV1(selection:BuildGraphSelectionV1):{project:string;target:string;configuration?:string}[]|undefined{return selection.kind==="tasks"?selection.tasks:selection.kind==="closure"?selection.roots:undefined;}
 /** 🪪️ Resolves authored task and package names without evaluating independent owners. */
 export interface BuildOwnerRegistryV1{version:1;owners:{name:string;root:string;manifest:string;packages:string[];nativeRoots?:string[]}[];catalogProviders:{ownerRoot:string;sourcePath:string;consumerRoots:string[]}[]}
 /** 🔏️ Carries exact original owner observations and source-owned dependency identities; `files` admit the owners that hold them, `observedFiles` are file facts of foreign owners that are members and invalidate but admit nothing. */
 /** 🧮️ What the requested input sets of one owner add to the work of its target half. @see ../../🧬️schema/🚪️admission.json */
 export interface BuildOwnerInputEffectsV1{requested:boolean;names:string[];carets:string[];projects:[string,string][];entries:string[]}
-export interface BuildOwnerAdmissionFactsV1{project:{name:string;targets:Record<string,{dependsOn?:unknown[]}>};files:string[];observedFiles?:string[];dependencies:string[];dependencyInputs?:Record<string,string[]>;generatedDependencies?:Record<string,string[]>;inputEffects?:BuildOwnerInputEffectsV1}
+export interface BuildOwnerCommandResourcesV1{resources:Record<string,string[]>;generated:Record<string,string[]>;closures:Record<string,unknown>}
+export interface BuildOwnerAdmissionFactsV1{project:{name:string;targets:Record<string,{dependsOn?:unknown[]}>};files:string[];observedFiles?:string[];dependencies:string[];dependencyInputs?:Record<string,string[]>;generatedDependencies?:Record<string,string[]>;inputEffects?:BuildOwnerInputEffectsV1;commandEffects?:{resources:Record<string,string[]>;generated:Record<string,string[]>;closures:Record<string,unknown>;declarations:[string,string][]};crossing?:{carets:string[]}}
 type OwnerClosureFactsV1={targets:ReadonlySet<string>;generatedDependencies?:BuildOwnerAdmissionFactsV1["generatedDependencies"]};
 /** 🔬️ Why a closure has the size it has: the admitted owners, the pass, the owners by the edge kind that first admitted them (`selection`, `task`, `dependency`, `file`, `input`) and the owners that admitted the most others, so a closure that is far larger than the target needs names its hub. */
 export interface OwnerClosureTraceV1{owners:number;pass:number;kinds:Record<string,number>;top:{owner:string;admitted:number}[]}
@@ -28,7 +31,7 @@ const sourceOwners=(registry:BuildOwnerRegistryV1)=>registry.owners.flatMap(owne
 /** ✅️ Rejects open selections and canonicalizes the finite task order. */
 export function readBuildGraphSelectionV1(value:unknown):BuildGraphSelectionV1{
  if(validateJsonSchemaSubset(selectionSchema,value).length)throw Error("Closed build graph selection required");
- const selection=value as BuildGraphSelectionV1;return selection.kind==="all"?{kind:"all"}:selection.kind==="owners"?{kind:"owners",projects:selection.projects.some(value=>value.startsWith("!"))?[...selection.projects]:[...selection.projects].sort(),exclude:[...selection.exclude].sort(),...(selection.targets?{targets:[...selection.targets].sort()}:{})}:{kind:"tasks",tasks:selection.tasks.map(task=>({...task})).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),...(selection.excludeDependencies?{excludeDependencies:true as const}:{})};
+ const selection=value as BuildGraphSelectionV1;return selection.kind==="all"?{kind:"all"}:selection.kind==="owners"?{kind:"owners",projects:selection.projects.some(value=>value.startsWith("!"))?[...selection.projects]:[...selection.projects].sort(),exclude:[...selection.exclude].sort(),...(selection.targets?{targets:[...selection.targets].sort()}:{})}:selection.kind==="closure"?{kind:"closure",roots:selection.roots.map(task=>({...task})).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))}:{kind:"tasks",tasks:selection.tasks.map(task=>({...task})).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),...(selection.excludeDependencies?{excludeDependencies:true as const}:{})};
 }
 
 /** 🔐️ Requires the resident or retained graph to declare the exact selected scope of the Original. */
@@ -263,7 +266,7 @@ export async function closeBuildOwnerAdmissionV1(selection:BuildGraphSelectionV1
   inputs.set(name,selected);
   if(selected.size!==previous)dirty(name);
  };
- if(selection.kind==="all")for(const owner of registry.owners)admit(owner.name);else if(selection.kind==="owners")for(const name of selectBuildNamesV1(registry.owners,selection.projects,selection.exclude)){admit(name);named.add(name);for(const target of selection.targets??[])task(name,target,true);}else for(const value of selection.tasks)task(value.project,value.target);
+ if(selection.kind==="all")for(const owner of registry.owners)admit(owner.name);else if(selection.kind==="owners")for(const name of selectBuildNamesV1(registry.owners,selection.projects,selection.exclude)){admit(name);named.add(name);for(const target of selection.targets??[])task(name,target,true);}else for(const value of selectionTaskRowsV1(selection)!)task(value.project,value.target);
  for(pass=0;pass<=registry.owners.length+65536;pass++){
   let changed=false;
   for(let name=frontier.take(pass);name!==undefined;name=frontier.take(pass)){
@@ -290,7 +293,7 @@ export async function closeBuildOwnerAdmissionV1(selection:BuildGraphSelectionV1
    const generatedDependencies=direct?undefined:value.generatedDependencies;
    revisions.set(name,revision);facts.set(name,{targets:new Set(Object.keys(value.project.targets)),...generatedDependencies===undefined?{}:{generatedDependencies}});changed=true;files.add(owner.manifest);
    for(const file of value.files){files.add(file);admitting.add(file);const dependency=sourceOwner(file);if(dependency&&!direct){const digest=dependency===name||seal===undefined||value.dependencies.includes(dependency)||seal.produced(file,dependency)?undefined:seal.digest(file);if(digest===undefined)admit(dependency,"file");else sealed.set(file,digest);}}for(const file of value.observedFiles??[]){files.add(file);observed.add(file);}if(!direct)for(const dependency of value.dependencies)admit(dependency,"dependency");
-   for(const[dependency,groups]of Object.entries(value.dependencyInputs??{}))requireInputs(dependency,groups);
+   for(const[dependency,groups]of Object.entries(value.dependencyInputs??{})){const wanted=direct?groups.filter(group=>group.startsWith("{workspaceRoot}/")):groups;if(wanted.length)requireInputs(dependency,wanted);}
    for(const target of active){const operation=value.project.targets[target];if(!operation)throw Error("Unknown admitted build target: "+name+":"+target);
     if(!direct)for(const dependency of [...operation.dependsOn??[],...value.generatedDependencies?.[target]??[]]){
      if(typeof dependency==="string"){if(dependency.startsWith("^")){for(const owner of value.dependencies)task(owner,dependency.slice(1),true);}else if(dependency.includes(":")){const separator=dependency.lastIndexOf(":"),project=dependency.slice(0,separator);task(project,dependency.slice(separator+1));}else task(name,dependency);}
@@ -337,5 +340,5 @@ export function buildInvocationGraphSelectionV1(args:readonly string[]):BuildGra
  if(args[0]!=="run"&&args[0]!=="inputs")return {kind:"all"};
  const excludeDependencies=args[0]==="inputs"||buildBooleanOptionV1(head,["exclude-dependencies","exclude-task-dependencies"])===true,identity=args[1]?.split(":");if(!identity||identity.length<2||identity.length>3||identity.some(part=>!part))throw Error("Canonical build task identity required");
  let configuration=identity[2];for(let index=2;index<args.length&&args[index]!=="--";index++){const value=args[index]!;if(value==="--configuration"||value==="-c"||value.startsWith("--configuration=")||value.startsWith("-c=")){const selected=value.includes("=")?value.slice(value.indexOf("=")+1):args[++index];if(!selected||selected.startsWith("-")||configuration&&configuration!==selected)throw Error("Conflicting task configurations");configuration=selected;}}
- return readBuildGraphSelectionV1({kind:"tasks",tasks:[{project:identity[0],target:identity[1],...(configuration?{configuration}:{})}],...(excludeDependencies?{excludeDependencies:true}:{})});
+ const root={project:identity[0],target:identity[1],...(configuration?{configuration}:{})};return readBuildGraphSelectionV1(excludeDependencies?{kind:"tasks",tasks:[root],excludeDependencies:true}:{kind:"closure",roots:[root]});
 }

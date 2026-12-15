@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {blake3} from "@noble/hashes/blake3.js";
 import {createHash} from "node:crypto";
@@ -12,10 +13,10 @@ import {declareBuildTestEnvelopeV1,withBuildTestInvocationV1} from "../../../../
 import fixture from "./🔣️.json" with {type:"json"};
 import retryCases from "./🔁️retry.json" with {type:"json"};
 
-declareBuildTestEnvelopeV1({owner:"cargo-source-witness",maximumElapsedMilliseconds:120_000,capabilities:{artifacts:true}});
+declareBuildTestEnvelopeV1({owner:"cargo-source-witness",maximumElapsedMilliseconds:120_000,capabilities:{}});
 
 test("announced dep-info proves conflicts without reading compiler outputs or source bodies",async()=>{
-  const directory=await mkdtemp(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!), "sw-"));
+  const directory=await mkdtemp(join(resolve(hermeticScratchRootV1("native-build")!), "sw-"));
   const build=join(directory,"build"),source=join(directory,"shared.rs"),outside=join(directory,"liboutside.rlib");
   const first=join(build,"libfirst.rlib"),second=join(build,"libsecond.rmeta"),missing=join(build,"missing.wasm");
   const physical={maxBytes:4096,maxWork:32,chunkBytes:1024,cancelled:()=>false,remainingMs:()=>10000,onProgress:()=>{}};
@@ -48,7 +49,7 @@ test("announced dep-info proves conflicts without reading compiler outputs or so
 });
 
 test("a fresh Cargo unit anchors its relative consumed paths to rustc's target record",async()=>{
-  const root=await mkdtemp(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!), "sw-"));
+  const root=await mkdtemp(join(resolve(hermeticScratchRootV1("native-build")!), "sw-"));
   const build=join(root,"build"),artifact=join(build,"libunit.rlib"),dep=join(build,"unit.d"),source=join(root,"lib.rs");
   const physical={maxBytes:4096,maxWork:32,chunkBytes:1024,cancelled:()=>false,remainingMs:()=>10000,onProgress:()=>{}};
   const claim=(path:string,body:string)=>`# checksum:blake3=${Buffer.from(blake3(new TextEncoder().encode(body))).toString("hex")} file_len:${Buffer.byteLength(body)} ${path}\n`;
@@ -73,7 +74,7 @@ test("a fresh Cargo unit anchors its relative consumed paths to rustc's target r
 });
 
 test("early capture retains only exact admitted Rust source bodies",async()=>{
-  const artifacts=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!);
+  const artifacts=resolve(hermeticScratchRootV1("native-build")!);
   const workspace=await mkdtemp(join(artifacts,"sw-"));
   const physical={maxBytes:65536,maxWork:100,chunkBytes:4096,cancelled:()=>false,remainingMs:()=>10000,onProgress:()=>{}};
   try{
@@ -152,7 +153,7 @@ test("early capture retains only exact admitted Rust source bodies",async()=>{
 },120000);
 
 test("warm retry requires stable source evidence before publication",async()=>{
-  const workspace=await mkdtemp(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!), "sw-"));
+  const workspace=await mkdtemp(join(resolve(hermeticScratchRootV1("native-build")!), "sw-"));
   const physical={maxBytes:65536,maxWork:100,chunkBytes:4096,cancelled:()=>false,remainingMs:()=>10000,onProgress:()=>{}};
   try{
     await withBuildTestInvocationV1(invocation=>{

@@ -8,7 +8,9 @@ export class HeapSortCursor {
   private child = 0;
   private building = true;
   private phase: Phase;
-  constructor(readonly inputLength: number) {
+  readonly inputLength: number;
+  constructor(inputLength: number) {
+    this.inputLength = inputLength;
     if (!Number.isSafeInteger(inputLength) || inputLength < 0) throw new RangeError("sort length must be a nonnegative exact integer");
     this.end = inputLength;
     this.build = Math.floor(inputLength / 2);

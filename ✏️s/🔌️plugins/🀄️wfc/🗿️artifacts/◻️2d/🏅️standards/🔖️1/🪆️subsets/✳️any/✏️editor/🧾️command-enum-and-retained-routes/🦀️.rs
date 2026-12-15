@@ -9,6 +9,8 @@ use super::*;
 pub enum Wfc2dEditorCommand {
     #[dsl(key = "change-seed")]
     ChangeSeed { seed: u64 },
+    #[dsl(key = "change-solver")]
+    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
     #[dsl(key = "create-slot")]
     CreateSlot { id: String, x: f64, y: f64, width: f64, height: f64 },
     #[dsl(key = "delete-slot")]
@@ -26,17 +28,23 @@ pub enum Wfc2dEditorCommand {
     #[dsl(key = "unpin-slot")]
     UnpinSlot { id: String },
     #[dsl(key = "create-tile")]
-    CreateTile { id: String, label: Option<String>, weight: f64 },
+    CreateTile { id: String, label: Option<String>, weight: f64, shape: String, color: String },
     #[dsl(key = "delete-tile")]
     DeleteTile { id: String },
     #[dsl(key = "change-tile-weight")]
     ChangeTileWeight { tile_id: String, weight: f64 },
+    #[dsl(key = "change-tile-label")]
+    ChangeTileLabel { tile_id: String, label: Option<String> },
     #[dsl(key = "change-tile-media")]
-    ChangeTileMedia { tile_id: String },
+    ChangeTileMedia { tile_id: String, shape: String, color: String },
     #[dsl(key = "create-rule")]
     CreateRule { id: String, tile_a_id: String, tile_b_id: String, relation: Option<String>, allowed: bool },
+    #[dsl(key = "change-rule")]
+    ChangeRule { id: String, tile_a_id: String, tile_b_id: String, relation: Option<String>, allowed: bool },
     #[dsl(key = "delete-rule")]
     DeleteRule { id: String },
+    #[dsl(key = "change-edge-relation")]
+    ChangeEdgeRelation { id: String, relation: String },
     #[dsl(key = "change-camera")]
     ChangeCamera { x: f64, y: f64, zoom: f64 },
     #[dsl(key = "change-active-tile")]
@@ -73,6 +81,7 @@ impl protocol::OpBinary for Wfc2dEditorCommand {
 pub fn wfc2d_command_id(command: &Wfc2dEditorCommand) -> &'static str {
     match command {
         Wfc2dEditorCommand::ChangeSeed { .. } => "change-seed",
+        Wfc2dEditorCommand::ChangeSolver { .. } => "change-solver",
         Wfc2dEditorCommand::CreateSlot { .. } => "create-slot",
         Wfc2dEditorCommand::DeleteSlot { .. } => "delete-slot",
         Wfc2dEditorCommand::MoveSlot { .. } => "move-slot",
@@ -84,9 +93,12 @@ pub fn wfc2d_command_id(command: &Wfc2dEditorCommand) -> &'static str {
         Wfc2dEditorCommand::CreateTile { .. } => "create-tile",
         Wfc2dEditorCommand::DeleteTile { .. } => "delete-tile",
         Wfc2dEditorCommand::ChangeTileWeight { .. } => "change-tile-weight",
+        Wfc2dEditorCommand::ChangeTileLabel { .. } => "change-tile-label",
         Wfc2dEditorCommand::ChangeTileMedia { .. } => "change-tile-media",
         Wfc2dEditorCommand::CreateRule { .. } => "create-rule",
+        Wfc2dEditorCommand::ChangeRule { .. } => "change-rule",
         Wfc2dEditorCommand::DeleteRule { .. } => "delete-rule",
+        Wfc2dEditorCommand::ChangeEdgeRelation { .. } => "change-edge-relation",
         Wfc2dEditorCommand::ChangeCamera { .. } => "change-camera",
         Wfc2dEditorCommand::ChangeActiveTile { .. } => "change-active-tile",
         Wfc2dEditorCommand::Solve => "solve",
@@ -113,6 +125,7 @@ pub const WFC_2D_NODE_GRAPH_EDIT: &str = "nodeGraphEdit";
 /// app-owned reducer job" — the verb is then dead in the running app however it is classified.
 pub const WFC_2D_RETAINED_TOOL_IDS: &[&str] = &[
     "change-seed",
+    "change-solver",
     "create-slot",
     "delete-slot",
     "move-slot",
@@ -124,9 +137,12 @@ pub const WFC_2D_RETAINED_TOOL_IDS: &[&str] = &[
     "create-tile",
     "delete-tile",
     "change-tile-weight",
+    "change-tile-label",
     "change-tile-media",
     "create-rule",
+    "change-rule",
     "delete-rule",
+    "change-edge-relation",
     "change-camera",
     "change-active-tile",
     "solve",
@@ -142,6 +158,7 @@ pub const WFC_2D_RETAINED_RAW_BYTES: usize = 2 * semio_framework_tool_run::TOOL_
 /// 📬️ Two complete solve records and their sparse diff fit within the admitted tick carrier.
 pub const WFC_2D_RETAINED_OUTPUT_BYTES: usize = 4 * semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX + 16_384;
 
+/// 🧮️ Decoded items one command carries — a command names one entity, never the document, so the document size is not bounded here.
 pub(super) const WFC_2D_RETAINED_WORK_ITEMS: usize = 4_096;
 
 /// 📄️ One document-lane publication row.
@@ -160,6 +177,7 @@ const fn config_route(tool_id: &'static str) -> ArtifactToolPublicationContract 
 /// re-picking the boot example mints no phantom undo entry.
 const WFC_2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("change-seed"),
+    artifact_route("change-solver"),
     artifact_route("create-slot"),
     artifact_route("delete-slot"),
     artifact_route("move-slot"),
@@ -171,9 +189,12 @@ const WFC_2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("create-tile"),
     artifact_route("delete-tile"),
     artifact_route("change-tile-weight"),
+    artifact_route("change-tile-label"),
     artifact_route("change-tile-media"),
     artifact_route("create-rule"),
+    artifact_route("change-rule"),
     artifact_route("delete-rule"),
+    artifact_route("change-edge-relation"),
     config_route("change-camera"),
     config_route("change-active-tile"),
     ArtifactToolPublicationContract { tool_id: "solve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
@@ -186,17 +207,11 @@ fn wfc2d_retained_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(WFC_2D_RETAINED_RAW_BYTES, WFC_2D_RETAINED_WORK_ITEMS, 1, WFC_2D_RETAINED_OUTPUT_BYTES, 7_500)
 }
 
-/// 📏️ One bounded first step per route, admitted only while the WHOLE addressable document plus this
-/// edit fit inside `WFC_2D_RETAINED_WORK_ITEMS`.
-pub(super) fn wfc2d_retained_extent(command: &Wfc2dEditorCommand, snapshot: &Wfc2dSnapshot) -> Option<usize> {
-    if !WFC_2D_RETAINED_TOOL_IDS.contains(&wfc2d_command_id(command)) {
-        return None;
-    }
-    let items = snapshot.slots.len().checked_add(snapshot.edges.len())?.checked_add(snapshot.tiles.len())?.checked_add(snapshot.rules.len())?.checked_add(1)?;
-    (items <= WFC_2D_RETAINED_WORK_ITEMS).then_some(1)
+/// 📏️ One bounded first step per registered route. The document is edited whole at any size: a command
+/// reads and writes one entity, so no document-size cap applies.
+pub(super) fn wfc2d_retained_extent(command: &Wfc2dEditorCommand, _snapshot: &Wfc2dSnapshot) -> Option<usize> {
+    WFC_2D_RETAINED_TOOL_IDS.contains(&wfc2d_command_id(command)).then_some(1)
 }
-
-
 
 /// 🧵️ The ONE bounded work step every wfc2d route runs — the pure `dispatch` reducer, plus the
 /// transient lane for `solve`.
@@ -235,10 +250,10 @@ impl ArtifactCommandWork<EditorApp<Wfc2dEditor>> for Wfc2dCommandWork {
         if self.completed || wfc2d_command_id(input.command) != self.tool_id {
             return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.retained.route"), "the bounded WFC 2D work rejects an undeclared or completed route"));
         }
-        let emit = dispatch(input.command, input.snapshot, input.config, &input.operation.authoring_seed)?;
+        let emit = dispatch_selected(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &wfc2d_selection(input.interaction, "slot"), &wfc2d_selection(input.interaction, artifact_panel::WFC_2D_INTERACTION_ARTIFACT))?;
         let transient = match input.command {
             Wfc2dEditorCommand::CommitFill { payload_json } => {
-                let payload = fill::decode_fill_payload(payload_json.as_bytes()).ok_or_else(|| Fault::from("wfc2d-commit-fill-payload"))?;
+                let payload = fill::decode_fill_payload(payload_json.as_bytes()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.fill.payload"), "the fill commit payload does not decode"))?;
                 if payload.completed_for(Some(&input.operation.canonical_base_revision)) { payload.set_solve_mutations() } else { Vec::new() }
             }
             _ => Vec::new(),

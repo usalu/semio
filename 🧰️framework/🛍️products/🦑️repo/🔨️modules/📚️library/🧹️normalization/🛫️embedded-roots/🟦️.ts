@@ -9,7 +9,7 @@ import { semanticPackageAdapterPreview } from "../../🔍️discovery/🔐️tax
 import { semanticPackageGeneratedLeafPreview } from "../../🔍️discovery/🔭️repository-scan/🟦️.ts";
 import { parseCanonicalWgpuPackageCatalog, parseSemanticPackageBrowserProfile } from "../../🔍️discovery/🎁️package-projection/🟦️.ts";
 import { basename, dirname, posix } from "node:path";
-import { semanticArtifactEmptyFacetProjectionAuthority, semanticOwnedFileProjectionAuthority } from "../../🔍️discovery/🗃️owned-file-projection/🟦️.ts";
+import { semanticArtifactEmptyFacetProjectionAuthority } from "../../🔍️discovery/🗃️owned-file-projection/🟦️.ts";
 import { type ReferenceEdit, type TaxonomyApplyOptions, type TaxonomyEmbeddedTicketRootDisposition, type TaxonomyEmbeddedTicketRootRelocation, type TaxonomyEvidenceMember, type TaxonomyEvidenceRemoval, type TaxonomyInventory, type TaxonomyInventoryEntry, type TaxonomyMove, type TaxonomyMoveSourceAuthority, type TaxonomyPlan, type TaxonomyPlanOptions, type TaxonomyRemovalAuthority, type TaxonomyViolation, requireTaxonomyValue } from "../📜️plan-contracts/🟦️.ts";
 import { absolutePath, checkCancellation, isExcluded, stableViolations, violation } from "../🏷️file-kind-matching/🟦️.ts";
 import { dispositionOperationId, generatorPathCompare } from "../🧾️plan-parsing/🟦️.ts";
@@ -20,7 +20,7 @@ import { referenceEditIdentity, taxonomyFixturePayloadPath } from "../🧱️inv
 import { generatorContractsForOutputPath } from "../📸️repository-capture/🟦️.ts";
 import { pathPolicyViolations } from "../👥️mutation-projection/🟦️.ts";
 import { matchingFixedContracts } from "../📏️fixed-contracts/🟦️.ts";
-import { exactOwnedCatalogSnapshot, exactOwnedCurrentRawPath, exactOwnedFileCatalog, nestedCargoCatalog, ticketImportantExactMutationAuthority, ticketImportantExactMutationCases } from "../🗺️artifact-projection-catalogs/🟦️.ts";
+import { exactOwnedCatalogSnapshot, exactOwnedCurrentRawPath, exactOwnedFileCatalog, nestedCargoCatalog } from "../🗺️artifact-projection-catalogs/🟦️.ts";
 import { inventoryLeafPreimage, removalIncomingIgnoredSourceRoots } from "../🧐️preimage-assertions/🟦️.ts";
 import { artifactCatalogProjectionRationale, exactOwnedFileResolution } from "../📂️owned-file-projection/🟦️.ts";
 import { incomingReferenceLexicalAdmission, referenceCandidatesWithProgress, repositoryReferenceCandidatePaths } from "../🔗️reference-inventory/🟦️.ts";
@@ -283,46 +283,6 @@ export function planNestedCargoGeneratedSourceRemovals(inventory: TaxonomyInvent
   return removals.sort((left, right) => generatorPathCompare(left.sourcePath, right.sourcePath));
 }
 
-export function planTicketImportantRemovals(inventory: TaxonomyInventory, taxonomy: LoadedTaxonomy): { readonly removals: readonly TaxonomyEvidenceRemoval[]; readonly violations: readonly TaxonomyViolation[] } {
-  const removals: TaxonomyEvidenceRemoval[] = [];
-  const violations: TaxonomyViolation[] = [];
-  const entries = new Map(inventory.entries.map((entry) => [entry.sourcePath, entry]));
-  for (const entry of inventory.entries.filter((candidate) => candidate.nodeKind === "file" && basename(candidate.sourcePath) === "📌️important.md" && candidate.size === 0)) {
-    const ownerPath = dirname(entry.sourcePath);
-    const owner = entries.get(ownerPath);
-    const manifestPath = `${ownerPath}/🎫️ticket.json`;
-    const manifest = entries.get(manifestPath);
-    if (owner?.fixedContractId !== "ticket-slug" || manifest?.nodeKind !== "file" || manifest.fixedContractId !== "ticket-manifest") continue;
-    const manifestContent = readFileSync(absolutePath(inventory.repoRoot, manifestPath), "utf8");
-    const decision = semanticOwnedFileProjectionAuthority({ ownerPath, ownerFixedDirectoryContractIds: ["ticket-slug"], manifestPath, manifestFixedFilenameContractIds: ["ticket-manifest"], manifestContent, sourcePath: entry.sourcePath, sourceFileKindId: entry.fileKind ?? "", sourceByteLength: entry.size }, taxonomy.discoverySchema);
-    if (decision.disposition !== "remove") continue;
-    if (entry.referencesIn.length > 0) {
-      violations.push(violation("ticket-important-removal-referenced", entry.sourcePath, `Closed empty ticket important document has incoming references: ${entry.referencesIn.join(", ")}`));
-      continue;
-    }
-    const manifestPreimage = inventoryLeafPreimage(manifest);
-    if (manifestPreimage.nodeKind !== "file") throw new Error(`Ticket manifest preimage is not a regular file: ${manifestPath}`);
-    const authorityBase = { kind: "owner-manifest-status" as const, contractId: "ticket-important-markdown-v1" as const, ownerPath, manifestPath, manifestPreimage, status: "closed" as const, contentState: "zero-byte" as const };
-    const authority = { ...authorityBase, authorityDigest: sha256(canonicalJson(authorityBase)) };
-    const provisional = { sourcePath: entry.sourcePath, preimage: inventoryLeafPreimage(entry), authority, rationaleRule: "ticket-important-closed-empty-v1" as const, ownerId: entry.ownerId };
-    removals.push({ operationId: dispositionOperationId("evidence-removal", provisional), ...provisional });
-  }
-  const exactCases = ticketImportantExactMutationCases(inventory.repoRoot).filter((entry) => entry.disposition === "remove");
-  const exactSources = exactCases.filter((entry) => entries.has(entry.sourcePath));
-  for (const exact of exactSources) {
-    const entry = entries.get(exact.sourcePath)!;
-    if (canonicalJson(inventoryLeafPreimage(entry)) !== canonicalJson(exact.sourcePreimage) || entry.referencesIn.length > 0) {
-      violations.push(violation("ticket-important-exact-removal-invalid", exact.sourcePath, `Exact empty residue preimage or incoming references changed for ${exact.caseId}`));
-      continue;
-    }
-    const authorityBase = { kind: "exact-path-mutation" as const, catalogPath: exact.catalogPath, catalogContentHash: exact.catalogContentHash, caseId: exact.caseId, sourcePath: exact.sourcePath, sourcePreimage: exact.sourcePreimage, disposition: "remove" as const };
-    const authority = { ...authorityBase, authorityDigest: sha256(canonicalJson(authorityBase)) };
-    const provisional = { sourcePath: entry.sourcePath, preimage: inventoryLeafPreimage(entry), authority, rationaleRule: "ticket-important-exact-empty-residue-v1" as const, ownerId: entry.ownerId };
-    removals.push({ operationId: dispositionOperationId("evidence-removal", provisional), ...provisional });
-  }
-  return { removals: removals.sort((left, right) => generatorPathCompare(left.sourcePath, right.sourcePath)), violations: stableViolations(violations) };
-}
-
 interface MoveReferenceAuthority {
   readonly moves: readonly TaxonomyMove[];
   readonly edits: readonly ReferenceEdit[];
@@ -347,7 +307,6 @@ export function planMoveReferenceAuthority(inventory: TaxonomyInventory, taxonom
     .filter((entry) => entry.nodeKind !== "directory" && entry.sourcePath !== entry.normalizedPath && !groupBySource.has(entry.sourcePath) && !isEmbedded(entry.sourcePath) && !removalSources.has(entry.sourcePath) && generatorContractsForOutputPath(entry.sourcePath, taxonomy).length === 0)
     .map((entry) => {
       const sourcePreimage = inventoryLeafPreimage(entry);
-      const exactTicketImportant = ticketImportantExactMutationAuthority(inventory.repoRoot, entry.sourcePath, sourcePreimage);
       const emptyFacet = basename(entry.sourcePath) === "📌️.empty.md" ? semanticArtifactEmptyFacetProjectionAuthority({ sourcePath: entry.sourcePath, sourceFileKindId: entry.fileKind ?? "" }, taxonomy.discoverySchema) : undefined;
       let sourceAuthority: TaxonomyMoveSourceAuthority | undefined;
       if (exactOwnedCurrentRawPath(entry.sourcePath, ownerSnapshot, taxonomy)) {
@@ -360,7 +319,7 @@ export function planMoveReferenceAuthority(inventory: TaxonomyInventory, taxonom
       sourcePath: entry.sourcePath,
       destinationPath: entry.normalizedPath,
       sourcePreimage,
-      rationaleRule: emptyFacet?.disposition === "project" && emptyFacet.destinationPath === entry.normalizedPath ? emptyFacet.contractId : ownerMappings.get(entry.sourcePath) === entry.normalizedPath ? "readme-license-owner-projection-v1" : packageMappings.get(entry.sourcePath) === entry.normalizedPath ? "nested-cargo-package-projection-v1" : basename(entry.sourcePath) === "ticket.md" && entry.normalizedPath === `${dirname(entry.sourcePath)}/📝️.md` ? "ticket-document-primary-markdown-v1" : exactTicketImportant?.disposition === "move" ? "ticket-important-presence-owned-markdown-v1" : basename(entry.sourcePath) === "📌️important.md" && entry.normalizedPath.endsWith("/📌️important/📝️.md") ? "ticket-important-markdown-projection-v1" : basename(entry.sourcePath) === "📌️important.md" && entry.normalizedPath.endsWith("/📓️important/📝️.md") ? "ticket-important-history-markdown-v1" : artifactCatalogProjectionRationale(entry.sourcePath, entry.normalizedPath, taxonomy) ?? (entry.semanticStem ? "semantic-stem-resolution" : entry.fixedContractId ? "fixed-contract-preservation" : "canonical-kind-name"),
+      rationaleRule: emptyFacet?.disposition === "project" && emptyFacet.destinationPath === entry.normalizedPath ? emptyFacet.contractId : ownerMappings.get(entry.sourcePath) === entry.normalizedPath ? "readme-license-owner-projection-v1" : packageMappings.get(entry.sourcePath) === entry.normalizedPath ? "nested-cargo-package-projection-v1" : basename(entry.sourcePath) === "ticket.md" && entry.normalizedPath === `${dirname(entry.sourcePath)}/📝️.md` ? "ticket-document-primary-markdown-v1" : artifactCatalogProjectionRationale(entry.sourcePath, entry.normalizedPath, taxonomy) ?? (entry.semanticStem ? "semantic-stem-resolution" : entry.fixedContractId ? "fixed-contract-preservation" : "canonical-kind-name"),
       ownerId: entry.ownerId,
       collisionGroup: groupBySource.get(entry.sourcePath),
       referenceEdits: [],

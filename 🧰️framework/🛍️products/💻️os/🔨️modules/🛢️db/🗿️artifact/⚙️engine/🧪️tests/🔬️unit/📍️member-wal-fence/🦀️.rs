@@ -53,8 +53,9 @@ async fn held_parent_snapshot_refuses_stale_and_fsyncs_one_equal_member_record()
     let mut cursor = db_wal_log::WalCommittedCursor::open(&wal, &snapshot.frontier.document, replay_control).await.unwrap();
     let mut count = 0;
     loop {
+        cursor.renew_step().unwrap();
         match cursor.next_transaction_step().await.unwrap() {
-            db_wal_log::WalCommittedStep::Yield => { cursor.renew_step().unwrap(); semio_framework_async::yield_once().await; },
+            db_wal_log::WalCommittedStep::Yield => { semio_framework_async::yield_once().await; },
             db_wal_log::WalCommittedStep::Done => break,
             db_wal_log::WalCommittedStep::Transaction(mut transaction) => {
                 count += 1;

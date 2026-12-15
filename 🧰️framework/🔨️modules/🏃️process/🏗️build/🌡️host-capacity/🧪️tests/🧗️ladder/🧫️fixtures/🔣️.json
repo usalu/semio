@@ -1,0 +1,756 @@
+{
+ "_comment": "Inputs are hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript or Rust implementation. The host is a 16 GB Mac (16384 MB, floor 3276 MB, interactive reserve 4096 MB). The scenarios are the live stalls of the wave: a speculative batch compile that waited ahead of interactive work, two heavy builds that each took half of the host, and a dev server that held its build reservation while it only served.",
+ "total": 16384,
+ "classes": [
+  {
+   "priority": "top",
+   "expect": "critical"
+  },
+  {
+   "priority": "interactive",
+   "expect": "interactive"
+  },
+  {
+   "priority": "batch",
+   "expect": "batch"
+  },
+  {
+   "priority": "speculative",
+   "expect": "speculative"
+  },
+  {
+   "priority": "lent",
+   "expect": null
+  },
+  {
+   "priority": "agent",
+   "expect": null
+  }
+ ],
+ "preempt": [
+  {
+   "name": "a waiting interactive request cancels the youngest speculative grant that frees its memory",
+   "facts": {
+    "spareMegabytes": 2000,
+    "needMegabytes": 5000,
+    "missingCores": 0,
+    "class": "interactive",
+    "waitedMilliseconds": 20000,
+    "grants": [
+     {
+      "id": "specold001",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 1000,
+      "chargedMegabytes": 4000,
+      "cpu": 2
+     },
+     {
+      "id": "specnew001",
+      "class": "speculative",
+      "pausable": true,
+      "paused": false,
+      "admittedAtMs": 9000,
+      "chargedMegabytes": 3500,
+      "cpu": 2
+     },
+     {
+      "id": "batch00001",
+      "class": "batch",
+      "pausable": true,
+      "paused": false,
+      "admittedAtMs": 9500,
+      "chargedMegabytes": 6000,
+      "cpu": 4
+     }
+    ]
+   }
+  },
+  {
+   "name": "as many as it takes: two grants when the youngest alone does not free enough",
+   "facts": {
+    "spareMegabytes": 1000,
+    "needMegabytes": 6000,
+    "missingCores": 0,
+    "class": "critical",
+    "waitedMilliseconds": 15000,
+    "grants": [
+     {
+      "id": "specold001",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 1000,
+      "chargedMegabytes": 2500,
+      "cpu": 1
+     },
+     {
+      "id": "specnew001",
+      "class": "speculative",
+      "pausable": true,
+      "paused": false,
+      "admittedAtMs": 9000,
+      "chargedMegabytes": 3000,
+      "cpu": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "a shortage of cores pauses a pausable grant and cancels one that is not",
+   "facts": {
+    "spareMegabytes": 9000,
+    "needMegabytes": 2000,
+    "missingCores": 5,
+    "class": "interactive",
+    "waitedMilliseconds": 30000,
+    "grants": [
+     {
+      "id": "specold001",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 1000,
+      "chargedMegabytes": 4000,
+      "cpu": 2
+     },
+     {
+      "id": "specnew001",
+      "class": "speculative",
+      "pausable": true,
+      "paused": false,
+      "admittedAtMs": 9000,
+      "chargedMegabytes": 3500,
+      "cpu": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "a paused grant frees no core and is skipped for cores",
+   "facts": {
+    "spareMegabytes": 9000,
+    "needMegabytes": 2000,
+    "missingCores": 2,
+    "class": "interactive",
+    "waitedMilliseconds": 30000,
+    "grants": [
+     {
+      "id": "specpause01",
+      "class": "speculative",
+      "pausable": true,
+      "paused": true,
+      "admittedAtMs": 9000,
+      "chargedMegabytes": 3500,
+      "cpu": 3
+     },
+     {
+      "id": "specold001",
+      "class": "speculative",
+      "pausable": true,
+      "paused": false,
+      "admittedAtMs": 1000,
+      "chargedMegabytes": 4000,
+      "cpu": 2
+     }
+    ]
+   }
+  },
+  {
+   "name": "a stop frees no memory: memory shortage with only pausable grants cancels",
+   "facts": {
+    "spareMegabytes": 100,
+    "needMegabytes": 3000,
+    "missingCores": 0,
+    "class": "interactive",
+    "waitedMilliseconds": 99000,
+    "grants": [
+     {
+      "id": "specnew001",
+      "class": "speculative",
+      "pausable": true,
+      "paused": false,
+      "admittedAtMs": 9000,
+      "chargedMegabytes": 3500,
+      "cpu": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "batch and interactive grants are never touched: nothing is started when the speculative ones cannot admit the request",
+   "facts": {
+    "spareMegabytes": 100,
+    "needMegabytes": 9000,
+    "missingCores": 0,
+    "class": "interactive",
+    "waitedMilliseconds": 99000,
+    "grants": [
+     {
+      "id": "specnew001",
+      "class": "speculative",
+      "pausable": true,
+      "paused": false,
+      "admittedAtMs": 9000,
+      "chargedMegabytes": 3500,
+      "cpu": 3
+     },
+     {
+      "id": "batch00001",
+      "class": "batch",
+      "pausable": true,
+      "paused": false,
+      "admittedAtMs": 9500,
+      "chargedMegabytes": 6000,
+      "cpu": 4
+     }
+    ]
+   }
+  },
+  {
+   "name": "a batch request never preempts",
+   "facts": {
+    "spareMegabytes": 100,
+    "needMegabytes": 3000,
+    "missingCores": 0,
+    "class": "batch",
+    "waitedMilliseconds": 99000,
+    "grants": [
+     {
+      "id": "specnew001",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 9000,
+      "chargedMegabytes": 3500,
+      "cpu": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "a request that waited less than the bound does not preempt yet",
+   "facts": {
+    "spareMegabytes": 100,
+    "needMegabytes": 3000,
+    "missingCores": 0,
+    "class": "interactive",
+    "waitedMilliseconds": 14999,
+    "grants": [
+     {
+      "id": "specnew001",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 9000,
+      "chargedMegabytes": 3500,
+      "cpu": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "a request that fits preempts nothing",
+   "facts": {
+    "spareMegabytes": 5000,
+    "needMegabytes": 3000,
+    "missingCores": 0,
+    "class": "interactive",
+    "waitedMilliseconds": 99000,
+    "grants": [
+     {
+      "id": "specnew001",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 9000,
+      "chargedMegabytes": 3500,
+      "cpu": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "at most victimLimit grants are taken: five small grants cannot free a large need",
+   "facts": {
+    "spareMegabytes": 0,
+    "needMegabytes": 5000,
+    "missingCores": 0,
+    "class": "interactive",
+    "waitedMilliseconds": 99000,
+    "grants": [
+     {
+      "id": "spec0000001",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 1000,
+      "chargedMegabytes": 1000,
+      "cpu": 1
+     },
+     {
+      "id": "spec0000002",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 2000,
+      "chargedMegabytes": 1000,
+      "cpu": 1
+     },
+     {
+      "id": "spec0000003",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 3000,
+      "chargedMegabytes": 1000,
+      "cpu": 1
+     },
+     {
+      "id": "spec0000004",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 4000,
+      "chargedMegabytes": 1000,
+      "cpu": 1
+     },
+     {
+      "id": "spec0000005",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 5000,
+      "chargedMegabytes": 1000,
+      "cpu": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "equal age is broken by id",
+   "facts": {
+    "spareMegabytes": 0,
+    "needMegabytes": 1000,
+    "missingCores": 0,
+    "class": "critical",
+    "waitedMilliseconds": 15000,
+    "grants": [
+     {
+      "id": "specbbbbbbb",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 5000,
+      "chargedMegabytes": 1000,
+      "cpu": 1
+     },
+     {
+      "id": "specaaaaaaa",
+      "class": "speculative",
+      "pausable": false,
+      "paused": false,
+      "admittedAtMs": 5000,
+      "chargedMegabytes": 1000,
+      "cpu": 1
+     }
+    ]
+   }
+  }
+ ],
+ "withoutRule": {
+  "name": "a policy without wait.classPreempt never preempts",
+  "facts": {
+   "spareMegabytes": 0,
+   "needMegabytes": 1000,
+   "missingCores": 0,
+   "class": "critical",
+   "waitedMilliseconds": 99999,
+   "grants": [
+    {
+     "id": "specaaaaaaa",
+     "class": "speculative",
+     "pausable": false,
+     "paused": false,
+     "admittedAtMs": 5000,
+     "chargedMegabytes": 1000,
+     "cpu": 1
+    }
+   ]
+  }
+ },
+ "resume": [
+  {
+   "name": "served resumes at once",
+   "facts": {
+    "pausedMilliseconds": 10,
+    "served": true
+   }
+  },
+  {
+   "name": "holding while the waiter is still waiting",
+   "facts": {
+    "pausedMilliseconds": 119999,
+    "served": false
+   }
+  },
+  {
+   "name": "the pause limit resumes a stop whose waiter never came",
+   "facts": {
+    "pausedMilliseconds": 120000,
+    "served": false
+   }
+  }
+ ],
+ "serving": [
+  {
+   "name": "a dev server that booked 4096 MB for its build and serves from 900 MB is charged 1350 MB",
+   "grant": {
+    "reserved": 4096,
+    "observed": 900,
+    "servingSinceMs": 1000000,
+    "nowMs": 1060000
+   }
+  },
+  {
+   "name": "not yet due: still the whole reservation",
+   "grant": {
+    "reserved": 4096,
+    "observed": 900,
+    "servingSinceMs": 1000000,
+    "nowMs": 1059999
+   }
+  },
+  {
+   "name": "never under the keep floor",
+   "grant": {
+    "reserved": 4096,
+    "observed": 100,
+    "servingSinceMs": 1000000,
+    "nowMs": 2000000
+   }
+  },
+  {
+   "name": "never above the reservation",
+   "grant": {
+    "reserved": 1024,
+    "observed": 1000,
+    "servingSinceMs": 1000000,
+    "nowMs": 2000000
+   }
+  },
+  {
+   "name": "a rebuild that booked its memory again is charged whole",
+   "grant": {
+    "reserved": 4096,
+    "observed": 900,
+    "servingSinceMs": 1000000,
+    "rebuildBookedAtMs": 1500000,
+    "nowMs": 2000000
+   }
+  },
+  {
+   "name": "a service that never declared serving keeps its whole reservation",
+   "grant": {
+    "reserved": 4096,
+    "observed": 900,
+    "nowMs": 2000000
+   }
+  },
+  {
+   "name": "an unmeasured service keeps its whole reservation",
+   "grant": {
+    "reserved": 4096,
+    "servingSinceMs": 10000,
+    "nowMs": 100000
+   }
+  }
+ ],
+ "heavy": [
+  {
+   "name": "two 7000 MB jobs of 3500 MB each are heavy",
+   "cap": 13108,
+   "request": {
+    "fixed": 0,
+    "preferredJobs": 2,
+    "perJob": 3500
+   }
+  },
+  {
+   "name": "6554 MB is exactly half and not heavy",
+   "cap": 13108,
+   "request": {
+    "fixed": 0,
+    "preferredJobs": 2,
+    "perJob": 3277
+   }
+  },
+  {
+   "name": "6556 MB is heavy",
+   "cap": 13108,
+   "request": {
+    "fixed": 0,
+    "preferredJobs": 2,
+    "perJob": 3278
+   }
+  },
+  {
+   "name": "a growth is never heavy",
+   "cap": 13108,
+   "request": {
+    "fixed": 9000,
+    "preferredJobs": 1,
+    "perJob": 0,
+    "label": "unit-growth:abcdefgh1"
+   }
+  },
+  {
+   "name": "a lent request is never heavy",
+   "cap": 13108,
+   "request": {
+    "fixed": 9000,
+    "preferredJobs": 1,
+    "perJob": 0,
+    "priority": "lent"
+   }
+  },
+  {
+   "name": "a graph plan is never heavy",
+   "cap": 13108,
+   "request": {
+    "fixed": 9000,
+    "preferredJobs": 1,
+    "perJob": 0,
+    "operation": "graph-plan"
+   }
+  },
+  {
+   "name": "an in-place upgrade is never heavy",
+   "cap": 13108,
+   "request": {
+    "fixed": 9000,
+    "preferredJobs": 1,
+    "perJob": 0
+   },
+   "upgrade": true
+  },
+  {
+   "name": "a request above the whole host counts as the whole host",
+   "cap": 13108,
+   "request": {
+    "fixed": 90000,
+    "preferredJobs": 1,
+    "perJob": 0
+   }
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "A: the speculative request waits behind a batch request it does not fit beside, interactive goes first",
+   "available": 12000,
+   "waiters": [
+    {
+     "id": "spec0000001",
+     "class": "speculative",
+     "fixed": 3000
+    },
+    {
+     "id": "batch000001",
+     "class": "batch",
+     "fixed": 7000
+    },
+    {
+     "id": "inter000001",
+     "class": "interactive",
+     "fixed": 3000
+    }
+   ]
+  },
+  {
+   "name": "B: nothing waits for memory, so the speculative request runs after the others",
+   "available": 12000,
+   "waiters": [
+    {
+     "id": "spec0000001",
+     "class": "speculative",
+     "fixed": 3000
+    },
+    {
+     "id": "batch000001",
+     "class": "batch",
+     "fixed": 2000
+    },
+    {
+     "id": "inter000001",
+     "class": "interactive",
+     "fixed": 3000
+    }
+   ]
+  },
+  {
+   "name": "C: a small speculative request runs beside the batch request that waits",
+   "available": 12000,
+   "waiters": [
+    {
+     "id": "spec0000001",
+     "class": "speculative",
+     "fixed": 1500
+    },
+    {
+     "id": "batch000001",
+     "class": "batch",
+     "fixed": 7000
+    },
+    {
+     "id": "inter000001",
+     "class": "interactive",
+     "fixed": 3000
+    }
+   ]
+  },
+  {
+   "name": "D: the speculative request that arrived first no longer overtakes a batch request that arrived later",
+   "available": 5000,
+   "waiters": [
+    {
+     "id": "spec0000001",
+     "class": "speculative",
+     "fixed": 1500
+    },
+    {
+     "id": "batch000001",
+     "class": "batch",
+     "fixed": 1500
+    }
+   ]
+  },
+  {
+   "name": "E: two heavy builds: the first is admitted whole, the second queues instead of taking the other half",
+   "available": 12000,
+   "waiters": [
+    {
+     "id": "heavy000001",
+     "class": "batch",
+     "fixed": 0,
+     "preferredJobs": 2,
+     "minimumJobs": 1,
+     "perJob": 3500
+    },
+    {
+     "id": "heavy000002",
+     "class": "batch",
+     "fixed": 0,
+     "preferredJobs": 2,
+     "minimumJobs": 1,
+     "perJob": 3500
+    }
+   ]
+  },
+  {
+   "name": "F: without the heavy rule the second build waits for memory, not for the order of the line",
+   "available": 12000,
+   "withoutHeavy": true,
+   "waiters": [
+    {
+     "id": "heavy000001",
+     "class": "batch",
+     "fixed": 0,
+     "preferredJobs": 2,
+     "minimumJobs": 1,
+     "perJob": 3500
+    },
+    {
+     "id": "heavy000002",
+     "class": "batch",
+     "fixed": 0,
+     "preferredJobs": 2,
+     "minimumJobs": 1,
+     "perJob": 3500
+    }
+   ]
+  },
+  {
+   "name": "G: a heavy grant that measures low now still excludes a second heavy build",
+   "available": 10500,
+   "grants": [
+    {
+     "id": "heavygrant01",
+     "reserved": 7000,
+     "observed": 1500,
+     "ageSeconds": 600,
+     "heavy": true
+    }
+   ],
+   "waiters": [
+    {
+     "id": "heavy000002",
+     "class": "batch",
+     "fixed": 0,
+     "preferredJobs": 2,
+     "minimumJobs": 1,
+     "perJob": 3500
+    },
+    {
+     "id": "small000001",
+     "class": "batch",
+     "fixed": 2000
+    }
+   ]
+  },
+  {
+   "name": "H: the same ledger without the heavy mark admits the second build, which is how two builds starved each other",
+   "available": 10500,
+   "grants": [
+    {
+     "id": "heavygrant01",
+     "reserved": 7000,
+     "observed": 1500,
+     "ageSeconds": 600
+    }
+   ],
+   "waiters": [
+    {
+     "id": "heavy000002",
+     "class": "batch",
+     "fixed": 0,
+     "preferredJobs": 2,
+     "minimumJobs": 1,
+     "perJob": 3500
+    }
+   ]
+  }
+ ],
+ "victimRank": [
+  {
+   "priority": "speculative",
+   "operation": "command",
+   "expect": -1
+  },
+  {
+   "priority": "batch",
+   "operation": "run",
+   "expect": 0
+  },
+  {
+   "priority": null,
+   "operation": "command",
+   "expect": 0
+  },
+  {
+   "priority": "interactive",
+   "operation": "run",
+   "expect": 1
+  },
+  {
+   "priority": null,
+   "operation": "graph-plan",
+   "expect": 1
+  },
+  {
+   "priority": "top",
+   "operation": "run",
+   "expect": 1
+  }
+ ]
+}

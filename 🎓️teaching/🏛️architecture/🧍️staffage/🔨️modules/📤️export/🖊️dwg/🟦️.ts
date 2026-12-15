@@ -13,8 +13,11 @@ export type DwgAvailability = { readonly available: true; readonly via: "wasm" |
 
 /** 🚫️ Thrown by {@link writeDwg} when the encoder is not available. */
 export class DwgUnavailableError extends Error {
-  constructor(readonly missing: string, readonly reason: Text) {
+  readonly missing: string;readonly reason: Text;
+  constructor(missing: string, reason: Text) {
     super(`DWG unavailable: ${missing}`);
+    this.missing = missing;
+    this.reason = reason;
     this.name = "DwgUnavailableError";
   }
 }

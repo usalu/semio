@@ -80,6 +80,32 @@ message Wfc2dRule {
   bool allowed = 5;
 }
 
+enum Wfc2dHeuristic {
+  WFC2D_HEURISTIC_WEIGHTED_ENTROPY = 0;
+  WFC2D_HEURISTIC_MRV = 1;
+  WFC2D_HEURISTIC_SCANLINE = 2;
+}
+
+enum Wfc2dRestartKind {
+  WFC2D_RESTART_KIND_NEVER = 0;
+  WFC2D_RESTART_KIND_FIXED = 1;
+  WFC2D_RESTART_KIND_GEOMETRIC = 2;
+  WFC2D_RESTART_KIND_LUBY = 3;
+}
+
+message Wfc2dRestart {
+  Wfc2dRestartKind kind = 1;
+  optional uint64 base = 2;
+  optional double factor = 3;
+}
+
+message Wfc2dSolver {
+  Wfc2dHeuristic heuristic = 1;
+  optional uint64 max_backtracks = 2; // absent is unlimited
+  Wfc2dRestart restart = 3;
+  uint32 max_attempts = 4; // at least 1
+}
+
 message Wfc2dSnapshot {
   string schema = 1;
   uint64 seed = 2;
@@ -87,4 +113,5 @@ message Wfc2dSnapshot {
   repeated Wfc2dSlotEdge edges = 4;
   repeated Wfc2dTile tiles = 5;
   repeated Wfc2dRule rules = 6;
+  Wfc2dSolver solver = 7;
 }

@@ -38,3 +38,23 @@ export function peerPollsFromMachinesV1(machines:readonly Readonly<{origin:strin
  const mine=polls.get(own);
  return {own:{code:mine?.code??null,platform:mine?.platform??null},polls};
 }
+
+/** 🔍️ What one worker that could not be used says about itself: its liveness (`null` without any readiness record), the stage it is in with its position, the first error line of its failed stage and the one of its previous failed attempt (kept while the next attempt runs). */
+export type PeerWhyRowV1=Readonly<{origin:string;liveness:string|null;stage:string|null;stageIndex:number;stageCount:number;fault:string|null;lastFault:string|null}>;
+
+const whyText=(language:"en"|"de",key:string,fields:Readonly<Record<string,string>>):string=>(policy.why[language] as Record<string,string>)[key]!.replace(/\{(\w+)\}/gu,(_,name:string)=>fields[name]??"?");
+
+/** 🔍️ The reasons a request names for the workers it could not use, one clause per worker ("g1-m12 working in stage native 1/5: ..."), at most `why.maximumRows` of them and a count of the rest, each fault cut to `why.maximumFaultCharacters`; empty when no worker is listed, otherwise led by the prefix so it can follow a sentence.
+ * @see ./🐍️why.py the independent reading of the same table
+ * @see ./🧪️why.json the shared vectors
+ * @see ./🔣️.json */
+export function checkoutPeerWhyV1(rows:readonly PeerWhyRowV1[],language:"en"|"de"):string{
+ if(rows.length===0)return "";
+ const parts=rows.slice(0,policy.why.maximumRows).map(row=>{
+  const head=row.liveness===null?whyText(language,"no-record",{origin:row.origin}):whyText(language,row.stage!==null&&row.stageCount>0?"staged":"plain",{origin:row.origin,liveness:row.liveness,stage:row.stage??"-",index:String(row.stageIndex),count:String(row.stageCount)});
+  const fault=row.fault!==null&&row.fault!==""?row.fault:row.lastFault,key=row.fault!==null&&row.fault!==""?"fault":"last-fault";
+  return fault===null||fault===""?head:head+whyText(language,key,{fault:fault.slice(0,policy.why.maximumFaultCharacters)});
+ }),rest=rows.length-policy.why.maximumRows;
+ if(rest>0)parts.push(whyText(language,"more",{count:String(rest)}));
+ return policy.why.prefix+parts.join(policy.why.separator);
+}

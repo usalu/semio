@@ -50,7 +50,12 @@ export class ReservationSession {
   lastEphemeral: BrowserActorEphemeralSnapshotV1 | null = null;
   retirement: Promise<"retired" | "unconfirmed"> | null = null;
   closed = false;
-  constructor(readonly artifact: ArtifactState, readonly lease: DocumentExecutionTargetLease, public grant: DocumentBrowserActorGrant, readonly retire: () => void, nextGeneration: () => bigint) {
+  readonly artifact: ArtifactState;readonly lease: DocumentExecutionTargetLease;public grant: DocumentBrowserActorGrant;readonly retire: () => void;
+  constructor(artifact: ArtifactState, lease: DocumentExecutionTargetLease, grant: DocumentBrowserActorGrant, retire: () => void, nextGeneration: () => bigint) {
+    this.artifact = artifact;
+    this.lease = lease;
+    this.grant = grant;
+    this.retire = retire;
     const fields = lease.fields();
     this.scope = Object.freeze({ ...fields.scope });
     this.windowKindId = fields.surface.windowKindId;

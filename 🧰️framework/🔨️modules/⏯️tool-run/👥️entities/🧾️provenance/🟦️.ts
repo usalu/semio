@@ -10,7 +10,8 @@ export class ToolRunEntityProvenanceEdit {
  private phase=0;
  private cancelled=false;
  private spent=false;
- constructor(readonly original:readonly EntityMark[],private readonly retractTo:number|null,private readonly end:number,private readonly append:readonly string[]){}
+ readonly original:readonly EntityMark[];private readonly retractTo:number|null;private readonly end:number;private readonly append:readonly string[];
+ constructor(original:readonly EntityMark[],retractTo:number|null,end:number,append:readonly string[]){this.original=original;this.retractTo=retractTo;this.end=end;this.append=append;}
  get complete(){return this.phase===3&&!this.cancelled&&!this.spent;}
  get retained(){return this.marks.length>0||this.entities.length>0||this.insertion!==undefined||this.entityInsertion!==undefined||this.phase!==4;}
  cancel(){this.cancelled=true;}

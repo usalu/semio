@@ -779,8 +779,8 @@
           "--exclude-dependencies=false"
         ],
         "selection": {
-          "kind": "tasks",
-          "tasks": [
+          "kind": "closure",
+          "roots": [
             {
               "project": "app",
               "target": "build"
@@ -807,8 +807,8 @@
           "app:build"
         ],
         "selection": {
-          "kind": "tasks",
-          "tasks": [
+          "kind": "closure",
+          "roots": [
             {
               "project": "app",
               "target": "build"
@@ -837,8 +837,8 @@
           "--exclude-dependencies"
         ],
         "selection": {
-          "kind": "tasks",
-          "tasks": [
+          "kind": "closure",
+          "roots": [
             {
               "project": "app",
               "target": "build"

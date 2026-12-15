@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "marker": "semio-snapshot-root.json",
+        "fingerprintDirectory": "fingerprint",
+        "depInfoPrefix": "dep-",
+        "depInfoVersion": 1,
+        "depInfoMagic": 255,
+        "maximumDepth": 7,
+        "maximumDirectories": 100000,
+        "maximumDepInfoFiles": 200000,
+        "maximumDepInfoBytes": 16777216,
+        "skipped": ["deps", "out", "incremental", "examples", "semio-cargo-logs", "semio-cargo-provenance", "semio-compiler-resources", "seed", "m"]
+      }
+    },
+    "Marker": {
+      "type": "object",
+      "required": ["version", "root"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"const": 1},
+        "root": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "$ref": "#/definitions/Policy"
+}

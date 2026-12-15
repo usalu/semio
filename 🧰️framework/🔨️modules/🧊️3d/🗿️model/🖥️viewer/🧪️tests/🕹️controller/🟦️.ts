@@ -205,8 +205,10 @@ describe("animation clock", () => {
   it("keeps accumulating travel while the scrub clock wraps and plays backwards", async () => {
     const { viewer, backend } = make();
     const wave = rig.animations.find((a) => a.id === "wave")!;
-    const channel = { target: { node: "root", path: "translation" }, interpolation: "linear", times: [0, 2], values: [0, 0, 0, 4, 0, 0], cycleTranslation: [4, 0, 0] } as const;
-    await viewer.setDocument({ ...rig, animations: [{ ...wave, channels: [...wave.channels, channel] }] });
+    const channel = { target: { node: "root", path: "translation" }, interpolation: "linear", keys: [0, 1], values: [0, 0, 0, 4, 0, 0], cycleTranslation: [4, 0, 0] } as const;
+    const times = [...new Set([...wave.times, 0, 2])].sort((a, b) => a - b);
+    const remap = (track: (typeof wave.tracks)[number]) => ({ ...track, keys: track.keys.map((key) => times.indexOf(wave.times[key]!)) });
+    await viewer.setDocument({ ...rig, animations: [{ ...wave, times, tracks: [...wave.tracks.map(remap), { ...channel, keys: [times.indexOf(0), times.indexOf(2)] }] }] });
     viewer.setAnimation("wave");
     viewer.play();
     flush(0);

@@ -37,9 +37,8 @@ where
 impl SetSlotPositions {
     /// 🛂️ Whether the payload is well-formed: at least one position, no slot twice, finite coordinates.
     pub fn holds_invariants(&self) -> bool {
-        !self.positions.is_empty()
-            && !self.positions.iter().enumerate().any(|(at, position)| self.positions[..at].iter().any(|prior| prior.id == position.id))
-            && self.positions.iter().all(|position| position.x.is_finite() && position.y.is_finite())
+        let mut seen = std::collections::HashSet::with_capacity(self.positions.len());
+        !self.positions.is_empty() && self.positions.iter().all(|position| seen.insert(position.id.as_str())) && self.positions.iter().all(|position| position.x.is_finite() && position.y.is_finite())
     }
 
     /// 🆔️ The positioned slot ids, in payload order.

@@ -3,7 +3,7 @@ import {binary64} from "@semio-tech/framework/value/ieee754";
 // palette-indexed 8×8 raster payloads (built the same way, so the base64 matches byte for byte).
 
 import type { Wfc2dColor, Wfc2dRule, Wfc2dSlot, Wfc2dSlotEdge, Wfc2dSnapshot, Wfc2dTile } from "../../🧬️schema/📸️snapshot/🟦️.ts";
-import { WFC_2D_DOCUMENT_SCHEMA } from "../../🧬️schema/📸️snapshot/🟦️.ts";
+import { WFC_2D_DOCUMENT_SCHEMA, defaultWfc2dSolver } from "../../🧬️schema/📸️snapshot/🟦️.ts";
 
 export const ID = "terrain-ring";
 export const SEED = 88;
@@ -42,6 +42,7 @@ export function document(): Wfc2dSnapshot {
   return {
     schema: WFC_2D_DOCUMENT_SCHEMA,
     seed: BigInt(SEED),
+    solver: defaultWfc2dSolver(),
     slots: indices.map(hexSlot),
     edges: indices.map(ringEdge),
     tiles: [

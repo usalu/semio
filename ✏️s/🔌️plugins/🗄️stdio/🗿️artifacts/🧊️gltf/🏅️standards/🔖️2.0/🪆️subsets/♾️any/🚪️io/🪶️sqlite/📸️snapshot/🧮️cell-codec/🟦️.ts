@@ -22,7 +22,8 @@ export function ordinal(value:number):bigint{if(!Number.isSafeInteger(value)||va
 
 export class Write{
  private jsonNext=1n;
- private constructor(readonly projection:ArtifactSqliteProjection,readonly options:ArtifactSqliteOptions){}
+ readonly projection:ArtifactSqliteProjection;readonly options:ArtifactSqliteOptions;
+ private constructor(projection:ArtifactSqliteProjection,options:ArtifactSqliteOptions){this.projection=projection;this.options=options;}
  static async create(options:ArtifactSqliteOptions):Promise<Write>{return new Write(await ArtifactSqliteProjection.create(GLTF_SQLITE_SCHEMA,options),options)}
  async check(count:number):Promise<void>{this.projection.checkRowsAdditional(count);await artifactSqliteCheckpoint(this.options,"projectSnapshot",0,0,false)}
  async insert(table:string,cells:readonly SqliteValue[],key?:bigint):Promise<bigint>{return this.projection.insert(table,cells,key)}
@@ -49,7 +50,8 @@ export class Read{
  private readonly used=new Map<string,Set<bigint>>();
  private visits=0;
  private copied=0;
- private constructor(readonly database:SqliteDatabase,readonly options:ArtifactSqliteOptions){}
+ readonly database:SqliteDatabase;readonly options:ArtifactSqliteOptions;
+ private constructor(database:SqliteDatabase,options:ArtifactSqliteOptions){this.database=database;this.options=options;}
  static async create(database:SqliteDatabase,options:ArtifactSqliteOptions):Promise<Read>{await artifactSqliteCheckpoint(options,"reconstructSnapshot",0,0);await artifactSqliteTables(database,GLTF_SQLITE_SCHEMA,options);const read=new Read(database,options);for(const table of database.tables){const name=table.name.toLowerCase();const width=WIDTHS.find(([key])=>key===name)?.[1];if(width===undefined)throw Error("GLTF undeclared table");read.tables.set(name,table.rows);for(const row of table.rows){if(row.values.length!==width)throw Error("GLTF authored row width differs");await read.checkpoint()}}return read}
  async checkpoint():Promise<void>{if(++this.visits%256===0)await artifactSqliteCheckpoint(this.options,"reconstructSnapshot",this.visits,0)}
  private reserve(bytes:number):void{this.copied+=bytes;artifactSqliteValueBudget(this.copied,this.options)}

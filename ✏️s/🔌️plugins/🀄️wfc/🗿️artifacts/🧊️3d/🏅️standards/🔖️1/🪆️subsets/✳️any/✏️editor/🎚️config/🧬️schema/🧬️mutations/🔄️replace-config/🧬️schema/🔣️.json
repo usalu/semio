@@ -15,7 +15,13 @@
         "activeTileId",
         "cameraX",
         "cameraY",
-        "cameraZoom"
+        "cameraZoom",
+        "orbitDistance",
+        "orbitPitch",
+        "orbitTargetX",
+        "orbitTargetY",
+        "orbitTargetZ",
+        "orbitYaw"
       ],
       "properties": {
         "cameraX": {
@@ -87,6 +93,96 @@
             },
             "group": "target",
             "order": 40
+          }
+        },
+        "orbitTargetX": {
+          "type": "number",
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Orbit target X",
+              "de": "Orbit-Ziel X"
+            },
+            "step": 0.1,
+            "precision": 3,
+            "group": "orbit",
+            "order": 50
+          }
+        },
+        "orbitTargetY": {
+          "type": "number",
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Orbit target Y",
+              "de": "Orbit-Ziel Y"
+            },
+            "step": 0.1,
+            "precision": 3,
+            "group": "orbit",
+            "order": 60
+          }
+        },
+        "orbitTargetZ": {
+          "type": "number",
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Orbit target Z",
+              "de": "Orbit-Ziel Z"
+            },
+            "step": 0.1,
+            "precision": 3,
+            "group": "orbit",
+            "order": 70
+          }
+        },
+        "orbitYaw": {
+          "type": "number",
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Orbit heading",
+              "de": "Orbit-Richtung"
+            },
+            "step": 0.1,
+            "precision": 3,
+            "group": "orbit",
+            "order": 80
+          }
+        },
+        "orbitPitch": {
+          "type": "number",
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Orbit elevation",
+              "de": "Orbit-Neigung"
+            },
+            "step": 0.1,
+            "precision": 3,
+            "group": "orbit",
+            "order": 90
+          }
+        },
+        "orbitDistance": {
+          "type": "number",
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Orbit distance",
+              "de": "Orbit-Abstand"
+            },
+            "step": 0.1,
+            "precision": 3,
+            "group": "orbit",
+            "order": 100
           }
         }
       },

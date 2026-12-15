@@ -3,7 +3,7 @@ import {awaitBrokerHeadroomV1} from "../🛰️broker/🟦️.ts";
 import {laneMessageV1} from "../🚪️launch/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1,type AdmitFactsV1} from "../🔏️key/🟦️.ts";
 import type {FleetHoldV1} from "../🛰️fleet/🟦️.ts";
-import {ADMISSION_BOUNDS_V1} from "../🔁️refused-unit/🟦️.ts";
+import {ADMISSION_BOUNDS_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
 type Kind="tempfail"|"slotTimeout"|"aloneTimeout"|"headroomTimeout"|"claimParked"|"claimLostAfterPark"|"recheckHit";

@@ -48,6 +48,14 @@ impl ArtifactPack for WorksheetPin {
         let (record, _) = store::pack_rt::decode_document(&inner, &Self::__dsl_spec(), options)?;
         Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        let (envelope, inner) = store::semio_format::unwrap_binary_source(source).map_err(|error| store::PackError::from(error.into_value_error()))?;
+        if !envelope.matches_identity(Self::envelope_id(), store::semio_format::Component::Pack, 1) {
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "worksheet pin Pack envelope mismatch").into());
+        }
+        let (record, _) = store::pack_rt::decode_document_from_source(&inner, &Self::__dsl_spec(), options)?;
+        Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
+    }
 
     fn record_spec() -> Option<RecordSpec> {
         Some(Self::__dsl_spec())

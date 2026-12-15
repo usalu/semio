@@ -111,10 +111,12 @@ export class FakeDirectoryWebSocket {
   onmessage: ((event: { data: string }) => void) | null = null;
   onclose: ((event: { code: number }) => void) | null = null;
   onerror: (() => void) | null = null;
+  readonly protocols?: string | string[];
   constructor(
     url: string,
-    readonly protocols?: string | string[],
+    protocols?: string | string[],
   ) {
+    this.protocols = protocols;
     this.url = url;
     FakeDirectoryWebSocket.instances.push(this);
   }

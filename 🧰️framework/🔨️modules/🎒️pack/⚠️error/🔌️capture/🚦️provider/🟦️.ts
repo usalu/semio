@@ -7,7 +7,8 @@ export type ReservationResult=Readonly<{kind:null;value:TransportReservation}>|R
 /** 📦️ Success releases unused capacity; failure transfers the already admitted cell without reserving again. */
 export class TransportReservation{
  #active=true;
- constructor(readonly category:PackTransportCategory,readonly retry:"never"|"transient",private readonly cell:CaptureCell,private readonly storage:CaptureStorage,private readonly admission:CaptureAdmission,private readonly before:bigint){}
+ readonly category:PackTransportCategory;readonly retry:"never"|"transient";private readonly cell:CaptureCell;private readonly storage:CaptureStorage;private readonly admission:CaptureAdmission;private readonly before:bigint;
+ constructor(category:PackTransportCategory,retry:"never"|"transient",cell:CaptureCell,storage:CaptureStorage,admission:CaptureAdmission,before:bigint){this.category=category;this.retry=retry;this.cell=cell;this.storage=storage;this.admission=admission;this.before=before;}
  publish(source:Error):CapturedTransport{
   if(!this.#active)throw new Error("transport reservation already consumed");
   this.#active=false;this.cell.source=source;this.cell.references=1;

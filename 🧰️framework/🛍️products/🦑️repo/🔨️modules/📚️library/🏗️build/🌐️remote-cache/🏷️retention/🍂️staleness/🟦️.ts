@@ -13,8 +13,8 @@ export type StalenessReasonV1="edited"|"deleted"|"toolchain"|"extern"|"unreached
 /** 🚦️ The verdict on one entry: `live` (current against the tree), `grace` (stored within the grace, never retired), `stale` with the cause at the root of its chain (the source or toolchain that went stale), `unreached` (a registry or standard library entry no live entry consumes) or `undeclared` (not judged here). */
 export type StalenessVerdictV1=Readonly<{state:"live"|"grace"|"stale"|"unreached"|"undeclared";reason?:StalenessReasonV1;detail?:string;cause?:StaleCauseV1}>;
 
-/** 🗂️ The inputs of one judgement: the clock and grace, the digest of a tree file (`null` when it is gone), the toolchain identities that are the fleet's (`undefined` judges no toolchain) and the tombstones: the output blobs enforce retired for stale content, each with the cause that keeps it stale. */
-export type StalenessInputV1=Readonly<{now:number;graceMilliseconds:number;unreachedGraceMilliseconds?:number;digest:(path:string)=>Promise<string|null>;toolchains?:ReadonlySet<string>|undefined;retired?:Readonly<{get(blob:string):StaleCauseV1|undefined;values():Iterable<StaleCauseV1>}>|undefined;signal?:AbortSignal|undefined;turn?:()=>Promise<void>|undefined}>;
+/** 🗂️ The inputs of one judgement: the clock and grace, the keys of the entries that are roots by explicit authority (an authenticated source cut retains them and, transitively, the entries they consume), the digest of a tree file (`null` when it is gone), the toolchain identities that are the fleet's (`undefined` judges no toolchain) and the tombstones: the output blobs enforce retired for stale content, each with the cause that keeps it stale. */
+export type StalenessInputV1=Readonly<{now:number;graceMilliseconds:number;unreachedGraceMilliseconds?:number;digest:(path:string)=>Promise<string|null>;toolchains?:ReadonlySet<string>|undefined;retired?:Readonly<{get(blob:string):StaleCauseV1|undefined;values():Iterable<StaleCauseV1>}>|undefined;roots?:ReadonlySet<string>|undefined;signal?:AbortSignal|undefined;turn?:()=>Promise<void>|undefined}>;
 
 type Stale=Readonly<{reason:StalenessReasonV1;detail:string;cause:StaleCauseV1}>;
 
@@ -89,7 +89,7 @@ export async function judgeStalenessIndexV1(index:RemoteCacheIndexV1,input:Stale
    }
    visiting[row]=0;settled.set(row,verdict);return verdict;
   };
-  const rooted=(row:number):boolean=>{const kind=index.declaredKindOf(row);return index.sourceIds(row).length>0||kind==="stage-output"||kind==="graph"||kind==="input-manifest";};
+  const rooted=(row:number):boolean=>{const kind=index.declaredKindOf(row);return index.sourceIds(row).length>0||kind==="stage-output"||kind==="graph"||kind==="input-manifest"||input.roots?.has(index.key(row))===true;};
   const young=(row:number):boolean=>input.now-(index.storedAtOf(row)??0)<input.graceMilliseconds,state=new Uint8Array(index.extent),reached=new Uint8Array(index.extent),order=new Int32Array(rows.length),pending:number[]=[];
   let ordered=0;const decide=(row:number,verdict:StalenessVerdictV1):void=>{index.judge(row,verdict);state[row]=1;order[ordered++]=row;};
   for(const row of rows){

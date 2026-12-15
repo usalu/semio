@@ -6,7 +6,8 @@ import {dirname,join,posix,relative} from "node:path";
 import fixture from "./🔣️.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
 import {snapshotInClosureV1} from "../../⏩️advance/🟦️.ts";
-import {snapshotDependencyScopeRootsV1,snapshotEffectiveLimitsV1,snapshotEnumerateV1,snapshotWorkspaceRootsV1,type SnapshotPolicyV1} from "../../🟦️.ts";
+import {snapshotDependencyScopeRootsV1,snapshotEffectiveLimitsV1,snapshotEnumerateV1,snapshotWorkspaceRootsV1} from "../../🟦️.ts";
+import {type SnapshotPolicyV1} from "../../🪨️lane-store/🟦️.ts";
 import {readJavascriptLockScopesV1,requireJavascriptLocksInSyncV1} from "../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts";
 
 const limits={...policy,...fixture.policy} as unknown as SnapshotPolicyV1;

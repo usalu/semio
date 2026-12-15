@@ -275,6 +275,13 @@ export function exactReadsV1(info:string,cwd:string,recorded:readonly string[]):
  try{if(existsSync(info))for(const dependency of parseDepInfoV1(readFileSync(info,"utf8")).dependencies)add(resolve(cwd,dependency));}catch{}
  return[...found];
 }
+/** 🧷️ The files whose size and time decide a verdict beyond the arguments: the source of the unit, its dependency file (it appears after the first local compile) and the manifest of its package; none for arguments the scan itself declines. */
+export function offloadWitnessPathsV1(args:readonly string[],environment:Environment,cwd:string):readonly string[]{
+ const pass=scan(args);
+ if("declined" in pass||pass.source===undefined||pass.outDir===undefined)return[];
+ const manifest=environment.CARGO_MANIFEST_DIR;
+ return[resolve(cwd,pass.source),join(resolve(cwd,pass.outDir),pass.crate+pass.extra+".d"),...manifest===undefined||!isAbsolute(manifest)?[]:[join(manifest,"Cargo.toml")]];
+}
 /** 📐️ Plans one offloaded compilation from the compiler arguments (response files already expanded), the environment of the call and its working directory; a unit that cannot be made path-independent is declined with the reason, never offloaded half-mapped. A self-contained manifest also ships non-Rust files under its `src`, and an extern of `semio_os_kernel_dsl_derive` stays local. */
 export function planOffloadV1(input:Readonly<{args:readonly string[];environment:Environment;cwd:string;recorded?:readonly string[];before?:(plan:Pass)=>void}>):OffloadPlanV1|OffloadDeclineV1{
  const {args,environment,cwd}=input,pass=scan(args);

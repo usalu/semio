@@ -22,7 +22,7 @@ import { taxonomyContractFilenames, taxonomyMappedFilename } from "../../../🧹
  * `priority: "medium"`, never `"high"` — `VerifyScript.runGate`'s `dissolveBreaches` block (where these
  * are also wired in) filters to `priority === "high"` before throwing, so these five rules census the
  * fleet without failing the gate for the ~14 concurrent agents already running against it
- * (📌️important.md). Wave 3 (mass plugin migration) is what fixes what these rules find; Wave 5 flips
+ * (see the ticket notes). Wave 3 (mass plugin migration) is what fixes what these rules find; Wave 5 flips
  * them to `"high"` once migration lands, the same staging `policyPluginRootShapeBreaches` itself used.
  */
 const POLICY_APA_PLUGINS_ROOT = "✏️s/🔌️plugins";

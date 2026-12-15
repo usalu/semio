@@ -1,0 +1,16 @@
+BEFORE olive-tree 1:500 calm | elevation iou 0.994 h 0.0375 | front iou 0.992 h 0.0375 | plan iou 0.997 h 0.0265 PASS
+BEFORE olive-tree 1:500 windy | elevation iou 0.993 h 0.0375 | front iou 0.992 h 0.0375 | plan iou 0.997 h 0.0265 PASS
+BEFORE olive-tree 1:500 fruit-laden | elevation iou 0.994 h 0.0375 | front iou 0.992 h 0.0375 | plan iou 0.997 h 0.0265 PASS
+BEFORE olive-tree 1:500 storm | elevation iou 0.993 h 0.0375 | front iou 0.991 h 0.0562 | plan iou 0.995 h 0.0375 PASS
+BEFORE olive-tree 1:200 calm | elevation iou 0.993 h 0.0474 | front iou 0.995 h 0.0474 | plan iou 0.989 h 0.0480 PASS
+BEFORE olive-tree 1:200 windy | elevation iou 0.992 h 0.0474 | front iou 0.982 h 0.1186 MISS | plan iou 0.987 h 0.0641 MISS FAIL
+BEFORE olive-tree 1:200 fruit-laden | elevation iou 0.992 h 0.0474 | front iou 0.985 h 0.0975 MISS | plan iou 0.988 h 0.0571 FAIL
+BEFORE olive-tree 1:200 storm | elevation iou 0.992 h 0.0546 | front iou 0.960 h 0.3075 MISS | plan iou 0.985 h 0.1074 MISS FAIL
+BEFORE olive-tree 1:100 calm | elevation iou 0.999 h 0.0265 | front iou 0.998 h 0.0286 | plan iou 0.999 h 0.0112 PASS
+BEFORE olive-tree 1:100 windy | elevation iou 0.998 h 0.0323 MISS | front iou 0.982 h 0.1202 MISS | plan iou 0.997 h 0.0505 MISS FAIL
+BEFORE olive-tree 1:100 fruit-laden | elevation iou 0.998 h 0.0375 MISS | front iou 0.987 h 0.1243 MISS | plan iou 0.997 h 0.0452 MISS FAIL
+BEFORE olive-tree 1:100 storm | elevation iou 0.998 h 0.0488 MISS | front iou 0.954 h 0.4839 MISS | plan iou 0.993 h 0.1037 MISS FAIL
+BEFORE olive-tree 1:50 calm | elevation iou 0.999 h 0.0133 | front iou 0.999 h 0.0146 | plan iou 0.999 h 0.0114 PASS
+BEFORE olive-tree 1:50 windy | elevation iou 0.999 h 0.0286 MISS | front iou 0.983 h 0.1433 MISS | plan iou 0.997 h 0.0319 MISS FAIL
+BEFORE olive-tree 1:50 fruit-laden | elevation iou 0.999 h 0.0286 MISS | front iou 0.987 h 0.1444 MISS | plan iou 0.998 h 0.0252 MISS FAIL
+BEFORE olive-tree 1:50 storm | elevation iou 0.999 h 0.0202 MISS | front iou 0.955 h 0.4425 MISS | plan iou 0.993 h 0.0863 MISS FAIL

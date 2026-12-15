@@ -269,7 +269,7 @@ fn advance_binding<T:RetireOwned,B:OwnedFieldReceiving<T>>(cx:&mut StepContext<'
  let demand=binding.demands(source,4096)?;
  match binding.select_advance(source,4096,cx.fuel_remaining())?{
   OwnedAdvanceSelection::Local{..}=>{effected(cx,demand,|effect|binding.advance_local(source,4096,effect),primary)?;},
-  OwnedAdvanceSelection::Nested=>receive_progress(cx,demand,|native,maximum,grant|match native.source_witness(){Ok(witness)=>binding.advance_nested(source,native,witness,4096,maximum,grant),Err(error)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})})?,
+  OwnedAdvanceSelection::Nested{..}=>receive_progress(cx,demand,|native,maximum,grant|match native.source_witness(){Ok(witness)=>binding.advance_nested(source,native,witness,4096,maximum,grant),Err(error)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})})?,
  }
  Ok(())
 }

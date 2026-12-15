@@ -10,6 +10,7 @@ description = "The pure core of repo doctor: policy, rule catalogue, analysis, r
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-image-detach = { path = "../../../../../../../../🔨️modules/🏃️process/💿️image-detach/📦️packages/🦀️rust" }
 semio-framework-io-ordered-json = { path = "../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
 semio-framework-schema-validator.workspace = true
 

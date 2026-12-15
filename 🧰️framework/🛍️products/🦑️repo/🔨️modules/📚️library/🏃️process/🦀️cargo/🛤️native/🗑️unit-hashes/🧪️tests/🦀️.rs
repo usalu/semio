@@ -4,7 +4,7 @@
 use super::*;
 use semio_framework_repo_cargo_lanes as lanes;
 use semio_framework_repo_cargo_unit_hashes_policy::SCHEMA;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::cell::Cell;
 use std::io::Write;
 use std::sync::{Mutex, MutexGuard};
@@ -1530,6 +1530,59 @@ fn the_bound_of_live_entries_agrees_with_the_python_oracle() {
 }
 
 #[test]
+fn session_pins_answer_every_shared_vector_the_python_oracle_agrees_and_the_policy_equals_the_vectors() {
+    let vectors = fixture("pins.json");
+    for (name, key) in [("pinKeyCharacters", "pinKeyCharacters"), ("pinMaximumFileBytes", "pinMaximumFileBytes"), ("pinTtlMilliseconds", "pinTtlMilliseconds")] {
+        assert_eq!(vectors["policy"][name].as_u64(), Some(number_of("retire", key)), "{name}");
+    }
+    let oracle = run_oracle("🐍️pins.py", vectors.clone());
+    for (index, case) in vectors["cases"].as_array().unwrap().iter().enumerate() {
+        let now = case["now"].as_u64().unwrap();
+        let files: Vec<retire::PinFile> = case["files"].as_array().unwrap().iter().map(|file| {
+            let body = file["body"].as_str().unwrap().to_owned();
+            retire::PinFile { name: file["name"].as_str().unwrap().to_owned(), modified_ms: now - file["ageMs"].as_u64().unwrap(), size: body.len() as u64 + file["padBytes"].as_u64().unwrap_or(0), body }
+        }).collect();
+        let keys: Vec<String> = retire::pinned_keys(&files, now).into_iter().collect();
+        assert_eq!(json!(keys), case["expected"], "{}", case["name"]);
+        assert_eq!(oracle[index], case["expected"], "oracle {}", case["name"]);
+    }
+}
+
+fn number_of(group: &str, name: &str) -> u64 { policy()[group][name].as_u64().expect("policy number") }
+
+#[test]
+fn a_retirement_pass_never_removes_an_entry_a_live_session_pinned() {
+    let (root, workspace, cas) = (scratch("pins-root"), scratch("pins-tree"), scratch("pins-cas"));
+    std::fs::create_dir_all(workspace.join("src")).unwrap();
+    std::fs::write(workspace.join("src/gone.rs"), "fn gone() {}").unwrap();
+    let store = semio_framework_repo_cas_reclaim::Store::new(&cas);
+    let now = lanes::now_ms();
+    let stale = |key: &str, object: char| {
+        let directory = root.join("e").join(&key[..2]).join(key);
+        std::fs::create_dir_all(&directory).unwrap();
+        let digest = object.to_string().repeat(64);
+        let path = store.object_path(&digest); std::fs::create_dir_all(path.parent().unwrap()).unwrap(); std::fs::write(&path, b"x").unwrap();
+        std::fs::File::options().write(true).open(&path).unwrap().set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(30 * 86_400)).unwrap();
+        let entry = json!({"createdMs": now - 10_000_000, "outputs": [{"sha256": digest}], "retention": {"version": 2, "kind": "rust-unit", "toolchain": "t", "sources": [{"path": "src/gone.rs", "sha256": "0".repeat(64)}], "externs": []}});
+        std::fs::write(directory.join("000000000000001-aaaaaa.json"), entry.to_string()).unwrap();
+        directory
+    };
+    let (held, free) = (stale(&"a".repeat(64), 'a'), stale(&"b".repeat(64), 'b'));
+    std::fs::create_dir_all(root.join("i")).unwrap();
+    std::fs::write(root.join("i/session.jsonl"), format!("{}\n", "a".repeat(64))).unwrap();
+    let skipped = Cell::new(0u64);
+    let note = |count: u64| skipped.set(skipped.get() + count);
+    let options = |mode: &'static str| retire::Options { cut_base: None, workspace: &workspace, store: &store, now_ms: now, mode, cancelled: &|| false, skipped: &note };
+    let planned = retire::retire(&root, &options("dry-run"));
+    assert_eq!((planned.would_remove, planned.pinned), (1, 1), "{planned:?}");
+    let done = retire::retire(&root, &options("enforce"));
+    assert_eq!((done.removed_keys, done.pinned), (1, 1), "{done:?}");
+    assert!(held.exists() && !free.exists(), "the pinned entry stays, the unpinned stale one goes");
+    assert!(store.object_path(&"a".repeat(64)).exists() && !store.object_path(&"b".repeat(64)).exists(), "the objects of a pinned entry stay with it, the reclaim takes only the objects of removed entries");
+    for path in [&root, &workspace, &cas] { std::fs::remove_dir_all(path).ok(); }
+}
+
+#[test]
 fn a_retirement_pass_removes_the_stale_entry_only_in_enforce_mode_and_keeps_live_and_undeclared_ones() {
     let (root, workspace, cas) = (scratch("retire-root"), scratch("retire-tree"), scratch("retire-cas"));
     std::fs::create_dir_all(workspace.join("src")).unwrap();
@@ -1550,7 +1603,7 @@ fn a_retirement_pass_removes_the_stale_entry_only_in_enforce_mode_and_keeps_live
     let (live, stale, plain) = (write("live", Some(&sha), 'a'), write("stale", Some(&"0".repeat(64)), 'b'), write("plain", None, 'c'));
     let skipped = Cell::new(0u64);
     let note = |count: u64| skipped.set(skipped.get() + count);
-    let options = |mode: &'static str| retire::Options { workspace: &workspace, store: &store, now_ms: now, mode, cancelled: &|| false, skipped: &note };
+    let options = |mode: &'static str| retire::Options { cut_base: None, workspace: &workspace, store: &store, now_ms: now, mode, cancelled: &|| false, skipped: &note };
     let planned = retire::retire(&root, &options("dry-run"));
     assert_eq!((planned.scanned, planned.would_remove, planned.removed_keys, planned.stale.get("edited").copied()), (3, 1, 0, Some(1)), "{planned:?}");
     assert!(stale.exists());
@@ -1653,4 +1706,66 @@ fn the_session_cap_frees_the_oldest_first_and_the_python_oracle_agrees() {
         assert_eq!(&plan, expect, "case {index}");
         assert_eq!(json!(plan), oracle[index], "oracle case {index}");
     }
+}
+
+/// ✂️ The shared vectors of the TypeScript cut retention (`cut-retention.json`, minus the key budget scenario that the TypeScript test sets per call; the scenario whose entry claims a late creation is checked on the cut alone, because the Rust pass keeps a freshly stored entry for its grace) decide the Rust retire pass alike: only a valid, unexpired and well-sized cut retains its dependency graph.
+#[test]
+fn only_valid_unexpired_source_cuts_retain_their_dependency_graph_like_the_typescript_pass() {
+    let cases: Value = serde_json::from_str(include_str!("../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🪢️supersession/🧪️tests/cut-retention.json")).unwrap();
+    let sha = |text: &str| semio_framework_hash::sha256_hex(text.as_bytes());
+    for case in cases.as_array().unwrap().iter().filter(|case| case["maximumKeys"].as_u64() != Some(0)) {
+        let (workspace, base, cache, cas) = (scratch("cut-tree"), scratch("cut-base"), scratch("cut-cache"), scratch("cut-cas"));
+        let store = semio_framework_repo_cas_reclaim::Store::new(&cas);
+        let (ledger, age) = ("cut ledger", case["age"].as_u64().unwrap());
+        let digest = sha(ledger);
+        let root = base.join(&digest[..12]);
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(workspace.join("source"), "changed").unwrap();
+        std::fs::write(root.join("source"), "cut").unwrap();
+        std::fs::write(root.join(".snapshot.rows"), ledger).unwrap();
+        let receipt = if case["oversized"].as_bool() == Some(true) { "x".repeat(65537) } else { json!({"version": 1, "origin": workspace.to_string_lossy(), "digest": if case["valid"].as_bool().unwrap() { digest.clone() } else { sha("other") }, "files": 1, "links": 0, "bytes": 3}).to_string() };
+        std::fs::write(root.join(".snapshot.json"), receipt).unwrap();
+        let created = if case["claimed"].as_bool() == Some(true) { 1 + age } else { 1 };
+        for name in ["root", "dependency", "unrelated"] {
+            let key = sha(name);
+            let directory = cache.join("e").join(&key[..2]).join(&key);
+            std::fs::create_dir_all(&directory).unwrap();
+            let is_root = name == "root";
+            let mut entry = json!({"key": key, "createdMs": created, "retention": {"version": 2, "kind": "rust-unit", "self": key, "toolchain": sha("tool"), "sources": if is_root { json!([{"path": "source", "sha256": sha("cut")}]) } else { json!([]) }, "externs": [], "units": if is_root { json!([sha("dependency")]) } else { json!([]) }}, "outputs": []});
+            if is_root { entry["cut"] = json!({"root": root.to_string_lossy(), "digest": digest, "publishedMs": 1}); }
+            std::fs::write(directory.join("entry.json"), entry.to_string()).unwrap();
+        }
+        if case["claimed"].as_bool() == Some(true) {
+            let cut = retire::cut::Cut { root: root.clone(), digest: digest.clone(), published_ms: 1 };
+            assert!(!retire::cut::valid(&base, &workspace.to_string_lossy(), &cut, 1 + age), "{}", case["name"]);
+            for path in [&workspace, &base, &cache, &cas] { std::fs::remove_dir_all(path).ok(); }
+            continue;
+        }
+        let note = |_: u64| ();
+        retire::retire(&cache, &retire::Options { cut_base: Some(&base), workspace: &workspace, store: &store, now_ms: 1 + age, mode: "enforce", cancelled: &|| false, skipped: &note });
+        let mut remaining: Vec<&str> = ["root", "dependency", "unrelated"].into_iter().filter(|name| { let key = sha(name); cache.join("e").join(&key[..2]).join(&key).exists() }).collect();
+        remaining.sort();
+        assert_eq!(remaining, case["remaining"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect::<Vec<_>>(), "{}", case["name"]);
+        for path in [&workspace, &base, &cache, &cas] { std::fs::remove_dir_all(path).ok(); }
+    }
+}
+
+
+#[test]
+fn a_fresh_recorded_size_is_reused_without_walking_the_lane_and_a_stale_one_is_measured_again() {
+    let _serial = serial();
+    let root = scratch("fresh-size");
+    let now = lanes::now_ms();
+    let fresh = policy()["apply"]["measureFreshMilliseconds"].as_u64().unwrap();
+    let paths = lanes::lane_paths(&root, "pfresh").unwrap();
+    std::fs::create_dir_all(paths.build.join("debug")).unwrap();
+    std::fs::write(paths.build.join("debug").join("libx.rlib"), vec![0u8; 5000]).unwrap();
+    let record = lanes::LaneRecord { version: 1, id: "pfresh".to_owned(), created_ms: now - 1000, used_ms: Some(now - 100_000), ..Default::default() };
+    lanes::write_atomic(&paths.metadata, &serde_json::to_string(&record).unwrap()).unwrap();
+    let first = apply::list_lanes(&root, now).remove(0).bytes;
+    assert!(first >= 5000);
+    std::fs::write(paths.build.join("debug").join("liby.rlib"), vec![0u8; 100_000]).unwrap();
+    assert_eq!(apply::list_lanes(&root, now + fresh - 1).remove(0).bytes, first);
+    assert!(apply::list_lanes(&root, now + fresh + 1).remove(0).bytes >= first + 100_000);
+    std::fs::remove_dir_all(&root).unwrap();
 }

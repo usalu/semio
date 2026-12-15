@@ -21,3 +21,13 @@ export function planBuildGraphSelectionRetirementV1(value:unknown):readonly stri
  for(const unit of[...plan.units].sort((a,b)=>a.newestMs-b.newestMs||(a.identity<b.identity?-1:a.identity>b.identity?1:0))){if(remaining<=plan.targetBytes)break;if(unit.references.length||!unit.bytes)continue;selected.push(unit.identity);remaining-=unit.bytes;}
  return Object.freeze(selected);
 }
+/** ♻️ Selects the owner checkpoint generations a pass retires: every generation with bytes that no living holder (or the caller) names, oldest first (ties by identity), unless written within the protected idle time; with no living holder only the newest written generation stays.
+ * @see ../🗂️members/🧪️tests/♻️superseded-progress/🟦️.ts */
+export function planSupersededProgressRetirementV1(value:unknown):readonly string[]{
+ if(validateJsonSchemaSubset(schema.definitions.ProgressPlan,value,schema).length)throw refuseCachingV1("invalid","storage.closed-progress-retirement-plan-required");
+ const plan=value as Readonly<{nowMs:number;protectedMs:number;scopes:readonly Readonly<{identity:string;bytes:number;newestMs:number;holder:"live"|"dead"|"unknown"|"none"}>[]}>,identities=new Set<string>();
+ for(const scope of plan.scopes){if(identities.has(scope.identity))throw refuseCachingV1("invalid","storage.unique-progress-identity-required");identities.add(scope.identity);}
+ const order=(a:{newestMs:number;identity:string},b:{newestMs:number;identity:string})=>a.newestMs-b.newestMs||(a.identity<b.identity?-1:a.identity>b.identity?1:0);
+ const current=plan.scopes.some(scope=>scope.holder==="live")?undefined:[...plan.scopes].sort(order).at(-1);
+ return Object.freeze(plan.scopes.filter(scope=>scope.holder!=="live"&&scope!==current&&scope.bytes>0&&plan.nowMs-scope.newestMs>=plan.protectedMs).sort(order).map(scope=>scope.identity));
+}

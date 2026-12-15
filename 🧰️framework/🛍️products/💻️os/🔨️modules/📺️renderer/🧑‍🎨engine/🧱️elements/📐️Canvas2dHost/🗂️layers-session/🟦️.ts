@@ -59,15 +59,21 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private readonly onCameraChange: (camera: CanvasCamera, origin: "tick" | "gesture") => void;
   private readonly onPointer?: CanvasPointerDispatch;
 
+  private readonly readFraming?: () => Canvas2dFraming | null | undefined;
+  private readonly readSelectionMode?: () => MergeMode | undefined;
+  private readonly readInsets?: () => Canvas2dFrameInsets | undefined;
   constructor(
     readLayersJson: () => string,
     camera: CanvasCamera,
     onCameraChange: (camera: CanvasCamera, origin: "tick" | "gesture") => void,
     onPointer?: CanvasPointerDispatch,
-    private readonly readFraming?: () => Canvas2dFraming | null | undefined,
-    private readonly readSelectionMode?: () => MergeMode | undefined,
-    private readonly readInsets?: () => Canvas2dFrameInsets | undefined,
+    readFraming?: () => Canvas2dFraming | null | undefined,
+    readSelectionMode?: () => MergeMode | undefined,
+    readInsets?: () => Canvas2dFrameInsets | undefined,
   ) {
+    this.readFraming = readFraming;
+    this.readSelectionMode = readSelectionMode;
+    this.readInsets = readInsets;
     this.readLayersJson = readLayersJson;
     this.camera = camera;
     this.onCameraChange = onCameraChange;

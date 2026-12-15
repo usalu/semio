@@ -8,7 +8,7 @@ fn the_default_pane_config_snaps_to_a_visible_unit_grid() {
     let config = Grid2dWindowConfig::default();
     assert_eq!(config.camera_zoom, 1.0);
     assert!(config.grid_visible && config.grid_snap_enabled);
-    assert!(config.active_tile_id.is_empty() && config.solve_json.is_empty());
+    assert!(config.active_tile_id.is_empty());
 }
 
 #[test]
@@ -29,7 +29,7 @@ fn the_two_panes_own_two_distinct_config_instances() {
 
 #[test]
 fn the_config_round_trips_through_its_text_and_pack_envelopes() {
-    let config = Grid2dWindowConfig { camera_x: 3.0, camera_y: -2.0, camera_zoom: 1.5, grid_visible: false, grid_snap_enabled: false, grid_factor: 8.0, active_tile_id: "empty".into(), solve_json: "{}".into() };
+    let config = Grid2dWindowConfig { camera_x: 3.0, camera_y: -2.0, camera_zoom: 1.5, grid_visible: false, grid_snap_enabled: false, grid_factor: 8.0, active_tile_id: "empty".into() };
     let text = <Grid2dWindowConfig as pack::snapshot::ArtifactDsl>::print_dsl(&config);
     assert_eq!(<Grid2dWindowConfig as pack::snapshot::ArtifactDsl>::parse_dsl(&text).expect("config dsl parses"), config);
     let bytes = <Grid2dWindowConfig as pack::snapshot::ArtifactPack>::encode_pack(&config);

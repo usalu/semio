@@ -1,6 +1,6 @@
 /** 🪨️ Contract: a loose git object that exists here with other bytes than the inbound entry is the same object (the path is its id): the inbound bytes replace it without a conflict record, a kept copy, a `kept` event or a publish back, so a backlog of them costs one blob read each and never fills the conflict ledger.
  * @see ../🛬️materialise/🟦️.ts
- * @see ../⚙️engine/🛬️follow/🦀️.rs */
+ * @see ../🛬️engine-follow/🦀️.rs */
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";

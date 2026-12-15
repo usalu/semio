@@ -854,6 +854,7 @@
       "typecheck": "none",
       "files": [
         "💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/⌛️wait/🟦️.ts",
+        "💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🎚️signal/🟦️.ts",
         "💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/🧪️tests/⏳️busy-funding/🟦️.ts",
         "💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/🧹️foreign-names/🧪️tests/🟦️.ts",
         "💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🧪️tests/🆔️identity/🟦️.ts",

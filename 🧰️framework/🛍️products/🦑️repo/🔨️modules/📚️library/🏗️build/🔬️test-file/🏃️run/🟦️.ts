@@ -23,6 +23,7 @@ import {createTestFileCargoCountStreamV1} from "../🧭️runner/🟦️.ts";
 import {CARGO_PREPARATION_CEILING_FACTOR_V1,cargoTestArgumentsV1,cargoTestDeadlineV1} from "./🦀️cargo-phases/🟦️.ts";
 import {CARGO_PHASE_REQUEST_ENVIRONMENT_V1,runNativeCargoTestFileV1,type NativeCargoVerdictV1} from "./🦀️cargo-phases/native.ts";
 import type {TestFileRemoteOutcomeV1,TestFileRemoteV1} from "../🌐️remote/🟦️.ts";
+import {testFileRemoteGraceMsV1,testFileSettleWithinV1} from "../🌐️remote/⏳️grace/🟦️.ts";
 import type {TestFileCapacityExpiredV1,TestFileCapacityV1} from "../🛂️capacity/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import {testFileRunningTestV1} from "../🧵️pool/🟦️.ts";
@@ -182,7 +183,8 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
   let stopped=false,teeing=false;
   const announced=new Set<string>(),needed=new Map<string,ReturnType<typeof ensureTestFileNeedsV1>>(),remoted=new Map<string,"ran"|"local"|"refused">(),offers=new Map<string,Promise<TestFileRemoteOutcomeV1>>(),rawError=process.stderr.write.bind(process.stderr),laneNotice=(line:string):void=>{if(teeing)rawError(line+"\n");else notice(line);};
   const settled=new Set<string>(),stays=new Set<string>(),files=[...new Set(routes.filter(route=>route.runsOnHost).map(route=>route.file))],budgetOf=(file:string):number=>testFileBudgetMsV1(routes,file,tables,rules);
-  const ask=(file:string):Promise<TestFileRemoteOutcomeV1>=>ports.remote!(file,budgetOf(file),{language:options.language,notice:laneNotice,output:text=>{rawError(text);},tag:files.length>1?`${files.indexOf(file)+1}/${files.length} `:""});
+  const stops=new Map<string,AbortController>(),stopOf=(file:string):AbortController=>{let stop=stops.get(file);if(stop===undefined){stop=new AbortController();stops.set(file,stop);}return stop;};
+  const ask=(file:string):Promise<TestFileRemoteOutcomeV1>=>ports.remote!(file,budgetOf(file),{language:options.language,notice:laneNotice,output:text=>{rawError(text);},tag:files.length>1?`${files.indexOf(file)+1}/${files.length} `:"",signal:stopOf(file).signal});
   const width=ports.remote===undefined||options.bail?1:Math.min(ports.remote.parallel??1,files.length);
   if(ports.remote!==undefined&&width>1){
    const settlers=new Map<string,(outcome:TestFileRemoteOutcomeV1)=>void>();
@@ -195,6 +197,25 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    const lane=async():Promise<void>=>{for(;;){const file=files[cursor++];if(file===undefined||lanes.abandoned)return;settlers.get(file)!(await ask(file).catch((error:unknown):TestFileRemoteOutcomeV1=>({kind:"local",reason:"remote-failed-local-redo",detail:String(error instanceof Error?error.message:error).slice(0,rules.limits.errorCharacters),attempted:true})));}};
    for(let count=0;count<width;count++)void lane();
   }
+  const adopt=(route:TestFileRouteV1,outcome:Extract<TestFileRemoteOutcomeV1,{kind:"ran"}>):void=>{
+   remoted.set(route.file,"ran");
+     for(let at=rows.length-1;at>=0;at--)if(rows[at]!.file===route.file)rows.splice(at,1);
+     if(outcome.output!=="")process.stderr.write(outcome.output.endsWith("\n")?outcome.output:outcome.output+"\n");
+     notice(testFileTextV1(options.language,"run.remote-done",{file:route.file,origin:outcome.origin,seconds:outcome.seconds}));
+     const remoteRows:TestFileRowV1[]=outcome.result.files.map(row=>{
+      if(!options.remoteOnly||row.status==="failed"||row.status==="passed"&&!row.unverified?.length)return {...row,ranOn:outcome.origin};
+      const reason=row.error??(row.status==="passed"?"unverified remote receipt":`remote receipt ${row.status}`);
+      return {...row,status:"failed" as const,error:testFileTextV1(options.language,"run.remote-required",{file:row.file,reason}),ranOn:outcome.origin};
+     });
+     if(options.remoteOnly)for(const expected of routes.filter(item=>item.file===route.file)){
+      if(!remoteRows.some(row=>row.file===expected.file&&row.mode===expected.mode&&row.table===expected.table&&row.suite===expected.suite)){
+       const error=testFileTextV1(options.language,"run.remote-required",{file:expected.file,reason:"missing remote receipt"});
+       remoteRows.push({file:expected.file,mode:expected.mode,table:expected.table,suite:expected.suite,status:"failed",seconds:0,error,ranOn:outcome.origin});
+      }
+     }
+     rows.push(...remoteRows);
+     if((outcome.result.status==="failed"||remoteRows.some(row=>row.status==="failed"))&&options.bail)stopped=true;
+  };
   const queue=[...routes.entries()];
   while(queue.length>0){
    let at=0;
@@ -213,33 +234,29 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    if(options.remoteOnly&&(ports.remote===undefined||remoted.get(route.file)==="refused")){
     const reason=localBecause.get(route.file)??"remote-port-unavailable",error=testFileTextV1(options.language,"run.remote-required",{file:route.file,reason});rows.push({...identity,status:"failed",seconds:0,error});if(options.bail)stopped=true;continue;
    }
+   let racing:Promise<TestFileRemoteOutcomeV1>|undefined,adopted:Extract<TestFileRemoteOutcomeV1,{kind:"ran"}>|undefined;
    if(ports.remote!==undefined&&!remoted.has(route.file)){
-    const offered=offers.get(route.file)??ask(route.file),outcome=await(options.remoteOnly?offered.catch((error:unknown):TestFileRemoteOutcomeV1=>({kind:"local",reason:"remote-failed",detail:String(error instanceof Error?error.message:error).slice(0,rules.limits.errorCharacters),attempted:true})):offered);
+    const offered=offers.get(route.file)??ask(route.file),scheduledRoute=route.mode==="cargo"&&route.selection?.program==="repo";
+    let outcome:TestFileRemoteOutcomeV1|undefined;
+    if(options.remoteOnly)outcome=await offered.catch((error:unknown):TestFileRemoteOutcomeV1=>({kind:"local",reason:"remote-failed",detail:String(error instanceof Error?error.message:error).slice(0,rules.limits.errorCharacters),attempted:true}));
+    else if(scheduledRoute)outcome=await offered;
+    else{
+     const grace=testFileRemoteGraceMsV1(undefined,rules.remoteGrace),first=await testFileSettleWithinV1(offered,grace);
+     if(first.pending){notice(testFileTextV1(options.language,"run.remote-grace",{file:route.file,seconds:Math.round(grace/1000)}));racing=offered;remoted.set(route.file,"local");}
+     else outcome=first.value;
+    }
+    if(outcome!==undefined){
     if(outcome.kind==="cancelled")throw refuseTestFileV1("cancelled","run.cancelled");
     remoted.set(route.file,outcome.kind==="ran"?"ran":"local");
     if(outcome.kind==="ran"){
-     for(let at=rows.length-1;at>=0;at--)if(rows[at]!.file===route.file)rows.splice(at,1);
-     if(outcome.output!=="")process.stderr.write(outcome.output.endsWith("\n")?outcome.output:outcome.output+"\n");
-     notice(testFileTextV1(options.language,"run.remote-done",{file:route.file,origin:outcome.origin,seconds:outcome.seconds}));
-     const remoteRows:TestFileRowV1[]=outcome.result.files.map(row=>{
-      if(!options.remoteOnly||row.status==="failed"||row.status==="passed"&&!row.unverified?.length)return {...row,ranOn:outcome.origin};
-      const reason=row.error??(row.status==="passed"?"unverified remote receipt":`remote receipt ${row.status}`);
-      return {...row,status:"failed" as const,error:testFileTextV1(options.language,"run.remote-required",{file:row.file,reason}),ranOn:outcome.origin};
-     });
-     if(options.remoteOnly)for(const expected of routes.filter(item=>item.file===route.file)){
-      if(!remoteRows.some(row=>row.file===expected.file&&row.mode===expected.mode&&row.table===expected.table&&row.suite===expected.suite)){
-       const error=testFileTextV1(options.language,"run.remote-required",{file:expected.file,reason:"missing remote receipt"});
-       remoteRows.push({file:expected.file,mode:expected.mode,table:expected.table,suite:expected.suite,status:"failed",seconds:0,error,ranOn:outcome.origin});
-      }
-     }
-     rows.push(...remoteRows);
-     if((outcome.result.status==="failed"||remoteRows.some(row=>row.status==="failed"))&&options.bail)stopped=true;
+     adopt(route,outcome);
      continue;
     }
     if(options.remoteOnly){const reason=outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters));remoted.set(route.file,"refused");localBecause.set(route.file,reason);const error=testFileTextV1(options.language,"run.remote-required",{file:route.file,reason});notice(error);rows.push({...identity,status:"failed",seconds:0,error});if(options.bail)stopped=true;continue;}
     if(outcome.attempted&&outcome.reason==="fleet-store-full")notice(testFileTextV1(options.language,"run.fleet-store-full",{file:route.file}));
     else if(outcome.attempted)notice(testFileTextV1(options.language,"run.remote-local",{file:route.file,reason:outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters))}));
     if(outcome.attempted)localBecause.set(route.file,outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters)));
+    }
    }
    const need=testFileNeedV1(route.file,rules,testFileSourceV1(root,route.file));
    if(need!==undefined){
@@ -314,7 +331,15 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
       if(outcome.exit==="cancelled")throw Object.assign(refuseTestFileV1("cancelled","run.cancelled"),{schedulerCancelled:true});
       if(outcome.exit!=="ok")throw refuseBuildV1("failed","test-file.scheduled-test-file",{exit:String(outcome.exit)});
      }finally{waiting.dispose();}
-    }else await run();
+    }else if(racing===undefined)await run();
+    else{
+     const stop=new AbortController(),local=run(stop.signal).then(()=>"local" as const),remote=racing.then(outcome=>outcome.kind==="ran"?outcome:new Promise<never>(()=>{}),()=>new Promise<never>(()=>{}));
+     void local.catch(()=>undefined);
+     try{
+      const winner=await Promise.race([local,remote]);
+      if(winner!=="local"){adopted=winner;stop.abort();await local.catch(()=>undefined);}
+     }finally{if(adopted===undefined)stopOf(route.file).abort();}
+    }
    }catch(error){
     if((error as {schedulerCancelled?:boolean}|null)?.schedulerCancelled===true)throw error;
     if(admittedAt===undefined&&(error as {code?:unknown}|null)?.code==="capacity-wait-expired")unrun=error as TestFileCapacityExpiredV1;
@@ -322,6 +347,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
     else{if(cancelled?.aborted&&!(cancelled.reason instanceof Error&&(cancelled.reason===expired||/deadline exhausted/u.test(cancelled.reason.message))))throw error;failed=true;failure=error;}
    }
    finally{tee.stop();teeing=false;if(ownsProgress)rmSync(progressFile,{force:true});}
+   if(adopted!==undefined){adopt(route,adopted);continue;}
    if(unrun!==undefined){
     notice(testFileTextV1(options.language,"run.not-run-capacity",{file:route.file,seconds:Math.round(unrun.waitedMs/1000),bound:Math.round((bound??0)/1000),holder:unrun.holder||"-"}));
     rows.push({...identity,status:"not-run",seconds:0,...scheduled?{schedulerWaitedMs:Math.round(schedulerAt-asked)}:{},waitedMs:Math.round(unrun.waitedMs),notRun:"capacity",...unrun.holder===""?{}:{error:unrun.holder.slice(0,rules.limits.errorCharacters)}});

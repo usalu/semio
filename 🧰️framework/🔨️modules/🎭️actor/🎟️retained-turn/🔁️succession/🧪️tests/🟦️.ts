@@ -22,7 +22,8 @@ const decoded = (value: any): any => value !== null && typeof value === "object"
 /** 🧫️ The guest's own accounting: it refuses any grant above what it knows is left, except the one succession it verifies. */
 class GuestModel {
   remaining: OriginalRetainedGrant; fuel: number; epoch = 0n; tenure: bigint; document: number[] = []; held = new Map<bigint, number>(); done = new Set<bigint>(); input: any; outputHeld = false; successions = 0; refusals: string[] = [];
-  constructor(readonly admission: OriginalOperationAdmission) { this.remaining = admission.grant; this.fuel = admission.fuel; this.tenure = admission.operation; }
+  readonly admission: OriginalOperationAdmission;
+  constructor(admission: OriginalOperationAdmission) {this.admission=admission; this.remaining = admission.grant; this.fuel = admission.fuel; this.tenure = admission.operation; }
   #begin(budget: OriginalContextBudgetWit): void {
     const { input } = budget;
     if (input.operation !== this.admission.operation || input.generation !== this.admission.generation || input.epoch <= this.epoch) throw new Error("guest.identity");

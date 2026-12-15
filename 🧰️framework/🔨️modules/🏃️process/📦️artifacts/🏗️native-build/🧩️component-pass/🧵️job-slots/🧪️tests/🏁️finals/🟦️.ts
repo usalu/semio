@@ -12,7 +12,8 @@ const pause=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve
 
 class Semaphore{
  held=0;maximum=0;waiting:(()=>void)[]=[];
- constructor(readonly size:number){}
+ readonly size:number;
+ constructor(size:number){this.size=size;}
  async take():Promise<void>{if(this.held<this.size){this.held++;this.maximum=Math.max(this.maximum,this.held);return;}await new Promise<void>(resolve=>this.waiting.push(resolve));this.held++;this.maximum=Math.max(this.maximum,this.held);}
  give():void{this.held--;this.waiting.shift()?.();}
 }

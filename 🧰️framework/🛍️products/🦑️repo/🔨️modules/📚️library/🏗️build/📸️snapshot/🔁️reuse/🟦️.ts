@@ -1,7 +1,8 @@
 import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
-import {snapshotReadManifestV1,type SnapshotModeV1,type SnapshotPolicyV1,type SnapshotReceiptV1} from "../🟦️.ts";
+import {snapshotReadManifestV1,type SnapshotModeV1,type SnapshotReceiptV1} from "../🟦️.ts";
+import {type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 import {snapshotSealedDigestV1} from "../🧮️digest/🟦️.ts";
 import {snapshotLeaseTakeV1} from "../🔒️lease/🟦️.ts";
 import {SnapshotRefusalV1} from "../🎯️source/🟦️.ts";

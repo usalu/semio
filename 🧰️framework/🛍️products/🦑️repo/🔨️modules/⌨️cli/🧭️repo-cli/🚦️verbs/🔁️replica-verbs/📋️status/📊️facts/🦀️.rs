@@ -3,7 +3,7 @@
 
 use semio_framework_replica_apply::guard::{judge_apply, read_apply_space};
 use semio_framework_replica_boundary::{ignore::Ignore, policy::shared};
-use semio_framework_replica_engine::persist::{load_state, Loaded};
+use semio_framework_replica_engine_persist::{load_state, Loaded};
 use semio_framework_replica_journal::{event::Operation, hlc::parse_hlc, read::read_head, store::{list_origins, store_paths}};
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, fs, io::Read, path::Path};

@@ -2,7 +2,7 @@ import {binary64, type Binary64} from "@semio-tech/framework/value/ieee754";
 /** 🔺 s.wfc.grid3d diff — a field-sparse delta: scalars are optional absolute values, cell sizes are sparse axis patches, every list carries removed keys,
  * added rows (landing at their canonical position) and per-row field patches. */
 
-import type { Grid3dCell, Grid3dPinnedCell, Grid3dRule, Grid3dSnapshot, Grid3dTile } from "../📸️snapshot/🟦️.ts";
+import type { Grid3dCell, Grid3dPinnedCell, Grid3dRule, Grid3dSnapshot, Grid3dSolver, Grid3dTile } from "../📸️snapshot/🟦️.ts";
 
 /** 🎚️ An optional field set to a value or cleared — the wire shape `{ "value": … }`. */
 export interface Grid3dOptional<T> {
@@ -99,6 +99,7 @@ export interface Grid3dDiff {
   rules: Grid3dRows<Grid3dRule, Grid3dRulePatch>;
   pinned: Grid3dRows<Grid3dPinnedCell, Grid3dPinnedPatch>;
   masked: Grid3dRows<Grid3dCell, Grid3dMaskedPatch>;
+  solver: Grid3dSolver | null;
 }
 
 function applyAxis(sizes: readonly Binary64[], patch: Grid3dAxisPatch | null): Binary64[] {
@@ -138,5 +139,6 @@ export function applyGrid3dDiff(base: Grid3dSnapshot, diff: Grid3dDiff): Grid3dS
     rules: applyRows(base.rules, diff.rules, (rule) => rule.id, (row, patch) => ({ ...row, tileAId: patch.tileAId ?? row.tileAId, tileBId: patch.tileBId ?? row.tileBId, direction: patch.direction ?? row.direction, allowed: patch.allowed ?? row.allowed })),
     pinned: applyRows(base.pinned, diff.pinned, cell, (row, patch) => ({ ...row, tileId: patch.tileId ?? row.tileId })),
     masked: applyRows(base.masked, diff.masked, cell, (row) => row),
+    solver: diff.solver ?? base.solver,
   };
 }

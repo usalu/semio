@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {loadProductFunctionsV1} from "../../../../../🧪️testing/🧩️extracted-function/🟦️.ts";
@@ -12,8 +13,8 @@ test("native fixed storage selects every declared desktop platform and refuses f
 });
 
 test("native output path admission rejects dangling symlinks before any materialization",()=>{
- if(!process.env.SEMIO_TEST_ARTIFACT_DIR)throw Error("Native storage path tests require explicit SEMIO_TEST_ARTIFACT_DIR");
- const root=mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR),"p-")),database=new Database(":memory:");
+ if(!hermeticScratchRootV1("native-build"))throw Error("Native storage path tests require explicit SEMIO_TEST_ARTIFACT_DIR");
+ const root=mkdtempSync(join(resolve(hermeticScratchRootV1("native-build")),"p-")),database=new Database(":memory:");
  try{mkdirSync(join(root,"nested"));symlinkSync(join(root,"absent"),join(root,"dangling"),process.platform==="win32"?"junction":"dir");expect(lstatSync(join(root,"dangling")).isSymbolicLink()).toBe(true);for(const row of fixture.paths){const path=resolve(root,row.path),oracle=database.query("SELECT instr(? || '/', ? || '/') = 1 AND ? NOT LIKE 'dangling/%' AS admitted").get(path,root,row.path) as {admitted:number};expect(Boolean(oracle.admitted)).toBe(row.accepted);if(row.accepted)expect(requireNativeStoragePathV1(root,path)).toBe(path);else expect(()=>requireNativeStoragePathV1(root,path)).toThrow();}}finally{database.close();rmSync(root,{recursive:true,force:true});}
 });
 
@@ -54,7 +55,7 @@ test("an opener waiting for the exclusive writer re-reads the image and retries 
 test("disposable fixed retirement includes only the directory backend usage records",async()=>{
  const {nativeDirectoryProtocolV1}=await import("../../📁️directory/🟦️.ts"),directoryProtocol=nativeDirectoryProtocolV1();
  const ports={directoryProtocol,nativeImageDirectoryNamesV1,join,lstatSync},requireInventory=(await loadProductFunctionsV1(new URL("../🟦️.ts",import.meta.url),["requireDisposableFixedDirectoryV1"],ports)).requireDisposableFixedDirectoryV1,database=new Database(":memory:");
- const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Fixed retirement tests require an artifact root");
+ const base=hermeticScratchRootV1("native-build");if(!base)throw Error("Fixed retirement tests require an artifact root");
  try{for(const row of fixture.disposableInventories){const root=mkdtempSync(join(resolve(base),"fixed-"));
   try{for(const name of row.entries){const path=join(root,name);if(["m","v","usage"].includes(name))mkdirSync(path);else writeFileSync(path,"");}
    for(const name of row.usage??[])writeFileSync(join(root,"usage",name),"{}");

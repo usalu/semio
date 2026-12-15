@@ -21,7 +21,8 @@ const plan:IfcRelationPlan={families:[
 const reader={reference(value:IfcValue|undefined):bigint|undefined{return value?.kind==='reference'?value.value:undefined;},aggregate(value:IfcValue|undefined):readonly IfcValue[]|undefined{return value?.kind==='aggregate'?value.value:undefined;}};
 /** 🪢️ No payload resolution occurs until a source-ordered consumer requests its original relation predicate. */
 export class IfcExchangeRelations {
- private constructor(readonly index:IfcPreparedRelations<IfcValue,bigint>,readonly control:Readonly<IfcIoControl>){}
+ readonly index:IfcPreparedRelations<IfcValue,bigint>;readonly control:Readonly<IfcIoControl>;
+ private constructor(index:IfcPreparedRelations<IfcValue,bigint>,control:Readonly<IfcIoControl>){this.index=index;this.control=control;}
  static async prepare(graph:IfcGeometryGraph,control:Readonly<IfcIoControl>):Promise<IfcExchangeRelations>{const source={rows:graph.snapshot.entities,indexed:(entity:typeof graph.snapshot.entities[number])=>{const indexed=graph.indexed(entity.id);return indexed?.entity===entity?indexed:undefined;}};const index=await runIfcIoSteps(prepareIfcRelationsSteps(ifc4x3Catalog,source,plan,reader),control,'exchange-relations');return new IfcExchangeRelations(index,control);}
  *valueSteps(entity:IfcEntity,attribute:string,owner:string):IfcIoSteps<IfcValue|undefined>{const query=yield* this.index.attributeSteps(entity,attribute,owner);if(query.status!=='unique')throw new IfcStepError('exchange.attribute',`Unresolved ${owner}.${attribute}: ${query.status}`);return query.matches[0]!.value;}
  value(entity:IfcEntity,attribute:string,owner:string):Promise<IfcValue|undefined>{return runIfcIoSteps(this.valueSteps(entity,attribute,owner),this.control,'exchange-attribute');}

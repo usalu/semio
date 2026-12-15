@@ -1,0 +1,61 @@
+--- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-STAFFAGE-RUNNING-END-TO-END-AND-FINISH-ALL-STAFFAGE-TICKETS/🗑️generated/sonnet-replica-2/tiers-merge/m.anc	2026-12-14 19:06:45
++++ .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-STAFFAGE-RUNNING-END-TO-END-AND-FINISH-ALL-STAFFAGE-TICKETS/🗑️generated/sonnet-replica-2/tiers-merge/m.mine	2026-12-14 19:06:45
+@@ -1,5 +1,5 @@
+ import {branchRefV1,indexRealmV1,linearizeRefV1} from "../../🌿️git/🟦️.ts";
+-import {blobPathV1,copyVerifiedV1,largeBlobBytesV1,parseHlcV1,repairBlobV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
++import {blobPathV1,copyVerifiedV1,largeBlobBytesV1,listOriginsV1,parseHlcV1,readEventSpansV1,repairBlobV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
+ import {gitPrivateV1,hashFileV1,linkRefusalV1,localOnlyPathV1,refusePathV1,sharedV1} from "../../🚧️boundary/🟦️.ts";
+ import {type TargetSharingCodeV1} from "../../🛡️resilience/🟦️.ts";
+ import {racyMilliseconds} from "../📇️book/🟦️.ts";
+@@ -7,7 +7,7 @@
+ import {createStagedPutsV1,stagedPutStampV1} from "../📥️staged-put/🟦️.ts";
+ import {mergeBytesLimitV1,mergeTextV1} from "../🔀️merge/🟦️.ts";
+ import {admitEntryScriptV1,entryGuardedV1} from "../🥾️entry/🟦️.ts";
+-import {REBASELINE_POLICY_V1,rebaselineEditVerdictV1,STALE_BASE_POLICY_V1,olderCopyVerdictV1,type EchoRecordV1} from "../../🎣️tiers/🟦️.ts";
++import {incomingFateV1,REBASELINE_POLICY_V1,rebaselineEditVerdictV1,STALE_BASE_POLICY_V1,olderCopyVerdictV1,type EchoRecordV1} from "../../🎣️tiers/🟦️.ts";
+ import {absorbLooseV1} from "../🪨️loose-drain/🟦️.ts";
+ import {looseObjectIdV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
+ import {packPartsV1} from "../🧷️packgate/🟦️.ts";
+@@ -144,6 +144,26 @@
+  return here.isFile()&&existsSync(join(replica.settings.worktree,REBASELINE_POLICY_V1.file))&&!editedAfterRebaselineV1(replica,here.mtimeMs,known,hlc);
+ }
+ 
++/** 🧬️ The content hash of every put some event of any origin in the store carries, per state of the cursors (twin of `stored_shas`): a blob without an event is the unpublished bytes of a daemon that died between staging and publishing, not content of others. */
++const shaHistory=new WeakMap<ReplicaV1,{key:string;shas:Set<string>}>();
++export async function storedShasV1(replica:ReplicaV1):Promise<Set<string>>{
++ const key=JSON.stringify(replica.cursors),held=shaHistory.get(replica);
++ if(held?.key===key)return held.shas;
++ const {storeRoot}=replica.settings,shas=new Set<string>();
++ for(const origin of await listOriginsV1(storeRoot)){
++  let from:{segment:number;bytes:number}={segment:0,bytes:0};
++  for(;;){
++   const spans=await readEventSpansV1(storeRoot,origin,from,undefined,undefined,5000).catch(()=>undefined);
++   if(spans===undefined||spans.events.length===0)break;
++   for(const event of spans.events)if(event.operation==="put"&&event.sha256!==undefined)shas.add(event.sha256);
++   if(spans.cursor.segment===from.segment&&spans.cursor.bytes===from.bytes)break;
++   from=spans.cursor;
++  }
++ }
++ shaHistory.set(replica,{key,shas});
++ return shas;
++}
++
+ /** 🧓️ Whether the file at `target` (`here`) is an older copy that the inbound entry (`hlc`) has moved past, not an edit on top of it (`olderCopyVerdictV1`): its modification time lies more than the stale-base slack before the time of the entry and not before the stale-base floor, and it was not written after the applied row `known` of this replica (the hlc of an entry is the time it was published, so a peer that publishes late must not age the local work of the hours before; the Rust `is_older_copy`). Where the age cannot tell (an older, synthetic stamp, or a file written after the applied row) it is an older copy only when its bytes are ones the fleet published before (a blob of that hash is in the store). Bytes nobody ever published are new work however old the entry makes them look. Such an older copy is never kept as the local edit: the entry replaces it and the old bytes go to `lost/`, so the record never claims content the disk does not hold.
+  * @see ../🧪️tests/🧫️fixtures/🧓️older-copy.json
+  * @see ../../🎣️tiers/🧬️schema/🔣️.json `OlderCopyCase` */
+@@ -378,9 +398,12 @@
+     await keepLost(replica,path,aliased,here,entry.hlc,entry);
+     await retrying(()=>unlink(aliased).catch(error=>{if(!gone(error))throw error;}));
+     here=undefined;
+-   }else lose=await differs(target,here,known)&&!(known===undefined&&entry.operation==="put"&&here.isFile()&&replacedByHeadV1(replica,path,(await hashFileV1(target)).sha256));
+-   if(lose&&entry.operation==="put"&&here!==undefined&&looseObjectIdV1(path)!==undefined)lose=false;
+-   if(lose&&entry.operation==="put"&&here!==undefined&&(rebasedCopyV1(replica,here,known,entry.hlc)||await olderCopyV1(replica,target,here,entry.hlc,known))){lose=false;older=true;}
++   }else{
++    const differing=await differs(target,here,known),baseCopy=differing&&known===undefined&&entry.operation==="put"&&here.isFile()&&replacedByHeadV1(replica,path,(await hashFileV1(target)).sha256),object=entry.operation==="put"&&looseObjectIdV1(path)!==undefined;
++    const aged=differing&&!baseCopy&&!object&&entry.operation==="put"&&here!==undefined&&(rebasedCopyV1(replica,here,known,entry.hlc)||await olderCopyV1(replica,target,here,entry.hlc,known))&&(known!==undefined||(await storedShasV1(replica)).has((await hashFileV1(target)).sha256));
++    const fate=incomingFateV1(differing,false,baseCopy||object,aged);
++    lose=fate==="merge-or-hold";older=fate==="lost-apply"||(fate==="apply"&&differing&&known===undefined&&baseCopy===true&&!object);
++   }
+    if(restoring)lose=false;
+   }
+  }

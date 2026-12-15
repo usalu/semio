@@ -48,7 +48,7 @@ function scoped(content: DocumentFragment, instance: number): void {
     pattern.setAttribute("id", `${id}-${instance}`);
   }
   if (renamed.size === 0) return;
-  for (const element of content.querySelectorAll('[fill^="url(#"]')) {
+  for (const element of content.querySelectorAll("[fill]")) {
     const use = renamed.get(element.getAttribute("fill")!);
     if (use !== undefined) element.setAttribute("fill", use);
   }

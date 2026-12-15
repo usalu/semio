@@ -4,19 +4,12 @@
   "additionalProperties": false,
   "required": [
     "id",
-    "operation",
     "source",
     "expected"
   ],
   "properties": {
     "id": {
       "type": "string"
-    },
-    "operation": {
-      "enum": [
-        "ticket",
-        "documentation"
-      ]
     },
     "source": {
       "type": "string"

@@ -135,7 +135,7 @@ def evaluate(policy,host,ledger,waiters,now):
             units=max(1,min(r["preferredJobs"],(fitted-r["fixedMegabytes"])//r["perJobMegabytes"])) if r["perJobMegabytes"]>0 else r["preferredJobs"]
             if units<r["preferredJobs"]:count("upgradeFewerJobs")
             admit(units,"override",max(replaced["reservedMegabytes"],min(fitted,need(units))))
-        elif reason!="memory" and not elastic and len(active)-(1 if replaced else 0)==0 and state["admitted"]==0 and waited>=policy["load"]["overrideAfterMilliseconds"]:
+        elif (reason!="memory" or (pause is None and not quiet and need(r["minimumJobs"])<=min(host["availableMegabytes"],drained_room,drained_budget))) and not elastic and not any(g["id"]!=r["id"] and g["operation"]!="interactive-service" for g in active) and state["admitted"]==0 and waited>=policy["load"]["overrideAfterMilliseconds"]:
             admit(r["minimumJobs"],"override")
         else:
             refuse(reason)
@@ -181,7 +181,7 @@ def random_host(rng):
 
 def random_grant(rng,now,quiet=False):
     jobs=1 if quiet else rng.choice([1,2,4]);reserved=rng.choice([300,600,1200]) if quiet else rng.choice([1500,3000,6000,9000])
-    g={"id":ident(rng),"operation":"run","jobs":jobs,"cpu":jobs,"reservedMegabytes":reserved,"admittedAtMs":now-rng.choice([1000,20000,70000,400000,2000000]),"observedMegabytes":rng.choice([None,0,reserved//3,reserved,reserved*2]),"pid":rng.randrange(100,90000),"bootAtMs":1_700_000_000_000}
+    g={"id":ident(rng),"operation":"run","jobs":jobs,"cpu":jobs,"reservedMegabytes":reserved,"admittedAtMs":now-rng.choice([1000,20000,70000,400000,2000000]),"observedMegabytes":rng.choice([None,0,reserved//3,reserved,reserved*2]),"priority":"interactive","pid":rng.randrange(100,90000),"bootAtMs":1_700_000_000_000}
     if quiet:g["quiet"]=True;g["arrivedAtMs"]=g["admittedAtMs"]-rng.choice([0,500,3000])
     if rng.random()<0.2:g["lentSinceMs"]=now-rng.choice([1000,50000])
     if rng.random()<0.3:g["rampMilliseconds"]=rng.choice([30000,120000,900000])
@@ -246,7 +246,7 @@ def barrier_worlds(rng,policy):
     for index in range(60):
         now=1_800_000_000_000+rng.randrange(0,1_000_000);total=rng.choice([16384,32768]);cap=total-floor_mb(policy,total)
         host={"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":cap//2+rng.randrange(0,cap//4),"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":10}
-        running={"id":ident(rng),"operation":"run","jobs":2,"cpu":2,"reservedMegabytes":int(cap*0.45),"admittedAtMs":now-1_000_000,"observedMegabytes":int(cap*0.45),"pid":4242,"bootAtMs":1_700_000_000_000}
+        running={"id":ident(rng),"operation":"run","jobs":2,"cpu":2,"reservedMegabytes":int(cap*0.45),"admittedAtMs":now-1_000_000,"observedMegabytes":int(cap*0.45),"priority":"interactive","pid":4242,"bootAtMs":1_700_000_000_000}
         queue=[{"request":{"id":ident(rng),"operation":"run","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":int(cap*0.6),"perJobMegabytes":0,"cpuPerJob":1},"arrivedAtMs":now-rng.choice([40000,100000,900000]),"pid":4243}]
         for _ in range(rng.choice([1,2,3,5,6])):queue.append({"request":random_request(rng,quiet=True),"arrivedAtMs":now-rng.choice([0,500,3000]),"pid":rng.randrange(100,90000)})
         queue.append({"request":{"id":ident(rng),"operation":"run","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":rng.choice([512,1500]),"perJobMegabytes":0,"cpuPerJob":1},"arrivedAtMs":now-rng.choice([0,200]),"pid":4244})
@@ -261,9 +261,9 @@ def agents_worlds(policy):
         host={"version":1,"atMs":now,"platform":"darwin","cores":8,"totalMegabytes":total,"availableMegabytes":rng.randrange(3000,cap) if index%4 else cap,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":rng.choice([None,2,9,24]) if index%4 else rng.choice([None,2]),"openFiles":8000,"openFilesMaximum":245760,"attachedImages":10}
         ledger=[];queue=[];owners=rng.sample(sessions,1 if index%8==0 else rng.choice([1,2,3]))
         for owner in owners:
-            if index%8==0 or rng.random()<0.75:ledger.append({"id":ident(rng),"operation":"run","jobs":8,"cpu":8,"reservedMegabytes":rng.choice([2861,3649,5119]),"admittedAtMs":now-rng.choice([5000,90000,900000]),"observedMegabytes":rng.choice([None,500,1800,3400]),"pid":rng.randrange(100,90000),"bootAtMs":1_700_000_000_000,"session":owner,"rampMilliseconds":rng.choice([60000,168836,600000])})
+            if index%8==0 or rng.random()<0.75:ledger.append({"id":ident(rng),"operation":"run","jobs":8,"cpu":8,"reservedMegabytes":rng.choice([2861,3649,5119]),"admittedAtMs":now-rng.choice([5000,90000,900000]),"observedMegabytes":rng.choice([None,500,1800,3400]),"priority":"interactive","pid":rng.randrange(100,90000),"bootAtMs":1_700_000_000_000,"session":owner,"rampMilliseconds":rng.choice([60000,168836,600000])})
         for owner in [name for name in sessions if name not in owners][:0 if index%4==0 else rng.choice([1,2])]:
-            g={"id":ident(rng),"operation":"run","jobs":1,"cpu":1,"reservedMegabytes":rng.choice([1502,2048]),"admittedAtMs":now-rng.choice([1000,40000]),"observedMegabytes":rng.choice([None,200,600]),"pid":rng.randrange(100,90000),"bootAtMs":1_700_000_000_000,"session":owner,"quiet":True,"rampMilliseconds":60000}
+            g={"id":ident(rng),"operation":"run","jobs":1,"cpu":1,"reservedMegabytes":rng.choice([1502,2048]),"admittedAtMs":now-rng.choice([1000,40000]),"observedMegabytes":rng.choice([None,200,600]),"priority":"interactive","pid":rng.randrange(100,90000),"bootAtMs":1_700_000_000_000,"session":owner,"quiet":True,"rampMilliseconds":60000}
             g["arrivedAtMs"]=g["admittedAtMs"];ledger.append(g)
             request={"id":g["id"],"operation":"run","priority":"interactive","minimumJobs":8,"preferredJobs":8,"fixedMegabytes":rng.choice([245,312,400]),"perJobMegabytes":rng.choice([327,416,450]),"cpuPerJob":1,"rampMilliseconds":168836}
             if rng.random()<0.3:request["rampSlot"]=True
@@ -282,7 +282,7 @@ def ramp_worlds(policy):
     worlds=[];now=1_800_000_000_000
     for index,(waiters,available) in enumerate([(1,6000),(2,7000)]):
         host={"version":1,"atMs":now,"platform":"darwin","cores":4,"totalMegabytes":8192,"availableMegabytes":available,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":10}
-        ledger=[{"id":f"{'ab'[slot]}{index}ramp-holder","operation":"run","jobs":1,"cpu":1,"reservedMegabytes":300,"admittedAtMs":now-20000,"observedMegabytes":100,"pid":2000+slot,"bootAtMs":1_700_000_000_000,"rampSlot":True} for slot in range(2)]
+        ledger=[{"id":f"{'ab'[slot]}{index}ramp-holder","operation":"run","jobs":1,"cpu":1,"reservedMegabytes":300,"admittedAtMs":now-20000,"observedMegabytes":100,"priority":"interactive","pid":2000+slot,"bootAtMs":1_700_000_000_000,"rampSlot":True} for slot in range(2)]
         queue=[{"request":{"id":f"{'cd'[slot]}{index}ramp-waiter","operation":"run","priority":"interactive","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":256,"perJobMegabytes":0,"cpuPerJob":1,"rampSlot":True,"rampMilliseconds":60000},"arrivedAtMs":now-5000*(slot+1),"pid":3000+slot} for slot in range(waiters)]
         worlds.append({"name":f"ramp-slots-{index}","host":host,"ledger":ledger,"queue":queue,"nowMs":now,"policy":{"maximumQuiet":4},"expect":evaluate({**policy,"memory":{**policy["memory"],"maximumQuiet":4}},host,ledger,queue,now)})
     return worlds
@@ -315,7 +315,7 @@ def generate():
         fresh={"request":request,"arrivedAtMs":grant["arrivedAtMs"],"pid":grant["pid"]}
         with_upgrade=evaluate(policy|{"memory":{**policy["memory"],"maximumQuiet":4}},host,[grant],[upgrade],now)
         without=evaluate(policy|{"memory":{**policy["memory"],"maximumQuiet":4}},released_host,[],[fresh],now)
-        if without["decisions"][0]["verdict"]=="wait" and without["decisions"][0]["reason"]=="memory":
+        if without["decisions"][0]["reason"] in ("memory","override") and without["decisions"][0]["verdict"] in ("wait","admit"):
             partial=with_upgrade["decisions"][0];assert partial["verdict"]=="admit" and partial["reason"]=="override" and 1<=partial["jobs"]<=request["preferredJobs"] and (request["perJobMegabytes"]==0 or partial["jobs"] in (1,request["preferredJobs"]) or request["fixedMegabytes"]+partial["jobs"]*request["perJobMegabytes"]<=max(partial["reservedMegabytes"],grant["reservedMegabytes"])) and grant["reservedMegabytes"]<=partial["reservedMegabytes"]<=min(request["fixedMegabytes"]+request["minimumJobs"]*request["perJobMegabytes"],released_host["totalMegabytes"]-floor_mb(policy,released_host["totalMegabytes"])),(index,partial)
             count("equivalencePartial")
         else:assert with_upgrade["decisions"]==without["decisions"],(index,with_upgrade["decisions"],without["decisions"])

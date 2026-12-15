@@ -62,6 +62,7 @@
           "target": "t",
           "live": "v",
           "lookups": "y",
+          "pins": "i",
           "compilerTemporaries": "z",
           "metadata": "lane.json",
           "size": "lane.size",
@@ -241,6 +242,14 @@
         "evictions": {
           "file": "evictions.jsonl"
         },
+        "relayoutLeftovers": {
+          "prefix": ".relayout-",
+          "staleMilliseconds": 3600000
+        },
+        "pins": {
+          "ttlMilliseconds": 21600000,
+          "maximumFileBytes": 1048576
+        },
         "lookups": {
           "file": "lookups.jsonl",
           "maximumFileBytes": 8388608,
@@ -267,7 +276,12 @@
               "en": "{at} unit cache retired {removed} of {scanned} entries ({stale} stale, {unreached} unreached, {aged} unused for over {days} days, {surplus} beyond the newest {keep}), {bytes} reclaimed from the host store",
               "de": "{at} Unit-Cache hat {removed} von {scanned} Einträgen entfernt ({stale} veraltet, {unreached} unerreichbar, {aged} seit über {days} Tagen ungenutzt, {surplus} jenseits der neuesten {keep}), {bytes} im Host-Speicher freigegeben"
             },
-            "unreachedGraceMilliseconds": 86400000
+            "unreachedGraceMilliseconds": 86400000,
+            "cuts": {
+              "retained": 4,
+              "maximumAgeMilliseconds": 172800000,
+              "maximumReceiptBytes": 65536
+            }
           },
           "collectorIntervalMilliseconds": 300000,
           "maintenanceIntervalMilliseconds": 600000,
@@ -366,6 +380,7 @@
           },
           "maximumLanesPerWorkspace": 4,
           "estimate": {"percentileBasisPoints": 9500, "floorBytes": 4294967296, "freeFloorBytes": 2147483648, "smallSampleCount": 10, "smallSampleRankBasisPoints": 5000},
+          "room": {"publicationFile": "disk-watermark.json", "publicationStaleMilliseconds": 30000, "liveMeasureMilliseconds": 15000},
           "catalogClaim": "pool-catalog"
         },
         "incremental": {
@@ -389,6 +404,7 @@
           "reclaimRounds": 4,
           "reclaimWaitMilliseconds": 120000,
           "reclaimPollMilliseconds": 500,
+          "reservationFile": "lane.growth",
           "reservation": {
             "directory": "growth-reservations",
             "rampMilliseconds": 600000,
@@ -466,6 +482,14 @@
         "poolSameCratesWaiting": {
           "en": "[repo cargo] still waiting {seconds} s for the running build on lane {lane} (held by {holders}); this process holds its leases and capacity grant meanwhile and continues from the outputs of that build once it ends",
           "de": "[repo cargo] warte seit {seconds} s auf den laufenden Build der Lane {lane} (gehalten von {holders}); dieser Prozess hält währenddessen seine Leases und Kapazitätszusage und macht mit den Ergebnissen dieses Builds weiter, sobald er endet"
+        },
+        "poolBirthWaiting": {
+          "en": "[repo cargo] no room for the image of the new lane {lane} yet ({reason}); waiting {seconds} s, cancel to stop waiting",
+          "de": "[repo cargo] noch kein Platz für das Image der neuen Lane {lane} ({reason}); warte seit {seconds} s, abbrechen beendet das Warten"
+        },
+        "poolBirthFailed": {
+          "en": "[repo cargo] the image of the new lane {lane} could not be created for {seconds} s ({reason}); giving up",
+          "de": "[repo cargo] das Image der neuen Lane {lane} ließ sich {seconds} s lang nicht anlegen ({reason}); gebe auf"
         },
         "poolAdmitted": {
           "en": "[repo cargo] retired {count} idle lane(s) ({lanes}) to admit a new lane: the host volume or the lane image budget had no room (host free now {freeGib} GiB)",
@@ -965,6 +989,30 @@
               "type": "null"
             }
           ]
+        },
+        "cut": {
+          "description": "The authenticated checkout snapshot the unit was compiled from: its root, the digest of its rows and when the unit was published. Retention keeps the unit and its dependency graph while the cut is valid, unexpired and among the newest cuts (policy gc.staleness.cuts).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "root",
+            "digest",
+            "publishedMs"
+          ],
+          "properties": {
+            "root": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "digest": {
+              "$ref": "#/definitions/Digest"
+            },
+            "publishedMs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     },
@@ -1230,6 +1278,11 @@
         }
       }
     },
+    "UnitEntryVariantName": {
+      "$comment": "EN: The file name of one entry variant: the creation time in milliseconds (15 digits) and three random bytes. DE: Der Dateiname einer Eintragsvariante: Erstellungszeit in Millisekunden (15 Ziffern) und drei Zufallsbytes.",
+      "type": "string",
+      "pattern": "^[0-9]{15}-[0-9a-f]{6}\\.json$"
+    },
     "Eviction": {
       "type": "object",
       "additionalProperties": false,
@@ -1296,6 +1349,20 @@
         "role": {
           "type": "string",
           "pattern": "^[a-z][a-z-]{0,31}$"
+        },
+        "unitKeys": {
+          "$comment": "EN: The keys of the entries the host store removed in this record (at most 64, the smallest keys when more); `omittedUnitKeys` counts the removed keys beyond that bound. DE: Die Schlüssel der Einträge, die der Host-Speicher in diesem Eintrag entfernt hat (höchstens 64, bei mehr die kleinsten); `omittedUnitKeys` zählt die darüber hinaus entfernten Schlüssel.",
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "omittedUnitKeys": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

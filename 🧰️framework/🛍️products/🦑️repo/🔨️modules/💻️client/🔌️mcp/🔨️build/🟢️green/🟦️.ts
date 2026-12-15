@@ -104,14 +104,14 @@ export async function adoptGreenRepoReleaseV1(options:Readonly<{binary:string;pu
 }
 
 export type GreenPublicationOutcomeV1="published"|"adopted"|"unfleeted"|"refused";
-/** 🟢️ Publishes the generation an install activated, and says precisely what happened: `published` (this host built it for its class and put its receipt into the store), `adopted` (the store already holds a receipt of this very binary, so another host built and published it and this host installed it: nothing to publish), `unfleeted` (the machine belongs to no fleet) or `refused` (the build owes a receipt and cannot give it; `reason` says why). Only the host that built the binary publishes it.
+/** 🟢️ Publishes the generation an install activated, and says precisely what happened: `published` (this host built it for its class and put its receipt into the store), `adopted` (the store already holds a receipt of this very binary, so another host built and published it and this host installed it: nothing to publish), `unfleeted` (the machine belongs to no fleet: no host class or no fleet store) or `refused` (the build owes a receipt and cannot give it; `reason` says why). Only the host that built the binary publishes it.
  * @see ./🧪️tests/🟦️.ts */
 export async function publishGreenRepoReleaseV1(options:Readonly<{binary:string;context:FleetFetchContextV1;generation:string;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;nowMs?:number}>):Promise<Readonly<{published:boolean;outcome:GreenPublicationOutcomeV1;reason?:string}>>{
  const environment=options.environment??process.env,say=options.say??((line:string)=>console.log(line));
  try{
   const triple=greenTripleV1(options.host),root=options.context.root,manifest=await readBuiltArtifactsManifestV1(dirname(options.binary));
   const stop=(reason:string)=>{say(greenTextV1("notPublished",{reason},environment));return {published:false,outcome:"refused" as const,reason};};
-  if(triple===undefined||root===undefined){say(greenTextV1("unfleeted",{},environment));return {published:false,outcome:"unfleeted" as const,reason:"no host class"};}
+  if(triple===undefined||root===undefined||options.context.storeRoot===undefined){say(greenTextV1("unfleeted",{},environment));return {published:false,outcome:"unfleeted" as const,reason:triple===undefined?"no host class":"no fleet store"};}
   if(manifest===undefined||manifest.name!==P.name||manifest.artifacts[0]?.path!==basename(options.binary)||manifest.artifacts[1]?.path!==release.definitions.publication.const.filename)return stop("the build carries no built-artifacts manifest");
   if(greenReceiptsV1(options.context.storeRoot,triple).some(row=>row.binary.sha256===manifest.artifacts[0]!.sha256)){say(greenTextV1("alreadyPublished",{generation:options.generation.slice(0,12),triple},environment));return {published:false,outcome:"adopted" as const,reason:"adopted"};}
   const receiptFile=JSON.parse(readFileSync(join(dirname(options.binary),release.definitions.publication.const.filename),"utf8")) as {toolchainIdentity?:string};
@@ -125,7 +125,7 @@ export async function publishGreenRepoReleaseV1(options:Readonly<{binary:string;
  }catch(error){const reason=String((error as Error)?.message??error).slice(0,200);say(greenTextV1("notPublished",{reason},environment));return {published:false,outcome:"refused" as const,reason};}
 }
 
-/** 🛑️ The publication an install owes the fleet: the generation it activated is published as a green generation, or the install fails loudly with the reason. A machine that belongs to no fleet (`no host class`) owes none. A refusal is never silent: the install is the only moment the build's own contract record and binary are both at hand.
+/** 🛑️ The publication an install owes the fleet: the generation it activated is published as a green generation, or the install fails loudly with the reason. A machine that belongs to no fleet (`no host class`, `no fleet store`) owes none and installs locally. A refusal is never silent: the install is the only moment the build's own contract record and binary are both at hand.
  * @see ./🧪️tests/🟦️.ts */
 export async function requireGreenPublicationV1(options:Parameters<typeof publishGreenRepoReleaseV1>[0]):Promise<void>{
  const result=await publishGreenRepoReleaseV1(options);

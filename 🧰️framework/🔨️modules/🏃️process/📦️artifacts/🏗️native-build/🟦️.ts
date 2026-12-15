@@ -7,7 +7,7 @@ import{createPhaseLedgerV1,phaseLedgerV1,phaseLedgerFileSinkV1,phaseLedgerTaskV1
 import {cargoMaximumPathCharactersV1,requireCargoSelectedPathEnvelopeV1,requireCargoSelectedPathEnvelopeControlledV1} from "./📏️path-envelope/🟦️.ts";
 import {localCargoJobserverTokensV1} from "./🎰️jobserver/🟦️.ts";
 import {withArtifactCompilerAdmissionV1} from "./🎟️admission/🏗️artifact/🟦️.ts";
-import {failureLineV1} from "./🎟️admission/🔁️tempfail/🟦️.ts";
+import {cargoAdmissionTempfailEvidenceV1,failureLineV1,type CargoAdmissionTempfailEvidenceV1} from "./🎟️admission/🔁️tempfail/🟦️.ts";
 import {processPidExistsV1} from "../../🔖️identity/🟦️.ts";
 import type {ResourceLeaseControl} from "../../🔒️leases/🟦️.ts";
 import {captureCargoArtifactPlanFactsV1,cargoArtifactPlanIdentityV1,cargoArtifactPlanDifferenceV1,cargoArtifactPlanningDifferenceV1,cargoSourceDigestMismatchV1,type CargoArtifactPlanFactsV1} from "./📋️plan/🟦️.ts";
@@ -250,6 +250,9 @@ import observationOutputSchema from "./📦️observation/🧬️schema/🔣️.
 import { runtimeParseTomlV1 } from "../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import {cargoJobserverInheritedV1,openCargoJobPoolV1} from "./🌱️growth/🟦️.ts";
 import { refuseNativeBuildV1 } from "./📖️texts/🟦️.ts";
+import { rebaseBuildDirectoryToSnapshotV1 } from "./🔀️snapshot-rebase/🟦️.ts";
+import {cargoCompilerDiskFullEvidenceV1,type CargoCompilerDiskFullEvidenceV1} from "./🎟️admission/💽️disk-full/🟦️.ts";
+import {isDiskFullV1} from "../../🆓️free-space/💽️disk-full/🟦️.ts";
 export type CargoObservationOutputV1=Readonly<{version:1;directory:string}>;
 
 /** 🔁️ Keeps the first issued observation and asks its owner for a fresh destination on every later capture. */
@@ -485,6 +488,19 @@ async function withCargoArtifactPlanLedgeredV1<T>(manifest:string,args:string[],
   });
 }
 
+/** 🧾️ The typed evidence of a failed Cargo run that ended only on units that waited too long for compiler admission, `undefined` for a cancelled run, a run that failed to launch, any other status than the failure status of Cargo (101) and any other failure.
+ * @see ./🎟️admission/🧬️schema/🔣️.json */
+export function cargoArtifactTempfailEvidenceV1(diagnostics: Pick<BoundedDiagnosticsV1, "onlyTempfail">, status: number | null, cancelled: boolean, launchFailed: boolean): CargoAdmissionTempfailEvidenceV1 | undefined {
+  const evidence = cargoAdmissionTempfailEvidenceV1();
+  return diagnostics.onlyTempfail && status === evidence.status && !cancelled && !launchFailed ? evidence : undefined;
+}
+
+/** 💽️ The typed evidence of a failed Cargo run whose bounded diagnostics show a full disk, `undefined` for a cancelled run, a run that failed to launch and any other failure.
+ * @see ./🎟️admission/🧬️schema/🔣️.json */
+export function cargoArtifactDiskFullEvidenceV1(diagnostics: Pick<BoundedDiagnosticsV1, "diskFull">, cancelled: boolean, launchFailed: boolean): CargoCompilerDiskFullEvidenceV1 | undefined {
+  return diagnostics.diskFull && !cancelled && !launchFailed ? cargoCompilerDiskFullEvidenceV1() : undefined;
+}
+
 /** 🪵️ Forwards a compiler's diagnostics live up to a line budget, keeps the complete stream in a log file and, after a failure, replays bounded hidden error blocks and the newest lines.
  * A release build replays the cached warnings of every fresh unit into every component task (build #9: 945 MB), so an unbounded forward floods the task log and the outer build buffer. */
 export class BoundedDiagnosticsV1 {
@@ -496,10 +512,15 @@ export class BoundedDiagnosticsV1 {
   private compilerError?: string;
   private genericError?: string;
   private tempfailLine?: string;
+  private diskFullLine?: string;
   private foreignFailure = false;
   private wardenCancellation?: string;
   private exitFailure?: string;
+  /** 💽️ Whether a diagnostic line of the run names a full disk (`isDiskFullV1`). */
+  get diskFull(): boolean { return this.diskFullLine !== undefined; }
   get failureReason(): string | undefined { return this.wardenCancellation ?? this.compilerError ?? (this.foreignFailure ? undefined : this.tempfailLine) ?? this.genericError ?? this.exitFailure; }
+  /** ⏳️ Whether the failed run ended only on units that waited too long for compiler admission: a tagged unit and no compiler error, no other failed unit and no warden cancellation. */
+  get onlyTempfail(): boolean { return this.tempfailLine !== undefined && !this.foreignFailure && this.compilerError === undefined && this.wardenCancellation === undefined; }
   processExit(code: number | null, signal: string | null): void {
     this.exitFailure = signal ? `Cargo process terminated by ${signal}`
       : code === null ? "Cargo process closed without an exit status"
@@ -526,6 +547,7 @@ export class BoundedDiagnosticsV1 {
     const plain = text.replace(/\x1b\[[0-9;]*m/gu, "");
     const compilerError = /^error(?:\[[A-Z][A-Z0-9]*\])?:/u.test(plain);
     const fact = failureLineV1(plain);
+    if (isDiskFullV1(plain)) this.diskFullLine ??= plain.slice(0, 1024);
     if (fact === true) this.tempfailLine ??= plain.slice(0, 1024);
     else if (fact === false) this.foreignFailure = true;
     if (compilerError) {
@@ -679,7 +701,9 @@ export class CargoProvenanceSessionV1 {
   private readonly custody: CargoProvenanceCustodyV1;
   private readonly sourceWitness: CargoSourceWitnessV1 | undefined;
   private readonly resolverLock: CargoResolverLockV1 | undefined;
-  constructor(custody: CargoProvenanceCustodyV1,retention?:CargoCompilationRetentionContextV1,sourceWitness?:CargoSourceWitnessV1,resolverLock?:CargoResolverLockV1,private readonly liveSource?:Readonly<{origin:CompletedCargoOriginV1;workspace:string;control:ResourceLeaseControl}>,private readonly selectedWorkspace?:Readonly<{root:string}>) {
+    private readonly liveSource?: Readonly<{origin:CompletedCargoOriginV1;workspace:string;control:ResourceLeaseControl}>;
+  private readonly selectedWorkspace?: Readonly<{root:string}>;
+  constructor(custody: CargoProvenanceCustodyV1,retention?:CargoCompilationRetentionContextV1,sourceWitness?:CargoSourceWitnessV1,resolverLock?:CargoResolverLockV1,liveSource?:Readonly<{origin:CompletedCargoOriginV1;workspace:string;control:ResourceLeaseControl}>,selectedWorkspace?:Readonly<{root:string}>) { this.liveSource=liveSource;this.selectedWorkspace=selectedWorkspace;
     if(liveSource&&!issuedLiveCargoSourcesV1.has(liveSource))throw Error("Actual Cargo live source authority required");
     if(selectedWorkspace&&!issuedCargoWorkspaceSelectionsV1.has(selectedWorkspace))throw Error("Actual Cargo workspace selection required");
     this.custody = custody;
@@ -1355,6 +1379,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
     throw error;
   }
   checkResourceLeaseControl(control);
+  await measureV1("rebase:snapshot-root",()=>rebaseBuildDirectoryToSnapshotV1({buildDirectory:policy.buildDirectory,root:policy.cwd,check:()=>checkResourceLeaseControl(control)}));
   const pool=jobserver?undefined:await openCargoJobPoolV1({environment:options.environment??process.env,granted:facts.parallelism,report:line=>{try{process.stderr.write(line+"\n");}catch{}}});
   const endCargo=phaseLedgerV1().begin("cargo"),cargoStartedMs=Date.now();const child = spawn(commandPort.command, [...commandPort.args, options.command ?? "build", "--locked", "--manifest-path", path, ...cargoArgs, ...cargoTimingsArgumentsV1(options.command,environment), "--message-format=json-render-diagnostics", ...compilerArgs], {windowsHide:true,
     cwd: policy.cwd,
@@ -1493,7 +1518,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
       if (compilerStatus !== 0 || cancelled) {
         const cancels=child.pid===undefined||launchFailed?[]:cargoWardenCancelsV1(child.pid,cargoStartedMs,compilerStatus,cancelled||options.control.signal.aborted,readHostWardenCancelsSinceV1(cargoStartedMs));
         if(cancels.length){observationAttempted=true;return new HostWardenCancelledErrorV1(cancels);}
-        const failure=refuseNativeBuildV1("failed","native-build.cargo-artifact-build",{value:String(cancelled ? "cancelled" : "failed"),owner:String(owner),value2:String(diagnostics.failureReason ? "\n" + diagnostics.failureReason : "")});
+        const failure=refuseNativeBuildV1("failed","native-build.cargo-artifact-build",{value:String(cancelled ? "cancelled" : "failed"),owner:String(owner),value2:String(diagnostics.failureReason ? "\n" + diagnostics.failureReason : "")},(cause=>cause?{cause}:undefined)(cargoArtifactDiskFullEvidenceV1(diagnostics,cancelled||options.control.signal.aborted,launchFailed)??cargoArtifactTempfailEvidenceV1(diagnostics,compilerStatus,cancelled||options.control.signal.aborted,launchFailed)));
         if(!cancelled&&!launchFailed&&exitCode!==null)return failure;
         throw failure;
       }

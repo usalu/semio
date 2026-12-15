@@ -5,7 +5,9 @@ import policyDocument from "../🔣️policy.json" with {type:"json"};
 import rulesDocument from "../📖️rules/🔣️.json" with {type:"json"};
 import textsDocument from "../📖️texts/🔣️.json" with {type:"json"};
 import {DOCTOR_POLICY_V1,DOCTOR_RULES_V1,clipResourceV1,redactCommandV1,commandLabelV1,commandRelevantV1,doctorTextV1,fillDoctorV1,readDoctorPolicyV1,readDoctorRulesV1,requireDoctorFactsV1,resolveDoctorLanguagesV1,validateDoctorV1,type DoctorFactsV1} from "../🟦️.ts";
-import {parseElapsedSecondsV1,parsePosixProcessListingV1,parseWindowsProcessListingV1} from "../🔌️ports/🟦️.ts";
+import {parseElapsedSecondsV1,parsePosixProcessListingV1,parseWindowsProcessListingV1,volumeOfMountsV1} from "../🔌️ports/🟦️.ts";
+import volumes from "./🧫️fixtures/volumes.json";
+import boundarySchema from "../../../../🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 
 type Case={name:string;ordered:boolean;facts:DoctorFactsV1;expect:{findings:[string,string,string][];waits:[string,number,number|null,string|null][];processes:[number,string,number|null][];verdict:string;counts:Record<string,number>;imageRepairs?:[string,string[]][]}};
@@ -138,4 +140,12 @@ test("process listings parse on every platform from recorded samples",()=>{
  expect(windows.map(row=>[row.pid,row.parent,row.ageSeconds,row.rssMegabytes,row.command])).toEqual([[10,4,1000,100,"bun x.ts"],[11,10,Math.max(0,Math.floor((2000000-Date.parse("2026-10-21T10:00:00Z"))/1000)),0,"git.exe"]]);
  expect(parseWindowsProcessListingV1("not json",1)).toEqual([]);
  expect(parseWindowsProcessListingV1(JSON.stringify({ProcessId:7,ParentProcessId:1,CreationDate:"/Date(0)/",WorkingSetSize:1048576,CommandLine:"a"}),5000).map(row=>row.pid)).toEqual([7]);
+});
+
+test("the file system type of the worktree volume follows the shared vectors of the three platforms",()=>{
+ for(const row of volumes)expect(volumeOfMountsV1(row.platform,row.text,row.path),row.name).toBe(row.volume??undefined);
+});
+
+test("the doctor list of native-attribute volumes equals the litter policy of the shared worktree boundary",()=>{
+ expect([...DOCTOR_POLICY_V1.tools.nativeVolumes]).toEqual([...boundarySchema.definitions.LitterPolicy.const.volumes]);
 });

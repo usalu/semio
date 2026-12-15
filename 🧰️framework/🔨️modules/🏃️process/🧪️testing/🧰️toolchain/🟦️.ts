@@ -4,6 +4,8 @@ import{chmodSync,lstatSync,readFileSync,readdirSync}from"node:fs";
 import{dirname,join,posix,resolve,sep,win32}from"node:path";
 import protocol from"./🔣️.json"with{type:"json"};
 import{pinnedTestToolVariableV1,pinnedTestToolsV1}from"./📌️pinned/🟦️.ts";
+import{provisionedPythonV1}from"../../🏗️build/🧰️toolchains/🟦️.ts";
+import{toolRootV1}from"../../🧰️tools/🔎️resolve/🟦️.ts";
 import { runtimeWhichV1 } from "../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
 
 type CandidateV1=Readonly<{command:string;arguments?:readonly string[];platforms?:readonly string[]}>;
@@ -18,6 +20,7 @@ export type TestToolResolutionV1=Readonly<{tool:TestToolNameV1;path:string|null;
 const systemPort:TestToolchainPortV1=Object.freeze({platform:process.platform,which:command=>runtimeWhichV1(command),run:(command,args)=>{const result=spawnSync(command,[...args],{encoding:"utf8",timeout:protocol.binding.probeTimeoutMilliseconds,windowsHide:true});return{status:result.status,stdout:(result.stdout??"")+(result.stderr??"")};},environment:process.env,write:text=>{process.stderr.write(text+"\n");}});
 
 const pinnedProgramV1=(tool:TestToolNameV1,environment:Readonly<Record<string,string|undefined>>):string|undefined=>{
+ if(tool==="python"){const synchronized=environment.SEMIO_PYTHON||provisionedPythonV1(toolRootV1(import.meta.dirname));if(synchronized)return synchronized;}
  try{return pinnedTestToolsV1([tool],undefined,environment)[pinnedTestToolVariableV1(tool)];}catch{return undefined;}
 };
 

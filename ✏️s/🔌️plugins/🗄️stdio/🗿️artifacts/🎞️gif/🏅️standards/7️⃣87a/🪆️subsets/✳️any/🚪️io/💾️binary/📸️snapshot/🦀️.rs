@@ -23,6 +23,11 @@ impl pack::snapshot::ArtifactPack for GifSnapshot {
         if !envelope.matches_identity(<Self as pack::snapshot::ArtifactDsl>::envelope_id(),store::semio_format::Component::Pack,1){return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "GIF owned Pack envelope mismatch")));}
         Self::__dsl_from_record(&store::pack_rt::decode_document(&body,&Self::__dsl_spec(),options)?.0).map_err(|error|store::PackError::from(error))
     }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S,options:&store::PackDecodeOptions)->Result<Self,store::PackError>{
+        let(envelope,body)=store::semio_format::unwrap_binary_source(source).map_err(|error|store::PackError::from(error.into_value_error()))?;
+        if !envelope.matches_identity(<Self as pack::snapshot::ArtifactDsl>::envelope_id(),store::semio_format::Component::Pack,1){return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "GIF owned Pack envelope mismatch")));}
+        Self::__dsl_from_record(&store::pack_rt::decode_document_from_source(&body,&Self::__dsl_spec(),options)?.0).map_err(|error|store::PackError::from(error))
+    }
 }
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for GifSnapshot {
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}

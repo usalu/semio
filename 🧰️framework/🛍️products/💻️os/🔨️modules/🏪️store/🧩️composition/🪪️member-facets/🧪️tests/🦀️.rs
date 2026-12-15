@@ -8,6 +8,7 @@ impl ToValue for OriginalProjection { fn to_value(&self)->semio_framework_value:
 impl ArtifactPack for OriginalProjection {
  fn encode_pack_with(&self,options:&PackEncodeOptions)->Result<Vec<u8>,PackError>{self.0.encode_pack_with(options)}
  fn decode_pack_with(bytes:&[u8],options:&PackDecodeOptions)->Result<Self,PackError>{DemoSnapshot::decode_pack_with(bytes,options).map(Self)}
+ fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &PackDecodeOptions) -> Result<Self, PackError> { Self::decode_pack_from_source_owned(source, options) }
 }
 impl semio_framework_schema_composition::ArtifactCompositionFields for OriginalProjection {
  fn visit_child_refs<'a,V:semio_framework_schema_composition::ChildRefVisitor<'a>>(&'a self,_:&mut V)->Result<(),V::Error>{Ok(())}

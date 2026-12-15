@@ -13,7 +13,23 @@ use super::{check_depth, decode_table_soa, is_tuple_shape};
 /// `decode_record_body` path, which has no chunk table by construction).
 pub(super) enum DecSource<'a> {
     File(&'a semio_framework_pack_format::PackFile<&'a [u8]>),
+    Paged(&'a dyn PagedPack),
     Inline { symbols: Vec<String> },
+}
+
+/// 🪟️ The symbol and chunk lookups of a pack read through a borrowed [`semio_framework_value::ByteReadSource`], whose octets stay in the caller's pages.
+pub(super) trait PagedPack {
+    fn symbol(&self, symref: u64) -> Result<&str, PackRefusal>;
+    fn chunk_decoded_len(&self, id: ChunkId) -> Result<u64, PackRefusal>;
+    fn read_chunk(&self, id: ChunkId, verification: semio_framework_pack_format::VerificationLevel) -> Result<Vec<u8>, PackRefusal>;
+}
+
+impl<S: semio_framework_value::ByteReadSource + ?Sized> PagedPack for semio_framework_pack_format::PackFile<semio_framework_pack_format::ByteSourceReader<'_, S>> {
+    fn symbol(&self, symref: u64) -> Result<&str, PackRefusal> { semio_framework_pack_format::PackFile::symbol(self, symref) }
+    fn chunk_decoded_len(&self, id: ChunkId) -> Result<u64, PackRefusal> { semio_framework_pack_format::PackFile::chunk_decoded_len(self, id) }
+    fn read_chunk(&self, id: ChunkId, verification: semio_framework_pack_format::VerificationLevel) -> Result<Vec<u8>, PackRefusal> {
+        ::semio_framework_async::poll::resolve_ready(semio_framework_pack_format::PackFile::read_chunk(self, id, verification))
+    }
 }
 
 /// 📄️ Mutable state threaded through one `decode_document`/`decode_record_body` call: the
@@ -129,6 +145,7 @@ impl DecCtx<'_> {
 pub(super) fn resolve_symref(ctx: &DecCtx<'_>, symref: u64) -> Result<String, PackRefusal> {
     let value = match &ctx.source {
         DecSource::File(pack_file) => pack_file.symbol(symref)?,
+        DecSource::Paged(pack) => pack.symbol(symref)?,
         DecSource::Inline { symbols } => symbols.get(usize::try_from(symref).map_err(|_| PackRefusal::LimitExceeded { kind: ValueRefusalKind::InvalidValue, limit: "symbol reference index" })?).map(String::as_str).ok_or_else(|| PackRefusal::Malformed { kind: ValueRefusalKind::InvalidValue,
             what: "symref",
             offset: 0,
@@ -156,7 +173,23 @@ fn read_inline_string(reader: &mut ByteReader<'_>, ctx: &DecCtx<'_>) -> Result<S
 
 fn append_record_octets(output:&mut semio_framework_dsl_record::RecordBytes,bytes:impl IntoIterator<Item=u8>,admission:&dyn MaterializationAdmission)->Result<(),PackRefusal>{let pages=output.retained_bytes_mut();for byte in bytes{admission.step()?;while !pages.has_reserved_slot(){let capacity=pages.next_allocation_bytes().map_err(ValueError::from)?;admission.charge(capacity as u64)?;pages.reserve_one_cold(capacity).map_err(|e|ValueError::from(e.refusal()))?;}pages.push_reserved(byte).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"decoded record octet lost its admitted backing"))?;}Ok(())}
 fn read_inline_record_bytes(reader:&mut ByteReader<'_>,ctx:&DecCtx<'_>)->Result<semio_framework_dsl_record::RecordBytes,PackRefusal>{let bytes=read_len_prefixed_bytes(reader,&ctx.limits)?;if bytes.len()as u64>ctx.limits.max_total_alloc{return Err(PackRefusal::LimitExceeded{kind:ValueRefusalKind::OwnershipLimit,limit:"decoded record octets exceed max_total_alloc"})}let mut output=semio_framework_dsl_record::RecordBytes::default();append_record_octets(&mut output,bytes.iter(),ctx.materialization)?;Ok(output)}
-fn read_chunked_record_bytes(reader:&mut ByteReader<'_>,ctx:&DecCtx<'_>)->Result<semio_framework_dsl_record::RecordBytes,PackRefusal>{let count=reader.read_varint_u64()?;ctx.check_items(count)?;let DecSource::File(file)=&ctx.source else{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"chunked record octets require their original catalog").into())};let mut output=semio_framework_dsl_record::RecordBytes::default();for _ in 0..count{ctx.materialization.step()?;let id=ChunkId(u32::try_from(reader.read_varint_u64()?).map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"record chunk id exceeds u32"))?);let length=file.chunk_decoded_len(id)?;if length>ctx.limits.max_segment_len||(output.len()as u64).checked_add(length).filter(|total|*total<=ctx.limits.max_total_alloc).is_none(){return Err(PackRefusal::LimitExceeded{kind:ValueRefusalKind::OwnershipLimit,limit:"record chunk octets exceed declared limits"})}let piece=if ctx.materialization.controlled(){let mut piece=ctx.materialization.octet_buffer(usize::try_from(length).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"record chunk length exceeds address space"))?)?;ctx.materialization.append_chunk(file,id,ctx.verification,&mut piece)?;piece}else{ctx.materialization.charge(length)?;::semio_framework_async::poll::resolve_ready(file.read_chunk(id,ctx.verification))?};if piece.len()as u64!=length{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"record chunk extent changed").into())}append_record_octets(&mut output,piece.into_iter(),ctx.materialization)?;}Ok(output)}
+/// 📦️ Joins the chunked record octets of a pack read through borrowed pages, one verified chunk at a time.
+fn read_paged_record_bytes(reader:&mut ByteReader<'_>,count:u64,ctx:&DecCtx<'_>,pack:&dyn PagedPack)->Result<semio_framework_dsl_record::RecordBytes,PackRefusal>{
+    if ctx.materialization.controlled(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"controlled chunked record octets require their original catalog").into())}
+    let mut output=semio_framework_dsl_record::RecordBytes::default();
+    for _ in 0..count{
+        ctx.materialization.step()?;
+        let id=ChunkId(u32::try_from(reader.read_varint_u64()?).map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"record chunk id exceeds u32"))?);
+        let length=pack.chunk_decoded_len(id)?;
+        if length>ctx.limits.max_segment_len||(output.len()as u64).checked_add(length).filter(|total|*total<=ctx.limits.max_total_alloc).is_none(){return Err(PackRefusal::LimitExceeded{kind:ValueRefusalKind::OwnershipLimit,limit:"record chunk octets exceed declared limits"})}
+        ctx.materialization.charge(length)?;
+        let piece=pack.read_chunk(id,ctx.verification)?;
+        if piece.len()as u64!=length{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"record chunk extent changed").into())}
+        append_record_octets(&mut output,piece.into_iter(),ctx.materialization)?;
+    }
+    Ok(output)
+}
+fn read_chunked_record_bytes(reader:&mut ByteReader<'_>,ctx:&DecCtx<'_>)->Result<semio_framework_dsl_record::RecordBytes,PackRefusal>{let count=reader.read_varint_u64()?;ctx.check_items(count)?;if let DecSource::Paged(pack)=&ctx.source{return read_paged_record_bytes(reader,count,ctx,*pack)}let DecSource::File(file)=&ctx.source else{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"chunked record octets require their original catalog").into())};let mut output=semio_framework_dsl_record::RecordBytes::default();for _ in 0..count{ctx.materialization.step()?;let id=ChunkId(u32::try_from(reader.read_varint_u64()?).map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"record chunk id exceeds u32"))?);let length=file.chunk_decoded_len(id)?;if length>ctx.limits.max_segment_len||(output.len()as u64).checked_add(length).filter(|total|*total<=ctx.limits.max_total_alloc).is_none(){return Err(PackRefusal::LimitExceeded{kind:ValueRefusalKind::OwnershipLimit,limit:"record chunk octets exceed declared limits"})}let piece=if ctx.materialization.controlled(){let mut piece=ctx.materialization.octet_buffer(usize::try_from(length).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"record chunk length exceeds address space"))?)?;ctx.materialization.append_chunk(file,id,ctx.verification,&mut piece)?;piece}else{ctx.materialization.charge(length)?;::semio_framework_async::poll::resolve_ready(file.read_chunk(id,ctx.verification))?};if piece.len()as u64!=length{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"record chunk extent changed").into())}append_record_octets(&mut output,piece.into_iter(),ctx.materialization)?;}Ok(output)}
 
 fn read_inline_bytes(reader: &mut ByteReader<'_>, ctx: &DecCtx<'_>) -> Result<Vec<u8>, PackRefusal> {
     let bytes=read_len_prefixed_bytes(reader,&ctx.limits)?;
@@ -189,6 +222,13 @@ fn read_chunked_bytes(reader: &mut ByteReader<'_>, ctx: &DecCtx<'_>) -> Result<V
                 if total>ctx.limits.max_total_alloc||usize::try_from(total).is_err(){return Err(PackRefusal::LimitExceeded { kind: ValueRefusalKind::OwnershipLimit, limit: "decoded octets exceed max_total_alloc" });}
                 ctx.materialization.charge(length)?;
                 ::semio_framework_async::poll::resolve_ready(pack_file.read_chunk(ChunkId(id as u32),ctx.verification))?
+            },
+            DecSource::Paged(pack) => {
+                let length=pack.chunk_decoded_len(ChunkId(id as u32))?;
+                let total=(out.len()as u64).checked_add(length).ok_or(PackRefusal::LimitExceeded { kind: ValueRefusalKind::OwnershipLimit, limit: "decoded octet length overflow" })?;
+                if total>ctx.limits.max_total_alloc||usize::try_from(total).is_err(){return Err(PackRefusal::LimitExceeded { kind: ValueRefusalKind::OwnershipLimit, limit: "decoded octets exceed max_total_alloc" });}
+                ctx.materialization.charge(length)?;
+                pack.read_chunk(ChunkId(id as u32),ctx.verification)?
             },
             DecSource::Inline { .. } => {
                 return Err(PackRefusal::Malformed { kind: ValueRefusalKind::UnsupportedOwner, what: "chunk_id", offset: reader.position() as u64, detail: "chunked bytes are not representable in a container-less record body".to_string() });
@@ -496,7 +536,7 @@ mod tag_work_tests{
     let mut reader=ByteReader::new(&bytes);
     let materialization=ControlledMaterialization{control:std::cell::RefCell::new(native),maximum:0};
     let result=read_tag(&mut reader,&materialization);let actual=materialization.control.borrow().actual_work();
-    let kind=match result{Ok(_)=>"success",Err(error)=>{let kind=error.kind().as_str();let grant:semio_framework_value::RetainedCloneGrant=serde_json::from_value(f["close"].clone()).unwrap();let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::new(error).ok().unwrap();for _ in 0..4096{if owner.terminal_is_empty(){break}let work=owner.next_computational_work(grant.maximum_copy_bytes).unwrap();let mut actual=None;owner.step(&mut semio_framework_value::RetainedAllocationEffect::new(grant,work,&mut actual)).unwrap();}assert!(owner.terminal_is_empty());kind}};
+    let kind=match result{Ok(_)=>"success",Err(error)=>{let kind=error.kind().as_str();let grant:semio_framework_value::RetainedCloneGrant=serde_json::from_value(f["close"].clone()).unwrap();let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::new(error).ok().unwrap();for _ in 0..4096{if owner.terminal_is_empty(){break}crate::retirement_helper::step(&mut owner,grant);}assert!(owner.terminal_is_empty());kind}};
     assert_eq!(serde_json::json!({"bytes":case["bytes"],"allowance":case["allowance"],"position":reader.position(),"work":actual,"kind":kind}),*case);
     if bytes.is_empty(){let retry=[7u8];let mut reader=ByteReader::new(&retry);assert_eq!(read_tag(&mut reader,&materialization).unwrap(),7);assert_eq!(materialization.control.borrow().actual_work(),1);}
     Ok::<(),ValueError>(())

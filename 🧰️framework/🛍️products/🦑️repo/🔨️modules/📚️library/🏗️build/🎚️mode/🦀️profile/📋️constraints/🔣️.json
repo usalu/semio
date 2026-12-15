@@ -2686,6 +2686,10 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-hub-stdio-pdf-component",
+          "optLevel": "1"
+        },
+        {
           "package": "semio-os-flow",
           "optLevel": "2"
         },

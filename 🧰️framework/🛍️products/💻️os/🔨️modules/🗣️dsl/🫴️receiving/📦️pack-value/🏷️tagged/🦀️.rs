@@ -154,7 +154,7 @@ impl<M: SourceReceived<TaggedValue>> OriginalTaggedPackValueReceiving<M> {
         match &self.binding {
             Some(binding) if !binding.is_ready() => match binding.select_advance(&None, body, u64::MAX)? {
                 OwnedAdvanceSelection::Local { .. } => Ok(None),
-                OwnedAdvanceSelection::Nested => binding.selected_work_demand(&None, body).map(Some),
+                OwnedAdvanceSelection::Nested { work, .. } => Ok(Some(work)),
             },
             _ => Ok(None),
         }
@@ -251,6 +251,16 @@ where M: SourceReceived<TaggedValue> + OpBinaryReceiving<DomainFailure = ValueEr
                 binding.selected_work_demand(&None, body).map(|work| work.max(1)),
             _ => Ok(1),
         }
+    }
+
+    fn step_item_demand(&self, source: &[u8], body: usize) -> Result<usize, ValueError> {
+        self.wire.validate(source)?;
+        if let Some(binding) = &self.binding {
+            if !binding.is_ready() && !self.closing && !self.failed && !self.took {
+                if let OwnedAdvanceSelection::Nested { items, .. } = binding.select_advance(&None, body, u64::MAX)? { return Ok(items); }
+            }
+        }
+        Ok(1)
     }
 
     fn step_in(&mut self, source: &[u8], native: &mut NativeDecodeControl<'_>, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> Turn {

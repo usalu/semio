@@ -12,7 +12,6 @@ use semio_framework_repo_cargo_request::{component_profile, diagnostic, message,
 use std::path::{Path, PathBuf};
 
 const LIVE_CONTRACT: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🧬️schema/🔣️.json";
-const STORE: &str = ".cache/b/r/m/u";
 const UNAVAILABLE: &str = "Repository Cargo ingress unavailable: the checkout contract or environment is not admitted. / Repository-Cargo-Eingang nicht verfügbar: Vertrag oder Umgebung des Checkouts sind nicht zugelassen.";
 const STALE: &str = "Repository Cargo ingress unavailable: the installed repo is older than the checkout's Cargo contract; reinstall it with `repo run repo-mcp:install`. / Repository-Cargo-Eingang nicht verfügbar: das installierte repo ist älter als der Cargo-Vertrag des Checkouts; mit `repo run repo-mcp:install` neu installieren.";
 const MISSING: &str = "Repository Cargo ingress unavailable: checkout's Cargo contract not found at {path}; the installed repo predates a contract move; reinstall it with `repo run repo-mcp:install`. / Repository-Cargo-Eingang nicht verfügbar: Cargo-Vertrag des Checkouts nicht gefunden unter {path}; das installierte repo ist älter als eine Vertragsverschiebung; mit `repo run repo-mcp:install` neu installieren.";
@@ -40,6 +39,8 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
         eprintln!("{}", if help { message("helpUnavailable", &[]) } else { match refusal { Some((build_request::ContractState::Stale, _)) => marked(STALE), Some((build_request::ContractState::Missing, path)) => marked(&missing(&path)), _ => UNAVAILABLE.to_owned() } });
         return Some(2);
     };
+    let routed = semio_framework_repo_cargo_request::check_route::expand(&tail);
+    let tail: Vec<&str> = routed.as_ref().map_or(tail, |words| words.iter().map(String::as_str).collect());
     if crate::repo_cli::capacity_observation::contract_stale(&root) {
         if let Some(code) = build_request::reinstall::heal(args) { return Some(code); }
     }
@@ -89,7 +90,7 @@ impl Scratch {
         if request.kind != "compile" || request.store != "isolated" { return Ok(None); }
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos());
         let nonce = format!("{:012x}", (nanos ^ (u128::from(std::process::id()) << 24)) & 0xffff_ffff_ffff);
-        let base = root.join(STORE);
+        let base = session::store_of(root).join("u");
         let directory = base.join("isolated").join(nonce);
         sweep_isolated(&base.join("isolated"), &semio_framework_repo_cargo_base::process_alive);
         for part in ["t", "b", "tmp"] { std::fs::create_dir_all(directory.join(part))?; }
@@ -144,7 +145,7 @@ fn run(root: &Path, request: &Request<'_>) -> i32 {
     }
     if let Some(setting) = request.offload { std::env::set_var(offload_variable(), setting); }
     sdk_environment::release();
-    let mut launch = session::Launch::begin(root, &words, compile);
+    let mut launch = match session::Launch::begin(root, &words, compile) { Ok(launch) => launch, Err(refusal) => { eprintln!("{refusal}"); return 2; } };
     if let Err(reason) = launch.arguments(&mut words, &session::Options { capture: request.capture, hold: request.hold }) { eprintln!("{reason}"); launch.finish_with(2); return 2; }
     let scratch = match Scratch::born(root, request) {
         Ok(scratch) => scratch,

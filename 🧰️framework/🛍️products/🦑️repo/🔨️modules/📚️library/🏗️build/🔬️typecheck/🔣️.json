@@ -49,14 +49,15 @@
     "🧰️framework/🔨️modules/🏃️process"
   ],
   "producerRoots": ["🧰️framework", "✏️s", "🌎️hub"],
-  "skipDirectories": ["node_modules", "target", "🎯️target", "🗑️generated", "🤖️generated", "📤️dist", "dist", ".nx", "⚡️cache", "📁️some"],
+  "skipDirectories": ["node_modules", "target", "🎯️target", "🗑️generated", "🤖️generated", "📤️dist", "dist", ".nx", "⚡️cache", "📁️some", "🧩️native-config"],
   "checkExtensions": [".ts", ".tsx", ".mts"],
   "declarationExtensions": [".d.mts"],
   "scriptExtensions": [".mjs"],
   "compiler": {
     "script": "node_modules/typescript/lib/tsc.js",
     "typeRoots": "node_modules/@types",
-    "heap": {"maximumMegabytes": 12000, "minimumMegabytes": 4096, "hostShare": 0.6}
+    "heap": {"maximumMegabytes": 12000, "minimumMegabytes": 4096, "hostShare": 0.6},
+    "small": {"maximumFiles": 40, "megabytes": 1024}
   },
   "cache": {
     "directory": "typecheck",
@@ -77,6 +78,8 @@
   },
   "budgetMs": 600000,
   "workflowBudgetMs": 7200000,
+  "staleRefreshMs": 300000,
+  "producerStallMs": 180000,
   "limits": {
     "maximumFiles": 256,
     "maximumImporters": 400,

@@ -18,7 +18,8 @@ export class DiagramPagedStore<Value> {
   private count = 0;
   private pageHighWater = 0;
 
-  constructor(readonly capacity: number) {}
+  readonly capacity: number;
+  constructor(capacity: number) {this.capacity=capacity;}
 
   get length(): number {
     return this.count;

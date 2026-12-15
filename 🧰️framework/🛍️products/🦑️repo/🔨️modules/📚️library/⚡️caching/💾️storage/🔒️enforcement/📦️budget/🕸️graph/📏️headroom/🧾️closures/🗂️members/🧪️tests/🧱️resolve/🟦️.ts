@@ -78,7 +78,7 @@ test("the shared namespace and the generation documents are vouched by their own
 });
 
 test("only groups whose members are all hashed and of a plannable kind may be retired",()=>{
- expect(text).toContain("const planned=new Set<string>(schema.definitions.RetirementPlan.properties.members.items.properties.kind.enum),groups=[...candidates.values()].filter(group=>group.rows.length&&group.rows.every(row=>row.hash!==undefined&&planned.has(row.kind)))");
+ expect(text).toContain("const planned=new Set<string>(schema.definitions.RetirementPlan.properties.members.items.properties.kind.enum);");expect(text).toContain("[...candidates.values()].filter(group=>group.rows.length&&group.rows.every(row=>row.hash!==undefined&&planned.has(row.kind)))");
  expect(closures.definitions.RetirementPlan.properties.members.items.properties.kind.enum).toContain("member-index");
  expect(closures.definitions.Protocol.const.maximumExpandedBytes).toBeGreaterThanOrEqual(167000000);
 });

@@ -9,11 +9,12 @@ use crate::diag::{DiagLevel, Event, EventSink, Metrics};
 use crate::domain::{DomainStore, RestrictResult};
 use crate::heuristics::{self, ObserveHeuristic};
 use crate::ids::{DecisionId, NodeId, PatternId};
-use crate::job::{WfcJob, WfcJobConfig, WfcSampler};
+use crate::job::{WfcJob, WfcJobConfig};
 use crate::model::CompiledModel;
 use crate::nogood::{NogoodConfig, NogoodIndex};
 use crate::outcome::{ContradictionReport, PartialState, RunReport, Solution, SolveOutcome, UnsatReport};
 use crate::prop_ac3;
+pub use crate::restart::RestartSchedule;
 use crate::propagate::PropQueue;
 use crate::sample::{self, ValueSampler};
 use crate::topology::Topology;
@@ -51,47 +52,6 @@ pub struct Budget {
     pub max_observations: Option<u64>,
     pub max_backtracks: Option<u64>,
     pub max_millis: Option<u64>,
-}
-
-/// 🌳️ The per-attempt backtrack budget schedule for [`SearchMode::RestartOnly`]. Ignored by
-/// [`SearchMode::Backtrack`]/[`SearchMode::Backjump`], which always run to full completion (or an
-/// explicit [`Budget`] limit) to preserve their unsat-proof guarantee.
-#[derive(Clone, Copy, PartialEq, Debug, Default)]
-pub enum RestartSchedule {
-    /// 🌳️ No schedule-driven cap — an attempt only restarts when its own local tree is fully
-    /// exhausted or the global [`Budget`] stops it.
-    #[default]
-    Never,
-    /// 🌳️ Every attempt gets the same backtrack budget.
-    Fixed(u64),
-    /// 🌳️ Attempt `i`'s budget is `base * factor.powi(i)`.
-    Geometric { base: u64, factor: f64 },
-    /// 🌳️ Attempt `i`'s budget is `unit * luby(i + 1)` (the standard Luby restart sequence).
-    Luby(u64),
-}
-
-impl RestartSchedule {
-    fn backtrack_budget(&self, attempt: u64) -> Option<u64> {
-        match *self {
-            RestartSchedule::Never => None,
-            RestartSchedule::Fixed(n) => Some(n),
-            RestartSchedule::Geometric { base, factor } => Some((base as f64 * factor.powi(attempt.min(62) as i32)) as u64),
-            RestartSchedule::Luby(unit) => Some(luby(attempt + 1).saturating_mul(unit)),
-        }
-    }
-}
-
-/// 🌳️ The standard Luby sequence (1-indexed): `1,1,2,1,1,2,4,1,1,2,1,1,2,4,8,...`.
-fn luby(i: u64) -> u64 {
-    let mut k = 1u32;
-    while (1u64 << k) - 1 < i {
-        k += 1;
-    }
-    if i == (1u64 << k) - 1 {
-        1u64 << (k - 1)
-    } else {
-        luby(i - (1u64 << (k - 1)) + 1)
-    }
 }
 
 /// 🌳️ A shareable, thread-safe flag a caller can set to stop a solve early.

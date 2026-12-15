@@ -103,6 +103,18 @@
       "en": "typecheck: {count} generated outputs are older than their inputs, asking their owners: {targets}",
       "de": "typecheck: {count} generierte Ausgaben sind älter als ihre Eingaben, frage ihre Besitzer: {targets}"
     },
+    "progress.unrefreshed": {
+      "en": "typecheck: {count} stale generated outputs not refreshed ({reason}), counting against the outputs as they are: {targets}",
+      "de": "typecheck: {count} veraltete generierte Ausgaben nicht aktualisiert ({reason}), gezählt wird gegen die vorhandenen Ausgaben: {targets}"
+    },
+    "reason.bound": {
+      "en": "no answer within {seconds} s",
+      "de": "keine Antwort innerhalb von {seconds} s"
+    },
+    "row.unrefreshed": {
+      "en": "typecheck: generated output of {target} is older than its inputs and was not refreshed; the last output is used as it is",
+      "de": "typecheck: generierte Ausgabe von {target} ist älter als ihre Eingaben und wurde nicht aktualisiert; die letzte Ausgabe wird unverändert verwendet"
+    },
     "progress.imported": {
       "en": "typecheck: asking the owners of {count} generated outputs that failing sources import whether they are stale: {targets}",
       "de": "typecheck: frage die Besitzer von {count} generierten Ausgaben, die fehlerhafte Quellen importieren, ob sie veraltet sind: {targets}"
@@ -134,6 +146,10 @@
     "row.drift.arity": {
       "en": "{declaration}: {name} takes {found} parameters there but {expected} in {script}",
       "de": "{declaration}: {name} hat dort {found} Parameter, aber {expected} in {script}"
+    },
+    "totals.passedStale": {
+      "en": "typecheck: passed, {files} files ({importers} importers), {elsewhere} errors elsewhere not counted, {seconds} s; {stale} stale generated outputs were used as they are (not a proof against their regenerated form)",
+      "de": "typecheck: bestanden, {files} Dateien ({importers} Importeure), {elsewhere} Fehler anderswo nicht gezählt, {seconds} s; {stale} veraltete generierte Ausgaben wurden unverändert verwendet (kein Beweis gegen ihre neu erzeugte Form)"
     },
     "totals.passed": {
       "en": "typecheck: passed, {files} files ({importers} importers), {elsewhere} errors elsewhere not counted, {seconds} s",

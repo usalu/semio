@@ -17,8 +17,10 @@ import { restWorldMatrices, tessellateSolid } from "./🧱️solid/🟦️.ts";
 
 /** 🩺️ Thrown by `tessellate` when `validateModel` reports errors. */
 export class ModelInvalidError extends Error {
-  constructor(readonly issues: readonly import("../🧬️schema/🟦️.ts").Issue[]) {
+  readonly issues: readonly import("../🧬️schema/🟦️.ts").Issue[];
+  constructor(issues: readonly import("../🧬️schema/🟦️.ts").Issue[]) {
     super(`invalid model: ${issues.filter((i) => i.severity === "error").map((i) => `${i.code} at ${i.path}`).join("; ")}`);
+    this.issues = issues;
     this.name = "ModelInvalidError";
   }
 }

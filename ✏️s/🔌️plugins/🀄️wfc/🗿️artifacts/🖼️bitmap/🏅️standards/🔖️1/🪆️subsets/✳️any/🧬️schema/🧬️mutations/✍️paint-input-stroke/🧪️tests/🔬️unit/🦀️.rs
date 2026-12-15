@@ -31,7 +31,8 @@ fn a_stroke_paints_exactly_its_cells_with_the_brush_colour() {
     let mut snapshot = base();
     vcs::apply_mutation(&snapshot, &paint_input_stroke::<BitmapMutation>(vec![point(0, 0), point(3, 2)], 1)).map(|(applied_state, _)| { snapshot = applied_state; }).expect("the stroke applies");
     let painted = snapshot.input.indices().expect("the buffer decodes");
-    let before = base().input.indices().expect("the base decodes");
+    let base_doc = base();
+    let before = base_doc.input.indices().expect("the base decodes");
     for y in 0..3u32 {
         for x in 0..4u32 {
             let index = (y * 4 + x) as usize;

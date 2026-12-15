@@ -12,7 +12,7 @@ export type GeneratedInputProducerV1=WasmProducerV1&Readonly<{specifier:string;f
 export type WasmProducerV1=Readonly<{target:string;declarations?:string;record?:string;managedDeclaration?:Readonly<{sourceOwner:string;file:string}>}>;
 
 /** 🗂️ The generator contracts of the taxonomy that name a producing target, as `{target, outputRoots}` rows. */
-export type GeneratorContractRowV1=Readonly<{target:string;roots:readonly string[];owner?:string;inputs?:readonly string[]}>;
+export type GeneratorContractRowV1=Readonly<{target:string;roots:readonly string[];owner?:string;inputs?:readonly string[];discovered?:true}>;
 
 /** 🗺️ Where the producers of generated inputs are declared: the generator contracts and the wasm package declarations of the projects. */
 export type GeneratedInputIndexV1=Readonly<{contracts:readonly GeneratorContractRowV1[];wasm:ReadonlyMap<string,WasmProducerV1>;sourcesOf?:(root:string,row:GeneratorContractRowV1)=>Promise<readonly string[]>|readonly string[]}>;
@@ -31,8 +31,8 @@ export function typecheckMissingModulesV1(diagnostics:readonly TypecheckDiagnost
 
 /** 📜️ Reads the generator contracts of the taxonomy with a producing target. */
 export function readGeneratorContractsV1(taxonomy:string=fileURLToPath(new URL("../../../🔣️taxonomy.json",import.meta.url))):readonly GeneratorContractRowV1[]{
- const contracts=(JSON.parse(readFileSync(taxonomy,"utf8")) as {generatorContracts:Readonly<Record<string,{target?:string|null;ownerPath?:string|null;inputPatterns?:readonly string[];outputRoots?:readonly {path:string}[]}>>}).generatorContracts;
- return Object.freeze(Object.values(contracts).flatMap(row=>typeof row.target==="string"&&row.outputRoots!==undefined?[{target:row.target,roots:row.outputRoots.map(root=>root.path),...row.ownerPath==null?{}:{owner:row.ownerPath},...row.inputPatterns===undefined?{}:{inputs:row.inputPatterns}}]:[]));
+ const contracts=(JSON.parse(readFileSync(taxonomy,"utf8")) as {generatorContracts:Readonly<Record<string,{target?:string|null;ownerPath?:string|null;inputPatterns?:readonly string[];inputDiscovery?:object|null;outputRoots?:readonly {path:string}[]}>>}).generatorContracts;
+ return Object.freeze(Object.values(contracts).flatMap(row=>typeof row.target==="string"&&row.outputRoots!==undefined?[{target:row.target,roots:row.outputRoots.map(root=>root.path),...row.ownerPath==null?{}:{owner:row.ownerPath},...row.inputPatterns===undefined?{}:{inputs:row.inputPatterns},...row.inputDiscovery==null?{}:{discovered:true as const}}]:[]));
 }
 
 const projectFiles=(root:string,limits:TypecheckPolicyV1,found:string[],directory:string=root):void=>{
@@ -176,6 +176,11 @@ export async function cargoGeneratorSourcesV1(root:string,owner:string):Promise<
  return Object.freeze([...files]);
 }
 
+/** 🗃️ The files one generator contract reads: its declared input patterns (directories included) and, for a cargo-owned generator, the sources of its crate closure. */
+export async function generatorSourceFilesV1(root:string,row:GeneratorContractRowV1):Promise<readonly string[]>{
+ return Object.freeze([...typecheckPatternFilesV1(root,row.inputs??[],true),...row.owner===undefined?[]:await cargoGeneratorSourcesV1(root,row.owner)]);
+}
+
 const oldestNewest=(path:string,found:{oldest:number;newest:number;count:number}):void=>{
  let status;try{status=statSync(path);}catch{return;}
  if(status.isDirectory()){for(const entry of readdirSync(path))oldestNewest(join(path,entry),found);return;}
@@ -190,7 +195,7 @@ export async function typecheckStaleTargetsV1(root:string,index:Pick<GeneratedIn
   for(const output of row.roots)oldestNewest(resolve(root,output),outputs);
   if(outputs.count===0)continue;
   let files:readonly string[];
-  try{files=index.sourcesOf!==undefined?await index.sourcesOf(root,row):[...typecheckPatternFilesV1(root,row.inputs??[],true),...row.owner===undefined?[]:await cargoGeneratorSourcesV1(root,row.owner)];}catch{continue;}
+  try{files=index.sourcesOf!==undefined?await index.sourcesOf(root,row):await generatorSourceFilesV1(root,row);}catch{continue;}
   let newestInput=0;
   for(const file of files){try{newestInput=Math.max(newestInput,statSync(file).mtimeMs);}catch{}}
   if(newestInput>outputs.oldest&&(asked[row.target]??0)<newestInput)rows.push({target:row.target,newestInput});

@@ -11,6 +11,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type { ModelDocument } from "../../../../🧬️schema/🟦️.ts";
 import { featureEdges, tessellate } from "../../../../🟦️.ts";
+import { trackTimes } from "../../../../🎞️keys/🟦️.ts";
 import { encodeGlb } from "../../🟦️.ts";
 import type { GlbOptions } from "../../🟦️.ts";
 import { directoryNear, readFixture } from "../../../../🧪️tests/🧰️support/🧫️reader/🟦️.ts";
@@ -220,9 +221,9 @@ describe("🧪️ GLB oracles", () => {
     expect(root.listAnimations().map((animation) => animation.getName())).toEqual(clips.map((clip) => clip.id));
     clips.forEach((clip, a) => {
       const back = root.listAnimations()[a]!;
-      clip.channels.forEach((channel, c) => {
+      clip.tracks.forEach((channel, c) => {
         const sampler = back.listChannels()[c]!.getSampler()!;
-        near(sampler.getInput()!.getArray()!, channel.times);
+        near(sampler.getInput()!.getArray()!, trackTimes(clip, channel));
         near(sampler.getOutput()!.getArray()!, channel.values);
         expect(sampler.getInterpolation()).toBe(channel.interpolation === "step" ? "STEP" : "LINEAR");
         if ("node" in channel.target) {
@@ -282,12 +283,12 @@ describe("🧪️ GLB oracles", () => {
     expect(gltf.animations.map((clip: { name: string }) => clip.name)).toEqual(clips.map((clip) => clip.id));
     for (const clip of clips) {
       const back = gltf.animations.find((c: { name: string }) => c.name === clip.id);
-      const nodeChannels = clip.channels.filter((channel) => "node" in channel.target);
+      const nodeChannels = clip.tracks.filter((channel) => "node" in channel.target);
       const names = nodeChannels.map((channel) => `${(channel.target as { node: string }).node}.${{ translation: "position", rotation: "quaternion", scale: "scale" }[channel.target.path as "translation"]}`).sort();
       expect(back.tracks.map((track: { name: string }) => track.name).sort()).toEqual(names);
       for (const channel of nodeChannels) {
         const track = back.tracks.find((t: { name: string }) => t.name === `${(channel.target as { node: string }).node}.${{ translation: "position", rotation: "quaternion", scale: "scale" }[channel.target.path as "translation"]}`);
-        near(track.times, channel.times);
+        near(track.times, trackTimes(clip, channel));
         near(track.values, channel.values);
       }
     }

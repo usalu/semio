@@ -113,6 +113,18 @@
           "en": "[setup] deps-go: no healthy fleet mirror, module downloads go to the upstream",
           "de": "[setup] deps-go: kein gesunder Flotten-Spiegel, Modul-Downloads gehen an den Upstream"
         },
+        "waitingStill": {
+          "en": "[setup] {task}: still waiting for the other machine's upload ({seconds} s)",
+          "de": "[setup] {task}: warte weiter auf den Upload der anderen Maschine ({seconds} s)"
+        },
+        "fallbackStored": {
+          "en": "[setup] {task}: the fleet lists this output but it cannot be restored, building it here instead of waiting",
+          "de": "[setup] {task}: die Flotte listet diese Ausgabe, sie laesst sich aber nicht wiederherstellen, sie wird hier gebaut statt zu warten"
+        },
+        "fallbackTimeout": {
+          "en": "[setup] {task}: the other machine did not deliver within {seconds} s, building it here",
+          "de": "[setup] {task}: die andere Maschine hat nicht innerhalb von {seconds} s geliefert, sie wird hier gebaut"
+        },
         "rejected": {
           "en": "[setup] {task}: the restored output did not pass its check ({reason}), building it here",
           "de": "[setup] {task}: die wiederhergestellte Ausgabe hat die Pruefung nicht bestanden ({reason}), sie wird hier gebaut"

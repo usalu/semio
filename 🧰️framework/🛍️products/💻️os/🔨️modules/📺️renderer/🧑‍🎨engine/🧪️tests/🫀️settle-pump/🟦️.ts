@@ -74,10 +74,12 @@ class Watch {
   private stalled = 0;
   private drives = 0;
 
+  private readonly stallSteps: number;
+  private readonly terminalDrives: number;
   constructor(
-    private readonly stallSteps: number,
-    private readonly terminalDrives: number,
-  ) {}
+    stallSteps: number,
+    terminalDrives: number,
+  ) {this.stallSteps = stallSteps;this.terminalDrives = terminalDrives;}
 
   verdict(witness: { readonly signature: string; readonly cancellable: boolean }): "fund" | "terminal" | "stand" {
     if (this.signature !== witness.signature) {

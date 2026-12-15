@@ -1,4 +1,4 @@
-"""🌸 Closes the see-through places of the hawthorn crown at 1:500 by hand (one in the middle of the elevation, one beside it, four in the plan around the top mass): hawthorn.py hawthorn <source asset json> <target asset json>.
+"""🌸 Closes the see-through places of the hawthorn crown at 1:500 by hand (one in the middle of the side elevation and one beside it; the openings of the plan around the top mass stay, because 1:200 and 1:100 have them too and the cross-scale rule holds this scale to them): hawthorn.py hawthorn <source asset json> <target asset json>.
 Each mass in `STRETCH` is stretched along one world axis (0 across, 1 up, 2 depth) so that its named reach moves out by the metres given and the opposite reach stays; no mass grows up or beyond the box of the tree. The crown outlines of the limbs these masses belong to are stated as `body` shapes of their masses; flatten.ts of the plant ticket then writes them out as paths again. Only the changed values are rewritten in the text."""
 import json
 import sys
@@ -7,10 +7,10 @@ import geo
 from apply import dumps, span
 from gaps import gaps, stretch
 
-STRETCH = [("s2-14", 0, "max", 0.55), ("s4-6", 0, "max", 0.25), ("s2-16", 0, "min", 0.12), ("s2-3", 2, "min", 0.3), ("top", 0, "min", 0.4), ("top", 0, "max", 0.4), ("top", 2, "min", 0.4), ("top", 2, "max", 0.4), ("s6-5", 2, "min", 0.2), ("s6-1", 2, "max", 0.2)]
+STRETCH = [("s2-14", 0, "max", 0.55), ("s4-6", 0, "max", 0.25), ("s2-16", 0, "min", 0.12), ("s2-3", 2, "min", 0.3)]
 TEXT = {
-    "en": "Crown at 1:500, closed by hand: the 26 typified masses left one see-through place in the middle of the side elevation, one beside it and four in the plan around the top mass, places that 1:200 covers. Seven masses (s2-14, s4-6, s2-16, s2-3, s6-5, s6-1 and the top) are stretched sideways by 0.12 to 0.55 m towards those places, each far enough that the outline of its own limb has no inner ring left, none upwards and none beyond the outline of the tree; what stays open is smaller than the smallest feature of this scale (75 mm).",
-    "de": "Krone in 1:500, von Hand geschlossen: die 26 typisierten Massen ließen eine durchsichtige Stelle in der Mitte der Seitenansicht, eine daneben und vier im Grundriss um die Wipfelmasse, Stellen, die 1:200 deckt. Sieben Massen (s2-14, s4-6, s2-16, s2-3, s6-5, s6-1 und der Wipfel) sind seitlich um 0,12 bis 0,55 m zu diesen Stellen hin gestreckt, jede so weit, dass der Umriss ihres eigenen Asts keinen inneren Ring behält, keine nach oben und keine über den Umriss des Baums hinaus; was offen bleibt, ist kleiner als das kleinste Merkmal dieses Maßstabs (75 mm).",
+    "en": "Crown at 1:500, closed by hand in the elevations: the 26 typified masses left one see-through place in the middle of the side elevation and one beside it, places that 1:200 covers, and the outlines of two limbs kept an inner ring. Four masses (s2-14, s4-6, s2-16 and s2-3) are stretched sideways by 0.12 to 0.55 m towards those places, none upwards and none beyond the outline of the tree; what stays open is smaller than the smallest feature of this scale (75 mm). The openings of the plan around the top mass stay: the plan of 1:200 and 1:100 has them too, and this scale agrees with them.",
+    "de": "Krone in 1:500, in den Ansichten von Hand geschlossen: die 26 typisierten Massen ließen eine durchsichtige Stelle in der Mitte der Seitenansicht und eine daneben, Stellen, die 1:200 deckt, und die Umrisse zweier Äste behielten einen inneren Ring. Vier Massen (s2-14, s4-6, s2-16 und s2-3) sind seitlich um 0,12 bis 0,55 m zu diesen Stellen hin gestreckt, keine nach oben und keine über den Umriss des Baums hinaus; was offen bleibt, ist kleiner als das kleinste Merkmal dieses Maßstabs (75 mm). Die Öffnungen des Grundrisses um die Wipfelmasse bleiben: der Grundriss von 1:200 und 1:100 hat sie ebenfalls, und dieser Maßstab stimmt mit ihnen überein.",
 }
 
 

@@ -11,14 +11,13 @@ import{withNativeImageMetadataV1,type NativeImageMetadataV1}from"../../📦️ar
 import{readPersistentStateRecordV1,writePersistentStateRecordV1}from"../🧾️records/🟦️.ts";
 import{PersistentStateOperationsV1}from"../🎟️lifetime/🟦️.ts";
 import{persistentStateChargeOwnerV1}from"../📥️recovery/🟦️.ts";
-import{persistentStateHandoffLayoutV1,persistentStateLayoutV1,persistentStatePolicyV1}from"../📋️layout/🟦️.ts";
+import{persistentStateHandoffLayoutV1,persistentStateLayoutV1,persistentStatePolicyV1,requireNoPersistentStateHandoffV1}from"../📋️layout/🟦️.ts";
 import publicSchema from"../🧬️schema/🔣️.json" with{type:"json"};
 const schema=JSON.parse(JSON.stringify(publicSchema))as typeof publicSchema,policy=persistentStatePolicyV1(),owner=persistentStateChargeOwnerV1(),policyDigest=createHash("sha256").update(JSON.stringify(policy)).digest("hex");
 type Observation={version:1;intent:"absent"|"partial"|"complete"|"invalid";charge:"absent"|"partial"|"complete"|"invalid";allocation:"none"|"reserved"|"other";ordinary:boolean;payload:boolean};
 /** 🧮️ Chooses only a closed resumable handoff transition from neutral observations. */
 export function persistentStateHandoffRecoveryV1(value:unknown):"begin"|"finish-intent"|"reserve"|"bind"|"resume"|"refuse"{if(validateJsonSchemaSubset(schema.definitions.HandoffObservation,value,schema).length)throw Error("Closed State handoff observation required");const x=value as Observation;if(x.ordinary)return"refuse";if(x.intent==="absent"&&x.charge==="absent"&&x.allocation==="none"&&!x.payload)return"begin";if(x.intent==="partial"&&x.charge==="absent"&&x.allocation==="none"&&!x.payload)return"finish-intent";if(x.intent==="complete"&&x.charge==="absent"&&x.allocation==="none"&&!x.payload)return"reserve";if(x.intent==="complete"&&(x.charge==="absent"||x.charge==="partial")&&x.allocation==="reserved"&&!x.payload)return"bind";if(x.intent==="complete"&&x.charge==="complete"&&x.allocation==="reserved")return"resume";return"refuse";}
-/** 🛑️ Excludes every pending or staged handoff from ordinary State admission. */
-export function requireNoPersistentStateHandoffV1(present:readonly boolean[]):void{if(present.length!==15||present.some(value=>value!==false))throw Error("Persistent State handoff must settle before ordinary admission");}
+export{requireNoPersistentStateHandoffV1};
 type Source=Readonly<{sha256:string;byteLength:number}>;
 type Intent=Readonly<{version:1;purpose:"state-transfer-staging";directory:string;policy:string;source:Source}>;
 type Charge=Readonly<{version:1;intent:string;allocation:string}>;

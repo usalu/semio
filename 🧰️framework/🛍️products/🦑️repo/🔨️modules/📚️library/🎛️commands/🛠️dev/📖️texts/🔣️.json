@@ -158,6 +158,18 @@
       "en": "Missing playground host component: {variant}",
       "de": "Fehlende Playground-Host-Komponente: {variant}"
     },
+    "playground.stage-request-invalid": {
+      "en": "The playground stage {stage} received an invalid request",
+      "de": "Die Playground-Stufe {stage} hat eine ungültige Anfrage erhalten"
+    },
+    "playground.stage-result-invalid": {
+      "en": "The playground stage {stage} did not hand back a valid result",
+      "de": "Die Playground-Stufe {stage} hat kein gültiges Ergebnis geliefert"
+    },
+    "playground.stage-requires-the-launch": {
+      "en": "The playground stage {stage} runs only inside a launch",
+      "de": "Die Playground-Stufe {stage} läuft nur innerhalb eines Starts"
+    },
     "playground.missing-native-runtime-assets-in": {
       "en": "Missing native runtime assets in {directory}",
       "de": "Fehlende native Laufzeit-Assets in {directory}"
@@ -227,8 +239,8 @@
       "de": "Doppelte deklarierte React-Playground-Variante: {variant}"
     },
     "playground.select-one-declared-playground-catalog-publication-throu": {
-      "en": "Select one declared playground catalog publication through SEMIO_PLUGIN_CATALOG",
-      "de": "Eine deklarierte Playground-Katalogveröffentlichung über SEMIO_PLUGIN_CATALOG auswählen"
+      "en": "Select one declared playground catalog publication through SEMIO_PLUGIN_CATALOG (selected {selected}, candidates {candidates}, providers {count}, workspace {workspace})",
+      "de": "Eine deklarierte Playground-Katalogveröffentlichung über SEMIO_PLUGIN_CATALOG auswählen (gewählt {selected}, Kandidaten {candidates}, Anbieter {count}, Workspace {workspace})"
     },
     "playground.explicit-catalog-root-required": {
       "en": "Explicit catalog root required",
@@ -601,6 +613,30 @@
     "playground.unsupported-react-playground-cargo-inputs": {
       "en": "Unsupported React playground Cargo inputs: {unsupported}",
       "de": "Nicht unterstützte Cargo-Eingaben des React-Playgrounds: {unsupported}"
+    },
+    "cut.closed-successor-frame-required": {
+      "en": "Closed successor frame required",
+      "de": "Geschlossener Nachfolger-Frame erforderlich"
+    },
+    "cut.exact-successor-child-and-cut-required": {
+      "en": "Exact successor child and cut required",
+      "de": "Exaktes Nachfolger-Kind und exakter Schnitt erforderlich"
+    },
+    "cut.exact-retained-demand-cut-required": {
+      "en": "Exact retained demand cut required",
+      "de": "Exakter gehaltener Bedarfsschnitt erforderlich"
+    },
+    "cut.successor-requires-retained-demand-authority": {
+      "en": "A successor requires retained demand authority",
+      "de": "Ein Nachfolger erfordert gehaltene Bedarfsvollmacht"
+    },
+    "cut.successor-requires-held-overlay-and-demand": {
+      "en": "A successor requires a held overlay and a demand channel",
+      "de": "Ein Nachfolger erfordert ein gehaltenes Overlay und einen Bedarfskanal"
+    },
+    "cut.exact-wgpu-run-source-request-required": {
+      "en": "Exact WGPU playground request without a source cut required",
+      "de": "Exakte WGPU-Playground-Anfrage ohne Quellschnitt erforderlich"
     }
   }
 }

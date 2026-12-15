@@ -47,6 +47,7 @@ pub enum TypedOperationResultLane {
     Terminal,
     Fault,
     Diagnostic,
+    CommitWitness,
 }
 
 impl TypedOperationResultLane {
@@ -69,12 +70,13 @@ impl TypedOperationResultLane {
             Self::WindowTransient => 13,
             Self::WindowConfig => 14,
             Self::Diagnostic => 15,
+            Self::CommitWitness => 16,
         }
     }
 
     /// 🚪️ Checks a renderer wire tag against the contiguous result-lane vocabulary.
     pub const fn accepts_renderer_tag(tag: u8) -> bool {
-        tag <= Self::Diagnostic.renderer_tag()
+        tag <= Self::CommitWitness.renderer_tag()
     }
 }
 

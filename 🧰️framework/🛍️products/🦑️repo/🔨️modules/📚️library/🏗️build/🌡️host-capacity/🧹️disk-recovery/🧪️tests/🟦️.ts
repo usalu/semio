@@ -4,7 +4,7 @@ import {Database} from "bun:sqlite";
 import verdictCases from "./🧬️verdict-bounds.json" with {type:"json"};
 import collectorStarts from "./🧰️collector-starts.json" with {type:"json"};
 import snapshotPressure from "./snapshot-pressure-vectors.json" with {type:"json"};
-import {snapshotBaseV1,snapshotTakeLaneV1} from "../../../📸️snapshot/🟦️.ts";
+import {snapshotBaseV1,snapshotTakeLaneV1} from "../../../📸️snapshot/🪨️lane-store/🟦️.ts";
 import consumerCensus from "./📊️consumer-census.json" with {type:"json"};
 import {mkdirSync,mkdtempSync,existsSync,rmSync,symlinkSync,utimesSync,writeFileSync,readdirSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -32,7 +32,7 @@ const GIB=1024**3,roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdi
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const stub:CasCollectionV1={status:"collected",partial:false,dryRun:false,scanned:0,evicted:0,freedBytes:0,busy:0,skipped:0,totals:{totalBytes:0,protectedBytes:0,candidateBytes:0,plannedBytes:0,keptBytes:0,shortfallBytes:0,capShortfallBytes:0,partitionShortfallBytes:0,needBytes:0},byReason:{age:0,area:0,host:0}};
 
-class Volume{free:number;constructor(readonly total:number,free:number,readonly partition="/"){this.free=free;}facts=():DiskFactsV1=>({partition:this.partition,totalBytes:this.total,freeBytes:this.free});}
+class Volume{free:number;readonly total:number;readonly partition:string;constructor(total:number,free:number,partition="/"){this.free=free;this.total=total;this.partition=partition;}facts=():DiskFactsV1=>({partition:this.partition,totalBytes:this.total,freeBytes:this.free});}
 const row=(id:string,priority:number,patch:Partial<DiskWriterRowV1>={}):DiskWriterRowV1=>({id,priority,class:"derivable",relief:"host",root:"/"+id,collector:"age-prune",command:"repo cache gc --area="+id,bound:{en:"b",de:"b"},...patch});
 const fake=(volume:Volume,id:string,priority:number,holds:number,log:string[],patch:Partial<DiskWriterRowV1>={},fail=false):DiskWriterV1=>{
  let left=holds;
@@ -54,8 +54,12 @@ test("the registry is closed: unique ids and priorities, a command and a bound i
  expect(requireDiskWritersV1([row("a",1,{collector:"manual",relief:"none",class:"derivable"})])).toHaveLength(1);
 });
 
+/** 🦀️ The cache areas `repo cache gc` collects natively, outside the ledger of areas.
+ * @see ../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🦀️native/🟦️.ts */
+const NATIVE_CACHE_AREAS=["cargo-unit-hashes"] as const;
+
 test("every command the registry names is a command that exists: a cache area that is in the ledger, `repo cache gc`, `repo cache cas gc`, the doctor repair or the manual image removal",()=>{
- const areas=new Set((ledgerPolicy as {areas:{id:string}[]}).areas.map(area=>area.id));
+ const areas=new Set([...(ledgerPolicy as {areas:{id:string}[]}).areas.map(area=>area.id),...NATIVE_CACHE_AREAS]);
  for(const item of DISK_WRITERS_V1){
   const named=/--area=([a-z0-9,-]+)/u.exec(item.command)?.[1];
   if(named)for(const id of named.split(","))expect(areas.has(id)).toBe(true);
@@ -342,7 +346,7 @@ test("an inode sweep runs the dependency generations first, ranks are unique and
  expect(calls).toEqual(JSON.parse(model));
  calls.length=0;
  await sweepDiskV1({facts:()=>({partition:"v",totalBytes:100,freeBytes:50}),needBytes:1,writers,language:"en"});
- expect(calls[0]).toBe("cargo-incremental");
+ expect(calls[0]).toBe("cargo-unit-hashes");
  const spawnedAreas:(string|undefined)[]=[],real=realDiskWritersV1({workspace:fresh(),home:fresh(),tmp:fresh(),uid:501,environment:{},imageBacked:false,ledger:async(_signal,_need,only)=>{spawnedAreas.push(only);}});
  for(const id of["dependency-generations","cargo-incremental"])await real.find(item=>item.row.id===id)!.collect!({needBytes:1});
  expect(spawnedAreas).toEqual(["dependencies","cargo-store"]);
@@ -484,7 +488,7 @@ test("host disk recovery reclaims quiet same-volume snapshots and preserves the 
  const declaration=DISK_WRITERS_V1.find(row=>row.id==="source-snapshots");
  expect(declaration).toBeDefined();
  for(const input of snapshotPressure){
-  const root=fresh(),environment={SEMIO_LAND_CACHE:root,SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT:root},base=await snapshotBaseV1(root,environment),at=Date.now(),old=new Date(at-3600_000);
+  const root=fresh(),environment={SEMIO_LAND_CACHE:root,SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT:root},base=await snapshotBaseV1(root,environment,undefined,root),at=Date.now(),old=new Date(at-3600_000);
   for(const name of ["main","idle","held"]){const directory=join(base,name);mkdirSync(directory,{recursive:true});utimesSync(directory,old,old);}
   const held=await snapshotTakeLaneV1(base,"held");
   try{

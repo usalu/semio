@@ -1,9 +1,9 @@
 import {registeredToolExecutableV1} from "../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
-/** 📋️ The creation order, inventory CLI, stale token, ticket leaf scope and external edit tests. */
+/** 📋️ The creation order, inventory CLI, stale token and external edit tests. */
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { getWorkspaceRoot } from "../../../../🗂️workspaces/🟦️.ts";
 import { applyTaxonomyPlan } from "../../../../🧹️normalization/🚀️apply/🟦️.ts";
 import { inventoryTaxonomy } from "../../../../🧹️normalization/🔍️inventory-planning/🟦️.ts";
@@ -12,9 +12,9 @@ import { type TaxonomyInventoryOptions } from "../../../../🧹️normalization/
 import { canonicalJson } from "../../../../🧾️serialization/🔣️json/🟦️.ts";
 import { type TaxonomyProgress } from "../../../../🧹️normalization/🏃️operation/🟦️.ts";
 import { ownedFilePaths } from "../../../🔍️filesystem/🟦️.ts";
-import { DRAW_SOURCE_SCENARIO, NORMALIZATION_SCHEMA_REL, TICKET_IMPORTANT_HISTORY_DESTINATION_REL, TICKET_IMPORTANT_HISTORY_SOURCE_REL, artifactProjectionFixturePath, artifactProjectionNormalizationFixture, expectNormalizationApplyFailure, inScopeForTest, normalizationFixture, normalizationPhaseSequence, normalizationPlan, normalizationWorkspaceSnapshot, normalizationWriteFiles, projectionGolden, retainArtifactProjectionFixture, scopedUnrelatedProjectionStaleFixture } from "../../🏗️shared-fixtures/🟦️.ts";
+import { DRAW_SOURCE_SCENARIO, NORMALIZATION_SCHEMA_REL, artifactProjectionFixturePath, artifactProjectionNormalizationFixture, expectNormalizationApplyFailure, inScopeForTest, normalizationFixture, normalizationPhaseSequence, normalizationPlan, normalizationWorkspaceSnapshot, normalizationWriteFiles, projectionGolden, retainArtifactProjectionFixture, scopedUnrelatedProjectionStaleFixture } from "../../🏗️shared-fixtures/🟦️.ts";
 
-/** 🖥 Registers the reversed creation order, the inventory CLI streams, the stale token, the ticket important leaf scope and the CAD source scope tests. */
+/** 🖥 Registers the reversed creation order, the inventory CLI streams, the stale token and the CAD source scope tests. */
 export function registerInventoryOrderCliAndTicketScopeTests(): void {
   test("reversed creation order preserves scoped canonical bytes and phase sequence", () => {
     const fixture = normalizationFixture("scoped-order", { "🧪️seed/🟦️.ts": "export const seed = true;\n" });
@@ -64,37 +64,6 @@ export function registerInventoryOrderCliAndTicketScopeTests(): void {
       rmSync(fixture.root, { recursive: true, force: true });
     }
   }, 60_000);
-  test("an exact ticket-important leaf scope ignores unrelated ticket evidence, rolls back, and commits its history projection", () => {
-    const content = "Historical ticket evidence.\n";
-    const fixture = normalizationFixture("ticket-important-history-apply", { "🟦️.ts": "export const fixture = true;\n" }, ({ repoRoot, ticketDir }) => {
-      const source = join(repoRoot, TICKET_IMPORTANT_HISTORY_SOURCE_REL);
-      mkdirSync(dirname(source), { recursive: true });
-      writeFileSync(source, content);
-      normalizationWriteFiles(ticketDir, { "📓️unrelated/📝️.md": `Retained evidence names ${TICKET_IMPORTANT_HISTORY_SOURCE_REL}.\n` });
-    });
-    const options: TaxonomyInventoryOptions = { repoRoot: fixture.repoRoot, scope: TICKET_IMPORTANT_HISTORY_SOURCE_REL, ticketDir: fixture.ticketDir, workers: 1 };
-    try {
-      const inventory = inventoryTaxonomy(options);
-      const plan = planTaxonomy(inventory, { baselineCommit: fixture.baselineCommit, excludedTreeDigests: [] });
-      expect(plan.unresolved.filter((entry) => entry.severity === "error")).toEqual([]);
-      expect(plan.moves.map((move) => [move.sourcePath, move.destinationPath, move.rationaleRule])).toEqual([[TICKET_IMPORTANT_HISTORY_SOURCE_REL, TICKET_IMPORTANT_HISTORY_DESTINATION_REL, "ticket-important-history-markdown-v1"]]);
-      expect(plan.evidenceRemovals).toEqual([]);
-      const rolledBack = applyTaxonomyPlan(plan, { repoRoot: fixture.repoRoot, ticketDir: fixture.ticketDir, expectedBaselineCommit: plan.baselineCommit, expectedPlanDigest: plan.planDigest, injectFailureAt: "before-verify" });
-      expect(rolledBack.state).toBe("rolled-back");
-      expect(readFileSync(join(fixture.repoRoot, TICKET_IMPORTANT_HISTORY_SOURCE_REL), "utf8")).toBe(content);
-      expect(existsSync(join(fixture.repoRoot, TICKET_IMPORTANT_HISTORY_DESTINATION_REL))).toBe(false);
-      const applied = applyTaxonomyPlan(plan, { repoRoot: fixture.repoRoot, ticketDir: fixture.ticketDir, expectedBaselineCommit: plan.baselineCommit, expectedPlanDigest: plan.planDigest });
-      expect(applied.state).toBe("committed");
-      expect(existsSync(join(fixture.repoRoot, TICKET_IMPORTANT_HISTORY_SOURCE_REL))).toBe(false);
-      expect(readFileSync(join(fixture.repoRoot, TICKET_IMPORTANT_HISTORY_DESTINATION_REL), "utf8")).toBe(content);
-      const second = planTaxonomy(inventoryTaxonomy(options), { baselineCommit: fixture.baselineCommit, excludedTreeDigests: [] });
-      expect(second.moves).toEqual([]);
-      expect(second.evidenceRemovals).toEqual([]);
-      expect(second.unresolved.filter((entry) => entry.severity === "error")).toEqual([]);
-    } finally {
-      rmSync(fixture.root, { recursive: true, force: true });
-    }
-  }, 120_000);
   test("exact CAD source scope plans declared external edits and rejects declared stale consumers before mutation", () => {
     const fixture = artifactProjectionNormalizationFixture("declared-external", true);
     let passed = false;

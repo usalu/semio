@@ -125,8 +125,8 @@ test("the credit lowers the fixed memory first, then the memory of the jobs, and
 });
 
 test("admissions that wait behind a grant that waits for them past the wait limit are refused one at a time, the youngest first, with exit 75",async()=>{
- const directory=fresh(),tree=()=>new Set([process.pid]),refusedAt:Record<string,number>={};
- const asked=(label:string)=>withHostCapacityV1(options(directory,request(8000,label),{ancestryOf:tree}),async()=>"admitted").then(()=>undefined,error=>{refusedAt[label]=Date.now();return error as {refusal?:string;exitCode?:number;texts?:{en:string;de:string}};});
+ const directory=fresh(),tree=()=>new Set([process.pid]),refusedOrder:string[]=[];
+ const asked=(label:string)=>withHostCapacityV1(options(directory,request(8000,label),{ancestryOf:tree}),async()=>"admitted").then(()=>undefined,error=>{refusedOrder.push(label);return error as {refusal?:string;exitCode?:number;texts?:{en:string;de:string}};});
  await withHostCapacityV1(options(directory,request(8000,"holder")),async()=>{
   const older=asked("older");
   await new Promise(done=>setTimeout(done,60));
@@ -138,7 +138,7 @@ test("admissions that wait behind a grant that waits for them past the wait limi
    expect(refused?.texts?.en).toContain("exit 75");
    expect(refused?.texts?.de).toContain("Exit 75");
   }
-  expect(refusedAt.younger!).toBeLessThanOrEqual(refusedAt.older!);
+  expect([...refusedOrder].sort(),"both are refused, one at a time; the victim order itself is proven by the pure deadlock vectors above, because the order of the two rejections reaching a caller also depends on how long each cleanup takes").toEqual(["older","younger"]);
  });
 },30000);
 

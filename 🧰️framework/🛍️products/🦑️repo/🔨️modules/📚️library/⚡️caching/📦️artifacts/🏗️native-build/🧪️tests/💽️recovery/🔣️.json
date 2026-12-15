@@ -1,56 +1,45 @@
 [
   {
     "name": "compiler disk full",
-    "message": "Cargo artifact build failed: owner\nNo space left on device",
-    "retry": true,
-    "tempfail": false
+    "lines": [
+      "error: failed to write /t/x.o: No space left on device (os error 28)"
+    ],
+    "cancelled": false,
+    "launchFailed": false,
+    "retry": true
   },
   {
     "name": "compiler error",
-    "message": "Cargo artifact build failed: owner\nsyntax error",
-    "retry": false,
-    "tempfail": false
+    "lines": [
+      "error[E0425]: cannot find value `x` in this scope"
+    ],
+    "cancelled": false,
+    "launchFailed": false,
+    "retry": false
   },
   {
-    "name": "consumer disk full",
-    "message": "No space left on device",
-    "retry": false,
-    "tempfail": false
+    "name": "disk full but cancelled",
+    "lines": [
+      "No space left on device"
+    ],
+    "cancelled": true,
+    "launchFailed": false,
+    "retry": false
   },
   {
-    "name": "tempfail only",
-    "message": "Cargo artifact build failed: owner\nsemio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue",
-    "retry": false,
-    "tempfail": true
+    "name": "disk full but launch failed",
+    "lines": [
+      "ENOSPC"
+    ],
+    "cancelled": false,
+    "launchFailed": true,
+    "retry": false
   },
   {
-    "name": "tempfail with the generic compile line",
-    "message": "Cargo artifact build failed: owner\nerror: could not compile `serde` (lib)\nsemio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue",
-    "retry": false,
-    "tempfail": true
-  },
-  {
-    "name": "tempfail plus compile error",
-    "message": "Cargo artifact build failed: owner\nsemio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue\nerror[E0425]: cannot find value `x` in this scope",
-    "retry": false,
-    "tempfail": false
-  },
-  {
-    "name": "tempfail plus another exit status",
-    "message": "Cargo artifact build failed: owner\nsemio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue\n  process didn't exit successfully: `rustc a` (exit status: 101)",
-    "retry": false,
-    "tempfail": false
-  },
-  {
-    "name": "compile error only",
-    "message": "Cargo artifact build failed: owner\nerror[E0425]: cannot find value `x` in this scope",
-    "retry": false,
-    "tempfail": false
-  },
-  {
-    "name": "tempfail text outside a compiler build",
-    "message": "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue",
-    "retry": false,
-    "tempfail": false
+    "name": "no diagnostics",
+    "lines": [],
+    "cancelled": false,
+    "launchFailed": false,
+    "retry": false
   }
 ]

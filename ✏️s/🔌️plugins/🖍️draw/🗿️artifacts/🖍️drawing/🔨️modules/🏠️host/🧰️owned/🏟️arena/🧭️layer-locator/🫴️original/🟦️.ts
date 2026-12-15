@@ -8,7 +8,8 @@ function octet(text:string,offset:number,byte:number):readonly[number|undefined,
 /** 🧭️ Logical portable custody retains genuine Drawing nodes and one immutable original target value until close. */
 export class DrawingOriginalLookup{
  private root=0;private depth=0;private path:Int32Array|undefined;private phases:Uint8Array|undefined;private children:Int32Array|undefined;private result:DrawingLayerNode|undefined;private completed=false;private closing=false;private left=0;private right=0;private bytes=0;
- private constructor(private original:DrawingArtifact|undefined,private identity:Readonly<{value:string}>|undefined,private target:string|undefined){}
+ private original:DrawingArtifact|undefined;private identity:Readonly<{value:string}>|undefined;private target:string|undefined;
+ private constructor(original:DrawingArtifact|undefined,identity:Readonly<{value:string}>|undefined,target:string|undefined){this.original=original;this.identity=identity;this.target=target;}
  static demand(){return{copyBytes:metadata,capacityBytes:maximumDepth*9,depth:1}}
  static admit(snapshot:DrawingArtifact,target:Readonly<{value:string}>,g:DrawingLookupGrant):{owner?:DrawingOriginalLookup;progress:DrawingLookupProgress}{if(!funded(g,metadata,maximumDepth*9))return{progress:empty()};const owner=new DrawingOriginalLookup(snapshot,target,target.value);owner.path=new Int32Array(maximumDepth);owner.phases=new Uint8Array(maximumDepth);owner.children=new Int32Array(maximumDepth);return{owner,progress:{copiedItems:1,copiedBytes:metadata,retainedCapacityBytes:maximumDepth*9,releasedBytes:0}}}
  private current():DrawingLayerNode|undefined{let node=this.original?.layers[this.root];for(let i=0;node&&i<this.depth;i++)node=node.kind==='group'?node.children[this.path![i]]:undefined;return node}

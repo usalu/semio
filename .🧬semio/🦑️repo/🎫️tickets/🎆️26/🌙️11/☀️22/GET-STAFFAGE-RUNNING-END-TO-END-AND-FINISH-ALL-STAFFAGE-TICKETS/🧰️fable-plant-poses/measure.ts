@@ -1,5 +1,6 @@
 /** 📏️ The measure of `ENGINE-NEUTRAL-3D-MODELS-FOR-EVERY-STAFFAGE/🧰️components-iou/measure.ts` (same box test and row gates) with the catalog root to read given by `--catalog <root>`: the library silhouette guard for staffage assets at every authored scale (default pose, or every non-key pose with `--poses`).
- * Usage: `repo tools exec bun -- measure.ts [--poses] <slug> ...`; exit code 1 when any view misses the gate (IoU, Hausdorff at most two features, bounding box within one feature). */
+ * Usage: `repo tools exec bun -- measure.ts [--poses] [--file <asset json, measured instead of the catalog file of the one slug>] <slug> ...`; exit code 1 when any view misses the gate (IoU, Hausdorff at most two features, bounding box within one feature). */
+import { readFileSync } from "node:fs";
 import { SCALE_DENOMINATORS, type Asset } from "../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
 import { assetPathsFromFiles, readStreamedAsset } from "../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/📥️files/🟦️.ts";
 import { featureOf } from "../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🧊️volumes/🧱️rules/🟦️.ts";
@@ -8,12 +9,14 @@ import { GATE, VIEWPOINTS, measureAsset } from "../../../../../../../../🎓️t
 const argv = process.argv.slice(2);
 const at = argv.indexOf("--catalog");
 const root = at < 0 ? undefined : argv[at + 1];
-const args = at < 0 ? argv : [...argv.slice(0, at), ...argv.slice(at + 2)];
+const fileAt = argv.indexOf("--file");
+const file = fileAt < 0 ? undefined : argv[fileAt + 1];
+const args = argv.filter((_, i) => (at < 0 || (i !== at && i !== at + 1)) && (fileAt < 0 || (i !== fileAt && i !== fileAt + 1)));
 const everyPose = args.includes("--poses");
-const entries = await assetPathsFromFiles(root);
+const entries = file === undefined ? await assetPathsFromFiles(root) : [];
 let failed = false;
 for (const slug of args.filter((a) => !a.startsWith("--"))) {
-  const { asset } = (await readStreamedAsset(entries.find((e) => e.folder === slug)!)) as { asset: Asset };
+  const { asset } = (file === undefined ? await readStreamedAsset(entries.find((e) => e.folder === slug)!) : JSON.parse(readFileSync(file, "utf8"))) as { asset: Asset };
   const dims = [asset.dimensions.widthM, asset.dimensions.heightM, asset.dimensions.depthM];
   const poses = everyPose ? asset.poses.filter((p) => p.key !== true).map((p) => p.id) : [asset.presentation.defaultPose];
   for (const scale of SCALE_DENOMINATORS) {

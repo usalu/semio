@@ -34,7 +34,7 @@ const observed=(rows:readonly observationV1.SourceObservationV1[],retained:()=>v
 const port=(signal?:AbortSignal)=>({
  check:()=>signal?.throwIfAborted(),
  yieldContinuation:async()=>signal?.throwIfAborted(),
- publish:(_paths:readonly string[],_plan:unknown,write:()=>void)=>{write();return true;},
+ publish:(_paths:readonly string[],_plan:unknown,write:()=>void)=>{write();return true as const;},
 });
 const fixture=async(body:(directory:string)=>Promise<void>)=>{
  const directory=await mkdtemp(join(tmpdir(),"owner-checkpoint-"));
@@ -141,7 +141,7 @@ test("more than three earlier scopes are all read, and scopes beyond the byte bu
 
 test("a declined or failed publish is counted and never silent, and the owner stays pending until a later flush persists it",()=>fixture(async directory=>{
  const inference=join(directory,"inference");let refuse=true;
- const checkpoint=await openProgressOwnerCheckpointV1(inference,cases.scope,cases.format,{...port(),publish:(_paths:readonly string[],_plan:unknown,write:()=>void)=>{if(refuse)return declined;write();return true;}});
+ const checkpoint=await openProgressOwnerCheckpointV1(inference,cases.scope,cases.format,{...port(),publish:(_paths:readonly string[],_plan:unknown,write:()=>void)=>{if(refuse)return declined;write();return true as const;}});
  checkpoint.save(suffix(0),result(0,1));
  expect(checkpoint.flush()).toBe(false);
  expect(checkpoint.stats()).toMatchObject({declined:2,pending:1,written:0,lastDecline:declined});
@@ -203,7 +203,7 @@ test("every completed owner is durable at once, so retries of a killed read accu
  let refused=refusedFirstPublish,done=0;
  const restore=async(writer:Awaited<ReturnType<typeof openOwnerCheckpointV1>>)=>{let count=0;for(let at=0;at<owners;at++)if(await writer.read(suffixOf(at)))count++;return count;};
  for(const completed of completedPerAttempt){
-  const writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,{...port(),publish:(_paths,_plan,write)=>{if(refused){refused=false;return declined;}write();return true;}});
+  const writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,{...port(),publish:(_paths,_plan,write)=>{if(refused){refused=false;return declined;}write();return true as const;}});
   expect(await restore(writer)).toBe(done);
   for(let at=done;at<done+completed;at++)writer.save(suffixOf(at),entry(at));
   done+=completed;
@@ -212,7 +212,7 @@ test("every completed owner is durable at once, so retries of a killed read accu
 }));
 
 test("a pack whose owners were all saved again is retired by the publication of the newer pack, so rediscovered owners never fill the quota",()=>fixture(async directory=>{
- const plans:{paths:readonly string[];delta:number}[]=[],writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,{...port(),publish:(paths,plan:{retainedDeltaBytes:number},write)=>{plans.push({paths,delta:plan.retainedDeltaBytes});write();return true;}});
+ const plans:{paths:readonly string[];delta:number}[]=[],writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,{...port(),publish:(paths,plan:{retainedDeltaBytes:number},write)=>{plans.push({paths,delta:plan.retainedDeltaBytes});write();return true as const;}});
  writer.save(suffix(0),result(0,1));writer.save(suffix(1),result(1,1));
  expect((await readdir(directory)).sort()).toEqual(["00.pack","01.pack"]);
  writer.save(suffix(0),result(0,2));
@@ -225,7 +225,7 @@ test("a pack whose owners were all saved again is retired by the publication of 
 
 test("a refused publish keeps the owner pending and the next completion persists both",()=>fixture(async directory=>{
  let refuse=true;
- const writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,{...port(),publish:(_paths,_plan,write)=>{if(refuse)return declined;write();return true;}});
+ const writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,{...port(),publish:(_paths,_plan,write)=>{if(refuse)return declined;write();return true as const;}});
  writer.save(suffix(0),result(0,1));
  expect(await readdir(directory)).toEqual([]);
  refuse=false;
@@ -312,7 +312,7 @@ test("a near-full volume still gets its checkpoints: the packs of quiet other sc
  const MiB=1024**2,capacityBytes=100*MiB,inference=join(directory,"inference"),base=join(inference,"progress"),hex=(n:number)=>String(n).padStart(64,"0");
  const old=Date.now()/1000-3600,fresh=Date.now()/1000-5;
  const fill=async(rows:readonly(readonly[number,number,number])[])=>{for(const[n,age,size] of rows){await mkdir(join(base,hex(n)),{recursive:true});await writeFile(join(base,hex(n),"0.pack"),Buffer.alloc(size*MiB));await utimes(join(base,hex(n),"0.pack"),age,age);await utimes(join(base,hex(n)),age,age);}};
- const open=()=>openProgressOwnerCheckpointV1(inference,cases.scope,cases.format,{...port(),publish:(_paths:readonly string[],plan:{peakBytes:number},write:()=>void)=>{const verdict=progressHeadroomVerdictV1({availableBytes:capacityBytes-usedOf(base),capacityBytes,neededBytes:plan.peakBytes});if(verdict!==true)return verdict;write();return true;}},undefined,{capacityBytes,budgetBytes:10**12});
+ const open=()=>openProgressOwnerCheckpointV1(inference,cases.scope,cases.format,{...port(),publish:(_paths:readonly string[],plan:{peakBytes:number},write:()=>void)=>{const verdict=progressHeadroomVerdictV1({availableBytes:capacityBytes-usedOf(base),capacityBytes,neededBytes:plan.peakBytes});if(verdict!==true)return verdict;write();return true as const;}},undefined,{capacityBytes,budgetBytes:10**12});
  await mkdir(base,{recursive:true});await fill([[1,old-300,30],[2,old-200,30],[3,old-100,20],[4,fresh,15]]);
  expect(capacityBytes-usedOf(base),"the volume has 5 MiB free, under its reserve of 10 MiB").toBe(5*MiB);
  const checkpoint=await open();checkpoint.save(suffix(0),result(0,1));

@@ -1,3 +1,4 @@
+import{detachTestMountV1}from"../../../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 import{test,expect}from"bun:test";
 import{execFileSync}from"node:child_process";
 import{existsSync,readdirSync,readFileSync,rmSync,writeFileSync}from"node:fs";
@@ -27,7 +28,7 @@ test("a namespace native image is funded by the nx partition journal and retires
   const lease=await owner.acquireNxGraphNamespaceV1(store,value);
   try{await lease.recheck();expect(await children(store)).toHaveLength(1);}finally{await lease.release();}
   let retired=false;for(let attempt=0;attempt<40&&!retired;attempt++){retired=await owner.retireNxGraphNamespaceV1(store,value);if(!retired)await new Promise(done=>setTimeout(done,500));}expect(retired).toBe(true);
-  expect(await children(store)).toHaveLength(0);expect(existsSync(shard(store.root))).toBe(false);expect(existsSync(owner.nxGraphNamespaceDirectoryV1(store.root,value))).toBe(false);
+  expect(await children(store)).toHaveLength(0);expect(existsSync(shard(store.root))).toBe(false);expect(existsSync(dirname(shard(store.root)))?readdirSync(dirname(shard(store.root))).filter(name=>name.startsWith(".native-birth-")&&name.includes(id)):[]).toEqual([]);expect(existsSync(owner.nxGraphNamespaceDirectoryV1(store.root,value))).toBe(false);
  });
 },{maximumElapsedMilliseconds:170000}),180000);
 
@@ -65,9 +66,9 @@ test("a funded namespace birth retires the orphan reservation of a dead reserver
   const lease=await owner.acquireNxGraphNamespaceV1(store,value);
   try{await lease.recheck();row=(await children(store))[0];journal=join(store.root,"storage-events.jsonl");}finally{await lease.release();}
   let retired=false;for(let attempt=0;attempt<40&&!retired;attempt++){retired=await owner.retireNxGraphNamespaceV1(store,value);if(!retired)await new Promise(done=>setTimeout(done,500));}expect(retired).toBe(true);
-  expect(await children(store)).toHaveLength(0);expect(existsSync(dirname(shard(store.root)))).toBe(false);
+  expect(await children(store)).toHaveLength(0);expect(existsSync(shard(store.root))).toBe(false);
  });
- const reserved={type:"reserved",allocation:{id:orphan,owner:row!.owner,kind:row!.kind,bytes:row!.bytes,phase:"reserved",child:{...row!.child!,allocation:orphan}}},before=readFileSync(journal,"utf8");
+ const before=readFileSync(journal,"utf8"),written=JSON.parse(before.split("\n").filter(line=>line.includes('"reserved"')&&line.includes('"'+row!.owner+'"')).at(-1)!)as{allocation:{child:object}},reserved={type:"reserved",allocation:{...written.allocation,id:orphan,child:{...written.allocation.child,allocation:orphan}}};
  writeFileSync(journal,before+JSON.stringify(reserved)+"\n");
  await owner.withNxGraphCacheStoreV1(root,original,control,async store=>{
   expect((await children(store)).map(item=>item.id)).toEqual([orphan]);
@@ -81,7 +82,7 @@ test("a funded namespace birth retires the orphan reservation of a dead reserver
 },{maximumElapsedMilliseconds:170000}),180000);
 
 /** 🕳️ Proves a funded namespace whose physical child an interrupted retirement already removed, whole or down to its creator sidecar, settles its remaining charge instead of failing on the missing directory. */
-for(const[title,letter,removal,retiring]of[["with its namespace","c",(shard:string)=>dirname(shard),false],["leaving only its creator sidecar","e",(shard:string)=>shard,false],["after its retirement began (protected, not retired)","f",(shard:string)=>dirname(shard),true]]as const)test("a funded namespace removed by an interrupted retirement settles its remaining charge, "+title,()=>repository.invoke(async original=>{
+for(const[title,letter,removal,retiring]of[["with its namespace","c",(shard:string)=>shard,false],["leaving only its creator sidecar","e",(shard:string)=>shard,false],["after its retirement began (protected, not retired)","f",(shard:string)=>shard,true]]as const)test("a funded namespace removed by an interrupted retirement settles its remaining charge, "+title,()=>repository.invoke(async original=>{
  const root=repository.root,control=createIssuedResourceControlV1(original,"nx:funded-removed-namespace",0),value={version:1 as const,toolingIdentity:letter.repeat(64),workspaceRoot:root,graphIdentity:null,implementationIdentity:"d".repeat(64)},nx=repositoryCacheBudgetV1(root).partitions.nx;
  await owner.prepareNxGraphCacheStorageV1(root,original,control,0);
  const shard=(root:string)=>owner.nxGraphNativeImageDirectoryV1(root,value),children=async(store:owner.NxGraphCacheStoreV1)=>(await observeNativeStorageStateV1({policy:{version:1 as const,root:store.root,leaseDirectory:join(root,".cache/b/l/m/data"),capacityBytes:nx.capacityBytes,maximumWorkspaceBytes:nx.filesystemBytes,maximumArtifactBytes:nx.maximumArtifactBytes},control,port:store.image.port})).allocations.filter(row=>row.child?.directory===shard(store.root));
@@ -93,12 +94,12 @@ for(const[title,letter,removal,retiring]of[["with its namespace","c",(shard:stri
  if(retiring)writeFileSync(journal,readFileSync(journal,"utf8")+JSON.stringify({type:"retiring",id})+"\n");
  await owner.withNxGraphCacheStoreV1(root,original,control,async store=>{
   expect((await children(store))[0]!.phase).toBe(retiring?"retiring":"committed");
-  if(process.platform==="darwin")execFileSync("/usr/bin/hdiutil",["detach","-force",join(shard(store.root),"m")],{stdio:"ignore"});
+  if(process.platform==="darwin")detachTestMountV1(join(shard(store.root),"m"));
   rmSync(removal(shard(store.root)),{recursive:true,force:true});
   expect(await children(store)).toHaveLength(1);
   if(retiring){expect(await owner.retireNxGraphNamespaceV1(store,value)).toBe(false);expect(await children(store)).toHaveLength(1);return;}
   let retired=false;for(let attempt=0;attempt<40&&!retired;attempt++){retired=await owner.retireNxGraphNamespaceV1(store,value);if(!retired)await new Promise(done=>setTimeout(done,500));}expect(retired).toBe(true);
-  expect(await children(store)).toHaveLength(0);expect(existsSync(dirname(shard(store.root)))).toBe(false);
+  expect(await children(store)).toHaveLength(0);expect(existsSync(shard(store.root))).toBe(false);
  });
 },{maximumElapsedMilliseconds:170000}),180000);
 
@@ -119,7 +120,7 @@ test("an old-format committed shard is retired and re-born by the current openin
  }finally{Object.assign(native,current);}
  const born=readFileSync(journal,"utf8"),oldDigest=previous.digest,newDigest=nxGraphNativeFundingDigestV1;
  writeFileSync(journal,born.split("\n").map(row=>row.includes('"'+id+'"')?row.replaceAll(newDigest,oldDigest).replaceAll('"bytes":'+(native.maximumPhysicalBytes+native.fundingMetadataBytes),'"bytes":'+previous.charge).replaceAll('"filesystemBytes":'+native.filesystemBytes,'"filesystemBytes":'+previous.filesystemBytes).replaceAll('"maximumPhysicalBytes":'+native.maximumPhysicalBytes,'"maximumPhysicalBytes":'+previous.maximumPhysicalBytes):row).join("\n"));
- const sidecar=readdirSync(dirname(shard(partition))).filter(name=>name.startsWith(".native-birth-"));expect(sidecar).toHaveLength(1);
+ const sidecar=readdirSync(dirname(shard(partition))).filter(name=>name.startsWith(".native-birth-")&&name.includes(id));expect(sidecar).toHaveLength(1);
  const claim=join(dirname(shard(partition)),sidecar[0]!);writeFileSync(claim,readFileSync(claim,"utf8").replaceAll(newDigest,oldDigest));
  await owner.withNxGraphCacheStoreV1(root,original,control,async store=>{
   const before=(await children(store))[0]!;expect(before.child!.policySha256).toBe(oldDigest);expect(before.bytes).toBe(previous.charge);
@@ -134,17 +135,17 @@ test("an old-format committed shard is retired and re-born by the current openin
 /** 🔓️ Proves a retirement that fails after taking the parent mapping exclusively releases it, so the next retirement of the process neither waits on its own lease nor leaves the pool wedged. */
 test("a failed funded child retirement releases its parent mapping for the next retirement",async()=>{
  const value={version:1 as const,toolingIdentity:"9".repeat(64),workspaceRoot:repository.root,graphIdentity:null,implementationIdentity:"8".repeat(64)};
- let sidecar="";
+ let shardDirectory="";
  const retire=()=>repository.invoke(async original=>{
   const control=createIssuedResourceControlV1(original,"nx:funded-failed-retirement",0);
   await owner.prepareNxGraphCacheStorageV1(repository.root,original,control,0);
   return owner.withNxGraphCacheStoreV1(repository.root,original,control,async store=>{
-   if(!sidecar){const lease=await owner.acquireNxGraphNamespaceV1(store,value);try{await lease.recheck();}finally{await lease.release();}sidecar=join(dirname(owner.nxGraphNativeImageDirectoryV1(store.root,value)),readdirSync(dirname(owner.nxGraphNativeImageDirectoryV1(store.root,value))).find(name=>name.startsWith(".native-birth-"))!);return false;}
+   if(!shardDirectory){const lease=await owner.acquireNxGraphNamespaceV1(store,value);try{await lease.recheck();}finally{await lease.release();}shardDirectory=owner.nxGraphNativeImageDirectoryV1(store.root,value);return false;}
    let retired=false;for(let attempt=0;attempt<40&&!retired;attempt++){retired=await owner.retireNxGraphNamespaceV1(store,value);if(!retired)await new Promise(done=>setTimeout(done,500));}return retired;
   });
  },{maximumElapsedMilliseconds:170000});
  await retire();
- const stray=join(dirname(sidecar),"native","stray");writeFileSync(stray,"x");
+ const stray=join(shardDirectory,"stray");writeFileSync(stray,"x");
  await expect(retire()).rejects.toThrow();
  rmSync(stray);
  expect(await retire()).toBe(true);

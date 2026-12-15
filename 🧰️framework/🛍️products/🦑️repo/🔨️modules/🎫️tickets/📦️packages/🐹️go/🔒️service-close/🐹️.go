@@ -13,7 +13,7 @@ import (
 
 // #region 🔒️Service Close
 
-// 📪️Close closes a ticket: consumes the important document, syncs and emits.
+// 📪️Close closes a ticket: moves the plan in, syncs and emits.
 func (service *TicketService) Close(request TicketCloseRequest) (TicketOutcome, error) {
 	id, err := ParseTicketID(request.ID)
 	if err != nil {
@@ -34,20 +34,12 @@ func (service *TicketService) Close(request TicketCloseRequest) (TicketOutcome, 
 		}
 	}
 	if err:=ValidateTicketCloseRequest(request);err!=nil {return TicketOutcome{},err}
-	journal := TransactionJournal{}
-	preimage, err := InspectImportantDocument(service.Store, ticket.ImportantPath, &journal)
-	if err != nil {
-		return TicketOutcome{}, err
-	}
 	if err := MovePlanIntoFolderIn(service.Store, ticket); err != nil {
 		return TicketOutcome{}, err
 	}
 	warnings := make([]string, 0)
 	if !request.NoManagement {
 		warnings = append(warnings, CloseTicketIssue(service.Tracker, ticket, summary, nil, request.Bulk)...)
-	}
-	if err := RemoveImportantDocument(service.Store, preimage, &journal); err != nil {
-		return TicketOutcome{}, err
 	}
 	lastClient := ""
 	if len(ticket.Interactions) > 0 {
@@ -64,18 +56,13 @@ func (service *TicketService) Close(request TicketCloseRequest) (TicketOutcome, 
 	})
 	service.stampInteraction(&ticket.Interactions[len(ticket.Interactions)-1])
 	if err := service.Save(ticket); err != nil {
-		journal.Record("save", ticket.JsonPath, "failed")
-		if restore := RestoreImportantDocument(service.Store, preimage, &journal); restore != nil {
-			return TicketOutcome{}, errStore(fmt.Sprintf("save ticket: %v; restore important document: %v", err, restore))
-		}
 		return TicketOutcome{}, err
 	}
-	journal.Record("save", ticket.JsonPath, "ok")
 	service.emitTicketEvent(string(events.EventTicketCloseEnded), id, map[string]interface{}{"summary": summary, "files": files})
-	return service.outcome(id, ticket, journal, warnings), nil
+	return service.outcome(id, ticket, warnings), nil
 }
 
-// 🔓️Reopen reopens a closed ticket, creating the important document transactionally.
+// 🔓️Reopen reopens a closed ticket, attaching an optional draft, syncs and emits.
 func (service *TicketService) Reopen(request TicketReopenRequest) (TicketOutcome, error) {
 	id, err := ParseTicketID(request.ID)
 	if err != nil {
@@ -100,15 +87,7 @@ func (service *TicketService) Reopen(request TicketReopenRequest) (TicketOutcome
 		return TicketOutcome{}, err
 	}
  transfer,err:=service.prepareDraft(ticket,request.Draft);if err!=nil {return TicketOutcome{},err}
-	journal := TransactionJournal{}
-	creation, err := EnsureImportantDocument(service.Store, ticket.ImportantPath, &journal)
-	if err != nil {
-		return TicketOutcome{}, err
-	}
- if err=service.transferDraft(transfer);err!=nil {
-  if rollback:=RollbackImportantCreation(service.Store,creation,&journal);rollback!=nil {return TicketOutcome{},errStore(fmt.Sprintf("attach draft: %v; rollback important document: %v",err,rollback))}
-  return TicketOutcome{},err
- }
+ if err=service.transferDraft(transfer);err!=nil {return TicketOutcome{},err}
 	previousTitle := ticket.Title
 	ticket.Status = model.TicketStatusOpen
 	ticket.Interactions = append(ticket.Interactions, model.Interaction{
@@ -127,17 +106,12 @@ func (service *TicketService) Reopen(request TicketReopenRequest) (TicketOutcome
 	}
 	service.stampInteraction(&ticket.Interactions[len(ticket.Interactions)-1])
 	if err := service.Save(ticket); err != nil {
-		journal.Record("save", ticket.JsonPath, "failed")
-		if rollback := RollbackImportantCreation(service.Store, creation, &journal); rollback != nil {
-			return TicketOutcome{}, errStore(fmt.Sprintf("save ticket: %v; rollback important document: %v", err, rollback))
-		}
 		return TicketOutcome{}, err
 	}
-	journal.Record("save", ticket.JsonPath, "ok")
 	service.emitTicketEvent(string(events.EventTicketReopenEnded), id, map[string]interface{}{
 		"prompt": request.Prompt, "llm": llm, "effort": effort, "client": client,
 	})
-	return service.outcome(id, ticket, journal, warnings), nil
+	return service.outcome(id, ticket, warnings), nil
 }
 
 // ♻️Change changes a ticket in place, renaming its folder when the title changes its slug.
@@ -165,7 +139,6 @@ func (service *TicketService) Change(request TicketChangeRequest) (TicketOutcome
 	if err != nil {
 		return TicketOutcome{}, err
 	}
-	journal := TransactionJournal{}
 	nextID := id
 	if request.Title != nil {
 		title := strings.TrimSpace(*request.Title)
@@ -203,21 +176,20 @@ func (service *TicketService) Change(request TicketChangeRequest) (TicketOutcome
 	if nextID == id {
 		err = service.Save(ticket)
 	} else {
-		err = service.retitle(id, nextID, ticket, original, &journal)
+		err = service.retitle(id, nextID, ticket, original)
 	}
 	if err != nil {
 		return TicketOutcome{}, err
 	}
-	journal.Record("save", ticket.JsonPath, "ok")
  warnings:=make([]string,0)
  if request.Title!=nil&&!request.NoManagement&&ticket.Management!=nil&&ticket.Management.Issue!="" {
   if err:=service.Tracker.UpdateIssueTitle(ticket.Management.Issue,ticket.Title);err!=nil {warnings=append(warnings,"Failed to update GitHub issue title: "+err.Error())}
  }
  service.emitTicketEvent(string(events.EventTicketChangeEnded),nextID,map[string]interface{}{"title":ticket.Title,"goal":ticket.Goal})
- return service.outcome(nextID,ticket,journal,warnings),nil
+ return service.outcome(nextID,ticket,warnings),nil
 }
 
-func (service *TicketService) retitle(id, next TicketID, ticket *model.Ticket, original string, journal *TransactionJournal) error {
+func (service *TicketService) retitle(id, next TicketID, ticket *model.Ticket, original string) error {
 	if err := service.validateID(next); err != nil {
 		return err
 	}
@@ -265,7 +237,6 @@ func (service *TicketService) retitle(id, next TicketID, ticket *model.Ticket, o
 	if err := service.Store.Rename(source, target); err != nil {
 		return err
 	}
-	journal.Record("rename", target, "ok")
 	attempted := 0
 	for _, row := range writes {
 		failure = errConflict("ticket changed during rename: " + row.path)
@@ -303,17 +274,15 @@ func (service *TicketService) hydrate(ticket *model.Ticket, id TicketID) {
 	ticket.Slug = id.Slug
 	ticket.FolderPath = service.Layout.TicketDir(id)
 	ticket.JsonPath = service.Layout.DocumentPath(id)
-	ticket.ImportantPath = service.Layout.ImportantPath(id)
 }
 
 // 🎫️outcome assembles the outcome of one lifecycle operation.
-func (service *TicketService) outcome(id TicketID, ticket *model.Ticket, journal TransactionJournal, warnings []string) TicketOutcome {
+func (service *TicketService) outcome(id TicketID, ticket *model.Ticket, warnings []string) TicketOutcome {
 	return TicketOutcome{
 		ID:       id.ID(),
 		RelPath:  id.RelPath(),
 		Status:   string(ticket.Status),
 		Document: EncodeTicketDocument(ticket),
-		Journal:  journal,
 		Warnings: warnings,
 	}
 }

@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion } from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { ModelDocument } from "../../../../🧬️schema/🟦️.ts";
+import { trackTimes } from "../../../../🎞️keys/🟦️.ts";
 import { encodeFbx } from "../../🟦️.ts";
 import { DOCUMENT_FIXTURES, NO_OPERATION, fixture, worldMatricesOf } from "../🧰️support/🟦️.ts";
 import type { FbxCase, FbxFixture } from "../🧰️support/🟦️.ts";
@@ -92,7 +93,7 @@ function check(document: ModelDocument, item: FbxCase, scene: AssimpScene): void
   const clip = scene.animations![0];
   expect(clip.name).toBe(animation.id);
   const seen = new Set<string>();
-  for (const channel of animation.channels) {
+  for (const channel of animation.tracks) {
     if (!("node" in channel.target)) continue;
     const target = channel.target;
     const key = `${target.node}.${target.path}`;
@@ -102,7 +103,7 @@ function check(document: ModelDocument, item: FbxCase, scene: AssimpScene): void
     expect(track, key).toBeDefined();
     const keys = target.path === "translation" ? track!.positionkeys : target.path === "rotation" ? track!.rotationkeys : track!.scalingkeys;
     const size = target.path === "rotation" ? 4 : 3;
-    channel.times.forEach((time, index) => {
+    trackTimes(animation, channel).forEach((time, index) => {
       const hit = keys.find(([at]) => Math.abs(at / clip.tickspersecond - time) < 2e-3);
       expect(hit, `${key}@${time}`).toBeDefined();
       const want = Array.from(channel.values.slice(index * size, index * size + size));

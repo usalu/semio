@@ -25,7 +25,7 @@
       "properties": {"version": {"const": 1}, "atMs": {"type": "integer", "minimum": 0}, "outcome": {"enum": ["applied", "restored", "failed"]}}
     },
     "Limits": {
-      "const": {"quietMilliseconds": 300000, "settleSeconds": 20, "helperDelaySeconds": 2}
+      "const": {"quietMilliseconds": 300000, "settleSeconds": 20, "helperDelaySeconds": 2, "unloadSeconds": 90, "bootstrapSeconds": 60}
     },
     "Texts": {
       "const": {

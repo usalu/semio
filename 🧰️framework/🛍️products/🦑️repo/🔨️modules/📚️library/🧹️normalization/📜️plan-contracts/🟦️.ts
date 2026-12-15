@@ -157,9 +157,7 @@ export interface TaxonomyEvidenceMember {
 export type TaxonomyRemovalAuthority =
   | Readonly<{ kind: "nested-cargo-generated-source"; catalogPath: string; catalogContentHash: string; packageId: "wgpu-renderer"; generatorContractId: string; destinationPath: string; sourcePreimage: Extract<TaxonomyLeafPreimage, { nodeKind: "file" }>; authorityDigest: string }>
   | Readonly<{ kind: "exact-owner-generated-source"; catalogPath: string; catalogContentHash: string; generatorContractId: string; destinationPath: string; outputPreimage: Extract<TaxonomyLeafPreimage, { nodeKind: "file" }>; authorityDigest: string }>
-  | Readonly<{ kind: "byte-and-mode-identical"; evidenceSetDigest: string; retainedFinalPath: string; members: readonly TaxonomyEvidenceMember[] }>
-  | Readonly<{ kind: "exact-path-mutation"; catalogPath: string; catalogContentHash: string; caseId: string; sourcePath: string; sourcePreimage: Extract<TaxonomyLeafPreimage, { nodeKind: "file" }>; disposition: "remove"; authorityDigest: string }>
-  | Readonly<{ kind: "owner-manifest-status"; contractId: "ticket-important-markdown-v1"; ownerPath: string; manifestPath: string; manifestPreimage: Extract<TaxonomyLeafPreimage, { nodeKind: "file" }>; status: "closed"; contentState: "zero-byte"; authorityDigest: string }>;
+  | Readonly<{ kind: "byte-and-mode-identical"; evidenceSetDigest: string; retainedFinalPath: string; members: readonly TaxonomyEvidenceMember[] }>;
 
 export interface TaxonomyEvidenceRemoval {
   readonly operationId: string;
@@ -167,7 +165,7 @@ export interface TaxonomyEvidenceRemoval {
   readonly preimage: TaxonomyLeafPreimage;
   readonly authority: TaxonomyRemovalAuthority;
   readonly embeddedTicketRootId?: string;
-  readonly rationaleRule: "redundant-ticket-evidence-v1" | "ticket-important-closed-empty-v1" | "ticket-important-exact-empty-residue-v1" | "exact-owner-generated-source-retirement-v1" | "nested-cargo-generated-source-retirement-v1";
+  readonly rationaleRule: "redundant-ticket-evidence-v1" | "exact-owner-generated-source-retirement-v1" | "nested-cargo-generated-source-retirement-v1";
   readonly ownerId: string;
 }
 
@@ -351,14 +349,6 @@ export type SemanticKindDescendantContract = Omit<SemanticExactDescendantContrac
   requiredNodes: readonly SemanticDescendantKindNode[];
   exclusiveAlternatives: readonly Readonly<{ id: string; mode: "exactly-one"; nodes: readonly SemanticDescendantKindNode[] }>[];
 }>;
-
-export const TICKET_IMPORTANT_EXACT_MUTATIONS_CATALOG_PATH = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🖼️assets/💉️ticket-important-exact-mutations/🔣️.json";
-
-export const TICKET_IMPORTANT_EXACT_GOVERNED_SOURCES = [
-  ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️12/WINDOW-APP-PANEL-CONTRACTS/🧪️window-policy-fixture/🎛️apps/🧪️fixture/🎭️modes/🧪️mode/🪟️windows/🧪️component-window/👥️presence/📌️important.md",
-  ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️20/INTERACTIVE-JOB-RUNTIME-REFACTOR/PHASE-1-5-DE-ASYNC-REPAIR-SWEEP/📌️important.md",
-  ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️20/INTERACTIVE-JOB-RUNTIME-REFACTOR/PHASE-9-RUNTIME-DEPENDENCY-REMOVAL/📌️important.md",
-] as const;
 
 export const GENERIC_SEMANTIC_STEMS = new Set(["asset", "assets", "component", "components", "descriptor", "glue", "test", "tests", "implementation", "impl", "index", "cases", "vectors"]);
 

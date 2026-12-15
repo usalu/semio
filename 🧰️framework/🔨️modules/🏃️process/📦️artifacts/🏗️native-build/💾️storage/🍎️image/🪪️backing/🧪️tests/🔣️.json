@@ -1,0 +1,41 @@
+{
+ "sizes": [
+  {"format": "raw", "declaredSize": 1073782784, "actualSize": 1073782784},
+  {"format": "raw", "declaredSize": 1073782784, "actualSize": 1073782785},
+  {"format": "raw", "declaredSize": null, "actualSize": 1073782784},
+  {"format": "asif", "declaredSize": null, "actualSize": 9437184},
+  {"format": "asif", "declaredSize": null, "actualSize": 1073741824},
+  {"format": "asif", "declaredSize": 1073782784, "actualSize": 1073782784}
+ ],
+ "policies": [
+  {"platform": "darwin", "darwinMajor": 24},
+  {"platform": "darwin", "darwinMajor": 25},
+  {"platform": "darwin", "darwinMajor": 27},
+  {"platform": "linux", "darwinMajor": 99},
+  {"platform": "win32", "darwinMajor": 99}
+ ],
+ "rebirths": [
+  {"declared": "raw", "policy": "asif"},
+  {"declared": "asif", "policy": "asif"},
+  {"declared": "raw", "policy": "raw"},
+  {"declared": "asif", "policy": "raw"},
+  {"declared": null, "policy": "asif"},
+  {"declared": null, "policy": "raw"}
+ ],
+ "matches": [
+  {"file": "raw", "fileSize": 100, "receipt": {"size": 100}},
+  {"file": "raw", "fileSize": 100, "receipt": {"format": "raw", "size": 100}},
+  {"file": "raw", "fileSize": 101, "receipt": {"format": "raw", "size": 100}},
+  {"file": "raw", "fileSize": 100, "receipt": {"format": "asif"}},
+  {"file": "asif", "fileSize": 9437184, "receipt": {"format": "asif"}},
+  {"file": "asif", "fileSize": 1073741824, "receipt": {"format": "asif"}},
+  {"file": "asif", "fileSize": 100, "receipt": {"format": "raw", "size": 100}},
+  {"file": "asif", "fileSize": 100, "receipt": {"size": 100}},
+  {"file": "asif", "fileSize": 100, "receipt": {"format": "asif", "size": 100}},
+  {"file": "raw", "fileSize": 100, "receipt": {"format": "zip", "size": 100}}
+ ],
+ "receipts": [
+  {"format": "raw", "size": 1073782784},
+  {"format": "asif", "size": 1073782784}
+ ]
+}

@@ -6,6 +6,7 @@ import {mkdirSync,readFileSync,realpathSync,renameSync,statSync,writeFileSync} f
 import {randomBytes} from "node:crypto";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {canonicalMetadataV1,sha256V1,unitKeyComponentsV1,unitKeyV1,UNIT_CACHE_POLICY_V1,type RustcUnitV1} from "../../🔏️key/🟦️.ts";
+import {toolchainContentV1,toolchainTargetDigestV1} from "../../🔩️toolchain/🟦️.ts";
 import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored fleet-tier policy: timeouts, breaker windows, claim and upload limits, tokens and state layout.
@@ -18,7 +19,7 @@ type Environment=Readonly<Record<string,string|undefined>>;
 export type PlatformV1=Readonly<{version:1;os:"darwin"|"linux"|"win32"|"any";arch:string;host:string;rustc:string;toolchain:string;linker:string;cpu:string}>;
 
 /** 🔬️ The compiler's own `-vV` text, its host triple and the digest of the text. */
-export type CompilerReleaseV1=Readonly<{text:string;host:string;digest:string;neutral?:string}>;
+export type CompilerReleaseV1=Readonly<{text:string;host:string;digest:string;neutral?:string;targets?:Readonly<Record<string,string>>}>;
 
 /** 🖥️ The machine a platform identity is read from; the running machine unless a test simulates another. */
 export type MachineV1=Readonly<{os:"darwin"|"linux"|"win32";arch:string;darwinMajor:string;cpuModel:string|undefined;cpuInfo:string|undefined}>;
@@ -34,7 +35,20 @@ export function compilerReleaseV1(root:string,inner:readonly string[],environmen
   text=probe.stdout;
   try{mkdirSync(directory,{recursive:true});const temporary=memo+"."+randomBytes(3).toString("hex");writeFileSync(temporary,text);renameSync(temporary,memo);}catch{}
  }
- return Object.freeze({text,host:/^host: (\S+)$/mu.exec(text)![1]!,digest:sha256V1(text),neutral:sha256V1(text.split(/\r?\n/u).filter(line=>!line.startsWith("host: ")).join("\n"))});
+ const targets=compilerTargetsV1(inner,environment,directory,memo,pinned!=="");
+ return Object.freeze({text,host:/^host: (\S+)$/mu.exec(text)![1]!,digest:sha256V1(text),neutral:sha256V1(text.split(/\r?\n/u).filter(line=>!line.startsWith("host: ")).join("\n")),...targets===undefined?{}:{targets}});
+}
+
+/** 🔩️ The content digest of the standard library of every installed target of the compiler (`rustc --print sysroot`, see `toolchainContentV1`), probed once and kept beside the release memo with the same lifetime, so a unit pays neither a process start nor a walk of the sysroot for it; `undefined` when the sysroot cannot be read, so a release without targets stays the release of its `-vV` text. */
+function compilerTargetsV1(inner:readonly string[],environment:Environment,directory:string,memo:string,pinned:boolean):Readonly<Record<string,string>>|undefined{
+ const kept=memo+".targets";
+ try{if(pinned||Date.now()-statSync(kept).mtimeMs<60000)return JSON.parse(readFileSync(kept,"utf8")) as Record<string,string>;}catch{}
+ const probe=spawnSync(inner[0]!,[...inner.slice(1),"--print","sysroot"],{windowsHide:true,encoding:"utf8",env:environment as NodeJS.ProcessEnv});
+ if(probe.status!==0)return undefined;
+ const content=toolchainContentV1(probe.stdout.trim(),join(directory,"tc-files-"+sha256V1(probe.stdout.trim()).slice(0,24)));
+ if(content===undefined)return undefined;
+ try{mkdirSync(directory,{recursive:true});const temporary=kept+"."+randomBytes(3).toString("hex");writeFileSync(temporary,JSON.stringify(content.targets));renameSync(temporary,kept);}catch{}
+ return content.targets;
 }
 
 /** 🧠️ The CPU a native-CPU compilation is bound to: the model name where the system gives one (Node reports `unknown` for every ARM Linux CPU, which would let two different ARM CPUs share code compiled for one of them), else implementer, architecture, variant and part plus a digest of the feature list from the first processor block of `/proc/cpuinfo`. */
@@ -57,8 +71,11 @@ export function hostIndependentV1(input:Readonly<{release:CompilerReleaseV1;unit
  return !input.args.some(argument=>/target-cpu=native/u.test(argument));
 }
 
-/** 🌍️ The compiler release as a host-independent unit sees it: the digest of the `-vV` text without its `host:` line, so the same compiler build on another operating system is the same release. */
-export function neutralReleaseV1(release:CompilerReleaseV1):CompilerReleaseV1{return Object.freeze({text:release.text,host:fleet.hostIndependent.token,digest:release.neutral??release.digest,neutral:release.neutral??release.digest});}
+/** 🌍️ The compiler release as a host-independent unit sees it: with the content digest of its target's standard library when the release carries one (another compiler binary or driver is the same release), else the digest of the `-vV` text without its `host:` line, so the same compiler build on another operating system is the same release. */
+export function neutralReleaseV1(release:CompilerReleaseV1,target?:string):CompilerReleaseV1{
+ const neutral=release.targets===undefined||target===undefined?release.neutral??release.digest:toolchainTargetDigestV1({driver:"",targets:release.targets},target);
+ return Object.freeze({text:release.text,host:fleet.hostIndependent.token,digest:neutral,neutral});
+}
 
 /** 🪪️ The platform identity of one unit (see {@link PlatformV1}); a unit read through a neutral release names no operating system, architecture or linker. */
 export function platformOfV1(input:Readonly<{release:CompilerReleaseV1;unit:RustcUnitV1;args:readonly string[];environment:Environment;toolchain:string;machine?:MachineV1}>):PlatformV1{

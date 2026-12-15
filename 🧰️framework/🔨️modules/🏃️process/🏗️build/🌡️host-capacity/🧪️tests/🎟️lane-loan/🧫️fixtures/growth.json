@@ -1,0 +1,27 @@
+{
+ "_comment": "Hand-authored from the livelock of a 16 GB Mac: the compiler asked the host to grow the grant of its own cargo run by 3081 MB while nothing else ran (8886 MB available, 2448 MB compressed, 3276 MB floor, 2048 MB light lane, 2677 MB reserved by the parent of which 355 MB are resident). The growth borrows the idle light lane exactly like the head of an idle host: its own parent neither holds the lane nor makes the host busy; a second running grant keeps it waiting.",
+ "totalMegabytes": 16384,
+ "availableMegabytes": 8886,
+ "compressedMegabytes": 2448,
+ "growthMegabytes": 3081,
+ "parentMegabytes": 2677,
+ "cases": [
+  {
+   "name": "idle host: the growth of the only grant is admitted by the lane loan",
+   "others": [],
+   "verdict": "admit",
+   "reason": "lane-loan"
+  },
+  {
+   "name": "another running grant: the growth still waits for memory",
+   "others": [
+    {
+     "reservedMegabytes": 348
+    }
+   ],
+   "verdict": "wait",
+   "reason": "memory"
+  }
+ ],
+ "parentObservedMegabytes": 355
+}

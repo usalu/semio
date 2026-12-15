@@ -1,0 +1,6 @@
+{
+  "extends": "../../../../../../../📦️packages/🟦️typescript/tsconfig.json",
+  "compilerOptions": {"noEmit": true},
+  "include": ["../../../**/*", "../../../../🤝️shared-worktree/**/*"],
+  "exclude": ["**/node_modules/**"]
+}

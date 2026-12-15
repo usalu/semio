@@ -6,12 +6,12 @@ Date 2026-12-13. Paths: `T` = this ticket folder, `S` = `🎓️teaching/🏛️
 
 | Asset | Before (live, = HEAD) | Landed live | Check CLI `--samples 17` | `--samples 33` |
 |---|---|---|---|---|
-| `walking-commuter` (`walk-cycle`) | `962324145e66ae8e` | `4f09ec2ccee5bdf3` | LIVE17-walking-commuter | LIVE33-walking-commuter |
-| `pregnant-person` (`waddle-walk`) | `9f23d1a7b077d073` | `dbfdafe06009c3e4` | LIVE17-pregnant-person | LIVE33-pregnant-person |
-| `parent-with-stroller` (`push-walk`) | `f99ed91425efd603` | `49e4a43c7dbb5d4c` | LIVE17-parent-with-stroller | LIVE33-parent-with-stroller |
-| `dairy-cow` | `b8b9d3c50fc34593` | `7c28f1ff1bd9246f` | – | LIVE33-dairy-cow |
+| `walking-commuter` (`walk-cycle`) | `962324145e66ae8e` | `4f09ec2ccee5bdf3` | ✓ | ✓ |
+| `pregnant-person` (`waddle-walk`) | `9f23d1a7b077d073` | `dbfdafe06009c3e4` | ✓ | ✓ |
+| `parent-with-stroller` (`push-walk`) | `f99ed91425efd603` | `49e4a43c7dbb5d4c` | ✓ | ✓ |
+| `dairy-cow` | `b8b9d3c50fc34593` | `7c28f1ff1bd9246f` | – | ✓ |
 
-Dairy cow silhouette guard on the live file, every pose and scale: LIVEMEASURE (16 rows: 4 scales × 4 poses).
+Dairy cow silhouette guard on the live file, every pose and scale: 16 of 16 PASS (16 rows: 4 scales × 4 poses).
 
 Also landed, because the same sync set-back had removed the fixes of the earlier lane `fable-gaits` (2026-12-12): `nurse-walking`, `office-worker-carrying-laptop`, `person-carrying-shopping-bags`, `person-in-rain-poncho`, `person-with-arm-sling`, `postal-carrier`, `city-bus` (digests below). `person-in-winter-coat` is claimed by `fable-balance-a` and was not touched; its proven version is `R/🗑️generated/gaits/try/person-in-winter-coat.json` (`ea410948b12e2da6` → `9f166814ce24227b`).
 
@@ -51,8 +51,8 @@ Staged catalog (`zsh L/staged/stage.sh <root>`, then `zsh L/staged/verify.sh <ro
 | Asset | Digest | probe 9 / 17 / 33 / 65 / 129 / 481 | check 9 | 17 | 33 |
 |---|---|---|---|---|---|
 | `walking-commuter` | `4f09ec2ccee5bdf3` | 0 / 0 / 0 / 0 / 0 / 0 | ✓ | ✓ | ✓ |
-| `pregnant-person` | `dbfdafe06009c3e4` | 0 / 0 / 0 / 0 / 0 / 0 | ✓ | ✓ | (live) |
-| `parent-with-stroller` | `49e4a43c7dbb5d4c` | 0 / 0 / 0 / 0 / 0 / 0 | (live) | (live) | (live) |
+| `pregnant-person` | `dbfdafe06009c3e4` | 0 / 0 / 0 / 0 / 0 / 0 | ✓ | ✓ | ✓ (live) |
+| `parent-with-stroller` | `49e4a43c7dbb5d4c` | 0 / 0 / 0 / 0 / 0 / 0 | | ✓ (live) | ✓ (live) |
 | `nurse-walking` (`brisk-walk`) | `f5fafaa8accefe43` | 0 / 0 / 0 / 0 / 0 / 0 | | | |
 | `office-worker-carrying-laptop` (`walk-cycle`) | `6c0a090b8271718d` | 0 / 0 / 0 / 0 / 0 / 0 | | | |
 | `person-carrying-shopping-bags` (`walk-cycle`) | `87f2a880940ed3a1` | 0 / 0 / 0 / 0 / 0 / 0 | | | |
@@ -61,10 +61,24 @@ Staged catalog (`zsh L/staged/stage.sh <root>`, then `zsh L/staged/verify.sh <ro
 | `postal-carrier` (`delivery-walk`) | `c8e37e66e350bf6c` | 0 / 0 / 0 / 0 / 0 / 0 | | | |
 | `city-bus` (`depart`) | `12d8b994d0b4eaf1` | 0 / 0 / 0 / 0 / 0 / 0 | | | |
 
-Live catalog after landing (19:12, files still in place at 19:14 and at the end), one grant: `repo capacity run --memory=1500 --language=en -- zsh L/prove-live.sh <log dir>`:
+Live catalog after landing (19:12, files still in place at 19:14 and at the end), one grant: `repo capacity run --memory=1200 --language=en -- zsh L/prove-live.sh <log dir>` (the 1500 MB request was refused twice after 20 min in the queue, 1200 MB was enough):
 
 ```
-LIVEBLOCK
+check walking-commuter --samples 17: exit 0 4f09ec2ccee5bdf3 ✓ walking-commuter (1/1)
+check walking-commuter --samples 33: exit 0 4f09ec2ccee5bdf3 ✓ walking-commuter (1/1)
+check pregnant-person --samples 17: exit 0 dbfdafe06009c3e4 ✓ pregnant-person (1/1)
+check pregnant-person --samples 33: exit 0 dbfdafe06009c3e4 ✓ pregnant-person (1/1)
+check parent-with-stroller --samples 17: exit 0 49e4a43c7dbb5d4c ✓ parent-with-stroller (1/1)
+check parent-with-stroller --samples 33: exit 0 49e4a43c7dbb5d4c ✓ parent-with-stroller (1/1)
+check dairy-cow --samples 33: exit 0 7c28f1ff1bd9246f ✓ dairy-cow (1/1)
+measure dairy-cow: exit 0 PASS 16 FAIL 0
+check nurse-walking --samples 33: exit 0 f5fafaa8accefe43 ✓ nurse-walking (1/1)
+check office-worker-carrying-laptop --samples 33: exit 0 6c0a090b8271718d ✓ office-worker-carrying-laptop (1/1)
+check person-carrying-shopping-bags --samples 33: exit 0 87f2a880940ed3a1 ✓ person-carrying-shopping-bags (1/1)
+check person-in-rain-poncho --samples 33: exit 0 82a3a65f6966083f ✓ person-in-rain-poncho (1/1)
+check person-with-arm-sling --samples 33: exit 0 a808d5baf9b286c7 ✓ person-with-arm-sling (1/1)
+check postal-carrier --samples 33: exit 0 c8e37e66e350bf6c ✓ postal-carrier (1/1)
+check city-bus --samples 33: exit 0 12d8b994d0b4eaf1 ✓ city-bus (1/1)
 ```
 
 The 17 sample times are a subset of the 33, the 9 a subset of the 17.
@@ -124,4 +138,4 @@ No source, rule, tolerance or test was changed.
 
 - `person-in-winter-coat`: same defect class, held by `fable-balance-a`; proven version named above.
 - The check CLI still samples only 9 clip times by default. The `balanceInstants` change of 2026-12-12 that would make the check meet key and contact instants is not in the live check file (set back with the rest); it is not this lane's file. Until it is back, a clip can pass at 9 and fail at 17.
-- OTHERLEFT
+- The 1:100 sheet of the cow prints 1.46 m where 1:50 prints 1.47 m (authored height per scale, within one feature); not changed.

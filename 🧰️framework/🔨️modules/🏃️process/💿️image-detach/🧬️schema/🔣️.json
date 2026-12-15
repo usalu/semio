@@ -1,0 +1,197 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:framework:process:image-detach",
+  "title": "Disk image detach port: the one place that detaches a disk image, the commands it runs, the protected images and the refusals.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "program": "/usr/bin/hdiutil",
+        "holderProgram": "/usr/sbin/lsof",
+        "listArguments": [
+          "info",
+          "-plist"
+        ],
+        "politeArguments": [
+          "detach",
+          "<target>"
+        ],
+        "forceArguments": [
+          "detach",
+          "-force",
+          "<target>"
+        ],
+        "holderArguments": [
+          "-F",
+          "pc",
+          "+f",
+          "--",
+          "<mount>"
+        ],
+        "wholeDevicePattern": "^(/dev/disk[0-9]+)(s[0-9]+)*$",
+        "commandMilliseconds": 120000,
+        "busyPattern": "[Rr]esource busy",
+        "busyAttempts": 5,
+        "busyPauseMilliseconds": 2000,
+        "forces": [
+          "never",
+          "unheld",
+          "always"
+        ],
+        "mountProgram": "/sbin/mount",
+        "unmountProgram": "/usr/sbin/diskutil",
+        "unmountArguments": [
+          "unmount",
+          "<target>"
+        ],
+        "forceUnmountArguments": [
+          "unmount",
+          "force",
+          "<target>"
+        ],
+        "mountTablePattern": "^(\\S+) on (.+) \\(([^)]*)\\)$"
+      }
+    },
+    "Protected": {
+      "const": [
+        {
+          "id": "cas-volume",
+          "owner": "cas-volume",
+          "parent": [
+            ".cache",
+            "semio"
+          ],
+          "images": [
+            "cas.sparsebundle",
+            "cas.dmg",
+            "cas.migrating.sparsebundle"
+          ],
+          "mounts": [
+            "cas",
+            "cas.next"
+          ],
+          "modules": [
+            "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🟦️.ts",
+            "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🗜️compact/🟦️.ts"
+          ]
+        }
+      ]
+    },
+    "Refusals": {
+      "const": {
+        "protected-image": {
+          "en": "The disk image <image> belongs to a protected volume; only its own module may detach it.",
+          "de": "Das Abbild <image> gehoert zu einem geschuetzten Volume; nur sein eigenes Modul darf es aushaengen."
+        },
+        "protected-mount": {
+          "en": "The mount <mount> belongs to a protected volume; only its own module may detach it.",
+          "de": "Der Einhaengepunkt <mount> gehoert zu einem geschuetzten Volume; nur sein eigenes Modul darf es aushaengen."
+        },
+        "no-target": {
+          "en": "Neither a mount point nor a device was named for <image>.",
+          "de": "Fuer <image> wurde weder ein Einhaengepunkt noch ein Geraet genannt."
+        },
+        "not-a-mount": {
+          "en": "<mount> is not an absolute mount point.",
+          "de": "<mount> ist kein absoluter Einhaengepunkt."
+        },
+        "not-a-device": {
+          "en": "<device> is not a disk device.",
+          "de": "<device> ist kein Plattengeraet."
+        },
+        "outside-root": {
+          "en": "The mount <mount> lies outside <root>.",
+          "de": "Der Einhaengepunkt <mount> liegt ausserhalb von <root>."
+        },
+        "unlisted": {
+          "en": "The image listing no longer shows <mount> or <device>; nothing was detached.",
+          "de": "Die Abbildliste zeigt <mount> oder <device> nicht mehr; nichts wurde ausgehaengt."
+        },
+        "other-image": {
+          "en": "<mount> is now backed by another image than <image>; nothing was detached.",
+          "de": "<mount> gehoert jetzt zu einem anderen Abbild als <image>; nichts wurde ausgehaengt."
+        },
+        "device-reused": {
+          "en": "The device number <device> now belongs to another image than <image>; nothing was detached.",
+          "de": "Die Geraetenummer <device> gehoert jetzt zu einem anderen Abbild als <image>; nichts wurde ausgehaengt."
+        },
+        "device-not-own": {
+          "en": "A device number is accepted only for an image the caller attached itself just now; use the mount point of <image>.",
+          "de": "Eine Geraetenummer gilt nur fuer ein Abbild, das der Aufrufer soeben selbst eingehaengt hat; den Einhaengepunkt von <image> verwenden."
+        },
+        "listing-failed": {
+          "en": "The image listing could not be read; nothing was detached.",
+          "de": "Die Abbildliste war nicht lesbar; nichts wurde ausgehaengt."
+        },
+        "busy": {
+          "en": "The image <image> is in use and was not forced.",
+          "de": "Das Abbild <image> ist in Benutzung und wurde nicht erzwungen."
+        },
+        "holders": {
+          "en": "A process still holds files on <image>; it was not forced.",
+          "de": "Ein Prozess haelt noch Dateien auf <image>; es wurde nicht erzwungen."
+        },
+        "holders-unknown": {
+          "en": "The holders of <image> could not be read; it was not forced.",
+          "de": "Die Halter von <image> waren nicht lesbar; es wurde nicht erzwungen."
+        },
+        "failed": {
+          "en": "Detaching <image> failed.",
+          "de": "Das Aushaengen von <image> ist fehlgeschlagen."
+        },
+        "cancelled": {
+          "en": "The detach of <image> was cancelled.",
+          "de": "Das Aushaengen von <image> wurde abgebrochen."
+        }
+      }
+    },
+    "Texts": {
+      "const": {
+        "detaching": {
+          "en": "Detaching <image> at <target>.",
+          "de": "Haenge <image> bei <target> aus."
+        },
+        "forcing": {
+          "en": "Forcing the detach of <image> at <target>.",
+          "de": "Erzwinge das Aushaengen von <image> bei <target>."
+        }
+      }
+    },
+    "Law": {
+      "const": {
+        "description": "No source file outside the port may detach, eject or unmount a disk image or volume itself: a file that names a disk image tool and spells an argument list that starts with detach, eject or unmount (or the schema keys that hold such lists) is a caller; it goes through the port. A test file counts only when a process start call carries the detach, eject or unmount word itself; a file that lists the arguments of a faked tool is not a caller.",
+        "tools": "hdiutil|diskutil|disk-image-utility|nativeImageHdiutilProgram|nativeImageProgramV1",
+        "calls": [
+          "\\[\\s*[\"'`](detach|eject|unmount|unmountDisk)[\"'`]",
+          "\\b(detach|forceDetach|unmount|forceUnmount)(Arguments|Program)\\b"
+        ],
+        "extensions": [
+          "ts",
+          "tsx",
+          "mjs",
+          "js",
+          "rs",
+          "py",
+          "sh"
+        ],
+        "excluded": [
+          "💿️image-detach/",
+          "🎫️tickets/",
+          "node_modules/",
+          ".cache/",
+          "🗑️generated/",
+          "/target/",
+          "/🛡️detach/🟨️.mjs"
+        ],
+        "shellCalls": "\\b(hdiutil|diskutil)\\s+(detach|eject|unmount)\\b",
+        "testPath": "/🧪️tests/",
+        "testCalls": "(spawnSync|execFileSync|execFile|execSync|Bun\\.spawn|Command::new|subprocess\\.(run|call)|captureOwnedCommandV1)\\([^;]{0,240}?[\"'`](detach|eject|unmount)[\"'`]",
+        "standaloneCopies": [
+          "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs",
+          "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs"
+        ],
+        "standaloneBuild": "🔨️modules/🏃️process/💿️image-detach/🟨️.mjs"
+      }
+    }
+  }
+}

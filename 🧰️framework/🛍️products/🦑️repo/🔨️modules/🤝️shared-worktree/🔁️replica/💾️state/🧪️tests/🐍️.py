@@ -98,6 +98,8 @@ def entry_of(flag, ms, counter, origin, size, sha, mtime, seen, target, origins,
         entry["mtimeMs"] = mtime
         if flag & 16:
             entry["seenMs"] = seen
+        if not flag & 32:
+            entry["unverified"] = True
     return entry
 
 
@@ -220,6 +222,8 @@ def decode_records(payload):
             entry["mtimeMs"] = mtime
         if flags & 2:
             entry["seenMs"] = seen
+        if not flags & 8:
+            entry["unverified"] = True
         records.append({"kind": family, "path": name, "entry": entry})
     return records
 

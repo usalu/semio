@@ -6,3 +6,6 @@ export function capturedCommandLineFitsV1(command:string,args:readonly string[],
 
 /** 🚚️ The program arguments that start an immutable loader file; its operands follow them. */
 export function capturedLoaderPrefixV1(loader:string,directory?:string):string[];
+
+/** 🔎️ Whether a loader reads the file transport (it names its own content-addressed file through `process.argv[1]` and never an evaluated command line). */
+export function capturedLoaderTransportHoldsV1(loader:unknown):boolean;

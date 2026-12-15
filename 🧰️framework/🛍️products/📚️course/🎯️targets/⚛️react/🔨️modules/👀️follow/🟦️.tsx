@@ -163,7 +163,8 @@ function scroller(root: HTMLElement, following: boolean, swipe: string | undefin
 export class CameraRelay {
   private camera: PresencePresentation["camera"];
   private last: CoursePresenceInput | undefined;
-  constructor(private readonly presence: Pick<CoursePresence, "update">) {}
+  private readonly presence: Pick<CoursePresence, "update">;
+  constructor(presence: Pick<CoursePresence, "update">) {this.presence=presence;}
   private carried(input: CoursePresenceInput): CoursePresenceInput {
     return input.view === undefined ? input : { ...input, view: { ...input.view, camera: this.camera } };
   }

@@ -28,6 +28,32 @@ message BitmapOverlappingModel {
   optional uint32 ground = 4;
 }
 
+enum BitmapHeuristic {
+  BITMAP_HEURISTIC_WEIGHTED_ENTROPY = 0;
+  BITMAP_HEURISTIC_MRV = 1;
+  BITMAP_HEURISTIC_SCANLINE = 2;
+}
+
+enum BitmapRestartKind {
+  BITMAP_RESTART_KIND_NEVER = 0;
+  BITMAP_RESTART_KIND_FIXED = 1;
+  BITMAP_RESTART_KIND_GEOMETRIC = 2;
+  BITMAP_RESTART_KIND_LUBY = 3;
+}
+
+message BitmapRestart {
+  BitmapRestartKind kind = 1;
+  optional uint64 base = 2;
+  optional double factor = 3;
+}
+
+message BitmapSolver {
+  BitmapHeuristic heuristic = 1;
+  optional uint64 max_backtracks = 2;
+  BitmapRestart restart = 3;
+  uint32 max_attempts = 4;
+}
+
 message BitmapPinnedPixel {
   uint32 x = 1;
   uint32 y = 2;
@@ -41,4 +67,5 @@ message BitmapSnapshot {
   BitmapOutputSpec output = 4;
   BitmapOverlappingModel model = 5;
   repeated BitmapPinnedPixel pinned = 6;
+  BitmapSolver solver = 7;
 }

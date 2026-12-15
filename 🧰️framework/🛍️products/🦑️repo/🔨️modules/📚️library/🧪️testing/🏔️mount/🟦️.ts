@@ -24,7 +24,9 @@ export type MountPlanV1=Readonly<{version:1;app:string;phases:readonly MountPhas
 export type MountObservationV1=Readonly<{kind:"done"|"refused"|"deadline"|"cancelled";elapsedMs:number;detail?:string;detailDe?:string}>;
 
 /** 🗣️ A refusal a step can throw with its detail in both languages; any other error is one language-neutral detail. */
-export class MountRefusalV1 extends Error{constructor(readonly en:string,readonly de:string){super(`${en} / ${de}`);}}
+export class MountRefusalV1 extends Error{readonly en: string;
+readonly de: string;
+constructor(en:string,de:string){super(`${en} / ${de}`); this.en=en;this.de=de;}}
 
 /** 🧾️ The first phase that failed, with the reason in both languages. */
 export type MountFailureV1=Readonly<{phase:string;code:"refused"|"deadline"|"cancelled";elapsedMs:number;budgetMs:number;detail:string;en:string;de:string}>;

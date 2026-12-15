@@ -12,7 +12,7 @@ const zero=():JobRetainedProgress=>({copiedItems:0,copiedBytes:0,retainedCapacit
 const integer=(value:number)=>{if(!Number.isSafeInteger(value)||value<0)throw RangeError("Invalid finite Drawing work authority");};
 function record(value:unknown,keys:readonly string[]):asserts value is Record<string,number>{if(value===null||typeof value!=="object"||Object.keys(value).length!==keys.length||keys.some(key=>!Object.hasOwn(value,key)))throw TypeError("Invalid closed Drawing work record");for(const key of keys)integer((value as Record<string,number>)[key]!);}
 const abort=()=>new DOMException("Drawing scene work cancelled","AbortError");
-class DrawingSceneWorkFailure extends Error{constructor(readonly causes:readonly unknown[],readonly pending?:DrawingScenePendingOwner){super("Drawing scene work failed",{cause:causes[0]});}}
+class DrawingSceneWorkFailure extends Error{readonly causes:readonly unknown[];readonly pending?:DrawingScenePendingOwner;constructor(causes:readonly unknown[],pending?:DrawingScenePendingOwner){super("Drawing scene work failed",{cause:causes[0]});this.causes=causes;this.pending=pending;}}
 type TurnState={controller:DrawingSceneWorkController;active:boolean;grant:JobRetainedGrant;used:JobRetainedProgress;fuel:number;consumed:number;mode:DrawingSceneWorkMode};
 const turns=new WeakMap<object,TurnState>();
 function live(turn:DrawingSceneWorkTurn):TurnState{const state=turns.get(turn);if(!state||!state.active)throw Error("Drawing work turn is not live");state.controller.checkTurn("close");return state;}

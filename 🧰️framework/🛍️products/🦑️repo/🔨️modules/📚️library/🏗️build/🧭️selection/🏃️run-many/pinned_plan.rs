@@ -143,8 +143,7 @@ impl Plan {
         let admission = if let Some((_,project,target,suffix)) = single {
             let mut task = json!({"project":project,"target":target});
             if let Some(configuration) = suffix.or(request.configuration) { task["configuration"] = json!(configuration); }
-            let mut admission = json!({"kind":"tasks","tasks":[task]});
-            if request.exclude_dependencies { admission["excludeDependencies"] = json!(true); }
+            let admission = if request.exclude_dependencies { json!({"kind":"tasks","tasks":[task],"excludeDependencies":true}) } else { json!({"kind":"closure","roots":[task]}) };
             admission
         } else if scoped {
             let projects = if request.projects.iter().any(|project| project.starts_with('!')) {

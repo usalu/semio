@@ -21,11 +21,11 @@ fn the_descriptor_carries_twenty_non_empty_leaves() {
 }
 
 /// 🔣️ The JSON Schema leaf is NORMATIVE; the other four mirror it. At minimum every mirror has to
-/// name the same six snapshot fields.
+/// name the same seven snapshot fields.
 #[test]
-fn every_snapshot_mirror_names_the_same_six_fields() {
+fn every_snapshot_mirror_names_the_same_seven_fields() {
     let descriptor = wfc3d_artifact_schema_descriptor();
-    for field in ["schema", "seed", "slots", "edges", "tiles", "rules"] {
+    for field in ["schema", "seed", "solver", "slots", "edges", "tiles", "rules"] {
         assert!(descriptor.snapshot.json_schema.contains(field), "json schema must declare {field}");
         assert!(descriptor.snapshot.typescript.contains(field), "typescript mirror must declare {field}");
         assert!(descriptor.snapshot.graphql.contains(field), "graphql mirror must declare {field}");

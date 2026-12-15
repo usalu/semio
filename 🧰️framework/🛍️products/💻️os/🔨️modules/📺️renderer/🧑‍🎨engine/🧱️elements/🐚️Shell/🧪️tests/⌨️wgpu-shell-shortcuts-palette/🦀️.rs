@@ -39,7 +39,7 @@ fn held_clipboard_writes_preserve_order_and_wait_for_original_deferred_source() 
         Effect::ClipboardWrite { fragment }
     }).collect();
     let original = effects.as_ptr();
-    shell.settle.held_host_effects.push_back(semio_renderer_wgpu_shell_surfaces::DeferredHostEffects { session, controller_id: "puzzle.2d".into(), effects: effects.into_iter() });
+    shell.settle.held_host_effects.push_back(semio_renderer_wgpu_shell_surfaces::DeferredHostEffects { session, action_owner: None, controller_id: "puzzle.2d".into(), effects: effects.into_iter() });
     assert!(!WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());
     assert!(shell.docs.workspace_clipboard.is_none());
     let mut caller = semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
@@ -79,7 +79,7 @@ fn held_clipboard_write_from_a_replaced_session_is_discarded() {
     let mut shell = host_test_shell();
     let session = shell.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id));
     shell.settle.held_host_effects.push_back(semio_renderer_wgpu_shell_surfaces::DeferredHostEffects {
-        session, controller_id: "puzzle.2d".into(), effects: vec![Effect::ClipboardWrite { fragment: workspace_clipboard_fragment("stale") }].into_iter(),
+        session, action_owner: None, controller_id: "puzzle.2d".into(), effects: vec![Effect::ClipboardWrite { fragment: workspace_clipboard_fragment("stale") }].into_iter(),
     });
     shell.docs.session.as_mut().unwrap().instance_id += 1;
     assert!(WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());

@@ -301,7 +301,9 @@
               "twistMaxDeg": false,
               "axisDeg": false,
               "minM": false,
-              "maxM": false
+              "maxM": false,
+              "swayMinM": false,
+              "swayMaxM": false
             }
           }
         }
@@ -338,6 +340,16 @@
         },
         "axisDeg": {
           "type": "number"
+        },
+        "swayMinM": {
+          "description": "Opens the sideways channel of a revolute or prismatic joint: the lower limit in metres of the translation dz of the bone along the joint axis w of its parent (left is +). A joint without swayMinM and swayMaxM cannot travel sideways.",
+          "type": "number",
+          "maximum": 0
+        },
+        "swayMaxM": {
+          "description": "The upper limit in metres of the sideways translation dz (see swayMinM).",
+          "type": "number",
+          "minimum": 0
         },
         "minM": {
           "type": "number"
@@ -2426,6 +2438,10 @@
           "type": "number"
         },
         "dy": {
+          "type": "number"
+        },
+        "dz": {
+          "description": "Sideways travel in metres along the joint axis w of the parent (left is +) of a joint that opens the sideways channel with swayMinM and swayMaxM: a pelvis that sways over its standing foot.",
           "type": "number"
         }
       }

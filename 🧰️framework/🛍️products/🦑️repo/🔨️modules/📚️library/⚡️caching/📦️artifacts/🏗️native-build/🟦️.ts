@@ -14,7 +14,7 @@ import type {CargoDependencyNetworkV1} from "../../../🏃️process/🦀️carg
 import { requestedCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {readFileSync,realpathSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import {isArtifactCompilerFullV1,retryArtifactCompilerFullV1,retryArtifactCompilerTempfailV1} from "./💽️recovery/🟦️.ts";
+import {isArtifactCompilerFullV1,retryArtifactCompilerFullV1,retryProducedArtifactV1,runContainedArtifactAttemptV1} from "./💽️recovery/🟦️.ts";
 import {collectAfterOutOfSpaceV1,reportLaneFullV1,unitCacheRootV1} from "../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
 import {LANE_OWNER_VARIABLE_V1,parseLaneOwnerV1} from "../../🦀️cargo/🗃️unit-cache/🧵️lane/🔐️ownership/🟦️.ts";
 import {checkResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -91,8 +91,12 @@ export function descriptorEmitterLaneManifestV1(workspace:string,source:string,m
  return mapped;
 }
 
-/** 🦀️ Composes selected repository preparation with the neutral compiler capture port. */
-export async function withRepositoryCargoArtifactPlanV1<T>(manifest: string, args: string[], root: string, options: RepositoryCargoArtifactOptionsV1, purpose:"inspect"|"produce", body:(plan:CargoArtifactPlanV1,control:ResourceLeaseControl)=>Promise<T>): Promise<T> {
+/** 🦀️ Composes selected repository preparation with the neutral compiler capture port; a production that failed only on units that waited too long for compiler admission runs again by the policy of `repo cargo`. */
+export function withRepositoryCargoArtifactPlanV1<T>(manifest: string, args: string[], root: string, options: RepositoryCargoArtifactOptionsV1, purpose:"inspect"|"produce", body:(plan:CargoArtifactPlanV1,control:ResourceLeaseControl)=>Promise<T>): Promise<T> {
+  return retryProducedArtifactV1(purpose,()=>purpose==="produce"?runContainedArtifactAttemptV1(options.control,child=>withRepositoryCargoArtifactPlanOnceV1(manifest,args,root,{...options,control:child},purpose,body)):withRepositoryCargoArtifactPlanOnceV1(manifest,args,root,options,purpose,body),{check:()=>checkResourceLeaseControl(options.control),signal:options.control.signal});
+}
+
+async function withRepositoryCargoArtifactPlanOnceV1<T>(manifest: string, args: string[], root: string, options: RepositoryCargoArtifactOptionsV1, purpose:"inspect"|"produce", body:(plan:CargoArtifactPlanV1,control:ResourceLeaseControl)=>Promise<T>): Promise<T> {
   const pinned=options.sourceRoot===undefined&&options.liveSourceOrigin===undefined&&options.output===undefined?runSourceOfEnvironmentV1({...process.env,...options.environment},root):undefined,liveManifest=resolve(root,manifest);
   if(pinned&&runSourcePathV1(pinned,liveManifest)!==liveManifest){manifest=runSourcePathV1(pinned,liveManifest);options={...options,...runSourceCargoV1(pinned,options.control)};}
   args=[...args];options=Object.freeze({...options,...(options.environment?{environment:Object.freeze({...options.environment})}:{}),...(options.liveSourceOrigin?{liveSourceOrigin:Object.freeze({...options.liveSourceOrigin})}:{})});requireIssuedResourceControlInvocationV1(options.control,options.invocation);const authority=readNativeCallerAuthorityV1(options.invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,root)||options.environment?.SEMIO_BUILD_MODE!==undefined&&options.environment.SEMIO_BUILD_MODE!==authority.original.buildMode)throw refuseCachingV1("invalid","artifacts.actual-cargo-producer-workspace-and-mode-required");const consumption=nativeArtifactCargoConsumptionV1(options.producer,options.command??"build"),selectedEnvironment=scriptInvocationEnvironment(options.invocation,{...(options.environment??process.env),SEMIO_BUILD_MODE:authority.original.buildMode});const source=options.sourceRoot===undefined?root:resolve(options.sourceRoot),snapshotEnvironment=await repositoryCargoSourceEnvironmentV1(authority.original,source,root),policy = {...repositoryCargoArtifactBuildPolicyV1(source, root, selectedEnvironment),...(source===root?{}:{compilerConfiguration:join(source,".cargo/config.toml")})}, control = requestedCompilerAdmissionControlV1(options.control, policy.budgetMs), path = resolve(root, manifest);
@@ -142,7 +146,7 @@ export async function withRepositoryCargoArtifactPlanV1<T>(manifest: string, arg
 export async function buildRepositoryCargoArtifacts(manifest: string, args: string[], root: string, options: RepositoryCargoArtifactOptionsV1): Promise<void> {
   return withScriptInvocationCapacityReadyV1(options.invocation,async()=>{
    const authority=readNativeCallerAuthorityV1(options.invocation.capabilities),environment=scriptInvocationEnvironment(options.invocation,{...(options.environment??process.env),SEMIO_BUILD_MODE:authority.original.buildMode}),language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment).language;
-   return retryArtifactCompilerFullV1(()=>retryArtifactCompilerTempfailV1(()=>withRepositoryCargoArtifactPlanV1(manifest,args,root,options,"produce",plan=>plan.produce()),{check:()=>checkResourceLeaseControl(options.control),signal:options.control.signal}),{
+   return retryArtifactCompilerFullV1(()=>withRepositoryCargoArtifactPlanV1(manifest,args,root,options,"produce",plan=>plan.produce()),{
     check:()=>checkResourceLeaseControl(options.control),
     recover:()=>withRepositoryCompilerStoreV1(root,authority.original.buildMode,options.control,environment,async store=>{const cache=unitCacheRootV1(store.root),volume=nativeStatfsSyncV1(cache);await collectAfterOutOfSpaceV1({root:cache,capacityBytes:Number(volume.blocks)*volume.bsize,language,report:line=>process.stderr.write(line+"\n")});})
    });

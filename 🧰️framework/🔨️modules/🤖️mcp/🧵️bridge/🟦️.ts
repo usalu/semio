@@ -79,7 +79,8 @@ class Writer {
 class Reader {
   private pos = 0;
   private readonly view:DataView;
-  constructor(private readonly data: Uint8Array) {this.view=new DataView(data.buffer,data.byteOffset,data.byteLength);}
+  private readonly data: Uint8Array;
+  constructor(data: Uint8Array) {this.data=data;this.view=new DataView(data.buffer,data.byteOffset,data.byteLength);}
 
   private need(count: number): void {
     if (this.pos + count > this.data.length) {

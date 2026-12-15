@@ -92,3 +92,20 @@ fn a_busy_backing_is_retried_with_doubling_pauses_and_other_failures_are_not() {
     assert_eq!(*pauses.lock().unwrap(), [500, 1000]);
     assert_eq!(retry_busy(|| Err("hdiutil exited with 22".into()), |_| {}), Err("hdiutil exited with 22".into()));
 }
+
+#[test]
+fn a_resize_waits_on_a_held_backing_until_it_is_free_within_the_declared_deadline() {
+    let (probes, sleeps) = (Mutex::new(0u32), Mutex::new(Vec::<u64>::new()));
+    let clock = Mutex::new(0u64);
+    let held = || { let mut count = probes.lock().unwrap(); *count += 1; *count <= 2 };
+    let now = || *clock.lock().unwrap();
+    let sleep = |ms: u64| { sleeps.lock().unwrap().push(ms); *clock.lock().unwrap() += ms; };
+    assert_eq!(wait_backing_free(&held, &now, &sleep, &|| false), Ok(()));
+    assert_eq!(*probes.lock().unwrap(), 3);
+    assert_eq!(*sleeps.lock().unwrap(), [250, 250]);
+    let (forever, spent) = (|| true, Mutex::new(0u64));
+    let tick = |ms: u64| *spent.lock().unwrap() += ms;
+    let stuck = wait_backing_free(&forever, &|| *spent.lock().unwrap(), &tick, &|| false).unwrap_err();
+    assert!(stuck.contains(" / ") && *spent.lock().unwrap() >= 120000 && *spent.lock().unwrap() < 120250);
+    assert_eq!(wait_backing_free(&forever, &|| 0, &|_| {}, &|| true), Err("cancelled".into()));
+}

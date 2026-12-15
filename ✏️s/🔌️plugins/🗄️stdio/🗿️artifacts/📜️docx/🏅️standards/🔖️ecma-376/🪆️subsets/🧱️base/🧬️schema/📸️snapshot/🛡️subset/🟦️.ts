@@ -8,7 +8,8 @@ export interface DocxProfileDiagnostic{readonly code:string;readonly severity:"e
 const STRICT="http://purl.oclc.org/ooxml/wordprocessingml/main",TRANS="http://schemas.openxmlformats.org/wordprocessingml/2006/main",STRICT_REL="http://purl.oclc.org/ooxml/officeDocument/relationships",TRANS_REL="http://schemas.openxmlformats.org/officeDocument/2006/relationships",VML="urn:schemas-microsoft-com:vml",MC="http://schemas.openxmlformats.org/markup-compatibility/2006";
 class Control{
  readonly work:NativeDecodeControl;
- constructor(readonly options:DocxProfileOptions){this.work=new NativeDecodeControl(options.maximumBytes??Number.MAX_SAFE_INTEGER,event=>{options.onProgress?.(event);return true;},options.signal);}
+ readonly options:DocxProfileOptions;
+ constructor(options:DocxProfileOptions){this.options=options;this.work=new NativeDecodeControl(options.maximumBytes??Number.MAX_SAFE_INTEGER,event=>{options.onProgress?.(event);return true;},options.signal);}
  async admit(bytes:number):Promise<void>{await this.work.charge(bytes);}
  async tick(completed=0,total=0):Promise<void>{await this.work.beginStage(total);if(completed!==0)await this.work.advance(completed);}
  async textBytes(value:string):Promise<number>{let bytes=0;await this.tick(0,value.length);for(let start=0;start<value.length;){let end=Math.min(start+256,value.length);if(end<value.length&&value.charCodeAt(end-1)>=0xd800&&value.charCodeAt(end-1)<=0xdbff)end++;bytes+=textUtf8ByteLength(value.slice(start,end));await this.tick(end,value.length);start=end;}return bytes;}

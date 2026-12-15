@@ -94,4 +94,5 @@ message BitmapDiff {
   optional BitmapOutputSpec output = 5;
   optional BitmapOverlappingModel model = 6;
   BitmapPinnedDelta pinned = 7;
+  optional BitmapSolver solver = 8;
 }

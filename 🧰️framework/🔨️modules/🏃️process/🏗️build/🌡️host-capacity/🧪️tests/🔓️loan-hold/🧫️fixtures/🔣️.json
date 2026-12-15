@@ -1,0 +1,49 @@
+{
+ "_comment": "Hand-authored inputs, expectations derived by the independent Python oracle (python3 🐍️.py), never by the TypeScript or Rust implementation. The rows are the observed deadlock of 2026-12-14 (`repo capacity status`): the resident `dev mcp stdio` (pid 91164) holds a command grant of 2048 MB reserved and 212 MB observed that it was admitted to as the `lane-loan` borrower, 7062 MB available of 16384 MB, floor 3276 MB. Its own follow-up request (`interactive-service`, 320 MB, pid 91164) waited 3251 s with reason `queue-order` behind its own loan, and the command request `biksX` (3978 MB, least 768 MB, other pid) waited behind it. `loan` false replays the same ledger without the loan admission.",
+ "totalMegabytes": 16384,
+ "availableMegabytes": 7062,
+ "borrower": {"id": "3LgudhliF7Pjvea8Xjjsvw", "pid": 91164, "reservedMegabytes": 2048, "observedMegabytes": 212, "ageSeconds": 3217},
+ "cases": [
+  {
+   "name": "the observed rows: the follow-up of the borrower's own process is admitted by the lane at once, and the request that waited 3000 s behind the loan is admitted beside it",
+   "loan": true,
+   "waiters": [
+    {"id": "PUNscAAbBslGiaIp1uj_aw", "operation": "interactive-service", "priority": "interactive", "megabytes": 320, "pid": 91164, "waitedSeconds": 3251},
+    {"id": "biksXAAAAAAAAAAAAAAAAA", "operation": "command", "priority": "batch", "megabytes": 3978, "minimumMegabytes": 768, "pid": 5, "waitedSeconds": 3000}
+   ]
+  },
+  {
+   "name": "a small request of another process that waited less than the aging bound still waits behind the loan (queue-order), the follow-up of the borrower does not",
+   "loan": true,
+   "waiters": [
+    {"id": "PUNscAAbBslGiaIp1uj_aw", "operation": "interactive-service", "priority": "interactive", "megabytes": 320, "pid": 91164, "waitedSeconds": 10},
+    {"id": "biksXAAAAAAAAAAAAAAAAA", "operation": "command", "priority": "batch", "megabytes": 3978, "minimumMegabytes": 768, "pid": 5, "waitedSeconds": 10}
+   ]
+  },
+  {
+   "name": "the aging bound is exact: 299 s waits, 300 s is admitted",
+   "loan": true,
+   "waiters": [
+    {"id": "youngAAAAAAAAAAAAAAAAA", "operation": "command", "priority": "batch", "megabytes": 512, "pid": 6, "waitedSeconds": 299},
+    {"id": "agedAAAAAAAAAAAAAAAAAA", "operation": "command", "priority": "batch", "megabytes": 512, "pid": 7, "waitedSeconds": 300}
+   ]
+  },
+  {
+   "name": "a parked small request blocks nobody: the heavy request that fits is admitted behind it, the one that cannot fit waits for memory, not for the queue",
+   "loan": true,
+   "waiters": [
+    {"id": "parkedAAAAAAAAAAAAAAAA", "operation": "command", "priority": "batch", "megabytes": 768, "pid": 6, "waitedSeconds": 10},
+    {"id": "heavyFitsAAAAAAAAAAAAA", "operation": "command", "priority": "batch", "megabytes": 1500, "pid": 7, "waitedSeconds": 9},
+    {"id": "heavyTooBigAAAAAAAAAAA", "operation": "command", "priority": "batch", "megabytes": 3800, "pid": 8, "waitedSeconds": 8}
+   ]
+  },
+  {
+   "name": "without the loan the lane serves both small requests at once (unchanged)",
+   "loan": false,
+   "waiters": [
+    {"id": "PUNscAAbBslGiaIp1uj_aw", "operation": "interactive-service", "priority": "interactive", "megabytes": 320, "pid": 91164, "waitedSeconds": 10},
+    {"id": "biksXAAAAAAAAAAAAAAAAA", "operation": "command", "priority": "batch", "megabytes": 3978, "minimumMegabytes": 768, "pid": 5, "waitedSeconds": 10}
+   ]
+  }
+ ]
+}

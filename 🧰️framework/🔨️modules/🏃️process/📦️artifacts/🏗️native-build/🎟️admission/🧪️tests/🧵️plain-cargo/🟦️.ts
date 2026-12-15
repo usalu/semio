@@ -5,6 +5,7 @@ import {readFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {parse as parseToml} from "smol-toml";
+import {hermeticRustV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 
 const bound=fileURLToPath(new URL("../../🧵️plain-cargo/⚙️.toml",import.meta.url)),root=fileURLToPath(new URL("../../../../../../../../",import.meta.url)),authored=parseToml(readFileSync(`${root}.cargo/config.toml`,"utf8")) as any,extra=parseToml(readFileSync(bound,"utf8")) as any;
 const threads=(flags:readonly string[]):number[]=>flags.flatMap((flag,index)=>flag==="-Z"&&/^threads=\d+$/u.test(flags[index+1]??"")?[Number(flags[index+1]!.slice(8))]:[]);
@@ -21,8 +22,8 @@ test("the bound ends the rustflags of every wasm target with one admitted-sized 
 });
 
 test("cargo merges the bound after the authored flags",()=>{
- const run=spawnSync("cargo",["-Zunstable-options","config","get","target.wasm32-wasip2.rustflags","--format","json","--config",bound],{cwd:root,encoding:"utf8",env:{...process.env,RUSTC_WRAPPER:""}});
- if(run.error||run.status!==0)return;
+ const rust=hermeticRustV1(),run=spawnSync(rust.cargo,["-Zunstable-options","config","get","target.wasm32-wasip2.rustflags","--format","json","--config",bound],{cwd:root,encoding:"utf8",env:rust.environment});
+ expect(run.error,"cargo starts on the pinned toolchain").toBeUndefined();expect(run.status,run.stderr).toBe(0);
  const flags=JSON.parse(run.stdout).target["wasm32-wasip2"].rustflags as string[];
  expect(threads(flags)).toEqual([0,...threads(extra.target["wasm32-wasip2"].rustflags)]);
  expect(flags.filter(flag=>flag.startsWith("link-arg="))).toEqual((authored.target["wasm32-wasip2"].rustflags as string[]).filter(flag=>flag.startsWith("link-arg=")));

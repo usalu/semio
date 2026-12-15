@@ -1,0 +1,114 @@
+{
+ "definitions": {
+  "ReachCause": {
+   "enum": [
+    "parked",
+    "never-enrolled",
+    "not-in-roster",
+    "stale-entry",
+    "unprobed",
+    "reachable",
+    "gate-crash",
+    "sshd-off",
+    "key-not-authorized",
+    "host-key",
+    "host-down",
+    "sshd-overloaded",
+    "sshd-wedged",
+    "address-stale",
+    "no-address",
+    "error"
+   ]
+  },
+  "ReachFix": {
+   "enum": [
+    "none",
+    "enrol",
+    "restart-mesh",
+    "reinstall-gate",
+    "wait",
+    "operator"
+   ]
+  },
+  "ReachRow": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "originId",
+    "cause",
+    "fix"
+   ],
+   "properties": {
+    "originId": {
+     "$ref": "#/definitions/Origin"
+    },
+    "cause": {
+     "$ref": "#/definitions/ReachCause"
+    },
+    "fix": {
+     "$ref": "#/definitions/ReachFix"
+    }
+   }
+  },
+  "EnrolStep": {
+   "enum": [
+    "install-runtime",
+    "make-keys",
+    "write-entry",
+    "write-trust",
+    "start-service",
+    "sign-entry"
+   ]
+  },
+  "RosterEntry.signature": {
+   "description": "EN: base64 ed25519 signature of the canonical entry (without this field) by the origin key of the machine's fleet-auth.json, so a peer takes keys from the roster only when the machine they name signed them. DE: Signatur des Eintrags mit dem Herkunftsschluessel des Rechners.",
+   "type": "string",
+   "pattern": "^[A-Za-z0-9+/=_-]{86,88}$"
+  },
+  "Policy.reach": {
+   "entryStaleMilliseconds": 600000,
+   "attestFreshMilliseconds": 300000,
+   "addressLimit": 4,
+   "backoffBaseMilliseconds": 30000,
+   "connectTimeoutMaxSeconds": 30,
+   "fix": "table ReachCause -> ReachFix (see reach-fixture.json policy.reach.fix)"
+  },
+  "Messages.add": [
+   "mesh.reach.row",
+   "mesh.enrol.done",
+   "mesh.enrol.step",
+   "mesh.entry.unsigned",
+   "mesh.address.union",
+   "mesh.selfcheck.failed",
+   "mesh.selfcheck.restart-sshd",
+   "mesh.selfcheck.restart-service"
+  ],
+  "Fixture.add": [
+   "reach cases (reach-fixture.json)"
+  ],
+  "Verb.add": [
+   "reach (read-only: the matrix of this machine's view, no arguments)"
+  ],
+  "Policy.selfCheck": {
+   "failuresToRestart": 2,
+   "restartsToEscalate": 3,
+   "windowMilliseconds": 600000,
+   "intervalMilliseconds": 30000,
+   "timeoutMilliseconds": 10000
+  },
+  "Policy.priority": {
+   "macos": "Interactive",
+   "linuxCpuWeight": 1000,
+   "linuxIoWeight": 1000,
+   "buildNice": 10
+  },
+  "SelfCheckAction": {
+   "enum": [
+    "none",
+    "restart-sshd",
+    "restart-service"
+   ]
+  }
+ },
+ "serviceDefinition": "meshServiceDefinitionV1: replace ` <key>ProcessType</key><string>Background</string>` by meshServicePriorityV1(platform,policy); Linux unit gets the CPUWeight/IOWeight lines in [Service]; changed definition is already reloaded by meshInstallServiceV1."
+}

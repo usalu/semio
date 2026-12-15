@@ -130,6 +130,7 @@ pub struct Grid2dInferenceJob {
     pub(crate) child_commit: Option<wfc::job::WfcCommit>,
     pub(crate) assignments: Vec<(u32, u32, String)>,
     pub(crate) contradiction: bool,
+    pub failure: Option<wfc::job::WfcFailureKind>,
     pub(crate) output: Option<semio_framework_job_payload::RetainedPayloadBuilder>,
     pub(crate) output_chunk: Option<Vec<u8>>,
     pub(crate) output_cursor: usize,
@@ -181,6 +182,7 @@ impl Grid2dInferenceJob {
             child_commit: None,
             assignments: Vec::new(),
             contradiction: false,
+            failure: None,
             output: Some(semio_framework_job_payload::RetainedPayloadBuilder::new(semio_framework_job_payload::JobPayloadStream::CommitOutput)),
             output_chunk: None,
             output_cursor: 0,
@@ -351,10 +353,10 @@ impl Grid2dInferenceJob {
                     let topology = self.topology.take().expect("compiled topology");
                     let fixed = std::mem::take(&mut self.fixed);
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(wfc::job::WfcRestore::new(self.operation, model, topology, wfc::job::WfcJobConfig::default(), None, fixed, checkpoint)?);
+                        self.restore = Some(wfc::job::WfcRestore::new(self.operation, model, topology, self.snapshot.solver.job_config(), None, fixed, checkpoint)?);
                         self.stage = Grid2dInferenceStage::Restore;
                     } else {
-                        self.child = Some(wfc::job::WfcJob::new(self.operation, model, topology, wfc::job::WfcJobConfig::default(), None, fixed));
+                        self.child = Some(wfc::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
                         self.stage = Grid2dInferenceStage::Solve;
                     }
                     self.cursor = 0;
@@ -495,7 +497,7 @@ pub(crate) enum Grid2dInferenceJobLent {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum InferenceChildEnd {
     Complete,
-    Unsatisfiable,
+    Failed(wfc::job::WfcFailureKind),
 }
 
 impl Grid2dInferenceJob {
@@ -506,8 +508,9 @@ impl Grid2dInferenceJob {
                 self.child_commit = self.child.as_mut().expect("WFC child").take_completed_commit();
                 self.contradiction = self.child_commit.is_none();
             }
-            InferenceChildEnd::Unsatisfiable => {
+            InferenceChildEnd::Failed(kind) => {
                 self.child_commit = None;
+                self.failure = Some(kind);
                 self.contradiction = true;
             }
         }
@@ -657,14 +660,10 @@ impl Grid2dInferenceJob {
                     Some(InferenceChildEnd::Complete)
                 } else {
                     if let Some(JobOutcomeBorrow::Fault { detail, .. }) = &result {
-            if wfc::job::payload_equals(detail,b"wfc-unsatisfiable") {
-                Some(InferenceChildEnd::Unsatisfiable)
-            } else {
-                None
-            }
-        } else {
-            None
-        }
+                        [wfc::job::WfcFailureKind::Unsatisfiable, wfc::job::WfcFailureKind::BacktrackBudgetExhausted, wfc::job::WfcFailureKind::AttemptsExhausted].into_iter().find(|kind| wfc::job::payload_equals(detail, kind.code().as_bytes())).map(InferenceChildEnd::Failed)
+                    } else {
+                        None
+                    }
                 };
                 if let Some(end) = end {
                     self.child_end = Some(end);

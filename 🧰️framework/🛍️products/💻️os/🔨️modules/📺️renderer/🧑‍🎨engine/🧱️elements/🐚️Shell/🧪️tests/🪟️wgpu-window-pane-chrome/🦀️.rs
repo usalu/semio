@@ -109,6 +109,35 @@ fn app_tool_activation_refreshes_engagements_like_measures() {
     assert!(shell.docs.write_active_tool(|_| true, None).is_none(), "an unchanged tool refreshes nothing");
 }
 
+/// 🛠️ Tool and utility activation refreshes the declared Tool Runs body without widening unrelated panels.
+#[test]
+fn activation_refreshes_declared_tool_run_panel_and_preserves_guest_scope() {
+    use semio_framework::{PanelGroup, PanelTabDefinition, PanelTabKind};
+    let mut shell = split_pane_shell();
+    let session = shell.docs.session.as_mut().unwrap();
+    let panel = |id: &str, body: &str| PanelTabDefinition {
+        kind: PanelTabKind::App(id.into()),
+        label: semio_ui_locale::LocalizedLabel::data(id),
+        group: PanelGroup::Details,
+        body_key: Some(body.into()),
+        children: vec![],
+    };
+    session.app.panel_tabs = vec![
+        panel(semio_ui_declaration::layout::FRAMEWORK_PANEL_TAB_TOOL_RUN_ID, "framework.body.toolRun"),
+        panel("other", "example.other"),
+    ];
+    let scope = shell.docs.write_active_tool(|_| true, Some("fill")).unwrap();
+    assert!(scope.wants_panel_body("framework.body.toolRun"));
+    assert!(!scope.wants_panel_body("example.other"));
+    let guest = UiDirtyScope::Partial { window_bodies: vec![], panel_bodies: vec!["example.other".into()], utilities: false, tools: false, engagements: false, measures: false, labels: false };
+    let merged = guest.merged_with(scope);
+    assert!(merged.wants_panel_body("framework.body.toolRun"));
+    assert!(merged.wants_panel_body("example.other"));
+    let session = shell.docs.session.as_ref().unwrap();
+    let utility_scope = semio_renderer_wgpu_shell_docs::DocumentState::activation_refresh_scope(session, Some("main"));
+    assert!(utility_scope.wants_panel_body("framework.body.toolRun"));
+}
+
 fn chip_of(name: &str) -> WindowPaneChip {
     match name {
         "actions" => WindowPaneChip::Actions,

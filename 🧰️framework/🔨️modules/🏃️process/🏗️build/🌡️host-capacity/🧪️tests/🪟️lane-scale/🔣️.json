@@ -1,0 +1,19 @@
+{
+  "request": {
+    "operation": "run",
+    "megabytes": 2048
+  },
+  "hosts": [
+    16384,
+    32768,
+    65536
+  ],
+  "edges": [
+    0,
+    -1
+  ],
+  "running": {
+    "operation": "command",
+    "megabytes": 4096
+  }
+}

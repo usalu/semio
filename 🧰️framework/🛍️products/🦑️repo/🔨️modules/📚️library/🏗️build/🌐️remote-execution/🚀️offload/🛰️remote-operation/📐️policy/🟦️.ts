@@ -56,7 +56,7 @@ export function remoteOperationTextV1(language:"en"|"de",key:string,variables:Re
 export const remoteOperationBothV1=(key:string,variables:Readonly<Record<string,string|number>>={}):string=>`${remoteOperationTextV1("en",key,variables)} / ${remoteOperationTextV1("de",key,variables)}`;
 
 /** 🚨️ A typed fault with its English and German text (`fault.<code>`). */
-export const remoteFaultV1=(code:string,variables:Readonly<Record<string,string|number>>={}):RemoteFaultV1=>({code,en:remoteOperationTextV1("en",`fault.${code}`,variables),de:remoteOperationTextV1("de",`fault.${code}`,variables)});
+export const remoteFaultV1=(code:string,variables:Readonly<Record<string,string|number>>={},spoken:Readonly<{en:Readonly<Record<string,string|number>>;de:Readonly<Record<string,string|number>>}>={en:{},de:{}}):RemoteFaultV1=>({code,en:remoteOperationTextV1("en",`fault.${code}`,{...variables,...spoken.en}),de:remoteOperationTextV1("de",`fault.${code}`,{...variables,...spoken.de})});
 
 /** 🧾️ The one-line form of a fault the scheduler carries as a failure message: `remote-operation/<code>: <en> / <de>`. */
 export const remoteFaultLineV1=(fault:RemoteFaultV1):string=>`remote-operation/${fault.code}: ${fault.en} / ${fault.de}`;

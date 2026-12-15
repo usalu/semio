@@ -9,7 +9,7 @@ import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {applySchedulerEventV1,decideSubmitV1,decideTickV1,emptySchedulerStateV1,formatSchedulerSnapshotV1,fleetFactOfSnapshotV1,replaySchedulerV1,schedulerJobPartsV1,schedulerLearnedPeaksV1,schedulerLiveViewV1,schedulerSnapshotV1,schedulerTextV1,schedulerTicketStateV1,SCHEDULER_POLICY_V1,type JobRequestV1,type SchedulerEventV1,type SchedulerPolicyV1} from "../🟦️.ts";
 import {createFileSchedulerStoreV1} from "../💾️store/🟦️.ts";
 import {runScheduledV1} from "../🎟️ticket/🟦️.ts";
-import {runSchedulerCliV1} from "../⌨️command/🟦️.ts";
+import {runSchedulerCliV1,scheduledGrantNeedV1} from "../⌨️command/🟦️.ts";
 import {formatFleetReportV1,summarizeFleetV1,validateFleetFactsV1,validateFleetReportV1,type FleetFactsV1} from "../../🚢️fleet-status/🟦️.ts";
 import {readFleetSchedulerV1} from "../../🚢️fleet-status/📥️readers/🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
@@ -568,5 +568,24 @@ test("`repo scheduler cancel` accepts the key and the job id that status shows",
   expect((await t.store.snapshot()).queued).toEqual([]);
   lines.length=0;expect(await runSchedulerCliV1("/w",["cancel","ui-styling-tokens:generate","--language=en"],{},write,{store:t.store})).toBe(0);
   expect(await runSchedulerCliV1("/w",["cancel","nope","--language=en"],{},write,{store:t.store})).toBe(1);
+ }finally{t.dispose();}
+});
+
+test("a scheduled nested repo command gets the capacity grant of its job in its environment, equal to the shared grant-need vectors and an independent Python oracle",async()=>{
+ const{default:vectors}=await import("./🧫️fixtures/grant-need.json",{with:{type:"json"}});
+ for(const row of vectors.grantNeed)expect(scheduledGrantNeedV1(row.command,row.environment),row.name).toBe(row.expect as "none"|"grant");
+ const python=requireTestToolV1("python"),run=spawnSync(python,[join(import.meta.dir,"../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️22/WFC-PRODUCTION-READY-END-TO-END/scheduled-grant-need-oracle.py"),join(import.meta.dir,"🧫️fixtures/grant-need.json")],{encoding:"utf8"});
+ expect(run.status,run.stdout+run.stderr).toBe(0);
+ const t=tempStore({maxConcurrent:2}),seen:Record<string,string|undefined>[]=[];
+ try{
+  const limited=async(job:{environment:Record<string,string|undefined>})=>{seen.push(job.environment);return{kind:"ok" as const,enforcement:"fake" as const,limitMegabytes:1,peakMegabytes:1,exitCode:0,signal:null,durationMilliseconds:1};};
+  const capacity=(async(_suite:string,_environment:unknown,body:(grant:{environment:Record<string,string>;megabytes:number})=>Promise<unknown>)=>body({environment:{SEMIO_HOST_CAPACITY_GRANT:"grant-1"},megabytes:1})) as never;
+  const store=createFileSchedulerStoreV1(t.directory,t.policy,{host:()=>({budgetMegabytes:100000})});
+  const environment:Record<string,string|undefined>={...process.env,SEMIO_LANGUAGE:"en",HOME:t.directory,SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"capacity")};
+  delete environment.SEMIO_HOST_CAPACITY_GRANT;
+  expect(await runSchedulerCliV1("/w",["run","--key=cargo","--","repo","cargo","--","test"],environment,()=>{},{store,limited:limited as never,capacity})).toBe(0);
+  expect(await runSchedulerCliV1("/w",["run","--key=plain","--","sleep","1"],environment,()=>{},{store,limited:limited as never,capacity})).toBe(0);
+  expect(seen[0]!.SEMIO_HOST_CAPACITY_GRANT).toBe("grant-1");expect(seen[0]!.SEMIO_SCHEDULED_JOB).toBeTruthy();
+  expect(seen[1]!.SEMIO_HOST_CAPACITY_GRANT).toBeUndefined();
  }finally{t.dispose();}
 });

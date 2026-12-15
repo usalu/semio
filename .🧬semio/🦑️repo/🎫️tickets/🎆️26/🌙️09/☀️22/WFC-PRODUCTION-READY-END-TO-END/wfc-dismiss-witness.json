@@ -1,0 +1,8 @@
+[
+  { "id": "retained", "removed": true, "solved": "solution", "rendered": "solution", "expected": true },
+  { "id": "run-still-visible", "removed": false, "solved": "solution", "rendered": "solution", "expected": false },
+  { "id": "never-painted", "removed": true, "solved": null, "rendered": "bare", "expected": false },
+  { "id": "both-bare", "removed": true, "solved": null, "rendered": null, "expected": false },
+  { "id": "paint-disappeared", "removed": true, "solved": "solution", "rendered": null, "expected": false },
+  { "id": "different-result", "removed": true, "solved": "solution", "rendered": "other", "expected": false }
+]

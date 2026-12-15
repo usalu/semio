@@ -77,7 +77,8 @@ interface Prepared {transaction:IfcDiffTransaction;event:IfcEditEvent;returned:I
 /** ⏪️ Private owned state changes only after complete preparation and a final revision check. */
 export class IfcEditHistory {
  #snapshot:IfcSnapshot;#events:IfcEditEvent[]=[];#undo:IfcHistoryEntry[]=[];#redo:IfcHistoryEntry[]=[];
- private constructor(snapshot:IfcSnapshot,readonly scope:IfcEditEvent["scope"]){this.#snapshot=snapshot;}
+ readonly scope:IfcEditEvent["scope"];
+ private constructor(snapshot:IfcSnapshot,scope:IfcEditEvent["scope"]){this.scope=scope;this.#snapshot=snapshot;}
  static createSync(snapshot:IfcSnapshot,scope:IfcEditEvent["scope"]="persistedLocal",options:IfcApplyOptions={}):IfcEditHistory{options=captureIfcEditOptions(options);return new IfcEditHistory(applyIfcDiff(snapshot,{},options),scope);}
  static async create(snapshot:IfcSnapshot,scope:IfcEditEvent["scope"]="persistedLocal",options:IfcApplyOptions={}):Promise<IfcEditHistory>{options=captureIfcEditOptions(options);return new IfcEditHistory(await applyIfcDiffAsync(snapshot,{},options),scope);}
  get snapshot():IfcSnapshot{return this.readSnapshotSync();}

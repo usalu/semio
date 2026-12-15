@@ -28,7 +28,7 @@ const outputNameSchema=compileJsonSchemaSubset(schema.definitions.Output.propert
 const validUnitEntryV1=(entry:UnitEntryV1|null,key:string):entry is UnitEntryV1=>entry?.key===key&&entrySchema.validate(entry).length===0;
 export type EntryMissReasonV1="absent"|"unreadable"|"invalid-entry"|"missing-output"|"changed-dependency"|"changed-environment"|"missing-object"|"restore-failed";
 /** 📦️ One cached compilation: the files it read, the environment it observed, the files it wrote and the compiler's own messages. */
-export type UnitEntryV1={version:1;key:string;slot?:string;session?:true;retention?:DeclarationV1;crate:string;dependencies:{path:string;sha256:string|null}[];environment:{name:string;value:string|null}[];outputs:{name:string;sha256:string;bytes:number;executable:boolean;template?:boolean}[];stderr:string|null;stdout:string|null;createdMs:number;provenance?:{peakRssBytes:number;userMs:number;sysMs:number;wallMs:number;rmetaOffsetMs:number|null}|null};
+export type UnitEntryV1={version:1;key:string;slot?:string;session?:true;retention?:DeclarationV1;crate:string;dependencies:{path:string;sha256:string|null}[];environment:{name:string;value:string|null}[];outputs:{name:string;sha256:string;bytes:number;executable:boolean;template?:boolean}[];stderr:string|null;stdout:string|null;createdMs:number;provenance?:{peakRssBytes:number;userMs:number;sysMs:number;wallMs:number;rmetaOffsetMs:number|null}|null;cut?:{root:string;digest:string;publishedMs:number}};
 /** 🧾️ One measured cache decision (`Event` in the schema). */
 export type UnitEventV1={version:1;atMs:number;lane:string;attempt?:string;pid:number;kind:Definitions["Event"]["properties"]["kind"]["enum"][number];crate:string;key:string|null;milliseconds:number;waitedMs:number;reason?:string;peakRssBytes?:number};
 
@@ -42,6 +42,20 @@ const objectPath=(sha:string)=>casObjectPathV1(casRootV1(),sha);
 /** 🕳️ Whether a recorded entry lost an object it replays: an output or, for a build script run, one of its two streams. */
 const lostObjectV1=(root:string,entry:Readonly<{outputs:readonly{sha256:string}[];stdout?:string|null;stderr?:string|null}>):boolean=>[...entry.outputs.map(row=>row.sha256),entry.stdout,entry.stderr].some(sha=>typeof sha==="string"&&!hasCasObjectSyncV1(casRootV1(),sha));
 const entryDirectory=(root:string,key:string)=>join(root,layout.entries,key.slice(0,2),key);
+
+/** 📌️ The folder of the session pin files of a cache root (`layout.pins`): one `<session>.jsonl` per live session, one pinned entry key per line. */
+export const pinDirectoryV1=(root:string):string=>join(root,layout.pins);
+
+/** 📌️ Pins the entry `key` for `session`: the capacity eviction of the host store never takes an entry of a pinned key while the pin file is younger than `pins.ttlMilliseconds`. A key that is no entry key or a session name outside `[A-Za-z0-9._-]{1,64}` pins nothing. Best effort, never throws.
+ * @see ../../../../🏗️build/🗄️cas/🫂️holders/eviction.ts reads the pins */
+export function pinUnitV1(root:string,session:string,key:string):void{
+ if(!/^[0-9a-f]{64}$/u.test(key)||!/^[A-Za-z0-9._-]{1,64}$/u.test(session))return;
+ try{
+  const directory=pinDirectoryV1(root),file=join(directory,session+".jsonl");mkdirSync(directory,{recursive:true});
+  let known:string[]=[];try{known=readFileSync(file,"utf8").split("\n");}catch{}
+  if(known.includes(key))utimesSync(file,new Date(),new Date());else appendFileSync(file,key+"\n");
+ }catch{}
+}
 
 /** 🫂️ The paths inside an entry file whose values are host-store digests: the outputs and, for a build script run, its two streams. */
 const HELD_REFERENCES_V1=Object.freeze(["outputs.*.sha256","stdout","stderr"]);
@@ -258,7 +272,7 @@ function stampFile(path:string,sha:string,stampDirectory:string):void{
 }
 
 /** 📥️ Publishes one successful compilation. Objects are content-addressed and the entry is renamed into place last, so a reader sees all of it or none of it. Returns the digests, `undefined` when the dependency file is missing, an `expected` output is absent (an entry that cannot serve its dependants is never stored) or the outputs exceed the bound. */
-export function publishUnitV1(root:string,input:Readonly<{key:string;crate:string;cwd:string;outDir:string;generated?:string;laneRoot:string|undefined;roots?:readonly PortableRootV1[];outputs:readonly string[];stdout:string;stderr:string;stampDirectory:string|undefined;provenance?:UnitEntryV1["provenance"];slot?:string;retention?:Readonly<{workspace:string|undefined;externs:readonly string[];units?:readonly string[];toolchain:string}>;spill?:boolean;session?:boolean;expected?:readonly string[];extra?:string}>):UnitEntryV1|undefined{
+export function publishUnitV1(root:string,input:Readonly<{key:string;crate:string;cwd:string;outDir:string;generated?:string;laneRoot:string|undefined;roots?:readonly PortableRootV1[];outputs:readonly string[];stdout:string;stderr:string;stampDirectory:string|undefined;provenance?:UnitEntryV1["provenance"];cut?:Readonly<{root:string;digest:string}>;slot?:string;retention?:Readonly<{workspace:string|undefined;externs:readonly string[];units?:readonly string[];toolchain:string}>;spill?:boolean;session?:boolean;expected?:readonly string[];extra?:string}>):UnitEntryV1|undefined{
  const putObject=input.spill===true?putSpillObjectV1:putObjectCas;
  if(input.expected&&uncoveredOutputsV1(input.outputs.map(path=>basename(path)),input.expected).length>0)return undefined;
  const depInfoPath=input.outputs.find(path=>path.endsWith(".d"));if(!depInfoPath||!existsSync(depInfoPath))return undefined;
@@ -275,7 +289,7 @@ export function publishUnitV1(root:string,input:Readonly<{key:string;crate:strin
  }
  const named=info.dependencies.filter(path=>!compilerWrittenV1(path)).map(path=>({path:laneNeutralV1(generatedNeutralV1(path,input.generated),input.laneRoot),sha256:digestFileV1(resolveStored(input.cwd,path),input.stampDirectory)})),dependencies=named.map(row=>({path:rootsNeutralV1(row.path,input.roots),sha256:row.sha256}));
  const retention=input.retention===undefined?undefined:declareV1({kind:"rust-unit",toolchain:input.retention.toolchain,sources:workspaceRowsV1({dependencies:named,cwd:input.cwd,workspace:input.retention.workspace,generatedRoots:buildPolicy.remoteCache.server.staleness.generatedRoots}),externs:input.retention.externs,self:input.key,units:input.retention.units});
- const entry:UnitEntryV1={version:1,key:input.key,...(input.slot===undefined?{}:{slot:input.slot}),...(input.session===true?{session:true as const}:{}),...(retention===undefined?{}:{retention}),crate:input.crate,dependencies,environment:info.environment.map(row=>({name:row.name,value:row.value===null?null:rootsNeutralV1(laneNeutralV1(row.value,input.laneRoot),input.roots)})),outputs,stderr:input.stderr?putObject(root,neutral(input.stderr)):null,stdout:input.stdout?putObject(root,neutral(input.stdout)):null,createdMs:Date.now(),provenance:input.provenance??null};
+ const entry:UnitEntryV1={version:1,key:input.key,...(input.slot===undefined?{}:{slot:input.slot}),...(input.session===true?{session:true as const}:{}),...(retention===undefined?{}:{retention}),crate:input.crate,dependencies,environment:info.environment.map(row=>({name:row.name,value:row.value===null?null:rootsNeutralV1(laneNeutralV1(row.value,input.laneRoot),input.roots)})),outputs,stderr:input.stderr?putObject(root,neutral(input.stderr)):null,stdout:input.stdout?putObject(root,neutral(input.stdout)):null,createdMs:Date.now(),provenance:input.provenance??null,...input.cut===undefined?{}:{cut:{root:input.cut.root,digest:input.cut.digest,publishedMs:Date.now()}}};
  if(input.spill===true){const path=spilledEntryPath(root,entry.key),temporary=path+"."+randomBytes(4).toString("hex")+".tmp";ensure(dirname(path));writeFileSync(temporary,JSON.stringify(entry));renameSync(temporary,path);}
  else writeEntryV1(root,entry);
  return entry;

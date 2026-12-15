@@ -95,6 +95,8 @@ impl OriginalActorInputReceiving {
     pub fn poll_event_pending(&self)->bool{self.event.is_some()||matches!(self.input.as_ref(),Some(ActorInput::Poll(poll))if !poll.events.is_empty()||poll.command_page.is_some())}
     pub fn input_returned(&self)->bool{self.returned&&self.capture.terminal_is_empty()}
     /// 🪪️ A replacement wire cannot displace an earlier still-borrowed allocation.
+    /// 🔁️ A retried admission re-presents its own wire until the receipt publishes; only a foreign wire, or a cleanup after the loan returned, breaks the loan.
+    pub fn refuses_wire_loan(&self,wire:&[u8],cancelled:bool)->bool{!self.owns_wire(wire)||cancelled&&self.input_returned()}
     pub fn owns_wire(&self,wire:&[u8])->bool{self.binding.is_some()&&self.pointer==wire.as_ptr() as usize&&self.length==wire.len()}
     /// 🧹️ A frame can leave its original parent only after every real child has closed.
     pub fn terminal_is_empty(&self)->bool{self.closing&&self.capture.terminal_is_empty()&&self.decoder.terminal_is_empty()&&self.input.is_none()&&self.outcome.is_none()&&self.settlement.is_none()&&self.retirement.is_none()&&self.event.is_none()&&self.job.is_none()&&self.job_retirement.is_none()}

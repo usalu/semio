@@ -94,6 +94,10 @@
         "unavailable": {
           "en": "Single-flight is unavailable at {endpoint}; tasks run locally on a miss.",
           "de": "Single-Flight ist bei {endpoint} nicht verfügbar; Tasks laufen bei einem Fehltreffer lokal."
+        },
+        "refused": {
+          "en": "The cache at {endpoint} refuses writes from this machine (cause: {cause}); results stay local and are not shared, reads keep working.",
+          "de": "Der Cache bei {endpoint} lehnt Schreibzugriffe dieser Maschine ab (Ursache: {cause}); Ergebnisse bleiben lokal und werden nicht geteilt, Lesen funktioniert weiter."
         }
       }
     }

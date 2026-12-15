@@ -1,5 +1,5 @@
 import {createHash,randomBytes} from "node:crypto";
-import {closeSync,lstatSync,mkdirSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,utimesSync,writeFileSync,writeSync} from "node:fs";
+import {closeSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,utimesSync,writeFileSync,writeSync} from "node:fs";
 import {basename,join,relative,resolve,sep} from "node:path";
 import {processAliveV1,tryClaimV1} from "../🔒️lock/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
@@ -40,8 +40,8 @@ export function workspaceKeyV1(workspace:string):string{return createHash("sha25
 /** 🧲️ The affinity of a lane: its workspace key and its crate key joined, so incremental state of one workspace is never warm for another; without a workspace key it is the crate key alone, without a crate key a lane has none. */
 export function laneAffinityV1(workspace:string|undefined,crateKey:string|undefined):string|undefined{return crateKey===undefined?undefined:workspace===undefined||workspace===""?crateKey:workspace+"/"+crateKey;}
 
-/** 📖️ A lane's metadata file; `workspace` is the key of the Cargo workspace and `crateKey` the affinity key of the crate set the lane's incremental state was last built for. */
-export type LaneRecordV1=Readonly<{version:1;id:string;createdMs:number;session?:string;agent?:string;workspace?:string;crateKey?:string;crates?:readonly string[];holdUntilMs?:number;usedMs?:number;flavour?:string}>;
+/** 📖️ A lane's metadata file; `workspace` is the key of the Cargo workspace and `crateKey` the affinity key of the crate set the lane's incremental state was last built for. `origin` is the digest of the physical source root the lane was born for (see `componentOriginIdentityV1`): it never changes, and a lane without one is never taken for a request with one. */
+export type LaneRecordV1=Readonly<{version:1;id:string;createdMs:number;session?:string;agent?:string;workspace?:string;crateKey?:string;crates?:readonly string[];holdUntilMs?:number;usedMs?:number;flavour?:string;origin?:string}>;
 
 /** 📚️ Reads a lane's metadata file. */
 export function readLaneV1(root:string,id:string):LaneRecordV1|undefined{try{return JSON.parse(readFileSync(lanePathsV1(root,id).metadata,"utf8"));}catch{return undefined;}}
@@ -124,12 +124,13 @@ export function recordLaneInterruptionV1(root:string,id:string,startedMs:number)
 export const laneRecoveryClaimNameV1=(id:string):string=>"lane-recovery-"+id;
 
 /** 🚪️ Registers one running command in its lane and records who uses it for which crate set. The marker is kept fresh by a heartbeat and removed on release (a lane image that failed under the command keeps its marker: the release never turns the command's own result into an internal error, a dead holder frees the lane anyway); garbage collection never touches a lane with a fresh marker. */
-export function enterLaneV1(root:string,id:string,owner?:LaneOwnerV1,crates?:readonly string[],flavour?:string,workspace?:string):Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>{
- const paths=lanePathsV1(root,id);
+export function enterLaneV1(root:string,id:string,owner?:LaneOwnerV1,crates?:readonly string[],flavour?:string,workspace?:string,origin?:string):Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>{
+ const paths=lanePathsV1(root,id),existing=readLaneV1(root,id);
+ if(existing!==undefined&&existing.origin!==origin)throw Error("Cargo lane origin cannot change");
  for(const directory of[paths.target,paths.build,paths.live,paths.stamps])mkdirSync(directory,{recursive:true});
  const before=readLaneV1(root,id),names=crates===undefined?before?.crates:[...new Set(crates)].sort(),who=owner??(before?.session===undefined?undefined:{session:before.session,agent:before.agent!});
  const kept=flavour??before?.flavour,place=workspace===undefined?before?.workspace:workspaceKeyV1(workspace);
- writeAtomicV1(paths.metadata,JSON.stringify({version:1,id,createdMs:before?.createdMs??Date.now(),usedMs:Date.now(),...kept===undefined?{}:{flavour:kept},...who===undefined?{}:{session:who.session,agent:who.agent},...place===undefined?{}:{workspace:place},...names===undefined?{}:{crateKey:crateKeyV1(names),crates:names.slice(0,policy.pool.listedCrates)}}));
+ writeAtomicV1(paths.metadata,JSON.stringify({version:1,id,createdMs:before?.createdMs??Date.now(),usedMs:Date.now(),...kept===undefined?{}:{flavour:kept},...who===undefined?{}:{session:who.session,agent:who.agent},...place===undefined?{}:{workspace:place},...origin===undefined?{}:{origin},...names===undefined?{}:{crateKey:crateKeyV1(names),crates:names.slice(0,policy.pool.listedCrates)}}));
  const startedMs=Date.now();recordLaneBuildV1(root,id,startedMs);
  const touch=()=>{try{const now=new Date(),record=readLaneV1(root,id);if(record!==undefined)writeAtomicV1(paths.metadata,JSON.stringify({...record,usedMs:now.getTime()}));utimesSync(paths.metadata,now,now);}catch{}};
  const marker=join(paths.live,process.pid+"-"+randomBytes(3).toString("hex")),write=()=>writeAtomicV1(marker,JSON.stringify({...ownProcessIdentityV1(),startedMs}));write();
@@ -261,4 +262,10 @@ export function removeLaneV1(root:string,id:string,scope:"lane"|"incremental",no
   if(scope==="lane"){if(beforeRemoval?.(paths)===false)return false;removeLaneTreeV1(paths.base);}else for(const directory of incrementalDirectoriesV1(paths.build))rmSync(directory,{recursive:true,force:true});
   return true;
  }finally{claim.release();}
+}
+
+/** 🧺️ A compile attempt owns a private short directory until its compiler exits; the lane collector reclaims interrupted owners. */
+export function compilerTemporaryOwnerV1(base:string):Readonly<{directory:string;close:()=>void}>{
+ mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"u"));let closed=false;
+ return Object.freeze({directory,close:()=>{if(closed)return;closed=true;try{rmSync(directory,{recursive:true,force:true});}catch{}}});
 }

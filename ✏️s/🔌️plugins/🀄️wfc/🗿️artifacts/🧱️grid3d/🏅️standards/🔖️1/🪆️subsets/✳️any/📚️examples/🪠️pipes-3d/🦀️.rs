@@ -7,7 +7,7 @@
 //! whose axis it does not cut. The grid is periodic on x, so a run of pipe wraps rather than ending
 //! in mid-air — the one example that exercises `Boundary::Wrap`.
 
-use crate::schema::snapshot::{Grid3dColor, Grid3dDirection, Grid3dMesh, Grid3dPinnedCell, Grid3dRule, Grid3dSnapshot, Grid3dTile, Grid3dTileMedia, WFC_GRID3D_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{Grid3dColor, Grid3dDirection, Grid3dMesh, Grid3dPinnedCell, Grid3dRule, Grid3dSnapshot, Grid3dSolver, Grid3dTile, Grid3dTileMedia, WFC_GRID3D_DOCUMENT_SCHEMA};
 use semio_plugin::ExampleSource;
 use semio_ui_locale::LocalizedLabel;
 
@@ -93,6 +93,7 @@ pub fn snapshot() -> Grid3dSnapshot {
         rules: rules(),
         pinned: vec![Grid3dPinnedCell { x: 1, y: 1, z: 1, tile_id: "pipe-x".into() }],
         masked: Vec::new(),
+        solver: Grid3dSolver::default(),
     }
 }
 

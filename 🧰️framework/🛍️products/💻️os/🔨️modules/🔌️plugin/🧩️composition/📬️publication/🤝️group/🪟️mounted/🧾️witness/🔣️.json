@@ -43,5 +43,19 @@
     49
   ],
   "overlongDocumentBytes": 1024001,
-  "sha256": "18a16131482e3b19ca48a08707b71e2e31bd7197ccb3eebb3a331d3da59fe7b4"
+  "sha256": "18a16131482e3b19ca48a08707b71e2e31bd7197ccb3eebb3a331d3da59fe7b4",
+  "rows": [
+    [
+      "doc-雪",
+      "actor-a",
+      "mutation-1"
+    ],
+    [
+      "doc-雪",
+      "actor-a",
+      "mutation-2"
+    ]
+  ],
+  "twoRowSha256": "1668fdbb4207732396e49f5c7d3d813ea895e6a1eb669c5a3b182c5ea39b35ef",
+  "twoRowBytes": 72
 }

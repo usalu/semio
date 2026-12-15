@@ -33,7 +33,7 @@ test("the fixture is closed under its schema and the independent model reproduce
 
 test("the declared policy and the bilingual texts are the ones the implementation uses",()=>{
  expect(schema.definitions.Policy.const).toEqual(JSON.parse(JSON.stringify(GENERATION_POLICY_V1)));
- const placeholders=(text:string)=>[...text.matchAll(/\{([a-z]+)\}/gu)].map(match=>match[1]).sort();
+ const placeholders=(value:unknown):(string|undefined)[]=>typeof value==="string"?[...value.matchAll(/\{([a-z]+)\}/gu)].map(match=>match[1]).sort():Object.values(value as object).flatMap(placeholders);
  expect(Object.keys(schema.definitions.Messages.const.en).sort()).toEqual(Object.keys(schema.definitions.Messages.const.de).sort());
  for(const key of Object.keys(schema.definitions.Messages.const.en))expect(placeholders(schema.definitions.Messages.const.de[key as keyof typeof schema.definitions.Messages.const.de])).toEqual(placeholders(schema.definitions.Messages.const.en[key as keyof typeof schema.definitions.Messages.const.en]));
 });

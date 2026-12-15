@@ -35,6 +35,7 @@ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱
 semio-os-kernel = { path = "../../../../../../../📦️packages/🦀️rust" }
 semio-os-store-engine-replay = { path = "../../../../../../🏪️store/🕰️history/🏁️replay/📦️packages/🦀️rust" }
 semio-plugin-composition-publication = { path = "../../../../../🧩️composition/📬️publication/📦️packages/🦀️rust" }
+semio-plugin-publication-mounted = { path = "../../../../../🧩️composition/📬️publication/🤝️group/🪟️mounted/📦️packages/🦀️rust" }
 semio-plugin-decl-app = { path = "../../../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
 semio-plugin-decl-emission = { path = "../../../../../📜️declaration/📨️emission/📦️packages/🦀️rust" }
 semio-plugin-decl-media = { path = "../../../../../📜️declaration/🎞️media/📦️packages/🦀️rust" }

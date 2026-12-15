@@ -1,1 +1,8 @@
-{"payload":"[0,1,2]🌍","repeat":10000}
+{
+  "payload": "[0,1,2]🌍",
+  "repeat": 10000,
+  "canvas": [
+    { "lane": "rasterSources", "prior": "{\"old\":{}}", "payload": "{\"new\":{}}", "accepted": true },
+    { "lane": "overlayLayers", "prior": "[{\"id\":\"old\"}]", "payload": "[{\"id\":\"new\"}]", "accepted": false }
+  ]
+}

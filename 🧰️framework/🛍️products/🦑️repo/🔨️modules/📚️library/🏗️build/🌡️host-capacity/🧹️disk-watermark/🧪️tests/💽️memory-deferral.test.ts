@@ -8,7 +8,7 @@ import {DISK_WATERMARK_POLICY_V1,isDiskWatermarkStateV1} from "../🟦️.ts";
 
 test("only discretionary soft work is deferred by an active hold",()=>{
  expect(new Ajv().validate(schema,rows)).toBe(true);const db=new Database(":memory:");
- try{for(const row of rows){const oracle=Boolean(db.query("select ?1 and ?2 != 'hard' and ?3 = 'soft' and ?4 = 0").values(row.hold,row.hostLevel,row.workLevel,row.pending)[0][0]);expect(shouldDeferSoftReclaimV1(row)).toBe(row.defer);expect(row.defer).toBe(oracle);}}finally{db.close();}
+ try{for(const row of rows){const oracle=Boolean(db.query("select ?1 and ?2 != 'hard' and ?3 = 'soft' and ?4 = 0").values(row.hold,row.hostLevel,row.workLevel,row.pending)[0][0]);expect(shouldDeferSoftReclaimV1(row as Parameters<typeof shouldDeferSoftReclaimV1>[0])).toBe(row.defer);expect(row.defer).toBe(oracle);}}finally{db.close();}
 });
 
 test("memory hold defers soft scans but not hard, pending or existing work",async()=>{

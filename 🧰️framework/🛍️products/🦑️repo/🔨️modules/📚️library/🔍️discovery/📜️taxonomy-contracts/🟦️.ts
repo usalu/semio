@@ -259,40 +259,6 @@ export interface SemanticPathProjectionContract {
   readonly rationaleRule: "artifact-example-model-catalog-projection-v1" | "artifact-editor-command-projection-v1";
 }
 
-/** 📌️ One active owner-and-sibling-manifest governed semantic leaf projection. */
-export interface SemanticLifecycleOwnedFileProjectionContract {
-  readonly contractKind: "owner-sibling-manifest-file";
-  readonly ownerFixedDirectoryContractId: string;
-  readonly requiredSiblingFixedFilenameContractId: string;
-  readonly manifestAdapter: "json";
-  readonly manifestStatusLocation: "status";
-  readonly allowedStatuses: readonly ["closed", "open"];
-  readonly sourceFileKindId: string;
-  readonly sourceFilename: string;
-  readonly destinationDirectoryKindId: string;
-  readonly destinationDirectoryName: string;
-  readonly destinationFilename: string;
-  readonly emptyContentRule: "zero-byte";
-  readonly statusDispositions: Readonly<{ readonly open: "project"; readonly "closed-empty": "remove"; readonly "closed-nonempty": "problem"; readonly invalid: "problem" }>;
-  readonly rationaleRule: "ticket-important-markdown-projection-v1";
-}
-
-/** 📓️ One ticket-owner governed historical semantic leaf projection. */
-export interface SemanticHistoryOwnedFileProjectionContract {
-  readonly contractKind: "owner-optional-sibling-manifest-file";
-  readonly ownerFixedDirectoryContractId: string;
-  readonly optionalSiblingFixedFilenameContractId: string;
-  readonly manifestAdapter: "json";
-  readonly manifestStatusLocation: "status";
-  readonly sourceFileKindId: string;
-  readonly sourceFilename: string;
-  readonly destinationDirectoryKindId: string;
-  readonly destinationDirectoryName: string;
-  readonly destinationFilename: string;
-  readonly admittedDispositions: readonly ["closed-nonzero", "invalid-manifest", "missing-manifest"];
-  readonly rationaleRule: "ticket-important-history-markdown-v1";
-}
-
 /** 🖋️ Exact authored documentation splices activated only by a frozen owner-leaf move. */
 export interface SemanticOwnedDocumentCorrection {
   readonly contractKind: "exact-owner-content-splices";
@@ -387,7 +353,7 @@ export interface SemanticFacetPrimaryFileProjectionContract {
   readonly rationaleRule: "artifact-empty-facet-primary-markdown-v1";
 }
 
-export type SemanticOwnedFileProjectionContract = SemanticExactOwnedFileProjectionContract | SemanticFacetPrimaryFileProjectionContract | SemanticHistoryOwnedFileProjectionContract | SemanticLifecycleOwnedFileProjectionContract | SemanticPrimaryOwnedFileProjectionContract;
+export type SemanticOwnedFileProjectionContract = SemanticExactOwnedFileProjectionContract | SemanticFacetPrimaryFileProjectionContract | SemanticPrimaryOwnedFileProjectionContract;
 
 /** 📦️ Exact nested Cargo source authority, composed with semantic package purity. */
 export interface SemanticPackageProjectionContract {

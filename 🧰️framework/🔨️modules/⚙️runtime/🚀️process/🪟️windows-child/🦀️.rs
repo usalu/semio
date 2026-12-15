@@ -59,9 +59,10 @@ impl ChildJob {
 
 /// 🫥️ Preserves an existing console without creating a window for a windowless parent.
 pub fn configure_console(command: &mut Command) {
-    if unsafe { GetConsoleWindow() }.is_null() {
-        command.creation_flags(0x0800_0000);
-    }
+    const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let console = if unsafe { GetConsoleWindow() }.is_null() { CREATE_NO_WINDOW } else { 0 };
+    command.creation_flags(BELOW_NORMAL_PRIORITY_CLASS | console);
 }
 
 /// 🚦 Preserves the command status and maps a console interrupt to its shell exit code.

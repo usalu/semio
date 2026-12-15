@@ -43,8 +43,6 @@ type TicketStore interface {
 	Read(path string) (string, error)
 	// ✍️Write writes a document, creating parent directories.
 	Write(path string, content string) error
-	// ✨️CreateExclusive creates an empty file, failing when anything occupies the path.
-	CreateExclusive(path string, mode uint32) error
 	// 🗂️CreateDirectory creates a directory and every missing ancestor.
 	CreateDirectory(path string) error
 	// 🏁️CreateDirectoryExclusive claims a new leaf directory after creating its missing ancestors.
@@ -222,19 +220,6 @@ func (store *MemoryTicketStore) Write(path string, content string) error {
 	return nil
 }
 
-// ✨️CreateExclusive creates an empty file, failing when anything occupies the path.
-func (store *MemoryTicketStore) CreateExclusive(path string, mode uint32) error {
-	path = NormalizeSeparators(path)
-	if message, found := store.injected(path); found {
-		return errStore(message)
-	}
-	if _, found := store.nodes[path]; found {
-		return errConflict(path + " already exists")
-	}
-	store.nodes[path] = memoryNode{kind: NodeFile, mode: mode}
-	return nil
-}
-
 // 🗂️CreateDirectory creates a directory and every missing ancestor.
 func (store *MemoryTicketStore) CreateDirectory(path string) error {
 	path = NormalizeSeparators(path)
@@ -397,15 +382,6 @@ func (store *FileTicketStore) Write(path string, content string) error {
 		return errStore(fmt.Sprintf("write %s: %v", path, err))
 	}
 	return nil
-}
-
-// ✨️CreateExclusive creates an empty file, failing when anything occupies the path.
-func (store *FileTicketStore) CreateExclusive(path string, mode uint32) error {
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, os.FileMode(mode))
-	if err != nil {
-		return errStore(fmt.Sprintf("create %s: %v", path, err))
-	}
-	return file.Close()
 }
 
 // 🗂️CreateDirectory creates a directory and every missing ancestor.

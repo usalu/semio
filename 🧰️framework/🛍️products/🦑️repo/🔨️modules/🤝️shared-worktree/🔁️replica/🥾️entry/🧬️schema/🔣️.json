@@ -65,10 +65,14 @@
             "boot.mjs",
             "boot.ps1",
             "boot.sh",
+            "🧩️gate-closure/🟨️.mjs",
             "💽️statfs/🟨️.mjs"
           ],
           "properties": {
             "💽️statfs/🟨️.mjs": {
+              "$ref": "#/definitions/InstalledFile"
+            },
+            "🧩️gate-closure/🟨️.mjs": {
               "$ref": "#/definitions/InstalledFile"
             },
             "boot.mjs": {
@@ -476,7 +480,7 @@
       }
     },
     "BootChannel": {
-      "description": "EN: The boot channel: the boot program updates itself from the snapshot that the healer and the publisher follow: the first pin of `bootstrap/event-pins.json` that is a complete daemon snapshot, else the newest complete snapshot (a pin without a closed seal is skipped), independent of every worktree and of whether an origin is retired. It never reads or writes `retired.json` and never changes whether an origin may publish. The snapshot counts only when its seal names its own directory and the three boot files match the sha256 and byte count of the seal; the install runs the self-test of the new program and keeps the previous one as `boot.prev.mjs`. DE: Der Boot-Kanal: das Boot-Programm aktualisiert sich selbst aus dem Snapshot, dem Heiler und Veröffentlicher folgen: der erste Pin von `bootstrap/event-pins.json`, der ein vollständiger Daemon-Snapshot ist, sonst der neueste vollständige Snapshot (ein Pin ohne geschlossenes Siegel wird übersprungen), unabhängig von jedem Arbeitsverzeichnis und davon, ob ein Ursprung stillgelegt ist. Er liest oder schreibt nie `retired.json` und ändert nie, ob ein Ursprung veröffentlichen darf. Der Snapshot zählt nur, wenn sein Siegel das eigene Verzeichnis nennt und die drei Boot-Dateien zu sha256 und Bytezahl des Siegels passen; die Installation lässt den Selbsttest des neuen Programms laufen und behält das vorherige als `boot.prev.mjs`.",
+      "description": "EN: The boot channel: the boot program updates itself from the snapshot that the healer and the publisher follow: the first pin of `bootstrap/event-pins.json` that is a complete daemon snapshot, else the newest complete snapshot (a pin without a closed seal is skipped), independent of every worktree and of whether an origin is retired. It never reads or writes `retired.json` and never changes whether an origin may publish. The snapshot counts only when its seal names its own directory and every sealed file of the entry, gate and statfs-reader directories matches the sha256 and byte count of the seal; the installer of the sealed snapshot runs in place (no staged copy, so a newer boot program never depends on a file list of the older one), runs the self-test of the new program and keeps the previous one as `boot.prev.mjs`. DE: Der Boot-Kanal: das Boot-Programm aktualisiert sich selbst aus dem Snapshot, dem Heiler und Veröffentlicher folgen: der erste Pin von `bootstrap/event-pins.json`, der ein vollständiger Daemon-Snapshot ist, sonst der neueste vollständige Snapshot (ein Pin ohne geschlossenes Siegel wird übersprungen), unabhängig von jedem Arbeitsverzeichnis und davon, ob ein Ursprung stillgelegt ist. Er liest oder schreibt nie `retired.json` und ändert nie, ob ein Ursprung veröffentlichen darf. Der Snapshot zählt nur, wenn sein Siegel das eigene Verzeichnis nennt und jede versiegelte Datei der Verzeichnisse von Einstieg, Tor und Statfs-Leser zu sha256 und Bytezahl des Siegels passt; der Installer des versiegelten Snapshots läuft an Ort und Stelle (keine bereitgestellte Kopie, ein neueres Boot-Programm hängt also nie von einer Dateiliste des älteren ab), lässt den Selbsttest des neuen Programms laufen und behält das vorherige als `boot.prev.mjs`.",
       "const": {
         "maximumAttempts": 5,
         "backoffMilliseconds": 60000,
@@ -490,6 +494,8 @@
           "🐚️.sh",
           "🔵️.ps1"
         ],
+        "closureFile": "🧩️gate-closure/🟨️.mjs",
+        "closureSource": "../🧷️sidecars/🕸️mesh/🧩️gate-closure/🟨️.mjs",
         "readerFile": "💽️statfs/🟨️.mjs",
         "readerSource": "../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs",
         "messages": {
@@ -741,6 +747,22 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/BootChannelBackoffCase"
+          }
+        },
+        "watchdogVerdict": {
+          "type": "array",
+          "description": "EN: Clock scripts of the progress watchdog decision: from `start`, each poll gives the time and the counter, and `stalledMs` lists the stalled time each poll reports, null when it reports none. DE: Uhrskripte der Fortschrittsentscheidung des Wachhunds: ab `start` nennt jede Abfrage Zeit und Zähler, und `stalledMs` listet die Stillstandszeit jeder Abfrage, null wenn sie keine meldet.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "stallMs", "start", "polls", "stalledMs"],
+            "properties": {
+              "name": {"type": "string"},
+              "stallMs": {"type": "integer", "minimum": 1},
+              "start": {"type": "object", "additionalProperties": false, "required": ["counter", "since"], "properties": {"counter": {"type": "integer"}, "since": {"type": "integer"}}},
+              "polls": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["now", "counter"], "properties": {"now": {"type": "integer"}, "counter": {"type": "integer"}}}},
+              "stalledMs": {"type": "array", "items": {"type": ["integer", "null"]}}
+            }
           }
         },
         "watchdogSilence": {

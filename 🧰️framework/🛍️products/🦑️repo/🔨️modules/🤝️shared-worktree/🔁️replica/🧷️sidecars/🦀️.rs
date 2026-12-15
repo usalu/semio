@@ -12,6 +12,9 @@ pub mod slots;
 #[path = "🕸️mesh/🦀️.rs"]
 pub mod mesh;
 
+#[path = "🕸️mesh/🧭️reach/🦀️.rs"]
+pub mod reach;
+
 #[path = "🚑️healer/🦀️.rs"]
 pub mod healer;
 
@@ -30,7 +33,21 @@ fn validator(definition: &str) -> OwnedJsonSchemaValidator {
 
 /// 🧷️ One child as the topology declares it; `root` says where `script` resolves (`worktree` or `code`, the tree of the code the daemon runs: for the native daemon that is the worktree it was built from); `on_retired` says whether it starts while the origin is retired (`stop` or `run`).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Child { pub name: String, pub script: String, pub arguments: Vec<String>, pub roles: Vec<String>, pub requires: String, pub enabled: bool, pub root: String, pub on_retired: String }
+pub struct Child { pub name: String, pub script: String, pub arguments: Vec<String>, pub roles: Vec<String>, pub requires: String, pub enabled: bool, pub root: String, pub on_retired: String, pub outlives: bool }
+
+/// 🚦️ The retirement of the origin as the supervisor sees it: `None`, `Record` (retired.json in force while the checkout follows the fleet) or `Held` (sync switched off or the retirement not read yet, so the checkout may be stale).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Retirement { None, Record, Held }
+
+impl Retirement {
+    /// 🔤️ The word the `Retirement` table of the schema uses for it.
+    pub fn word(self) -> &'static str { match self { Self::None => "none", Self::Record => "record", Self::Held => "held" } }
+}
+
+/// 🚀️ Whether a child of `onRetired` mode `mode` starts under `retirement`: always without retirement, otherwise when the `Retirement` table of the schema lists the retirement for the mode.
+pub fn starts_while(mode: &str, retirement: Retirement) -> bool {
+    retirement == Retirement::None || ROOT["definitions"]["Retirement"]["const"]["starts"][mode].as_array().is_some_and(|rows| rows.iter().any(|row| row.as_str() == Some(retirement.word())))
+}
 
 /// ⏱️ The restart back-off: first delay, ceiling and the run time after which the failure count starts again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,7 +63,7 @@ impl Settings {
         let number = |item: &Value, key: &str| item[key].as_u64().ok_or_else(|| format!("sidecars: {key} is not a count"));
         let text = |item: &Value, key: &str| item[key].as_str().map(str::to_owned).ok_or_else(|| format!("sidecars: {key} is not text"));
         let list = |item: &Value, key: &str| item[key].as_array().map(|rows| rows.iter().filter_map(|row| row.as_str().map(str::to_owned)).collect::<Vec<_>>()).ok_or_else(|| format!("sidecars: {key} is not a list"));
-        let children = value["children"].as_array().ok_or("sidecars: children is not a list")?.iter().map(|item| Ok(Child { name: text(item, "name")?, script: text(item, "script")?, arguments: list(item, "arguments")?, roles: list(item, "roles")?, requires: text(item, "requires")?, enabled: item["enabled"].as_bool().ok_or("sidecars: enabled is not a flag")?, root: text(item, "root")?, on_retired: text(item, "onRetired")? })).collect::<Result<Vec<_>, String>>()?;
+        let children = value["children"].as_array().ok_or("sidecars: children is not a list")?.iter().map(|item| Ok(Child { name: text(item, "name")?, script: text(item, "script")?, arguments: list(item, "arguments")?, roles: list(item, "roles")?, requires: text(item, "requires")?, enabled: item["enabled"].as_bool().ok_or("sidecars: enabled is not a flag")?, root: text(item, "root")?, on_retired: text(item, "onRetired")?, outlives: item["outlives"].as_bool().ok_or("sidecars: outlives is not a flag")? })).collect::<Result<Vec<_>, String>>()?;
         let restart = &value["restart"];
         Ok(Self { enabled: value["enabled"].as_bool().ok_or("sidecars: enabled is not a flag")?, start_after_seconds: number(value, "startAfterSeconds")?, restart: Restart { initial: number(restart, "initialMilliseconds")?, maximum: number(restart, "maximumMilliseconds")?, stable: number(restart, "stableMilliseconds")? }, grace_seconds: number(value, "graceSeconds")?, children })
     }

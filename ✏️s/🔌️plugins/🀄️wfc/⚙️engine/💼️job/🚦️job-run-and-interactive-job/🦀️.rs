@@ -64,8 +64,8 @@ impl<T: Topology + Clone> WfcJob<T> {
                     }
                 }
                 WfcStage::Complete => {
-                    if self.state.contradiction.is_some() || self.state.empty_count > 0 {
-                        return self.stage_fault(b"wfc-unsatisfiable".to_vec());
+                    if let Some(failure) = self.failure() {
+                        return self.stage_fault(failure.kind.code().as_bytes().to_vec());
                     }
                     if self.begin_checkpoint(true).is_err() {
                         return self.stage_fault(Vec::new());

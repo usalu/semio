@@ -24,7 +24,7 @@
           "adopt-code": {"enabled": true, "cooldownMilliseconds": 10800000, "stuckMilliseconds": 3600000, "stuckStates": ["exhausted", "recovering", "failed", "waiting"], "olderBootWithoutRecord": true},
           "collect-disk": {"enabled": true, "cooldownMilliseconds": 3600000, "floorBytes": 25769803776},
           "wake": {"enabled": true, "cooldownMilliseconds": 1800000, "attestStaleMilliseconds": 1200000},
-          "direct-restart": {"enabled": true, "cooldownMilliseconds": 3600000, "attestStaleMilliseconds": 1200000, "hlcStaleMilliseconds": 3600000, "entryStaleMilliseconds": 1800000, "rebaselineAfterMilliseconds": 86400000, "drainMilliseconds": 5000}
+          "direct-restart": {"enabled": true, "cooldownMilliseconds": 3600000, "attestStaleMilliseconds": 1200000, "hlcStaleMilliseconds": 3600000, "entryStaleMilliseconds": 1800000, "rebaselineAfterMilliseconds": 86400000, "adoptStoreAfterMilliseconds": 3600000, "drainMilliseconds": 5000}
         }
       }
     },
@@ -71,6 +71,7 @@
         "heal.wake-malformed": {"en": "{peer}: wake-on-LAN refused, the roster address {mac} is not six hexadecimal pairs.", "de": "{peer}: Wake-on-LAN abgelehnt, die Adresse {mac} im Verzeichnis besteht nicht aus sechs Hexadezimalpaaren."},
         "heal.collect-disk": {"en": "{peer}: {free} GiB free, below the floor of {floor} GiB; collecting caches.", "de": "{peer}: {free} GiB frei, unter der Grenze von {floor} GiB; Caches werden eingesammelt."},
         "heal.wake": {"en": "{peer}: unreachable and silent for {minutes} min; sending wake-on-LAN.", "de": "{peer}: unerreichbar und seit {minutes} min still; Wake-on-LAN wird gesendet."},
+        "heal.direct-adopt-store": {"en": "{peer}: enrolled but not in the mesh ({why}), runs other code than the pinned one and has made no progress for {minutes} min; ordering a receive-only restart of its boot stage that starts the green code of the store instead of the code of its worktree.", "de": "{peer}: eingeschrieben, aber nicht im Netz ({why}), führt anderen Code als den festgelegten aus und ist seit {minutes} min ohne Fortschritt; ein Neustart der Boot-Stufe nur im Empfangsmodus wird angewiesen, der statt des Codes seines Arbeitsverzeichnisses den grünen Code des Stores startet."},
         "heal.direct-rebaseline": {"en": "{peer}: enrolled but not in the mesh ({why}) and without progress for {minutes} min, longer than its tree can be trusted; ordering a receive-only restart of its boot stage that re-reads the mesh tree and keeps its unpublished local changes under lost/ before it may publish again.", "de": "{peer}: eingeschrieben, aber nicht im Netz ({why}) und seit {minutes} min ohne Fortschritt, länger als sein Baum vertrauenswürdig ist; ein Neustart der Boot-Stufe nur im Empfangsmodus wird angewiesen, der den Netz-Baum neu liest und seine unveröffentlichten lokalen Änderungen unter lost/ ablegt, bevor er wieder veröffentlichen darf."},
         "heal.direct-restart": {"en": "{peer}: enrolled but not in the mesh ({why}) and without progress for {minutes} min; ordering a restart of its boot stage through the store.", "de": "{peer}: eingeschrieben, aber nicht im Netz ({why}) und seit {minutes} min ohne Fortschritt; ein Neustart der Boot-Stufe wird über den Store angewiesen."},
         "heal.done": {"en": "{peer}: {action} done.", "de": "{peer}: {action} erledigt."},

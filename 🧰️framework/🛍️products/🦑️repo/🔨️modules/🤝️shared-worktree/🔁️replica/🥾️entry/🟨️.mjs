@@ -1,16 +1,26 @@
 #!/usr/bin/env bun
 import {spawn,spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
-import {promises as fs,closeSync,constants as fsConstants,fstatSync,openSync,chmodSync,copyFileSync,existsSync,linkSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
+import {promises as fs,statfsSync,closeSync,constants as fsConstants,fstatSync,openSync,chmodSync,copyFileSync,existsSync,linkSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
 import {cpus,homedir,loadavg,tmpdir} from "node:os";
 import {basename,dirname,extname,join,posix,relative,resolve,sep,win32} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {Worker} from "node:worker_threads";
 
-const {statfsFreeBytesSyncV1,statfsReaderFileV1}=await import("./💽️statfs/🟨️.mjs").catch(error=>import("../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs").catch(()=>{throw error;}));
+/** 📸️ The bytes of this program as they were loaded, read before the first await (the import below can take seconds under load): the installer compares the source directory with them, because a file replaced after the load belongs to another version than the constants in memory. */
+const loadedProgramV1=readFileSync(fileURLToPath(import.meta.url));
+/** 💽️ The statfs reader beside this program, or none when an older boot channel stages the three boot files alone: then the free bytes come from the host call directly and the installer takes the reader from the sealed snapshot that holds this program (`sealedTreeV1`). */
+const reader=await import("./💽️statfs/🟨️.mjs").catch(()=>import("../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs")).catch(()=>undefined);
+const statfsReaderFileV1=reader?.statfsReaderFileV1;
+const closure=await import("./🧩️gate-closure/🟨️.mjs").catch(()=>import("../🧷️sidecars/🕸️mesh/🧩️gate-closure/🟨️.mjs"));
+/** 🧩️ The one module of the import closure of the gate (`🧩️gate-closure/🟨️.mjs` of the mesh folder), installed beside this program like the statfs reader; the closure functions are its own, re-exported here.
+ * @see ../🧷️sidecars/🕸️mesh/🧩️gate-closure/🟨️.mjs */
+export const {gateCompanionsV1,gateClosureV1}=closure;
+const {gateClosureRowsV1,installGateClosureV1,gateClosureFileV1}=closure;
+const statfsFreeBytesSyncV1=reader?.statfsFreeBytesSyncV1??(path=>{const row=statfsSync(path);return Number(row.bavail)*Number(row.bsize);});
 
 /** 🔢️ Version of the installed boot program, which moves forward only after its own self-test. */
-export const bootVersionV1=40;
+export const bootVersionV1=45;
 
 /** 🪵️ The policy of the service log: every line carries its UTC time, and the log file that the service manager writes (`darwin`: `~/Library/Logs/semio-fleet-replica.log`) is cut by copy and truncate once it exceeds `maximumBytes` (the manager keeps its append handle), keeping `keep` older copies as `<file>.1` ... `<file>.<keep>`; checked every `intervalMilliseconds`. Declared in the entry schema (`Log`), pinned by its test.
  * @see ./🧬️schema/🔣️.json */
@@ -58,6 +68,9 @@ const directedFile=root=>join(root,".cache","f","boot","directed-restart.json");
 const handledFile=root=>join(root,".cache","f","boot","directed-handled.json");
 /** 🧭️ The marker of a receive-only restart (`mode` `rebaseline` of an order), written before the daemon stops and read and removed by the replica; the twin of the one of `../🛟️supervisor/🟦️.ts`. */
 const rebaselineFile=root=>join(root,".cache","f","boot","rebaseline.json");
+
+/** 🏠️ The marker of an order to adopt the code of the store (`mode` `adopt-store` of an order), written before the daemon stops and consumed by the next boot cycle, which then starts no code of the worktree (`../🛟️supervisor/🟦️.ts` writes the same file). */
+const adoptStoreFile=root=>join(root,".cache","f","boot","adopt-store.json");
 const envMs=(environment,name,fallback,minimum)=>{const value=Number(environment[name]);return Number.isFinite(value)&&value>=minimum?value:fallback;};
 const directiveKeys=["version","originId","by","sequence","wallMs","reason","drainMs","mode"];
 
@@ -67,7 +80,7 @@ export function directiveVerdictV1(value,originId,handled){
  if(value===undefined)return {kind:"idle"};
  if(typeof value!=="object"||value===null||Array.isArray(value))return {kind:"refused",why:"shape"};
  const count=(item,low,high)=>typeof item==="number"&&Number.isInteger(item)&&item>=low&&item<=high;
- if(Object.keys(value).some(key=>!directiveKeys.includes(key))||value.version!==1||typeof value.originId!=="string"||typeof value.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(value.by)||!count(value.sequence,1,Number.MAX_SAFE_INTEGER)||!count(value.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof value.reason!=="string"||value.reason.length>500||(value.drainMs!==undefined&&!count(value.drainMs,1000,300_000))||(value.mode!==undefined&&value.mode!=="restart"&&value.mode!=="rebaseline"))return {kind:"refused",why:"shape"};
+ if(Object.keys(value).some(key=>!directiveKeys.includes(key))||value.version!==1||typeof value.originId!=="string"||typeof value.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(value.by)||!count(value.sequence,1,Number.MAX_SAFE_INTEGER)||!count(value.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof value.reason!=="string"||value.reason.length>500||(value.drainMs!==undefined&&!count(value.drainMs,1000,300_000))||(value.mode!==undefined&&value.mode!=="restart"&&value.mode!=="rebaseline"&&value.mode!=="adopt-store"))return {kind:"refused",why:"shape"};
  if(value.originId!==originId)return {kind:"refused",why:"origin"};
  return value.sequence<=handled?{kind:"idle"}:{kind:"due",directive:value};
 }
@@ -95,14 +108,23 @@ async function publishDirected(root,outcome,storeMs){
  }catch{}
 }
 
-/** 🚨️ The boot fault of an origin (`<store>/v1/origins/<origin>/boot-fault.json`): written when the last `limits.faultCount` attempts of this boot ended with the same kill or failure (digits of durations ignored), so a machine that loops on the same end is visible in the store with origin, count, reason and time. Returns the record or `null`. */
+/** 🧾️ How many of the last output lines of the failed child a boot fault keeps. */
+export const bootFaultTailLinesV1=20;
+
+/** 🧹️ Removes the boot fault of the origin once a start reached its ready state, so a record of an old loop never outlives the loop (never throws; absent is fine). */
+export async function clearBootFaultV1(root,limits){
+ const where=originOf(root);if(where===undefined)return;
+ try{await timed(fs.rm(join(where.store,"v1","origins",where.originId,"boot-fault.json"),{force:true}),limits.storeMs);}catch{}
+}
+
+/** 🚨️ The boot fault of an origin (`<store>/v1/origins/<origin>/boot-fault.json`): written when the last `limits.faultCount` attempts of this boot ended with the same kill or failure (digits of durations ignored), so a machine that loops on the same end is visible in the store with origin, count, reason, the last output lines of the child (`tail`) and time. Returns the record or `null`. */
 export async function recordBootFaultV1(root,attempts,limits){
  const outcomes=attempts.map(row=>String(row.outcome).replace(/\d+/gu,"N")),last=outcomes.at(-1);
  if(last===undefined||!/^exit (?!0\b)/u.test(String(attempts.at(-1).outcome)))return null;
  let count=0;for(let index=outcomes.length-1;index>=0&&outcomes[index]===last;index--)count++;
  if(count<limits.faultCount)return null;
  const where=originOf(root);if(where===undefined)return null;
- const record={version:1,originId:where.originId,count,reason:String(attempts.at(-1).outcome).slice(0,200),source:attempts.at(-1).source??null,wallMs:Date.now()};
+ const record={version:1,originId:where.originId,count,reason:String(attempts.at(-1).outcome).slice(0,200),source:attempts.at(-1).source??null,tail:(Array.isArray(attempts.at(-1).tail)?attempts.at(-1).tail:[]).slice(-bootFaultTailLinesV1).map(line=>String(line).slice(0,300)),wallMs:Date.now()};
  const directory=join(where.store,"v1","origins",where.originId),temporary=join(directory,`.boot-fault.${process.pid}.${randomBytes(4).toString("hex")}.tmp`);
  try{await timed((async()=>{try{await fs.writeFile(temporary,JSON.stringify(record));await fs.rename(temporary,join(directory,"boot-fault.json"));}catch(error){await fs.rm(temporary,{force:true}).catch(()=>{});throw error;}})(),limits.storeMs);}catch{return null;}
  return record;
@@ -133,7 +155,7 @@ export function bootRefreshDueV1(entry,running=ownSha,runningVersion=bootVersion
 }
 /** 📡️ The policy of the boot channel (`BootChannel` of the entry schema): the boot program updates itself from the snapshot that the store pins, only to a higher boot version, with bounded attempts and a doubling backoff, and never reads or writes `retired.json`.
  * @see ./🧬️schema/🔣️.json */
-export const bootChannelPolicyV1=Object.freeze({maximumAttempts:5,backoffMilliseconds:60000,backoffMaximumMilliseconds:3600000,intervalMilliseconds:300000,scanLimit:16,installTimeoutMilliseconds:300000,stateFile:"boot-channel.json",bootFiles:Object.freeze(["🟨️.mjs","🐚️.sh","🔵️.ps1"]),readerFile:"💽️statfs/🟨️.mjs",readerSource:"../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs",messages:Object.freeze({
+export const bootChannelPolicyV1=Object.freeze({maximumAttempts:5,backoffMilliseconds:60000,backoffMaximumMilliseconds:3600000,intervalMilliseconds:300000,scanLimit:16,installTimeoutMilliseconds:300000,stateFile:"boot-channel.json",bootFiles:Object.freeze(["🟨️.mjs","🐚️.sh","🔵️.ps1"]),closureFile:"🧩️gate-closure/🟨️.mjs",closureSource:"../🧷️sidecars/🕸️mesh/🧩️gate-closure/🟨️.mjs",readerFile:"💽️statfs/🟨️.mjs",readerSource:"../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs",messages:Object.freeze({
  "channel.pin-missing":Object.freeze({en:"The store holds no complete snapshot, the boot program stays",de:"Der Speicher enthält keinen vollständigen Snapshot, das Boot-Programm bleibt"}),
  "channel.incomplete":Object.freeze({en:"The pinned snapshot is incomplete or does not match its seal, the boot program stays",de:"Der festgelegte Snapshot ist unvollständig oder passt nicht zu seinem Siegel, das Boot-Programm bleibt"}),
  "channel.no-boot":Object.freeze({en:"The pinned snapshot carries no boot program, the boot program stays",de:"Der festgelegte Snapshot enthält kein Boot-Programm, das Boot-Programm bleibt"}),
@@ -143,6 +165,9 @@ export const bootChannelPolicyV1=Object.freeze({maximumAttempts:5,backoffMillise
  "channel.install":Object.freeze({en:"The boot program is updated from the pinned snapshot",de:"Das Boot-Programm wird aus dem festgelegten Snapshot aktualisiert"}),
  "channel.installed":Object.freeze({en:"The boot program was updated, the previous one stays as fallback",de:"Das Boot-Programm wurde aktualisiert, das vorherige bleibt als Rückfall"}),
  "channel.refused":Object.freeze({en:"The new boot program was refused, the installed one stays",de:"Das neue Boot-Programm wurde abgelehnt, das installierte bleibt"})})});
+
+/** 🌳️ The most sealed files of the boot program, its gate and its statfs reader that the channel checks before it runs the installer of a snapshot in place. */
+const channelTreeRowsV1=256;
 
 /** ⏳️ The wait before attempt number `attempts + 1`: `backoffMs` doubling per failed attempt, at most `maximumMs`. */
 export const bootChannelBackoffV1=(attempts,backoffMs=bootChannelPolicyV1.backoffMilliseconds,maximumMs=bootChannelPolicyV1.backoffMaximumMilliseconds)=>Math.min(backoffMs*2**Math.max(0,attempts-1),maximumMs);
@@ -173,13 +198,13 @@ export function bootChannelPickV1(pins,snapshots){
 
 const channelNotice=(code,extra="")=>{const row=bootChannelPolicyV1.messages[code];return `${row.en}${extra} / ${row.de}${extra}`;};
 
-/** 📡️ One step of the boot channel: reads the highest pin of `<store>/v1/bootstrap/event-pins.json`, checks that the sealed snapshot names its own directory, that the three boot files of its entry directory match the sha256 and byte count of the seal and which `bootVersionV1` the program carries, stages the three files, and lets the staged program install itself (`install`, which runs its own self-test, keeps the previous program as `boot.prev.mjs` and never installs a lower or equal version). Failures are counted per digest with a doubling backoff and stop after `maximumAttempts`. It touches nothing of any origin: no `retired.json`, no publishing state. Resolves to the action word (`idle`, `wait`, `stop`, `installed`, `current`, `refused`, `cancelled`).
+/** 📡️ One step of the boot channel: reads the highest pin of `<store>/v1/bootstrap/event-pins.json`, checks that the sealed snapshot names its own directory, that every sealed file of its entry, gate and statfs-reader directories matches the sha256 and byte count of the seal and which `bootVersionV1` the program carries, and runs the installer of the snapshot in place (`install` of the sealed `🟨️.mjs`, so that a newer program finds the whole sealed tree around it and the channel needs no list of the files it imports), which runs its own self-test, keeps the previous program as `boot.prev.mjs` and never installs a lower or equal version). Failures are counted per digest with a doubling backoff and stop after `maximumAttempts`. It touches nothing of any origin: no `retired.json`, no publishing state. Resolves to the action word (`idle`, `wait`, `stop`, `installed`, `current`, `refused`, `cancelled`).
  * @see ./🧬️schema/🔣️.json BootChannel */
-export async function bootChannelV1({entry,store,worktree,moduleRel,environment=process.env,limits=limitsV1(environment),say=()=>{},signal=new AbortController().signal,now=Date.now()}){
+export async function bootChannelV1({entry,store,worktree,moduleRel,environment=process.env,limits=limitsV1(environment),say=()=>{},signal=new AbortController().signal,now=Date.now(),spawned=()=>{}}){
  if(store===undefined||store===null||signal.aborted)return "idle";
  const policy=bootChannelPolicyV1,stateFile=join(entry,policy.stateFile),manifest=readJson(join(entry,"entry.json")),installedBoot=Math.max(bootVersionV1,Number.isInteger(manifest?.bootVersion)?manifest.bootVersion:0);
- const staged=join(entry,`.channel-${process.pid}`),code=join(store,"v1","bootstrap","code");
- let pinned=null,complete=false,snapshotBoot=null,bodies={},meshBodies={};
+ const code=join(store,"v1","bootstrap","code");
+ let pinned=null,complete=false,snapshotBoot=null,program=null,installer=null;
  try{
   const describe=async digest=>{
    try{
@@ -197,27 +222,20 @@ export async function bootChannelV1({entry,store,worktree,moduleRel,environment=
   pinned=bootChannelPickV1(pins,[...rows.values()]);
   const picked=pinned===null?undefined:rows.get(pinned);
   if(picked!==undefined){
-   const seal=picked.seal,base=`${seal.moduleRoot}/🔁️replica/🥾️entry/`,files=bootChannelPolicyV1.bootFiles.map(name=>seal.files.find(file=>file.path===`${base}${name}`));
+   const seal=picked.seal,base=`${seal.moduleRoot}/🔁️replica/🥾️entry/`,meshBase=`${seal.moduleRoot}/🔁️replica/🧷️sidecars/🕸️mesh/`,readerPath=posix.normalize(`${base}${policy.readerSource}`),readerBase=`${posix.dirname(readerPath)}/`,files=policy.bootFiles.map(name=>seal.files.find(file=>file.path===`${base}${name}`));
+   const tree=seal.files.filter(file=>file.path.startsWith(base)||file.path.startsWith(meshBase)||file.path.startsWith(readerBase));
    if(files.every(row=>row!==undefined&&!row.path.split("/").some(part=>part===".."||part===""))){
-    for(const row of files){
+    if(!tree.some(file=>file.path===readerPath))throw Error("the snapshot lacks the statfs reader");
+    if(!tree.some(file=>file.path===posix.normalize(`${base}${policy.closureSource}`)))throw Error("the snapshot lacks the gate closure module");
+    if(tree.length>channelTreeRowsV1)throw Error("the sealed tree of the boot program is too large");
+    for(const row of tree){
+     if(row.path.split("/").some(part=>part===".."||part===""))throw Error(`unsound ${row.path}`);
      const data=await timed(fs.readFile(join(code,pinned,"files",...row.path.split("/"))),limits.storeMs);
      if(data.length!==row.bytes||sha(data)!==row.sha256)throw Error(`changed ${row.path}`);
-     bodies[row.path.slice(base.length)]=data;
-    }
-    const readerRow=seal.files.find(file=>file.path===posix.normalize(`${base}${policy.readerSource}`));
-    if(readerRow===undefined||readerRow.path.startsWith("..")||readerRow.path.split("/").some(part=>part===""))throw Error("the snapshot lacks the statfs reader");
-    const readerData=await timed(fs.readFile(join(code,pinned,"files",...readerRow.path.split("/"))),limits.storeMs);
-    if(readerData.length!==readerRow.bytes||sha(readerData)!==readerRow.sha256)throw Error(`changed ${readerRow.path}`);
-    bodies[policy.readerFile]=readerData;
-    const meshBase=`${seal.moduleRoot}/🔁️replica/🧷️sidecars/🕸️mesh/`;
-    for(const name of ["🟨️.mjs","🧬️schema/🔣️.json"]){
-     const row=seal.files.find(file=>file.path===`${meshBase}${name}`);
-     if(row===undefined||row.path.split("/").some(part=>part===".."||part===""))continue;
-     const data=await timed(fs.readFile(join(code,pinned,"files",...row.path.split("/"))),limits.storeMs);
-     if(data.length===row.bytes&&sha(data)===row.sha256)meshBodies[name]=data;
+     if(row.path===`${base}${policy.bootFiles[0]}`){program=data;installer=join(code,pinned,"files",...row.path.split("/"));}
     }
     complete=true;
-    const match=/export const bootVersionV1=(\d+);/u.exec(bodies["🟨️.mjs"].toString("utf8"));
+    const match=/export const bootVersionV1=(\d+);/u.exec(program.toString("utf8"));
     snapshotBoot=match===null?null:Number(match[1]);
    }
   }
@@ -235,14 +253,12 @@ export async function bootChannelV1({entry,store,worktree,moduleRel,environment=
  };
  say(channelNotice("channel.install",` (${pinned.slice(0,8)}, boot ${snapshotBoot})`));
  try{
-  rmSync(staged,{recursive:true,force:true});mkdirSync(staged,{recursive:true});
-  for(const [name,data] of Object.entries(bodies)){const file=join(staged,...name.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,data);}
-  for(const [name,data] of Object.entries(meshBodies)){const file=join(staged,"mesh-source",...name.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,data);}
   const run=await new Promise(done=>{
-   const child=spawn(process.execPath,[join(staged,"🟨️.mjs"),"install","--worktree",worktree,"--module",moduleRel,"--store",store],{env:{...environment,SEMIO_FLEET_ENTRY_DIR:entry},stdio:["ignore","pipe","pipe"],windowsHide:true});
+   const child=spawn(process.execPath,[installer,"install","--worktree",worktree,"--module",moduleRel,"--store",store],{env:{...environment,SEMIO_FLEET_ENTRY_DIR:entry},stdio:["ignore","pipe","pipe"],windowsHide:true});
    let out="",err="",over=false;
    const stop=()=>{try{child.kill("SIGKILL");}catch{}},timer=setTimeout(()=>{over=true;stop();},limits.channelInstallMs),abort=()=>{over=true;stop();};
    signal.addEventListener("abort",abort,{once:true});
+   spawned();
    child.stdout.on("data",chunk=>{out+=chunk;});child.stderr.on("data",chunk=>{err+=chunk;});
    child.on("error",error=>{clearTimeout(timer);done({error:error.message});});
    child.on("close",()=>{clearTimeout(timer);signal.removeEventListener("abort",abort);const line=out.trim().split("\n").filter(row=>row.startsWith("{")).pop();let result;try{result=line===undefined?undefined:JSON.parse(line);}catch{}done(over?{error:signal.aborted?"cancelled":"the install timed out"}:{result,error:result===undefined?(err||"no result").slice(0,300):undefined});});
@@ -256,7 +272,6 @@ export async function bootChannelV1({entry,store,worktree,moduleRel,environment=
   }
   return fail(`${run.result.action}: ${run.result.reason??""}`);
  }catch(error){return fail(text(error));}
- finally{rmSync(staged,{recursive:true,force:true});}
 }
 
 const restartFile=root=>join(root,".cache","f","boot","loop-blocked-restart.json");
@@ -271,7 +286,7 @@ export function entryDirectoryV1(env=process.env,platform=process.platform,home=
 /** ⏱️ The limits in milliseconds, each overridable by `SEMIO_FLEET_ENTRY_<NAME>`: a start is early while it has not reached its ready state or ran for less than `EARLY_MS`; a daemon not ready after `READY_MS` (which also bounds the boot and open phases), silent for `SILENT_MS` or, once it runs, blocked for `KILL_MS` is killed (a native daemon only when, besides, neither its turn count nor its step or progress in the beat changed for `NATIVE_KILL_MS`, longer than its own 20-minute stall watchdog, so a long first turn that goes on is not killed; `FAULT_COUNT` identical failed ends in a row write `boot-fault.json` of the origin to the store); a stopping daemon gets `GRACE_MS`; the watch polls every `POLL_MS`; with nothing runnable the program waits `BACKOFF_MS`, doubling up to `BACKOFF_MAX_MS`; the store answers within `STORE_MS`; a refused snapshot is skipped for `REFUSE_MS`. */
 export function limitsV1(env=process.env){
  const number=(name,fallback)=>{const raw=env[`SEMIO_FLEET_ENTRY_${name}`],value=raw===undefined||raw===""?NaN:Number(raw);return Number.isFinite(value)&&value>=0?value:fallback;};
- return {earlyMs:number("EARLY_MS",60_000),readyMs:number("READY_MS",900_000),silentMs:number("SILENT_MS",30_000),killMs:number("KILL_MS",120_000),nativeKillMs:number("NATIVE_KILL_MS",1_500_000),gateWatchMs:number("GATE_WATCH_MS",30_000),stallMs:number("STALL_MS",300_000),takeoverMs:number("TAKEOVER_MS",120_000),faultCount:number("FAULT_COUNT",3),graceMs:number("GRACE_MS",20_000),pollMs:number("POLL_MS",1000),backoffMs:number("BACKOFF_MS",5000),backoffMaxMs:number("BACKOFF_MAX_MS",300_000),storeMs:number("STORE_MS",20_000),refuseMs:number("REFUSE_MS",3_600_000),gateMs:number("GATE_MS",180_000),gateRetryMs:number("GATE_RETRY_MS",600_000),stepMs:number("STEP_MS",120_000),lastGoodMs:number("LAST_GOOD_MS",300_000),dryImportMs:number("DRY_IMPORT_MS",30_000),channelIntervalMs:number("CHANNEL_INTERVAL_MS",bootChannelPolicyV1.intervalMilliseconds),channelBackoffMs:number("CHANNEL_BACKOFF_MS",bootChannelPolicyV1.backoffMilliseconds),channelBackoffMaxMs:number("CHANNEL_BACKOFF_MAX_MS",bootChannelPolicyV1.backoffMaximumMilliseconds),channelInstallMs:number("CHANNEL_INSTALL_MS",bootChannelPolicyV1.installTimeoutMilliseconds)};
+ return {earlyMs:number("EARLY_MS",60_000),readyMs:number("READY_MS",900_000),silentMs:number("SILENT_MS",30_000),killMs:number("KILL_MS",120_000),nativeKillMs:number("NATIVE_KILL_MS",1_500_000),gateWatchMs:number("GATE_WATCH_MS",30_000),stallMs:number("STALL_MS",300_000),takeoverDwellMs:nativePublicationV1.takeoverDwellMilliseconds,takeoverQuietMs:nativePublicationV1.takeoverQuietMilliseconds,takeoverMs:number("TAKEOVER_MS",120_000),faultCount:number("FAULT_COUNT",3),graceMs:number("GRACE_MS",20_000),pollMs:number("POLL_MS",1000),backoffMs:number("BACKOFF_MS",5000),backoffMaxMs:number("BACKOFF_MAX_MS",300_000),storeMs:number("STORE_MS",20_000),refuseMs:number("REFUSE_MS",3_600_000),gateMs:number("GATE_MS",180_000),gateRetryMs:number("GATE_RETRY_MS",600_000),stepMs:number("STEP_MS",120_000),lastGoodMs:number("LAST_GOOD_MS",300_000),dryImportMs:number("DRY_IMPORT_MS",30_000),channelIntervalMs:number("CHANNEL_INTERVAL_MS",bootChannelPolicyV1.intervalMilliseconds),channelBackoffMs:number("CHANNEL_BACKOFF_MS",bootChannelPolicyV1.backoffMilliseconds),channelBackoffMaxMs:number("CHANNEL_BACKOFF_MAX_MS",bootChannelPolicyV1.backoffMaximumMilliseconds),channelInstallMs:number("CHANNEL_INSTALL_MS",bootChannelPolicyV1.installTimeoutMilliseconds)};
 }
 
 function intact(directory){
@@ -295,6 +310,10 @@ function supervisorOf(base,moduleRel){
  return existsSync(path)?path:undefined;
 }
 
+const readCompanionsV1=(source,program)=>gateClosureRowsV1(source,program);
+const companionsHeldV1=(directory,rows)=>rows.every(row=>{try{return readFileSync(join(directory,...row.path.split("/")),"utf8")===row.text;}catch{return false;}});
+const putCompanionsV1=installGateClosureV1;
+
 /** 🔒️ Keeps the sealed source of the gate beside the boot program (`<entry>/gate/🟨️.mjs`, `<entry>/gate/🧬️schema/🔣️.json`) and the hash of the pair that answered its check (`verified.json`), so that the boot program can put the gate back without the worktree when an older provisioner overwrote it; never throws, never replaces a sealed gate of a higher gate version. */
 function sealGateV1(entry,source,verified){
  if(typeof entry!=="string")return;
@@ -303,25 +322,84 @@ function sealGateV1(entry,source,verified){
   const program=readFileSync(join(source,"🟨️.mjs"),"utf8"),schema=readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8"),target=join(entry,"gate");
   let held;try{held=readFileSync(join(target,"🟨️.mjs"),"utf8");}catch{}
   if(held!==undefined&&version(held)>version(program))return;
-  mkdirSync(join(target,"🧬️schema"),{recursive:true});
+  const companions=readCompanionsV1(source,program);
+  mkdirSync(join(target,"🧬️schema"),{recursive:true});putCompanionsV1(target,companions);
   writeAtomic(join(target,"🟨️.mjs"),program);writeAtomic(join(target,"🧬️schema","🔣️.json"),schema);writeAtomic(join(target,"verified.json"),JSON.stringify({version:1,sha256:verified}));
  }catch{}
 }
 
 /** 💽️ Puts the statfs reader of this boot program next to the installed gate (`<directory>/💽️statfs/🟨️.mjs`), where `mesh.mjs` imports it; written by a rename and only when it differs. Never throws. */
+let readerOverrideV1;
+const readerFileV1=()=>readerOverrideV1??statfsReaderFileV1;
+
+/** 🌳️ The sealed code snapshot of the store whose boot program is exactly `program` (the pins first, then the newest snapshots, as the channel looks): the entry directory inside it, after every sealed file of its gate and statfs-reader directories matched the seal, or `undefined`. A boot program that an older channel staged alone finds its reader and its gate source here. */
+function sealedTreeV1(store,program){
+ try{
+  const code=join(store,"v1","bootstrap","code"),policy=bootChannelPolicyV1,pins=Object.values(readJson(join(store,"v1","bootstrap","event-pins.json"))?.pins??{}).map(String);
+  const newest=readdirSync(code).filter(name=>/^[0-9a-f]{64}$/u.test(name)).map(name=>({name,at:statSync(join(code,name)).mtimeMs})).sort((left,right)=>right.at-left.at).slice(0,policy.scanLimit).map(item=>item.name);
+  for(const digest of new Set([...pins,...newest])){
+   const seal=readJson(join(code,digest,"sealed.json"));
+   if(seal?.digest!==digest||!Array.isArray(seal.files)||typeof seal.moduleRoot!=="string")continue;
+   const base=`${seal.moduleRoot}/🔁️replica/🥾️entry/`,row=seal.files.find(file=>file.path===`${base}${policy.bootFiles[0]}`);
+   if(row===undefined||row.sha256!==sha(program))continue;
+   const readerPath=posix.normalize(`${base}${policy.readerSource}`),tree=seal.files.filter(file=>file.path.startsWith(`${seal.moduleRoot}/🔁️replica/🧷️sidecars/🕸️mesh/`)||file.path.startsWith(`${posix.dirname(readerPath)}/`));
+   if(!tree.some(file=>file.path===readerPath)||!tree.some(file=>file.path===posix.normalize(`${base}${policy.closureSource}`))||tree.length>channelTreeRowsV1)continue;
+   if(tree.every(file=>{try{return !file.path.split("/").some(part=>part===".."||part==="")&&sha(readFileSync(join(code,digest,"files",...file.path.split("/"))))===file.sha256;}catch{return false;}}))return join(code,digest,"files",...base.split("/"));
+  }
+ }catch{}
+ return undefined;
+}
+
 function putReaderV1(directory){
  try{
-  const target=join(directory,...bootChannelPolicyV1.readerFile.split("/")),data=readFileSync(statfsReaderFileV1);
+  const target=join(directory,...bootChannelPolicyV1.readerFile.split("/")),data=readFileSync(readerFileV1());
   try{if(readFileSync(target).equals(data))return;}catch{}
   writeAtomic(target,data);
  }catch{}
+}
+
+/** 🚪️ Enrols this machine into the mesh by itself: runs `mesh.mjs enrol --worktree <worktree>` of the installed gate in `directory` (keys, signed roster entry, trust files, service; every step idempotent), bounded by `timeoutMs`. `run` is the injectable spawn (default `spawnSync`); returns `{ok,status}` and never throws, so a machine without a gate or runtime only reports it.
+ * @see ../🧷️sidecars/🕸️mesh/🟨️.mjs */
+export function enrolMeshV1({directory,worktree,runtime=process.execPath,timeoutMs=120_000,run=spawnSync}){
+ try{
+  if(!existsSync(join(directory,"mesh.mjs")))return {ok:false,status:null};
+  const result=run(runtime,[join(directory,"mesh.mjs"),"enrol","--worktree",worktree],{timeout:timeoutMs,stdio:"ignore",windowsHide:true});
+  return {ok:result.status===0,status:result.status??null};
+ }catch{return {ok:false,status:null};}
+}
+
+/** 📍️ The directory of the installed gate of this machine, named by the sealed mesh schema of `entry`, or `undefined` without a usable sealed schema. */
+const gateDirectoryV1=(entry,environment,platform)=>{
+ const label={darwin:"macos",win32:"windows"}[platform]??"linux",relative=readJson(join(entry,"gate","🧬️schema","🔣️.json"))?.definitions?.Policy?.const?.directory?.[label];
+ return typeof relative==="string"?environment.SEMIO_FLEET_MESH_DIR??join(environment.HOME??environment.USERPROFILE??homedir(),...relative.split(/[\\/]/u)):undefined;
+};
+
+/** 🔎️ Which files of the import closure of the sealed gate are missing from the installed gate directory, by existence alone (cheap enough for every pass of the daemon): `{missing:[...]}`, or `{missing:null}` when the closure cannot be read from the sealed gate (it predates the closure) or no gate directory is known. */
+export function gateClosureMissingV1({entry,environment=process.env,platform=process.platform}){
+ const source=join(entry,"gate"),directory=gateDirectoryV1(entry,environment,platform);
+ if(directory===undefined)return {missing:null};
+ try{
+  const paths=gateClosureV1(readFileSync(join(source,"🟨️.mjs"),"utf8"),path=>readFileSync(join(source,...path.split("/")),"utf8"));
+  return {missing:paths.filter(path=>!existsSync(join(directory,...path.split("/"))))};
+ }catch{return {missing:null};}
+}
+
+/** 🩹️ Heals a dead gate with no operator: puts the gate and its whole closure back from the sealed gate, and when the sealed gate cannot (it predates the closure) or the closure is still incomplete, refreshes the gate from the source of the worktree `from` (the entry directory of its module), which checks the new gate before it replaces the old. `absent` when no gate is installed at all.
+ * @see restoreGateV1 refreshGateV1 */
+export function healGateV1({entry,from,environment=process.env,platform=process.platform}){
+ const restored=restoreGateV1({entry,environment,platform});
+ if(restored.action==="absent")return restored;
+ const {missing}=gateClosureMissingV1({entry,environment,platform});
+ if(restored.action!=="no-source"&&restored.action!=="refused"&&missing!==null&&missing.length===0)return restored;
+ return refreshGateV1({from,environment,platform,entry});
 }
 
 /** 🛟️ Puts the gate back from the sealed source of the boot program when the installed copy differs (an older provisioner of a daemon that runs old worktree code wrote its own over it): `current`, `newer-kept` (the installed gate has a higher gate version), `absent`, `no-source`, `restored` (the pair is the one that answered its check once, written without a new check) or the result of a full `refreshGateV1` when the sealed pair was never verified. Never throws. */
 export function restoreGateV1({entry,environment=process.env,platform=process.platform}){
  const source=join(entry,"gate");
  let program,schema;
- try{program=readFileSync(join(source,"🟨️.mjs"),"utf8");schema=readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8");}catch{return {action:"no-source"};}
+ let companions;
+ try{program=readFileSync(join(source,"🟨️.mjs"),"utf8");schema=readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8");companions=readCompanionsV1(source,program);}catch{return {action:"no-source"};}
  const verified=readJson(join(source,"verified.json"))?.sha256;
  let parsed;try{parsed=JSON.parse(schema);}catch{return {action:"no-source"};}
  const label={darwin:"macos",win32:"windows"}[platform]??"linux",relative=parsed.definitions?.Policy?.const?.directory?.[label];
@@ -331,9 +409,9 @@ export function restoreGateV1({entry,environment=process.env,platform=process.pl
  const version=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(text);return match===null?0:Number(match[1]);};
  const body=program.replace('"./🧬️schema/🔣️.json"','"./mesh-schema.json"'),schemaBody=`${JSON.stringify(parsed,null,1)}\n`;
  let held,heldSchema;try{held=readFileSync(installed,"utf8");heldSchema=readFileSync(installedSchema,"utf8");}catch{}
- if(held===body&&heldSchema===schemaBody){putReaderV1(directory);return {action:"current"};}
+ if(held===body&&heldSchema===schemaBody&&companionsHeldV1(directory,companions)){putReaderV1(directory);return {action:"current"};}
  if(held!==undefined&&version(held)>version(program))return {action:"newer-kept"};
- if(verified===sha(Buffer.from(`${body}\0${schemaBody}`))){try{putReaderV1(directory);writeAtomic(installedSchema,schemaBody);writeAtomic(installed,body);return {action:"restored"};}catch(error){return {action:"refused",reason:text(error)};}}
+ if(verified===sha(Buffer.from(`${body}\0${schemaBody}`))){try{putReaderV1(directory);putCompanionsV1(directory,companions);writeAtomic(installedSchema,schemaBody);writeAtomic(installed,body);return {action:"restored"};}catch(error){return {action:"refused",reason:text(error)};}}
  return refreshGateV1({from:entry,environment,platform,entry,source});
 }
 
@@ -342,7 +420,8 @@ export function restoreGateV1({entry,environment=process.env,platform=process.pl
 export function refreshGateV1({from,environment=process.env,platform=process.platform,entry,source:explicit}){
  const bundled=join(from,"mesh-source"),source=explicit??(existsSync(join(bundled,"🟨️.mjs"))?bundled:join(from,"..","🧷️sidecars","🕸️mesh"));
  let program,schemaText,schema;
- try{program=readFileSync(join(source,"🟨️.mjs"),"utf8");schemaText=readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8");schema=JSON.parse(schemaText);}catch{return {action:"no-source"};}
+ let companions;
+ try{program=readFileSync(join(source,"🟨️.mjs"),"utf8");schemaText=readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8");schema=JSON.parse(schemaText);companions=readCompanionsV1(source,program);}catch{return {action:"no-source"};}
  const policy=schema.definitions?.Policy?.const,label={darwin:"macos",win32:"windows"}[platform]??"linux",relative=policy?.directory?.[label];
  if(typeof relative!=="string")return {action:"refused",reason:"the mesh schema names no mesh directory"};
  if(policy.verbs?.shell?.enabled!==false)return {action:"refused",reason:"the shell verb of the mesh schema is not disabled"};
@@ -353,15 +432,15 @@ export function refreshGateV1({from,environment=process.env,platform=process.pla
  let held,heldSchema;try{held=readFileSync(installed,"utf8");heldSchema=readFileSync(installedSchema,"utf8");}catch{}
  if(policy.gateVersion!==gateVersion(program))return {action:"refused",reason:`the mesh program is gate version ${gateVersion(program)} and its schema names version ${policy.gateVersion??"none"}`};
  if(held!==undefined&&gateVersion(held)>gateVersion(program))return {action:"newer-kept"};
- if(held===body&&heldSchema===schemaBody){putReaderV1(directory);sealGateV1(entry,source,sha(Buffer.from(`${body}\0${schemaBody}`)));return {action:"current"};}
+ if(held===body&&heldSchema===schemaBody&&companionsHeldV1(directory,companions)){putReaderV1(directory);sealGateV1(entry,source,sha(Buffer.from(`${body}\0${schemaBody}`)));return {action:"current"};}
  const candidate=join(directory,`.refresh-${randomBytes(6).toString("hex")}`),gateCheckMs=Number(environment.SEMIO_FLEET_ENTRY_GATE_CHECK_MS)>0?Number(environment.SEMIO_FLEET_ENTRY_GATE_CHECK_MS):120_000;
  try{
-  mkdirSync(candidate,{recursive:true});writeFileSync(join(candidate,"mesh.mjs"),body);writeFileSync(join(candidate,"mesh-schema.json"),schemaBody);putReaderV1(candidate);
+  mkdirSync(candidate,{recursive:true});writeFileSync(join(candidate,"mesh.mjs"),body);writeFileSync(join(candidate,"mesh-schema.json"),schemaBody);putCompanionsV1(candidate,companions);putReaderV1(candidate);
   const ask=command=>{const run=spawnSync(process.execPath,[join(candidate,"mesh.mjs"),"gate","local"],{env:{...environment,SEMIO_FLEET_MESH_DIR:candidate,SSH_ORIGINAL_COMMAND:command},encoding:"utf8",timeout:gateCheckMs,windowsHide:true});let answer;try{answer=JSON.parse(run.stdout.trim().split("\n").filter(line=>line.startsWith("{")).pop());}catch{}return {status:run.status,answer,detail:`exit ${run.status??"none"}, signal ${run.signal??"none"}${run.error===undefined?"":`, ${String(run.error.message??run.error).slice(0,120)}`}${run.stderr?`, stderr ${String(run.stderr).trim().split("\n").slice(-2).join(" ").slice(0,200)}`:""}${answer===undefined?", no JSON answer":""}`};};
   const status=ask("status"),shell=ask("shell id");
   if(status.status!==0||status.answer?.ok!==true||status.answer.verb!=="status"||status.answer.result?.version!==1)return {action:"refused",reason:`the new gate does not answer a local status (${status.detail}; limit ${gateCheckMs} ms)`};
   if(shell.status!==77||shell.answer?.ok!==false)return {action:"refused",reason:`the new gate does not refuse the shell verb (${shell.detail})`};
-  putReaderV1(directory);writeAtomic(installedSchema,schemaBody);writeAtomic(installed,body);
+  putReaderV1(directory);putCompanionsV1(directory,companions);writeAtomic(installedSchema,schemaBody);writeAtomic(installed,body);
   sealGateV1(entry,source,sha(Buffer.from(`${body}\0${schemaBody}`)));
   return {action:"refreshed"};
  }catch(error){return {action:"refused",reason:text(error)};}
@@ -518,10 +597,25 @@ const progressBuffer=new Int32Array(new SharedArrayBuffer(16));
 export const bootProgressV1=()=>{Atomics.add(progressBuffer,0,1);};
 
 /** 🐕️ The watchdog of the boot program, a thread of its own: it judges progress, not speed. When neither the heartbeat of the event loop nor any `bootProgressV1` changed for `stallMs` (a file call that blocks for ever, for instance on a wedged mount, blocks the whole loop and nothing in the loop could report it), it writes `<entry>/stall.json` with the step the boot was in (read from `state.json`), the stalled time and the pid, and then ends the process (`kill` false only for a test); a boot that is slow but alive, or a long loop that advances, is never touched. Returns `{stop}`. */
+/** ♻️ Whether the ready receipt of a worker that exited with 0 asks for a graceful reload: it names exactly this worker, says it is no longer waiting, carries the token this start issued, and has no other key. Pure.
+ * @see ./🧪️tests/🐕️liveness.ts */
+export function gracefulReloadV1(receipt,pid,token){
+ return receipt?.pid===pid&&receipt.waiting===false&&receipt.reloadToken===token&&Object.keys(receipt).sort().join(",")==="pid,reloadToken,waiting";
+}
+
+/** 🐕️ One poll of the progress watchdog as a pure step: the counter moved since the last poll (progress, the clock restarts), or it did not and the silence reaches `stallMs` (then `stalledMs` names it, otherwise `null`). The worker thread runs this very function with the real clock; tests feed it any clock.
+ * @see ./🧪️tests/🐕️liveness.ts */
+export function watchdogVerdictV1({counter,last,since,now,stallMs}){
+ if(counter!==last)return {last:counter,since:now,stalledMs:null};
+ const stalledMs=now-since;
+ return {last,since,stalledMs:stalledMs<stallMs?null:stalledMs};
+}
+
 export function startWatchdogV1({entry,pid=process.pid,stallMs,pollMs=1000,kill=true}){
  const heartbeat=setInterval(bootProgressV1,Math.max(10,Math.min(1000,Math.floor(stallMs/4))));heartbeat.unref?.();
  const code=`const {workerData,parentPort}=require("node:worker_threads"),fs=require("node:fs"),path=require("node:path");const a=new Int32Array(workerData.buffer);let last=Atomics.load(a,0),since=Date.now();
-const timer=setInterval(()=>{const now=Atomics.load(a,0);if(now!==last){last=now;since=Date.now();return;}const stalled=Date.now()-since;if(stalled<workerData.stallMs)return;
+const verdictOf=${watchdogVerdictV1.toString()};
+const timer=setInterval(()=>{const verdict=verdictOf({counter:Atomics.load(a,0),last,since,now:Date.now(),stallMs:workerData.stallMs});last=verdict.last;since=verdict.since;if(verdict.stalledMs===null)return;const stalled=verdict.stalledMs;
  let state={};try{state=JSON.parse(fs.readFileSync(path.join(workerData.entry,"state.json"),"utf8"));}catch{}
  const seconds=Math.round(stalled/1000),step=state.step??null,record={version:1,pid:workerData.pid,atMs:Date.now(),stalledMs:stalled,step,stepAgeMs:typeof state.stepSinceMs==="number"?Date.now()-state.stepSinceMs:null,bootVersion:state.bootVersion??null,reason:{en:"The boot program made no progress for "+seconds+" s (a blocking file call?) in step "+(step??"none")+"; it was ended.",de:"Das Boot-Programm hat "+seconds+" s lang keinen Fortschritt gemacht (blockierender Dateiaufruf?) im Schritt "+(step??"keiner")+"; es wurde beendet."}};
  try{const file=path.join(workerData.entry,"stall.json"),tmp=file+"."+workerData.pid+".tmp";fs.writeFileSync(tmp,JSON.stringify(record));fs.renameSync(tmp,file);}catch{}
@@ -595,15 +689,27 @@ function upgradeV1(context){
  return false;
 }
 
+/** 🧯️ Why a running native daemon does not hand over to a newer published binary yet (`Hold` of the native schema, twin of `upgrade_hold`): `rebaseline` while a receive-only catch-up runs, `dwell` while the daemon is younger than `takeoverDwellMilliseconds`, `quiet` while the newest record is younger than `takeoverQuietMilliseconds`, else `null`.
+ * @see ../../🔄️native/🧪️tests/🧫️fixtures/🔣️.json `hold` */
+export function nativeUpgradeHoldV1({uptimeMs,topPublishedAtMs,rebaselining,nowMs},policy=nativePublicationV1){
+ if(rebaselining)return "rebaseline";
+ if(uptimeMs<policy.takeoverDwellMilliseconds)return "dwell";
+ if(Math.max(0,nowMs-topPublishedAtMs)<policy.takeoverQuietMilliseconds)return "quiet";
+ return null;
+}
+
+/** 🔎️ Whether the worktree is in a receive-only rebaseline that is not yet resynced (`boot/rebaseline.json` without `boot/resynced.json`). */
+export const rebaseliningV1=worktree=>existsSync(join(worktree,".cache","f","boot","rebaseline.json"))&&!existsSync(join(worktree,".cache","f","boot","resynced.json"));
+
 /** 🛰️ The takeover of a newer published native binary by a running native daemon, looked at every `takeoverMs` once the daemon is ready (never while it starts, never at the same time as another look): the newest verified binary is staged behind its record and its self-check (`upgradeNativeFromStoreV1`, which is the health gate: a binary that fails is not staged and not tried again before `gateRetryMs`) and only then the caller hands the daemon over by a graceful reload. A binary that is installed is current, so there is one takeover per published binary. A binary installed by someone else (an install, a flight) is not newer than the store, but it is not the one that runs: when the installed binary passes its gate and differs from the one this daemon was started from (`launched`), the daemon hands over to it as well. Answers true once, after a binary was staged or found replaced. */
-function takeoverV1(context,launched){
+function takeoverV1(context,launched,startedAt){
  const box=context.takeover,environment=context.environment??process.env,store=context.storeRoot();
  if(box===undefined||context.limits.takeoverMs<=0||store===undefined)return false;
  if(box.staged){box.staged=false;return true;}
  if(box.running||Date.now()-box.at<context.limits.takeoverMs||!nativeUpgradeAllowedV1(context.entry,environment))return false;
  if(installedReplacedV1(context.entry,launched)){box.at=Date.now();return true;}
  box.running=true;box.at=Date.now();
- upgradeNativeFromStoreV1(context.entry,store,environment,context.limits,context.say).then(result=>{
+ upgradeNativeFromStoreV1(context.entry,store,environment,context.limits,context.say,Date.now(),{uptimeMs:Date.now()-startedAt,rebaselining:rebaseliningV1(context.worktree),policy:{takeoverDwellMilliseconds:context.limits.takeoverDwellMs,takeoverQuietMilliseconds:context.limits.takeoverQuietMs}}).then(result=>{
   if(result.action==="staged")box.staged=true;
   else if(result.action==="refused"&&typeof result.digest==="string")box.at=Date.now()+Math.max(0,context.limits.gateRetryMs-context.limits.takeoverMs);
  }).catch(()=>{}).finally(()=>{box.running=false;});
@@ -621,13 +727,14 @@ function launch(spec,context){
  const {root,moduleRel,environment,limits,signal,state,say}=context;
  return new Promise(done=>{
   const boot=join(root,".cache","f","boot"),beatFile=join(boot,"beat.json"),readyFile=join(boot,"ready.json"),startedAt=Date.now(),replica=join(root,...moduleRel.split("/"),"🔁️replica"),reloadToken=randomBytes(16).toString("hex");
-  let ready=false,waiting=false,stopping=false,switching=false,finished=false,recording=false,killed="",termTimer,ownedBeat,ownedBeatAt=startedAt,progressKey="",progressAt=startedAt;
+  let faultCleared=false,ready=false,waiting=false,stopping=false,switching=false,finished=false,recording=false,killed="",termTimer,ownedBeat,ownedBeatAt=startedAt,progressKey="",progressAt=startedAt;
   let directed,directing=false,directedAt=0,refreshAt=startedAt,channelAt=startedAt,channeling=false,refreshing=false,chain=Promise.resolve();const refusedSeen=new Set();
   const launched=spec.native===undefined?undefined:fileShaV1(spec.native.command);
   const command=spec.native===undefined?process.execPath:spec.native.command,args=spec.native===undefined?[spec.script,"--boot-child",...context.args]:spec.native.args;
   const proc=spawn(command,args,{cwd:spec.native===undefined&&existsSync(replica)?replica:root,env:{...environment,SEMIO_FLEET_ENTRY:"boot",SEMIO_FLEET_BOOT_ROOT:root,SEMIO_FLEET_BOOT_BASE:spec.base,SEMIO_FLEET_BOOT_SOURCE:spec.source,SEMIO_FLEET_BOOT_REASON:spec.reason,SEMIO_FLEET_BOOT_FORCE:spec.force?"1":"",SEMIO_FLEET_BOOT_RELOAD_TOKEN:reloadToken,...spec.watch===undefined?{}:{SEMIO_FLEET_CODE_WATCH:spec.watch}},stdio:["ignore","pipe","pipe"],windowsHide:true});
+  const tail=[],keepTail=chunk=>{for(const line of String(chunk).split("\n")){if(line.trim()!=="")tail.push(line.replace(/\r$/u,""));}if(tail.length>bootFaultTailLinesV1)tail.splice(0,tail.length-bootFaultTailLinesV1);};
   const out=stampedWriterV1(text=>process.stdout.write(text)),err=stampedWriterV1(text=>process.stderr.write(text));
-  proc.stdout?.on("data",chunk=>out.push(chunk));proc.stderr?.on("data",chunk=>err.push(chunk));proc.once("close",()=>{out.flush();err.flush();state.set({child:null});});
+  proc.stdout?.on("data",chunk=>out.push(chunk));proc.stderr?.on("data",chunk=>{keepTail(chunk);err.push(chunk);});proc.once("close",()=>{out.flush();err.flush();state.set({child:null});});
   const pid=proc.pid??0;state.set({child:{pid:proc.pid??null,startedMs:startedAt,native:spec.native!==undefined}});
   const kill=(why,beat,reason)=>{
    killed=killed||why;
@@ -648,6 +755,7 @@ function launch(spec,context){
     const key=`${beat.turns??""}|${beat.step??beat.activity??""}|${beat.done??""}`;
     if(key!==progressKey){progressKey=key;progressAt=now;}
     if(beat.phase==="run")ready=true;
+    if(ready&&!faultCleared){faultCleared=true;void clearBootFaultV1(context.root??root,limits);}
     if(!stopping&&now-ownedBeatAt>limits.silentMs)kill("the watchdog of the daemon fell silent",beat,"silent");
     else if(!stopping&&beat.phase==="run"&&(beat.lagMs??0)>=limits.killMs&&(spec.native===undefined||now-progressAt>=limits.nativeKillMs))kill(`the event loop was blocked for ${Math.round((beat.lagMs??0)/1000)} s${beat.activity===undefined||beat.activity==="idle"?"":` in ${beat.activity}`}`,beat,"blocked");
    }
@@ -667,7 +775,7 @@ function launch(spec,context){
     refreshAt=now;
     if(bootRefreshDueV1(context.entry)){refreshing=true;say("A newer boot program is installed: the daemon is stopped and this boot stage exits to be started again from it / Ein neueres Boot-Programm ist installiert: der Daemon wird beendet und diese Boot-Stufe endet, um daraus neu zu starten");stop();}
    }
-   if(spec.native!==undefined&&!stopping&&!finished&&ready&&!waiting&&takeoverV1(context,launched)){switching=true;say("A newer native binary was published and passed its self-check, the daemon hands over to it / Eine neuere native Binärdatei wurde veröffentlicht und hat ihren Selbsttest bestanden, der Daemon übergibt an sie");stop();}
+   if(spec.native!==undefined&&!stopping&&!finished&&ready&&!waiting&&takeoverV1(context,launched,startedAt)){switching=true;say("A newer native binary was published and passed its self-check, the daemon hands over to it / Eine neuere native Binärdatei wurde veröffentlicht und hat ihren Selbsttest bestanden, der Daemon übergibt an sie");stop();}
    if(spec.native===undefined&&!stopping&&!finished&&upgradeV1(context)){switching=true;say("The native daemon passed its health gate, the script daemon hands over to it / Der native Daemon hat seine Gesundheitsprüfung bestanden, der Skript-Daemon übergibt an ihn");stop();}
    if((ready||waiting)&&state.get().phase==="starting")state.set({phase:waiting?"waiting":"running"});
    if(!ready&&!waiting&&now-startedAt>limits.readyMs&&!stopping)kill(`the daemon was not ready after ${Math.round(limits.readyMs/1000)} s`);
@@ -683,7 +791,7 @@ function launch(spec,context){
   const outcomeOf=(directive,state,exitCode,forced)=>({version:1,originId:directive.originId,sequence:directive.sequence,by:directive.by,state,classification:"directed-restart",pid:process.pid,atMs:Date.now(),exitCode,forced,reason:directive.reason,message:directedMessageV1(state,directive.sequence,directive.by)});
   const begin=directive=>{
    if(stopping||finished)return;
-   try{if(directive.mode==="rebaseline")writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
+   try{if(directive.mode==="adopt-store")writeAtomic(adoptStoreFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));if(directive.mode==="rebaseline"||directive.mode==="adopt-store")writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
    const proceed=()=>{
     if(stopping||finished)return;
     directed=directive;
@@ -703,14 +811,14 @@ function launch(spec,context){
    },()=>proceed());
   };
   if(signal.aborted)stop();else signal.addEventListener("abort",stop,{once:true});
-  const end=outcome=>{if(finished)return;finished=true;clearInterval(watch);clearTimeout(termTimer);signal.removeEventListener("abort",stop);rmSync(beatFile,{force:true});rmSync(readyFile,{force:true});done(outcome);};
+  const end=outcome=>{if(finished)return;finished=true;clearInterval(watch);clearTimeout(termTimer);signal.removeEventListener("abort",stop);rmSync(beatFile,{force:true});rmSync(readyFile,{force:true});done(Object.defineProperty(outcome,"tail",{value:tail.slice(),enumerable:false}));};
   proc.on("error",error=>{end({kind:"early",code:1,reason:`could not start: ${error.message}`});});
   proc.on("exit",(code,name)=>{
    const status=code??(name===null?1:128+({SIGTERM:15,SIGINT:2,SIGKILL:9,SIGHUP:1}[name]??0)||1),uptime=Date.now()-startedAt;
    if(stopping&&directed!==undefined){void publish(outcomeOf(directed,"stopping",code,killed!=="")).finally(()=>{end({kind:"exit",code:75});});return;}
    if(stopping&&refreshing)return end({kind:"exit",code:75});
    if(stopping)return end(switching?{kind:"reload"}:{kind:"exit",code:killed===""?code??0:status});
-   if(code===0){const receipt=readJson(readyFile);if(receipt?.pid===pid&&receipt.waiting===false&&receipt.reloadToken===reloadToken&&Object.keys(receipt).sort().join(",")==="pid,reloadToken,waiting")return end({kind:"reload"});}
+   if(code===0){const receipt=readJson(readyFile);if(gracefulReloadV1(receipt,pid,reloadToken))return end({kind:"reload"});}
    if(code===0||code===74||code===75)return end({kind:"exit",code});
    if(!ready||uptime<limits.earlyMs)return end({kind:"early",code:status,reason:killed===""?`exit ${status}`:killed,uptime});
    if(killed!=="")say(`The daemon was ended (${killed}) / Der Daemon wurde beendet (${killed})`);
@@ -789,13 +897,13 @@ export async function stageNativeV1(entry,file,environment,limits,say=()=>{},exp
 }
 
 /** 📤️ Where an install publishes the native binary of a platform for the fleet and how often a worker looks (twin of `Publication` of `🔄️native/🧬️schema/🔣️.json`, read by `🔄️native/📤️publication/🦀️.rs`). */
-export const nativePublicationV1=Object.freeze({directory:Object.freeze(["v1","native"]),record:"native.json",keep:4,maximumRecordBytes:4096,maximumRecords:32,maximumAgeMilliseconds:604_800_000,timeDigits:15,upgradeEveryMilliseconds:300_000,upgradeAfterMilliseconds:120_000,bootstrap:Object.freeze({directory:Object.freeze(["v1","bootstrap","code"]),seal:"sealed.json",files:"files",moduleRoot:"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"})});
+export const nativePublicationV1=Object.freeze({directory:Object.freeze(["v1","native"]),record:"native.json",keep:4,maximumRecordBytes:4096,maximumRecords:32,maximumAgeMilliseconds:604_800_000,timeDigits:15,upgradeEveryMilliseconds:300_000,upgradeAfterMilliseconds:120_000,promotion:Object.freeze({file:"promoted.json",maximumBytes:2048,proofPrefix:"promotion/v1"}),takeoverDwellMilliseconds:1_800_000,takeoverQuietMilliseconds:600_000,bootstrap:Object.freeze({directory:Object.freeze(["v1","bootstrap","code"]),seal:"sealed.json",files:"files",moduleRoot:"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"})});
 
 const hex64V1=value=>typeof value==="string"&&/^[a-f0-9]{64}$/u.test(value);
 
 /** 🧮️ The upgrade rule (`Upgrade` of the native schema, `UpgradeCase` of its fixture; twin of `upgrade` of the Rust publication): of the records of `target` not older than the maximum age the newest wins (publication time, then sha256 ascending); the installed binary (`{sha256,mtimeMs,sourceDigest}`) is current when it has that sha256 or that source digest; else the baseline is the publication time of the record that names the installed sha256, else the modification time of the installed file (a binary a human copied is never replaced by an older publication); a newest record not after the baseline is current, otherwise it is staged. Resolves `{action:"none"|"current"|"stage",sha256}`. */
 export function nativeUpgradeV1({records,installed,target,nowMs}){
- const own=records.filter(row=>row.target===target),held=own.filter(row=>nowMs-row.publishedAtMs<=nativePublicationV1.maximumAgeMilliseconds).sort((left,right)=>right.publishedAtMs-left.publishedAtMs||(left.sha256<right.sha256?-1:left.sha256>right.sha256?1:0));
+ const own=records.filter(row=>row.target===target),held=own.filter(row=>row.promoted===true&&nowMs-row.publishedAtMs<=nativePublicationV1.maximumAgeMilliseconds).sort((left,right)=>right.publishedAtMs-left.publishedAtMs||(left.sha256<right.sha256?-1:left.sha256>right.sha256?1:0));
  if(held.length===0)return {action:"none",sha256:null};
  const top=held[0];
  if(installed.sha256===top.sha256)return {action:"current",sha256:null};
@@ -808,6 +916,37 @@ export function nativeUpgradeV1({records,installed,target,nowMs}){
 }
 
 /** 📖️ The records of `target` in the store, newest first; a directory without a readable, oversized or malformed record is skipped, never trusted. */
+/** 🏷️ The proof of a promotion marker (`Promotion` of the native schema, twin of `promotion_proof`): sha256 of the UTF-8 text of the proof prefix, target, sha256, source digest (empty when null), flight and promotion time joined by NUL.
+ * @see ../🔄️native/🧪️tests/🧫️fixtures/🔣️.json `proof` */
+export const nativePromotionProofV1=({target,sha256,sourceDigest,flight,promotedAtMs})=>sha(Buffer.from([nativePublicationV1.promotion.proofPrefix,target,sha256,sourceDigest??"",flight,String(promotedAtMs)].join("\0")));
+
+/** 🏅️ Whether `marker` promotes `record` (twin of `promotion_holds`): exactly the members of `Promotion`, version 1, the target, sha256 and source digest of the record, and the proof of its fields.
+ * @see ../🔄️native/🧪️tests/🧫️fixtures/🔣️.json `promotion` */
+export function nativePromotionHoldsV1(record,marker){
+ if(marker===null||typeof marker!=="object"||Array.isArray(marker))return false;
+ const members=["version","target","sha256","sourceDigest","flight","promotedAtMs","proof"];
+ if(Object.keys(marker).length!==members.length||!members.every(name=>Object.hasOwn(marker,name)))return false;
+ if(marker.version!==1||typeof marker.flight!=="string"||marker.flight===""||marker.flight.length>128||!Number.isInteger(marker.promotedAtMs)||marker.promotedAtMs<1)return false;
+ if(marker.target!==record.target||marker.sha256!==record.sha256||marker.sourceDigest!==record.sourceDigest||!hex64V1(marker.proof))return false;
+ return marker.proof===nativePromotionProofV1(marker);
+}
+
+const nativeMarkerOfV1=directory=>{try{const file=join(directory,nativePublicationV1.promotion.file);return statSync(file).size>nativePublicationV1.promotion.maximumBytes?null:JSON.parse(readFileSync(file,"utf8"));}catch{return null;}};
+
+/** 🚀️ The one verb of a landed flight: promotes the published native binary `sha256` (default the newest record) of `target` by writing its marker `promoted.json` into the record directory by a rename; a record that already holds a marker stays. Throws for an empty flight or a record the store does not hold.
+ * @see ../🔄️native/📤️publication/🦀️.rs `promote` */
+export function promoteNativeV1(store,{target=targetV1(),sha256,flight,nowMs=Date.now()}){
+ if(typeof flight!=="string"||flight===""||flight.length>128)throw Error("a promotion names its flight");
+ const held=nativeRecordsV1(store,target),row=sha256===undefined?held[0]:held.find(item=>item.sha256===sha256);
+ if(row===undefined)throw Error(`no published native binary${sha256===undefined?"":` ${sha256.slice(0,12)}`} of ${target}`);
+ if(row.promoted)return {promoted:false,already:true,target,sha256:row.sha256};
+ const marker={version:1,target,sha256:row.sha256,sourceDigest:row.sourceDigest,flight,promotedAtMs:nowMs,proof:""};
+ marker.proof=nativePromotionProofV1(marker);
+ const file=join(row.directory,nativePublicationV1.promotion.file),part=`${file}.${process.pid}.tmp`;
+ try{writeFileSync(part,`${JSON.stringify(marker)}\n`);renameSync(part,file);}catch(error){rmSync(part,{force:true});throw error;}
+ return {promoted:true,already:false,target,sha256:row.sha256};
+}
+
 export function nativeRecordsV1(store,target){
  const policy=nativePublicationV1,base=join(store,...policy.directory,target),found=[];
  let names;try{names=readdirSync(base).filter(name=>!name.startsWith(".")).sort().reverse().slice(0,policy.maximumRecords);}catch{return found;}
@@ -815,7 +954,7 @@ export function nativeRecordsV1(store,target){
   const file=join(base,name,policy.record);
   if(statSync(file).size>policy.maximumRecordBytes)continue;
   const row=JSON.parse(readFileSync(file,"utf8"));
-  if(nativeRecordValidV1(row,target))found.push({...row,directory:join(base,name)});
+  if(nativeRecordValidV1(row,target))found.push({...row,directory:join(base,name),promoted:nativePromotionHoldsV1(row,nativeMarkerOfV1(join(base,name)))});
  }catch{}
  return found.sort(newestFirstV1);
 }
@@ -832,7 +971,9 @@ export async function nativeRecordsBoundedV1(store,target,milliseconds){
    const file=join(base,name,policy.record);
    if((await timed(fs.stat(file),milliseconds)).size>policy.maximumRecordBytes)return undefined;
    const row=JSON.parse(await timed(fs.readFile(file,"utf8"),milliseconds));
-   return nativeRecordValidV1(row,target)?{...row,directory:join(base,name)}:undefined;
+   if(!nativeRecordValidV1(row,target))return undefined;
+   let marker=null;try{const markerFile=join(base,name,policy.promotion.file);if((await timed(fs.stat(markerFile),milliseconds)).size<=policy.promotion.maximumBytes)marker=JSON.parse(await timed(fs.readFile(markerFile,"utf8"),milliseconds));}catch{}
+   return {...row,directory:join(base,name),promoted:nativePromotionHoldsV1(row,marker)};
   }catch{return undefined;}
  }));
  return rows.filter(row=>row!==undefined).sort(newestFirstV1);
@@ -900,12 +1041,14 @@ export function publishNativeV1(store,file,{target=targetV1(),sourceDigest=null,
 }
 
 /** 🛰️ The upgrade of one machine (twin of `upgrade_from_store`): applies the rule to the records of this platform and stages the newest binary behind its record (size and sha256 of the payload, self-check, source digest). Resolves to `{action:"none"|"current"|"staged"|"refused",digest,reason?}`. */
-export async function upgradeNativeFromStoreV1(entry,store,environment,limits,say=()=>{},nowMs=Date.now()){
+export async function upgradeNativeFromStoreV1(entry,store,environment,limits,say=()=>{},nowMs=Date.now(),hold=undefined){
  const target=targetV1(),file=nativeFileV1(entry),records=await nativeRecordsBoundedV1(store,target,limits.storeMs);
  let held;try{held=readFileSync(join(entry,"native","repo.digest"),"utf8").trim();}catch{held=undefined;}
  let mtimeMs=null;try{mtimeMs=Math.floor(statSync(file).mtimeMs);}catch{}
  const installed={sha256:fileShaV1(file)??null,mtimeMs,sourceDigest:hex64V1(held)?held:null},verdict=nativeUpgradeV1({records,installed,target,nowMs});
  if(verdict.action!=="stage")return {action:verdict.action,digest:null};
+ const top=records.find(item=>item.sha256===verdict.sha256),reason=hold===undefined?null:nativeUpgradeHoldV1({uptimeMs:hold.uptimeMs,topPublishedAtMs:top.publishedAtMs,rebaselining:hold.rebaselining,nowMs},hold.policy??nativePublicationV1);
+ if(reason!==null)return {action:"held",digest:null,reason};
  const row=records.find(item=>item.sha256===verdict.sha256),payload=join(row.directory,process.platform==="win32"?"repo.exe":"repo");
  let data;try{data=await timed(fs.readFile(payload),limits.gateMs);}catch(error){return {action:"refused",digest:verdict.sha256,reason:`the published binary cannot be read: ${text(error)}`};}
  if(data.length!==row.bytes||sha(data)!==row.sha256)return {action:"refused",digest:verdict.sha256,reason:`the published binary ${verdict.sha256.slice(0,12)} does not match its record`};
@@ -982,7 +1125,7 @@ async function cycle(context){
    goodTimer=setTimeout(()=>{try{keepLastGoodV1(entry,root,moduleRel,spec.script,started);}catch{}},limits.lastGoodMs);goodTimer.unref?.();
   }catch{}
   const outcome=await launch(spec,context);clearTimeout(goodTimer);
-  state.attempt({source:spec.source,digest:spec.digest??null,outcome:outcome.kind==="exit"?`exit ${outcome.code}${outcome.killed?` (${outcome.killed})`:""}`:outcome.kind==="reload"?"graceful reload":`early: ${outcome.reason}`});
+  state.attempt({source:spec.source,digest:spec.digest??null,outcome:outcome.kind==="exit"?`exit ${outcome.code}${outcome.killed?` (${outcome.killed})`:""}`:outcome.kind==="reload"?"graceful reload":`early: ${outcome.reason}`,tail:outcome.tail??[]});
   await recordBootFaultV1(root,state.get().attempts,limits).catch(()=>{});
   return outcome;
  };
@@ -990,6 +1133,8 @@ async function cycle(context){
  const stepped=async(step,work,fallback)=>{state.set({step,stepSinceMs:Date.now()});try{return await timed(work(),limits.stepMs);}catch{say(`The boot step ${step} did not finish within ${Math.round(limits.stepMs/1000)} s and is skipped / Der Boot-Schritt ${step} wurde nicht innerhalb von ${Math.round(limits.stepMs/1000)} s fertig und wird übersprungen`);return fallback;}finally{state.set({step:null,stepSinceMs:null});}};
  {const removed=clearReplicaTmpV1(root);if(removed!==null&&removed>0)say(`Cleared ${removed} leftovers of the replica tmp folder before the start / ${removed} Reste des Replica-tmp-Ordners vor dem Start entfernt`);}
  pruneSnapshots(entry,3);
+ const adopting=existsSync(adoptStoreFile(root));
+ if(adopting){rmSync(adoptStoreFile(root),{force:true});say("The order adopts the code of the store: no code of the worktree is started / Der Auftrag übernimmt den Code des Stores: kein Code des Arbeitsverzeichnisses wird gestartet");}
  await stepped("adopt-native",()=>adoptNativeV1(entry,context.storeRoot(),environment,limits,say),"none");
  let native=nativeEngineV1(entry,root,environment);
  if(native===undefined&&engineWordV1(entry)==="auto"&&fileShaV1(nativeFileV1(entry))!==undefined&&await stepped("gate-native",()=>gateNativeV1(entry,context.storeRoot(),environment,limits,say),false))native=nativeEngineV1(entry,root,environment);
@@ -999,8 +1144,9 @@ async function cycle(context){
   if(engineWordV1(entry)==="auto")writeGateV1(entry,{ok:false,sha256:fileShaV1(native.command)??null,reason:`the daemon did not start: ${first.reason}`});
   say(`The native daemon does not start (${first.reason}), the script daemon runs instead / Der native Daemon startet nicht (${first.reason}), stattdessen läuft der Skript-Daemon`);
  }
- const worktreeScript=supervisorOf(root,moduleRel);
- if(worktreeScript!==undefined){
+ const worktreeScript=adopting?undefined:supervisorOf(root,moduleRel);
+ if(adopting){why="the order adopts the code of the store";rejected=false;}
+ else if(worktreeScript!==undefined){
   const attemptedMs=Date.now(),first=await run({script:worktreeScript,base:root,source:"worktree",reason:"",force:false});
   if(first.kind!=="early")return first;
   rejected=first.code===71;why=startFailureV1(root,attemptedMs,first.reason);
@@ -1079,13 +1225,14 @@ export async function runBootV1(context,signal){
  const beat=setInterval(()=>{state.set({});},10_000);beat.unref?.();
  let gateSeen="";const gateWatch=setInterval(()=>{
   try{
-   const environment=context.environment??process.env,label={darwin:"macos",win32:"windows"}[process.platform]??"linux",schema=readJson(join(context.entry,"gate","🧬️schema","🔣️.json")),relative=schema?.definitions?.Policy?.const?.directory?.[label];
-   if(typeof relative!=="string")return;
-   const directory=environment.SEMIO_FLEET_MESH_DIR??join(environment.HOME??environment.USERPROFILE??homedir(),...relative.split(/[\\/]/u)),stamp=[join(directory,"mesh.mjs"),join(directory,"mesh-schema.json")].map(file=>{try{const info=statSync(file);return `${info.size}:${info.mtimeMs}`;}catch{return "none";}}).join("|");
-   if(stamp===gateSeen)return;
-   const result=restoreGateV1({entry:context.entry,environment});
+   const environment=context.environment??process.env,directory=gateDirectoryV1(context.entry,environment,process.platform);
+   if(directory===undefined)return;
+   const stampOf=()=>[join(directory,"mesh.mjs"),join(directory,"mesh-schema.json")].map(file=>{try{const info=statSync(file);return `${info.size}:${info.mtimeMs}`;}catch{return "none";}}).join("|")+`|${JSON.stringify(gateClosureMissingV1({entry:context.entry,environment}).missing)}`;
+   if(stampOf()===gateSeen)return;
+   const moduleRel=readJson(join(context.entry,"entry.json"))?.module??moduleRelativeV1,result=healGateV1({entry:context.entry,from:join(context.worktree,...moduleRel.split("/"),"🔁️replica","🥾️entry"),environment});
    if(result.action==="restored"||result.action==="refreshed")context.say(`The installed gate differed from the sealed one and was put back (${result.action}) / Das installierte Tor wich vom versiegelten ab und wurde zurückgesetzt (${result.action})`);
-   gateSeen=[join(directory,"mesh.mjs"),join(directory,"mesh-schema.json")].map(file=>{try{const info=statSync(file);return `${info.size}:${info.mtimeMs}`;}catch{return "none";}}).join("|");
+   enrolMeshV1({directory,worktree:context.worktree,run:context.enrolRun});
+   gateSeen=stampOf();
   }catch{}
  },Math.max(50,context.limits.gateWatchMs));gateWatch.unref?.();
  try{
@@ -1103,7 +1250,7 @@ export async function runBootV1(context,signal){
     const delay=context.limits.backoffMs;
     state.set({phase:"starting",reason:"daemon requested a graceful reload",nextMs:Date.now()+delay});
     context.say("The daemon requested a graceful reload and will restart inside the running boot stage / Der Daemon hat ein geordnetes Neuladen angefordert und startet innerhalb der laufenden Boot-Stufe neu");
-    await pause(delay,signal);
+    await (context.pause??pause)(delay,signal);
     continue;
    }
    if(result.kind==="exit"){
@@ -1113,14 +1260,14 @@ export async function runBootV1(context,signal){
     const delay=Math.min(context.limits.backoffMs*2**(crashes.length-1),context.limits.backoffMaxMs);
     state.set({phase:"starting",reason:`daemon exit ${result.code}`,nextMs:now+delay});
     context.say(`The daemon ended with ${result.code}; the boot stage starts it again in ${Math.round(delay/1000)} s, the service manager sees no exit / Der Daemon endete mit ${result.code}; die Boot-Stufe startet ihn in ${Math.round(delay/1000)} s neu, der Dienstverwalter sieht kein Ende`);
-    await pause(delay,signal);
+    await (context.pause??pause)(delay,signal);
     continue;
    }
    if(signal.aborted)return 143;
    const waiting=state.get().phase==="waiting"&&!existsSync(context.worktree);
    state.set({phase:waiting?"waiting":"exhausted",nextMs:Date.now()+wait});
    context.say(`${waiting?"Waiting for the worktree":"No replica code starts"}, trying again in ${Math.round(wait/1000)} s / ${waiting?"Warten auf das Arbeitsverzeichnis":"Kein Replica-Code startet"}, nächster Versuch in ${Math.round(wait/1000)} s`);
-   await pause(wait,signal);
+   await (context.pause??pause)(wait,signal);
    wait=Math.min(wait*2,context.limits.backoffMaxMs);
   }
  }finally{clearInterval(beat);clearInterval(gateWatch);clearTimeout(runPruneFirst);clearInterval(runPruneDaily);watchdog?.stop();}
@@ -1211,26 +1358,32 @@ export function verifyV1(entry){
 
 /** 📥️ Installs the boot program that lives in this file's directory into `entry`: the three files `boot.mjs`, `boot.sh`, `boot.ps1` (this directory's `.mjs`, `.sh` and `.ps1`), the one-line file `worktree` and, last, `entry.json` with the version, the sha256 and byte count of every file, the worktree, the module path and the store. It never installs a version below the installed one, and not the same version again unless the installation is damaged; it installs nothing that failed its own self-test (`selfTestV1`); the previous `boot.mjs` stays as `boot.prev.mjs`; every file is replaced by a rename. A program installed for another worktree that still holds a machine identity is not taken over unless `takeOver` is set (provisioning and relocation set it), so a scratch worktree of a test or a second checkout never redirects the service of the machine. Result `action`: `installed`, `current`, `refused-downgrade`, `refused-same-version`, `refused-selftest`, `refused-foreign` or `refused-incomplete`. */
 export async function installV1(options){
- const {entry,worktree,store=null,moduleRel=moduleRelativeV1,takeOver=false,from=dirname(fileURLToPath(import.meta.url)),environment=process.env}=options,now=options.now??Date.now();
+ const {entry,worktree,store=null,moduleRel=moduleRelativeV1,takeOver=false,from=dirname(fileURLToPath(import.meta.url)),environment=process.env,program=loadedProgramV1,selfTest=selfTestV1}=options,now=options.now??Date.now();
  const sources={};
  for(const name of readdirSync(from).sort()){const target=installedNames[extname(name)];if(target!==undefined&&!(target in sources))sources[target]=readFileSync(join(from,name));}
  if(Object.keys(sources).length!==3)return {action:"refused-incomplete",version:bootVersionV1,reason:`the source ${from} lacks one of boot.mjs, boot.sh, boot.ps1`};
- sources[bootChannelPolicyV1.readerFile]=readFileSync(statfsReaderFileV1);
- if(sha(sources["boot.mjs"])!==sha(readFileSync(fileURLToPath(import.meta.url))))return {action:"refused-incomplete",version:bootVersionV1,reason:"the program that installs is not the one of the source directory"};
+ const tree=statfsReaderFileV1===undefined&&typeof store==="string"?sealedTreeV1(store,program):undefined;
+ if(statfsReaderFileV1===undefined){
+  if(tree===undefined)return {action:"refused-incomplete",version:bootVersionV1,reason:"no statfs reader beside this program and no sealed snapshot of the store holds it"};
+  readerOverrideV1=resolve(tree,bootChannelPolicyV1.readerSource);
+ }
+ sources[bootChannelPolicyV1.readerFile]=readFileSync(readerFileV1());
+ sources[bootChannelPolicyV1.closureFile]=readFileSync(gateClosureFileV1);
+ if(sha(sources["boot.mjs"])!==sha(program))return {action:"refused-incomplete",version:bootVersionV1,reason:"the program that installs is not the one of the source directory (it changed after this program was loaded)"};
  const manifest=readJson(join(entry,"entry.json")),problems=manifest===undefined?["no manifest"]:verifyV1(entry),hashes=Object.fromEntries(Object.entries(sources).map(([name,data])=>[name,{sha256:sha(data),bytes:data.length}]));
  const metadata=()=>({worktree,module:moduleRel,store});
  if(manifest!==undefined){
   if(!takeOver&&typeof manifest.worktree==="string"&&resolve(manifest.worktree)!==resolve(worktree)&&existsSync(join(manifest.worktree,".cache","f","machine.json")))return {action:"refused-foreign",version:bootVersionV1,reason:`the boot program belongs to the worktree ${manifest.worktree}`};
   if(manifest.bootVersion>bootVersionV1)return {action:"refused-downgrade",version:bootVersionV1,installed:manifest.bootVersion};
   if(manifest.bootVersion===bootVersionV1&&problems.length===0){
-   const identical=Object.entries(hashes).every(([name,item])=>manifest.files?.[name]?.sha256===item.sha256);
-   if(!identical)return {action:"refused-same-version",version:bootVersionV1,reason:"the source differs from the installed program of the same version, raise bootVersionV1"};
+   const differing=Object.entries(hashes).filter(([name,item])=>manifest.files?.[name]?.sha256!==item.sha256).map(([name])=>name);
+   if(differing.length>0)return {action:"refused-same-version",version:bootVersionV1,reason:`the source differs from the installed program of the same version in ${differing.join(", ")}, raise bootVersionV1`};
    const changed=JSON.stringify(metadata())!==JSON.stringify({worktree:manifest.worktree,module:manifest.module,store:manifest.store});
    if(changed){writeAtomic(join(entry,"worktree"),`${worktree}\n`);writeAtomic(join(entry,"entry.json"),JSON.stringify({...manifest,...metadata(),installedMs:now}));}
-   return {action:"current",version:bootVersionV1,changed,gate:refreshGateV1({from,environment,entry})};
+   return {action:"current",version:bootVersionV1,changed,gate:refreshGateV1({from:tree??from,environment,entry})};
   }
  }
- const failure=await selfTestV1();
+ const failure=await selfTest();
  if(failure!==undefined)return {action:"refused-selftest",version:bootVersionV1,reason:failure};
  mkdirSync(entry,{recursive:true});
  const temporary=join(entry,`.tmp-${randomBytes(6).toString("hex")}`);
@@ -1239,11 +1392,11 @@ export async function installV1(options){
   for(const [name,data] of Object.entries(sources)){mkdirSync(dirname(join(temporary,name)),{recursive:true});writeFileSync(join(temporary,name),data);if(name==="boot.sh")chmodSync(join(temporary,name),0o755);if(sha(readFileSync(join(temporary,name)))!==hashes[name].sha256)throw Error(`${name} was not written completely`);}
   const previous=existsSync(join(entry,"boot.mjs"))&&manifest?.files?.["boot.mjs"]!==undefined&&sha(readFileSync(join(entry,"boot.mjs")))===manifest.files["boot.mjs"].sha256?readFileSync(join(entry,"boot.mjs")):undefined;
   if(previous!==undefined)writeAtomic(join(entry,"boot.prev.mjs"),previous);
-  mkdirSync(dirname(join(entry,bootChannelPolicyV1.readerFile)),{recursive:true});
-  for(const name of [bootChannelPolicyV1.readerFile,"boot.sh","boot.ps1","boot.mjs"])renameSync(join(temporary,name),join(entry,name));
+  mkdirSync(dirname(join(entry,bootChannelPolicyV1.readerFile)),{recursive:true});mkdirSync(dirname(join(entry,bootChannelPolicyV1.closureFile)),{recursive:true});
+  for(const name of [bootChannelPolicyV1.readerFile,bootChannelPolicyV1.closureFile,"boot.sh","boot.ps1","boot.mjs"])renameSync(join(temporary,name),join(entry,name));
   writeAtomic(join(entry,"worktree"),`${worktree}\n`);
   writeAtomic(join(entry,"entry.json"),JSON.stringify({version:1,bootVersion:bootVersionV1,files:hashes,...previous===undefined?{}:{previous:{sha256:sha(previous)}},...metadata(),installedMs:now}));
-  return {action:"installed",version:bootVersionV1,gate:refreshGateV1({from,environment,entry})};
+  return {action:"installed",version:bootVersionV1,gate:refreshGateV1({from:tree??from,environment,entry})};
  }finally{rmSync(temporary,{recursive:true,force:true});}
 }
 
@@ -1260,6 +1413,15 @@ async function main(argv){
   const result=await installV1({entry,worktree:resolve(worktree),store:option(argv,"store")??null,moduleRel:option(argv,"module")??moduleRelativeV1,takeOver:argv.includes("--take-over")});
   process.stdout.write(`${JSON.stringify(result)}\n`);
   return result.action==="installed"||result.action==="current"?0:3;
+ }
+ if(command==="promote"){
+  const flight=option(argv,"flight"),given=option(argv,"target"),digest=option(argv,"sha256"),worktree=option(argv,"worktree"),store=option(argv,"store")??(worktree===undefined?undefined:readJson(join(resolve(worktree),".cache","f","machine.json"))?.storeRoot)??readJson(join(entry,"entry.json"))?.store;
+  if(flight===undefined||typeof store!=="string"||store===""||(digest!==undefined&&given===undefined)){process.stderr.write("promote needs --flight <id>, a store (--store <path>, the --worktree of a checkout or the one of the entry) and --target <target> with --sha256\n");return 2;}
+  const base=join(store,...nativePublicationV1.directory);let targets=[given];
+  if(given===undefined)try{targets=readdirSync(base).filter(name=>!name.startsWith("."));}catch{targets=[];}
+  const results=targets.map(target=>{try{return promoteNativeV1(store,{target,sha256:digest,flight});}catch(error){return {promoted:false,already:false,target,reason:text(error)};}});
+  process.stdout.write(`${JSON.stringify({results})}\n`);
+  return results.some(row=>row.reason!==undefined)||results.length===0?3:0;
  }
  if(command==="stage-native"){
   const binary=option(argv,"binary");
@@ -1283,5 +1445,7 @@ async function main(argv){
 const entryFile=process.argv[1];
 if(entryFile!==undefined&&entryFile!==""&&(()=>{try{return realpathSync(entryFile)===realpathSync(fileURLToPath(import.meta.url));}catch{return false;}})()){
  process.exitCode=await main(process.argv.slice(2));
- setTimeout(()=>{process.exit(process.exitCode);},3000).unref();
+ const drain=stream=>new Promise(done=>{try{stream.write("",()=>done());}catch{done();}});
+ await Promise.race([Promise.all([drain(process.stdout),drain(process.stderr)]),new Promise(done=>setTimeout(done,500))]);
+ process.exit(process.exitCode);
 }

@@ -95,7 +95,8 @@ export async function remodelingSnapshotToSqliteDatabase(snapshot:model.Remodeli
 
 class Cursor{
  private index:number;
- constructor(readonly row:SqliteRow,start=1){this.index=start;if(row.values[0]!==row.rowid)fail("rowid alias differs")}
+ readonly row:SqliteRow;
+ constructor(row:SqliteRow,start=1){this.row=row;this.index=start;if(row.values[0]!==row.rowid)fail("rowid alias differs")}
  next():SqliteValue{if(this.index>=this.row.values.length)return fail("missing scalar");return this.row.values[this.index++]!}
  text():string{const v=this.next();return typeof v==="string"?v:fail("requires TEXT")}
  integer():bigint{const v=this.next();return typeof v==="bigint"?v:fail("requires INTEGER")}
@@ -118,7 +119,8 @@ class Cursor{
 class Reader{
  readonly used=new Set<SqliteRow>();
  readonly indexes=new Map<string,Map<bigint,SqliteRow[]>>();
- private constructor(readonly tables:Map<string,readonly SqliteRow[]>,readonly control:NativeDecodeControl,readonly options:ArtifactSqliteOptions){}
+ readonly tables:Map<string,readonly SqliteRow[]>;readonly control:NativeDecodeControl;readonly options:ArtifactSqliteOptions;
+ private constructor(tables:Map<string,readonly SqliteRow[]>,control:NativeDecodeControl,options:ArtifactSqliteOptions){this.tables=tables;this.control=control;this.options=options;}
  static async create(database:SqliteDatabase,options:ArtifactSqliteOptions):Promise<Reader>{await artifactSqliteTables(database,REMODELING_SQLITE_SCHEMA,options);const control=new NativeDecodeControl(options.maxValueBytes??268435456,p=>{options.onProgress?.({phase:"reconstructSnapshot",completed:p.completed,total:p.total});return!options.signal?.aborted},options.signal);await control.admitSlots(database.tables.length,64);await control.beginStage(database.tables.reduce((n,t)=>n+t.rows.length,0));return new Reader(new Map(database.tables.map(v=>[v.name,v.rows])),control,options)}
  all(name:string):readonly SqliteRow[]{return this.tables.get(name)??fail("missing table "+name)}
  async take(row:SqliteRow,start=1):Promise<Cursor>{if(this.used.has(row))fail("entity has duplicate ownership");await this.control.charge(192);await this.control.step();this.used.add(row);return new Cursor(row,start)}

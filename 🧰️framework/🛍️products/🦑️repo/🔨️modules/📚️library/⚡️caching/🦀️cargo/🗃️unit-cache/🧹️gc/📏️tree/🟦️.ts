@@ -1,8 +1,9 @@
-import {lstatSync,readdirSync} from "node:fs";
+import {existsSync,lstatSync,readdirSync,realpathSync} from "node:fs";
 import {rm} from "node:fs/promises";
-import {join} from "node:path";
+import {dirname,join,relative,resolve,sep,basename} from "node:path";
 import {setImmediate as yieldTurn} from "node:timers/promises";
 import {CACHE_RUNTIME_V1} from "../../../../💾️storage/🧾️ledger/🟦️.ts";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 📶️ Reports visited entries, scanned groups, and finished removals to the owning collector. */
 export type CargoGcProgressV1=(done:number,total:number,phase:"scan"|"measure"|"remove",path:string)=>unknown;
@@ -39,9 +40,52 @@ export async function allocatedCargoBytesV1(path:string,limit:number,control:Car
  return bytes;
 }
 
-/** 🗑️ Deletes a candidate using the owner's physical removal operation when supplied. */
-export async function removeCargoGcTreeV1(path:string,control:CargoGcControlV1):Promise<void>{
+/** 🚧️ Names why a removal is refused, as declared by the [tree schema](./🧬️schema/🔣️.json). */
+export type CargoGcRefusalReasonV1=keyof typeof schema.definitions.Messages.const;
+
+/** 🗣️ Renders one refusal in one language with its path and root filled in. */
+export function cargoGcRefusalTextV1(reason:CargoGcRefusalReasonV1,language:"en"|"de",path:string,root:string):string{
+ return schema.definitions.Messages.const[reason][language].replaceAll("{path}",path).replaceAll("{root}",root);
+}
+
+function physicalPathV1(path:string):string{
+ const absolute=resolve(path),parent=dirname(absolute);
+ if(parent===absolute)return absolute;
+ const tail:string[]=[basename(absolute)];
+ let head=parent;
+ while(!existsSync(head)&&dirname(head)!==head){tail.unshift(basename(head));head=dirname(head);}
+ return join(realpathSync(head),...tail);
+}
+
+function worktreeTopV1(path:string):string|null{
+ for(let at=dirname(path);;at=dirname(at)){
+  if(existsSync(join(at,schema.definitions.Policy.const.worktreeMarker)))return at;
+  if(dirname(at)===at)return null;
+ }
+}
+
+/** 🛡️ Decides whether a candidate may be removed below a cache root: the root itself, paths leaving it through links or parent steps, tracked worktree sources and unverifiable roots are refused; a link inside the root is removed as a link only. */
+export function cargoGcRefusalV1(path:string,root:string):CargoGcRefusalReasonV1|null{
+ let physicalRoot:string,physical:string;
+ try{physicalRoot=realpathSync(root);physical=physicalPathV1(resolve(path));}catch{return "unverifiable";}
+ if(physical===physicalRoot)return "root";
+ if(!physical.startsWith(physicalRoot.endsWith(sep)?physicalRoot:physicalRoot+sep))return "outside";
+ const top=worktreeTopV1(physical);
+ if(top===null)return null;
+ const inside=relative(top,physical).split(sep).join("/");
+ return schema.definitions.Policy.const.cacheRoots.some(cache=>inside===cache||inside.startsWith(cache+"/"))?null:"worktree";
+}
+
+/** ⛔️ Throws the refusal in English and German when the candidate may not be removed below the root. */
+export function assertCargoGcRemovalV1(path:string,root:string):void{
+ const reason=cargoGcRefusalV1(path,root);
+ if(reason!==null)throw Error(`${cargoGcRefusalTextV1(reason,"en",path,root)}\n${cargoGcRefusalTextV1(reason,"de",path,root)}`);
+}
+
+/** 🗑️ Deletes a candidate using the owner's physical removal operation when supplied, after the removal guard when a root is given. */
+export async function removeCargoGcTreeV1(path:string,control:CargoGcControlV1,root?:string):Promise<void>{
  control.signal?.throwIfAborted();
+ if(root!==undefined)assertCargoGcRemovalV1(path,root);
  if(control.remove)await control.remove(path);
  else await rm(path,{recursive:true,force:true});
 }

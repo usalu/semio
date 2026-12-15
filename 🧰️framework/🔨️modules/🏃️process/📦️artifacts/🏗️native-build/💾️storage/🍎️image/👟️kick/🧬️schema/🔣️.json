@@ -46,8 +46,6 @@
             "deviceKey": "DeviceIdentifier",
             "addArguments": ["apfs", "addVolume", "<container>", "<filesystem>", "<name>", "-nomount"],
             "mountArguments": ["mount", "nobrowse", "-mountPoint", "<scratch>", "<device>"],
-            "unmountArguments": ["unmount", "<device>"],
-            "forceUnmountArguments": ["unmount", "force", "<device>"],
             "deleteArguments": ["apfs", "deleteVolume", "<device>"]
           }
         }

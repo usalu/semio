@@ -64,7 +64,7 @@ test("the timeline: the first waiter is admitted when the ramp window and the co
 });
 
 test("the charge: whole reservation during the ramp window, what it holds plus the margin of its curve after, never under what it holds, never over the reservation, no floor from its past peak",()=>{
- const grant=(over:Partial<HostGrantV1>):HostGrantV1=>({id:"g".repeat(8),operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,observedMegabytes:1557,admittedAtMs:now-600000,pid:1,startMs:1,bootAtMs:0,retainReservation:true,peakMegabytes:3500,observations:26,riseMegabytes:0,...over} as never);
+ const grant=(over:Partial<HostGrantV1>):HostGrantV1=>({id:"g".repeat(8),operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,observedMegabytes:1557,admittedAtMs:now-600000,priority:"batch",pid:1,startMs:1,bootAtMs:0,retainReservation:true,peakMegabytes:3500,observations:26,riseMegabytes:0,...over} as never);
  expect(elasticHostMegabytesV1(policy,grant({}),now),"a peak long past is no floor: 1557 held plus the floor margin").toBe(1557+256);
  expect(elasticHostMegabytesV1(policy,grant({riseMegabytes:300}),now),"twice the steepest rise").toBe(1557+600);
  expect(elasticHostMegabytesV1(policy,grant({curveMegabytes:3000}),now),"a quarter of what the curve of the class still adds").toBe(1557+Math.ceil(1443/4));
@@ -82,7 +82,7 @@ test("the charge: whole reservation during the ramp window, what it holds plus t
 });
 
 test("a graph plan keeps its own rule: its charge follows what it holds and never falls under its share of the peak",()=>{
- const plan:HostGrantV1={id:"plan____",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:7536,observedMegabytes:3560,admittedAtMs:now-600000,pid:1,startMs:1,bootAtMs:0,retainReservation:true,peakMegabytes:4939,observations:39,riseMegabytes:1183,deviationMegabytes:1183} as never;
+ const plan:HostGrantV1={id:"plan____",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:7536,observedMegabytes:3560,admittedAtMs:now-600000,priority:"interactive",pid:1,startMs:1,bootAtMs:0,retainReservation:true,peakMegabytes:4939,observations:39,riseMegabytes:1183,deviationMegabytes:1183} as never;
  expect(elasticHostMegabytesV1(policy,plan,now)).toBe(Math.ceil(4939*0.8)+Math.ceil((7536-Math.ceil(4939*0.8))*0.15));
  expect(hostRegrowMegabytesV1(policy,plan,9000,now),"a plan grows through its own growth request").toBeUndefined();
 });

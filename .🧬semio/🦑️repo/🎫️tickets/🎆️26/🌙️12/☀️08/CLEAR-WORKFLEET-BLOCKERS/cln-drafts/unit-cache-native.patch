@@ -1,0 +1,566 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -22,4 +22,5 @@
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️js-runtime/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust",
+--- a/🧰️framework/Cargo.toml
++++ b/🧰️framework/Cargo.toml
+@@ -596,4 +596,5 @@
+     "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust",
+     "🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust",
++    "🔨️modules/🏃️process/🏗️build/🧰️js-runtime/📦️packages/🦀️rust",
+     "🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust",
+     "🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust",
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️js-runtime/🦀️.rs
+@@ -0,0 +1,30 @@
++use std::path::PathBuf;
++
++/// 🔎️ The JavaScript runtime that runs the TypeScript scripts native tools start (replica sidecars, the unit-cache chain of `repo cargo`): the cached bun of the machine, newest first (`SEMIO_FLEET_SIDECAR_RUNTIME` overrides it).
++/// @see ../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts
++pub fn runtime(environment: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
++    if let Some(given) = environment("SEMIO_FLEET_SIDECAR_RUNTIME") { return Some(PathBuf::from(given)); }
++    let home = environment("HOME").or_else(|| environment("USERPROFILE")).map(PathBuf::from)?;
++    let cache = [home.join("Library/Caches/semio/runtimes/bun"), PathBuf::from(environment("XDG_CACHE_HOME").unwrap_or_else(|| home.join(".cache").to_string_lossy().into_owned())).join("semio/runtimes/bun"), PathBuf::from(environment("LOCALAPPDATA").unwrap_or_default()).join("semio/runtimes/bun")];
++    let name = if cfg!(windows) { "bun.exe" } else { "bun" };
++    cache.iter().flat_map(|root| std::fs::read_dir(root).into_iter().flatten().flatten()).map(|entry| entry.path().join(name)).filter_map(|path| Some((std::fs::metadata(&path).ok()?.modified().ok()?, path))).max().map(|(_, path)| path)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn the_override_wins_and_the_newest_cached_bun_is_found() {
++        let given = |name: &str| (name == "SEMIO_FLEET_SIDECAR_RUNTIME").then(|| "/x/bun".to_owned());
++        assert_eq!(runtime(&given), Some(PathBuf::from("/x/bun")));
++        let home = std::env::temp_dir().join(format!("js-runtime-{}", std::process::id()));
++        let name = if cfg!(windows) { "bun.exe" } else { "bun" };
++        let cache = home.join(".cache/semio/runtimes/bun");
++        for digest in ["a", "b"] { std::fs::create_dir_all(cache.join(digest)).unwrap(); std::fs::write(cache.join(digest).join(name), b"").unwrap(); std::thread::sleep(std::time::Duration::from_millis(30)); }
++        let environment = |variable: &str| match variable { "HOME" => Some(home.to_string_lossy().into_owned()), "XDG_CACHE_HOME" => Some(home.join(".cache").to_string_lossy().into_owned()), _ => None };
++        assert_eq!(runtime(&environment), Some(cache.join("b").join(name)));
++        let _ = std::fs::remove_dir_all(&home);
++        assert_eq!(runtime(&|_| None), None);
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️js-runtime/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,19 @@
++[package]
++workspace = "../../../../../../.."
++name = "semio-framework-process-js-runtime"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "The JavaScript runtime of the machine (the cached bun) that runs the TypeScript scripts native tools start."
++publish = false
++
++[package.metadata.semio]
++role = "framework"
++id = "process-js-runtime"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++doctest = false
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust/Cargo.toml
+@@ -39,4 +39,5 @@
+ semio-framework-replica-native = { path = "../../../🔄️native/📦️packages/🦀️rust" }
+ semio-framework-replica-sidecars = { path = "../../../🧷️sidecars/📦️packages/🦀️rust" }
++semio-framework-process-js-runtime = { path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️js-runtime/📦️packages/🦀️rust" }
+ semio-framework-replica-supervisor = { path = "../../../🛟️supervisor/📦️packages/🦀️rust" }
+ semio-framework-replica-entry = { path = "../../../🥾️entry/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
+@@ -7,5 +7,6 @@
+ use semio_framework_replica_entry as entry;
+ use semio_framework_replica_journal::store::replace_origin_file;
+-use semio_framework_replica_sidecars::{check_health, gate_open, protocol as sidecar_protocol, Retirement, slots::{self, Facts, Gate, Sidecars}, Settings as SidecarSettings};
++use semio_framework_process_js_runtime as js_runtime;
++use semio_framework_replica_sidecars::{check_health, gate_open, protocol as sidecar_protocol, Retirement, slots::{Facts, Gate, Sidecars}, Settings as SidecarSettings};
+ use semio_framework_replica_supervisor::{code, code_directory, code_stale_milliseconds, policy, retryable, History, Action, Rule, Watch};
+ use serde_json::{json, Value};
+@@ -68,5 +69,5 @@
+         if let Some(limit) = number("SEMIO_FLEET_RESTART_DEFER_MS") { rule.defer_limit = limit; }
+         let entry = environment("SEMIO_FLEET_ENTRY_DIR").map(PathBuf::from).or_else(|| (environment("SEMIO_FLEET_ENTRY").as_deref() == Some("boot")).then(entry::own_directory));
+-        Self { entry, restart: environment("SEMIO_FLEET_RESTART").as_deref() != Some("off"), rule, timing: Timing::standard(), runtime: slots::runtime(environment), exe: None }
++        Self { entry, restart: environment("SEMIO_FLEET_RESTART").as_deref() != Some("off"), rule, timing: Timing::standard(), runtime: js_runtime::runtime(environment), exe: None }
+     }
+ }
+@@ -179,5 +180,5 @@
+             let settings = SidecarSettings::from_json(&topology["sidecars"]).ok()?;
+             let environment = |name: &str| std::env::var(name).ok();
+-            let runtime = config.runtime.clone().or_else(|| slots::runtime(&environment))?;
++            let runtime = config.runtime.clone().or_else(|| js_runtime::runtime(&environment))?;
+             let facts = Facts { worktree: worktree.to_owned(), store: store.to_owned(), origin: origin.to_owned(), group: group.to_owned(), platform: platform().to_owned() };
+             Some(Sidecars::new(settings, facts, runtime, std::env::var("SEMIO_FLEET_SIDECARS").ok(), std::env::vars().collect()))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs
+@@ -80,13 +80,4 @@
+     { use std::os::windows::process::CommandExt; command.creation_flags(0x0000_0008 | 0x0000_0200 | 0x0800_0000); }
+     command.spawn()
+-}
+-
+-/// 🔎️ The JavaScript runtime that runs the TypeScript sidecar scripts: the cached bun of the machine, newest first (`SEMIO_FLEET_SIDECAR_RUNTIME` overrides it).
+-pub fn runtime(environment: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
+-    if let Some(given) = environment("SEMIO_FLEET_SIDECAR_RUNTIME") { return Some(PathBuf::from(given)); }
+-    let home = environment("HOME").or_else(|| environment("USERPROFILE")).map(PathBuf::from)?;
+-    let cache = [home.join("Library/Caches/semio/runtimes/bun"), PathBuf::from(environment("XDG_CACHE_HOME").unwrap_or_else(|| home.join(".cache").to_string_lossy().into_owned())).join("semio/runtimes/bun"), PathBuf::from(environment("LOCALAPPDATA").unwrap_or_default()).join("semio/runtimes/bun")];
+-    let name = if cfg!(windows) { "bun.exe" } else { "bun" };
+-    cache.iter().flat_map(|root| fs::read_dir(root).into_iter().flatten().flatten()).map(|entry| entry.path().join(name)).filter_map(|path| Some((fs::metadata(&path).ok()?.modified().ok()?, path))).max().map(|(_, path)| path)
+ }
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔗️native-chain/🏁️entry.ts
+@@ -0,0 +1,5 @@
++import {nativeSessionChainV1,type NativeChainRequestV1} from "./🟦️.ts";
++
++/** 🏁️ The verb the native session runs once per launch (`<bun> entry.ts '<request json>'`): answers the environment block as one JSON object on the standard output, always exit status 0 (a refusal is the block `{SEMIO_UNIT_CACHE:"off"}`). */
++const request=JSON.parse(process.argv[2]??"{}") as NativeChainRequestV1;
++process.stdout.write(JSON.stringify(nativeSessionChainV1(request,process.env))+"\n");
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔗️native-chain/🟦️.ts
+@@ -0,0 +1,19 @@
++import {unitCacheChainEnvironmentV1,unitCacheEnvironmentV1} from "../🚪️launch/🟦️.ts";
++
++type Environment=Readonly<Record<string,string|undefined>>;
++
++/** 🔗️ What the native `repo cargo` session tells the chain about one launch: the cache, its lane (id and directory), the scheduler it keeps as the inner program, the real compiler and its toolchain, the crates compiled for their own sake (`focus`, empty for a leaf pass: every unit may then be served from the cache), the slots and the checkout. */
++export type NativeChainRequestV1=Readonly<{cacheRoot:string;lane:string;laneRoot:string;scheduler:string;compiler:string;toolchain:string;focus:readonly string[];slots:number;lightSlots?:number;workspaceRoot?:string}>;
++
++/** 🔗️ The variables that route every compiler call of the native Cargo session through the unit cache with the wrapper that `wrapper` names: the one assembly of {@link unitCacheChainEnvironmentV1} (so the key, the lane and the fleet tier are those of the TS session), the scheduler as the inner program (it keeps the memory admission of every miss), build-script units and the broker replay on. Pure: the fleet tier reads `environment` only.
++ * @see ../🚪️launch/🟦️.ts */
++export function nativeSessionChainEnvironmentV1(wrapper:string,input:NativeChainRequestV1,environment:Environment):Record<string,string>{
++ return unitCacheChainEnvironmentV1({wrapper,cacheRoot:input.cacheRoot,lane:input.lane,laneRoot:input.laneRoot,inner:[input.scheduler,input.compiler],toolchain:input.toolchain,focus:input.focus,slots:input.slots,...input.lightSlots?{lightSlots:input.lightSlots}:{},...input.workspaceRoot===undefined?{}:{workspaceRoot:input.workspaceRoot},environment,features:{buildScripts:true,brokerReplay:true}});
++}
++
++/** 🔗️ The block the native session applies to Cargo's environment: it seals the stand-in wrapper into the cache root and assembles {@link nativeSessionChainEnvironmentV1}. `{SEMIO_UNIT_CACHE:"off",…}` (with the bilingual refusal) when no wrapper could be made: the session then keeps its scheduler wrapper and runs uncached, never half-working. `SEMIO_UNIT_CACHE=off` in the environment gives the same answer without sealing anything.
++ * @see ../🚪️launch/🟦️.ts */
++export function nativeSessionChainV1(input:NativeChainRequestV1,environment:Environment,wrap:typeof unitCacheEnvironmentV1=unitCacheEnvironmentV1):Record<string,string>{
++ if(environment.SEMIO_UNIT_CACHE==="off")return{SEMIO_UNIT_CACHE:"off"};
++ return wrap({cacheRoot:input.cacheRoot,lane:input.lane,laneRoot:input.laneRoot,scheduler:input.scheduler,compiler:input.compiler,toolchain:input.toolchain,focus:input.focus,slots:input.slots,...input.lightSlots?{lightSlots:input.lightSlots}:{},...input.workspaceRoot===undefined?{}:{workspaceRoot:input.workspaceRoot},environment,features:{buildScripts:true,brokerReplay:true}});
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔗️native-chain/🧪️tests/🐍️.py
+@@ -0,0 +1,38 @@
++"""🐍️ Independent oracle of the native session chain: reads the corpus (argv 1) and prints, for every case, the environment block the contract in the schema of the unit cache demands (the variables of the TS session, written down here from the specification and not from the TypeScript code); with `--write` it stores the answers as `expect` in the corpus."""
++import json
++import sys
++
++
++def block(case):
++    request, environment = case["request"], case["environment"]
++    if environment.get("SEMIO_UNIT_CACHE") == "off":
++        return {"SEMIO_UNIT_CACHE": "off"}
++    result = {
++        "RUSTC_WRAPPER": case["wrapper"],
++        "SEMIO_UNIT_CACHE_ROOT": request["cacheRoot"],
++        "SEMIO_UNIT_CACHE_LANE": request["lane"],
++        "SEMIO_UNIT_CACHE_LANE_ROOT": request["laneRoot"],
++        "SEMIO_UNIT_CACHE_INNER": json.dumps([request["scheduler"], request["compiler"]], separators=(",", ":")),
++        "SEMIO_UNIT_CACHE_TOOLCHAIN": request["toolchain"],
++        "SEMIO_UNIT_CACHE_SLOTS": str(request["slots"]),
++        "SEMIO_UNIT_CACHE_FOCUS": ",".join(request["focus"]),
++        "SEMIO_UNIT_CACHE_BUILD_SCRIPTS": "on",
++        "SEMIO_UNIT_CACHE_BROKER_REPLAY": "on",
++    }
++    if request.get("lightSlots"):
++        result["SEMIO_UNIT_CACHE_LIGHT_SLOTS"] = str(request["lightSlots"])
++    if request.get("workspaceRoot") is not None:
++        result["SEMIO_UNIT_CACHE_WORKSPACE_ROOT"] = request["workspaceRoot"]
++    return result
++
++
++path = [argument for argument in sys.argv[1:] if not argument.startswith("--")][0]
++corpus = json.load(open(path, encoding="utf-8"))
++answers = [block(case) for case in corpus["cases"]]
++if "--write" in sys.argv:
++    for case, answer in zip(corpus["cases"], answers):
++        case["expect"] = answer
++    json.dump(corpus, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
++    open(path, "a").write("\n")
++else:
++    print(json.dumps(answers))
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔗️native-chain/🧪️tests/🔣️.json
+@@ -0,0 +1,154 @@
++{
++ "cases": [
++  {
++   "id": "a leaf pass has no focus and every unit may be served",
++   "wrapper": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
++   "request": {
++    "cacheRoot": "/w/.cache/b/r/m/u",
++    "lane": "l1",
++    "laneRoot": "/w/.cache/b/r/m/u/l/l1",
++    "scheduler": "/w/target/repo",
++    "compiler": "/t/bin/rustc",
++    "toolchain": "nightly-x",
++    "focus": [],
++    "slots": 8,
++    "workspaceRoot": "/w"
++   },
++   "environment": {
++    "SEMIO_UNIT_CACHE_REMOTE": "off"
++   },
++   "expect": {
++    "RUSTC_WRAPPER": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
++    "SEMIO_UNIT_CACHE_ROOT": "/w/.cache/b/r/m/u",
++    "SEMIO_UNIT_CACHE_LANE": "l1",
++    "SEMIO_UNIT_CACHE_LANE_ROOT": "/w/.cache/b/r/m/u/l/l1",
++    "SEMIO_UNIT_CACHE_INNER": "[\"/w/target/repo\",\"/t/bin/rustc\"]",
++    "SEMIO_UNIT_CACHE_TOOLCHAIN": "nightly-x",
++    "SEMIO_UNIT_CACHE_SLOTS": "8",
++    "SEMIO_UNIT_CACHE_FOCUS": "",
++    "SEMIO_UNIT_CACHE_BUILD_SCRIPTS": "on",
++    "SEMIO_UNIT_CACHE_BROKER_REPLAY": "on",
++    "SEMIO_UNIT_CACHE_WORKSPACE_ROOT": "/w"
++   }
++  },
++  {
++   "id": "the crates of -p are the focus",
++   "wrapper": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
++   "request": {
++    "cacheRoot": "/w/.cache/b/r/m/u",
++    "lane": "l1",
++    "laneRoot": "/w/.cache/b/r/m/u/l/l1",
++    "scheduler": "/w/target/repo",
++    "compiler": "/t/bin/rustc",
++    "toolchain": "nightly-x",
++    "focus": [
++     "a",
++     "b"
++    ],
++    "slots": 8,
++    "workspaceRoot": "/w"
++   },
++   "environment": {
++    "SEMIO_UNIT_CACHE_REMOTE": "off"
++   },
++   "expect": {
++    "RUSTC_WRAPPER": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
++    "SEMIO_UNIT_CACHE_ROOT": "/w/.cache/b/r/m/u",
++    "SEMIO_UNIT_CACHE_LANE": "l1",
++    "SEMIO_UNIT_CACHE_LANE_ROOT": "/w/.cache/b/r/m/u/l/l1",
++    "SEMIO_UNIT_CACHE_INNER": "[\"/w/target/repo\",\"/t/bin/rustc\"]",
++    "SEMIO_UNIT_CACHE_TOOLCHAIN": "nightly-x",
++    "SEMIO_UNIT_CACHE_SLOTS": "8",
++    "SEMIO_UNIT_CACHE_FOCUS": "a,b",
++    "SEMIO_UNIT_CACHE_BUILD_SCRIPTS": "on",
++    "SEMIO_UNIT_CACHE_BROKER_REPLAY": "on",
++    "SEMIO_UNIT_CACHE_WORKSPACE_ROOT": "/w"
++   }
++  },
++  {
++   "id": "light slots are named only when there are some",
++   "wrapper": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
++   "request": {
++    "cacheRoot": "/w/.cache/b/r/m/u",
++    "lane": "l1",
++    "laneRoot": "/w/.cache/b/r/m/u/l/l1",
++    "scheduler": "/w/target/repo",
++    "compiler": "/t/bin/rustc",
++    "toolchain": "nightly-x",
++    "focus": [],
++    "slots": 16,
++    "workspaceRoot": "/w",
++    "lightSlots": 3
++   },
++   "environment": {
++    "SEMIO_UNIT_CACHE_REMOTE": "off"
++   },
++   "expect": {
++    "RUSTC_WRAPPER": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
++    "SEMIO_UNIT_CACHE_ROOT": "/w/.cache/b/r/m/u",
++    "SEMIO_UNIT_CACHE_LANE": "l1",
++    "SEMIO_UNIT_CACHE_LANE_ROOT": "/w/.cache/b/r/m/u/l/l1",
++    "SEMIO_UNIT_CACHE_INNER": "[\"/w/target/repo\",\"/t/bin/rustc\"]",
++    "SEMIO_UNIT_CACHE_TOOLCHAIN": "nightly-x",
++    "SEMIO_UNIT_CACHE_SLOTS": "16",
++    "SEMIO_UNIT_CACHE_FOCUS": "",
++    "SEMIO_UNIT_CACHE_BUILD_SCRIPTS": "on",
++    "SEMIO_UNIT_CACHE_BROKER_REPLAY": "on",
++    "SEMIO_UNIT_CACHE_LIGHT_SLOTS": "3",
++    "SEMIO_UNIT_CACHE_WORKSPACE_ROOT": "/w"
++   }
++  },
++  {
++   "id": "a second leaf shares the cache root and the wrapper and differs in lane only",
++   "wrapper": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
++   "request": {
++    "cacheRoot": "/w/.cache/b/r/m/u",
++    "lane": "l2",
++    "laneRoot": "/w/.cache/b/r/m/u/l/l2",
++    "scheduler": "/w/target/repo",
++    "compiler": "/t/bin/rustc",
++    "toolchain": "nightly-x",
++    "focus": [],
++    "slots": 8,
++    "workspaceRoot": "/w"
++   },
++   "environment": {
++    "SEMIO_UNIT_CACHE_REMOTE": "off"
++   },
++   "expect": {
++    "RUSTC_WRAPPER": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
++    "SEMIO_UNIT_CACHE_ROOT": "/w/.cache/b/r/m/u",
++    "SEMIO_UNIT_CACHE_LANE": "l2",
++    "SEMIO_UNIT_CACHE_LANE_ROOT": "/w/.cache/b/r/m/u/l/l2",
++    "SEMIO_UNIT_CACHE_INNER": "[\"/w/target/repo\",\"/t/bin/rustc\"]",
++    "SEMIO_UNIT_CACHE_TOOLCHAIN": "nightly-x",
++    "SEMIO_UNIT_CACHE_SLOTS": "8",
++    "SEMIO_UNIT_CACHE_FOCUS": "",
++    "SEMIO_UNIT_CACHE_BUILD_SCRIPTS": "on",
++    "SEMIO_UNIT_CACHE_BROKER_REPLAY": "on",
++    "SEMIO_UNIT_CACHE_WORKSPACE_ROOT": "/w"
++   }
++  },
++  {
++   "id": "the cache switched off answers off",
++   "wrapper": "/w/.cache/b/r/m/u/bin/rustc-wrapper-d1",
++   "request": {
++    "cacheRoot": "/w/.cache/b/r/m/u",
++    "lane": "l1",
++    "laneRoot": "/w/.cache/b/r/m/u/l/l1",
++    "scheduler": "/w/target/repo",
++    "compiler": "/t/bin/rustc",
++    "toolchain": "nightly-x",
++    "focus": [],
++    "slots": 8,
++    "workspaceRoot": "/w"
++   },
++   "environment": {
++    "SEMIO_UNIT_CACHE": "off"
++   },
++   "expect": {
++    "SEMIO_UNIT_CACHE": "off"
++   }
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔗️native-chain/🧪️tests/🟦️.ts
+@@ -0,0 +1,83 @@
++import {afterAll,expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {homedir,tmpdir} from "node:os";
++import {join} from "node:path";
++import {fileURLToPath} from "node:url";
++import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import {wrapRustcV1} from "../../📜️script.ts";
++import {readLookupsV1} from "../../💾️store/🟦️.ts";
++import {nativeSessionChainEnvironmentV1,nativeSessionChainV1,type NativeChainRequestV1} from "../🟦️.ts";
++import corpus from "./🔣️.json";
++
++/** 🔗️ Contract: the environment of the native Cargo session routes every compiler call through the unit cache exactly as the TS session does (one assembly, the variables the oracle writes down from the specification), and two leaves that share a dependency closure serve every shared unit of the second leaf from the cache, whatever the Cargo hash and the depth of the leaf. */
++const scratch:string[]=[];
++const directory=(label:string)=>{const path=realpathSync(mkdtempSync(join(tmpdir(),"nc-"+label+"-")));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++
++test("the production assembly and the Python oracle give the block of every corpus case",()=>{
++ const run=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"});
++ expect(run.status,run.stderr).toBe(0);
++ const verdicts=JSON.parse(run.stdout) as Record<string,string>[];
++ for(const[index,row]of corpus.cases.entries()){
++  const request=row.request as NativeChainRequestV1,wrapped=(wrapper:string)=>(input:any)=>{expect(input.features).toEqual({buildScripts:true,brokerReplay:true});return nativeSessionChainEnvironmentV1(wrapper,request,input.environment);};
++  const produced=nativeSessionChainV1(request,row.environment,wrapped(row.wrapper) as never);
++  expect(produced,row.id+" production").toEqual(row.expect);
++  expect(verdicts[index],row.id+" oracle").toEqual(row.expect);
++ }
++});
++
++test("a refusal to seal a wrapper leaves the session uncached and never half-wired",()=>{
++ const request=corpus.cases[0]!.request as NativeChainRequestV1,refused=()=>({RUSTC_WRAPPER:"",SEMIO_UNIT_CACHE:"off",SEMIO_UNIT_CACHE_REFUSAL:"no wrapper"});
++ expect(nativeSessionChainV1(request,{},refused as never)).toEqual({RUSTC_WRAPPER:"",SEMIO_UNIT_CACHE:"off",SEMIO_UNIT_CACHE_REFUSAL:"no wrapper"});
++});
++
++test("the blocks of two leaves differ in nothing but the lane",()=>{
++ const [first,second]=[corpus.cases[0]!,corpus.cases[3]!],difference=Object.keys(first.expect).filter(name=>(first.expect as Record<string,string>)[name]!==(second.expect as Record<string,string>)[name]).sort();
++ expect(difference).toEqual(["SEMIO_UNIT_CACHE_LANE","SEMIO_UNIT_CACHE_LANE_ROOT"]);
++});
++
++function findRustc():string|undefined{
++ if(process.env.SEMIO_TEST_RUSTC)return process.env.SEMIO_TEST_RUSTC;
++ for(const root of[process.env.SEMIO_TEST_CHECKOUT,"/Users/ueli/Documents/semio"]){
++  if(root===undefined)continue;
++  try{
++   const channel=/^channel\s*=\s*"([^"]+)"/mu.exec(readFileSync(join(root,"rust-toolchain.toml"),"utf8"))?.[1],base=join(process.env.RUSTUP_HOME??join(homedir(),".rustup"),"toolchains"),name=readdirSync(base).find(entry=>entry.startsWith(channel+"-"));
++   if(name!==undefined&&existsSync(join(base,name,"bin","rustc")))return join(base,name,"bin","rustc");
++  }catch{}
++ }
++ return undefined;
++}
++const rustc=findRustc(),real=rustc===undefined?test.skip:test;
++
++type Leaf=Readonly<{name:string;home:string;lane:string;laneRoot:string;depth:string;hash:string}>;
++
++async function compile(root:string,cacheRoot:string,leaf:Leaf,crate:string,source:string,dependencies:readonly string[]):Promise<UnitOutcome>{
++ const manifest=join(root,leaf.depth,crate),out=join(root,"target",leaf.name,"deps");
++ mkdirSync(join(manifest,"src"),{recursive:true});writeFileSync(join(manifest,"src","lib.rs"),source);mkdirSync(out,{recursive:true});mkdirSync(leaf.laneRoot,{recursive:true});
++ const block=nativeSessionChainEnvironmentV1(join(cacheRoot,"bin","unused"),{cacheRoot,lane:leaf.lane,laneRoot:leaf.laneRoot,scheduler:rustc!,compiler:rustc!,toolchain:"nc-test",focus:[],slots:2,workspaceRoot:root},{SEMIO_UNIT_CACHE_REMOTE:"off"});
++ const environment={...process.env,...block,HOME:leaf.home,SEMIO_UNIT_CACHE_INNER:JSON.stringify([rustc!]),CARGO_PKG_NAME:crate,CARGO_PKG_VERSION:"1.0.0",CARGO_MANIFEST_DIR:manifest,PWD:root,RUSTC_BOOTSTRAP:"1"} as Record<string,string|undefined>;
++ delete environment.SEMIO_MACHINE_STATE_DIRECTORY;mkdirSync(cacheRoot,{recursive:true});process.env.SEMIO_CAS_ROOT=join(root,"cas");
++ const argv=["--crate-name",crate,"--edition=2021",join(manifest,"src","lib.rs"),"--error-format=json","--json=diagnostic-rendered-ansi,artifacts,future-incompat","--crate-type","lib","--emit=dep-info,metadata,link","-C","embed-bitcode=no","-C","metadata="+leaf.hash,"-C","extra-filename=-"+leaf.hash,"--out-dir",out,"-L","dependency="+out,"--remap-path-prefix="+root+"=.",...dependencies.flatMap(name=>["--extern",name+"="+join(out,"lib"+name+"-"+leaf.hash+".rmeta")])];
++ const before=readLookupsV1(cacheRoot).length,write=process.stdout.write.bind(process.stdout),err=process.stderr.write.bind(process.stderr);
++ process.stdout.write=(()=>true) as typeof process.stdout.write;process.stderr.write=(()=>true) as typeof process.stderr.write;
++ const origin=process.cwd();process.chdir(root);
++ try{expect(await wrapRustcV1(argv,environment,root),crate).toBe(0);}finally{process.chdir(origin);process.stdout.write=write;process.stderr.write=err;}
++ return readLookupsV1(cacheRoot).slice(before).find(row=>row.crate===crate)?.outcome;
++}
++type UnitOutcome="local-hit"|"fleet-hit"|"miss"|undefined;
++
++real("two leaves that share a dependency closure: the second leaf hits every shared unit, whatever its Cargo hash and depth, and misses only its own crate",async()=>{
++ const root=directory("leaves"),cacheRoot=join(root,".cache","b","r","m","u");
++ const leaves:Leaf[]=[{name:"one",home:join(root,"h1"),lane:"n1",laneRoot:join(cacheRoot,"l","n1"),depth:"deps",hash:"a1b2c3d4e5f60718"},{name:"two",home:join(root,"h2"),lane:"n2",laneRoot:join(cacheRoot,"l","n2"),depth:"deps",hash:"0f1e2d3c4b5a6978"}];
++ const shared=[["base","pub fn base(x: u32) -> u32 { x + 1 }\n",[]],["mid","pub fn mid(x: u32) -> u32 { base::base(x) * 2 }\n",["base"]]] as const;
++ const outcomes:Record<string,UnitOutcome[]>={};
++ for(const leaf of leaves){
++  const row:UnitOutcome[]=[];
++  for(const[crate,source,dependencies]of shared)row.push(await compile(root,cacheRoot,leaf,crate,source,dependencies));
++  row.push(await compile(root,cacheRoot,leaf,"leaf_"+leaf.name,"pub fn own(x: u32) -> u32 { mid::mid(x) + "+(leaf.name==="one"?1:2)+" }\n",["mid"]));
++  outcomes[leaf.name]=row;
++ }
++ expect(outcomes.one,"the first leaf compiles everything").toEqual(["miss","miss","miss"]);
++ expect(outcomes.two,"the second leaf serves every shared unit and compiles its own crate").toEqual(["local-hit","local-hit","miss"]);
++},900000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+@@ -41,4 +41,6 @@
+ #[path = "🔌️store/🦀️.rs"]
+ pub(super) mod store;
++#[path = "🔗️unit-cache/🦀️.rs"]
++mod unit_cache;
+ const SOCKET_BYTES: usize = 100;
+ 
+@@ -515,4 +517,19 @@
+ }
+ 
++impl Launch {
++    /// 🔗️ The unit-cache chain of this launch (the wrapper of the unit cache in front of the scheduler, the key and the restore path of the other session), empty when the cache is off or cannot be made: the lane is the one the target directory of the child lives in, the units of a leaf pass are all served from the cache.
++    /// @see ./🔗️unit-cache/🦀️.rs
++    fn unit_cache(&self, child: &Command, scheduler: &Path, tokens: usize) -> Vec<(String, String)> {
++        let environment = |name: &str| child_environment(child, name);
++        let Some(target) = environment("CARGO_TARGET_DIR").map(PathBuf::from) else { return Vec::new() };
++        let Some(lane_root) = target.parent() else { return Vec::new() };
++        let Some(lane) = lane_root.file_name().map(|name| name.to_string_lossy().into_owned()) else { return Vec::new() };
++        let (compiler, toolchain) = (environment("RUSTC").unwrap_or_else(|| "rustc".to_owned()), environment("RUSTUP_TOOLCHAIN").unwrap_or_else(|| "native".to_owned()));
++        let (cache_root, entry) = (self.store.join("u"), self.root.join(unit_cache::ENTRY));
++        let chain = unit_cache::Chain { cache_root: &cache_root, lane: &lane, lane_root, scheduler, compiler: &compiler, toolchain: &toolchain, focus: &[], slots: tokens as u64, workspace_root: &self.root };
++        unit_cache::block(&chain, &entry).unwrap_or_default()
++    }
++}
++
+ impl Session for Launch {
+     fn attach(&mut self, child: &mut Command, jobs: u64, memory_megabytes: u64) -> std::io::Result<()> {
+@@ -556,5 +573,6 @@
+         }
+         if let (Some(started), Ok(wrapper)) = (&self.broker, std::env::current_exe()) {
+-            child.env("RUSTC_WRAPPER", wrapper).env("SEMIO_CARGO_WRAPPER", "1").env("SEMIO_BUILD_BROKER", started.endpoint()).env("SEMIO_BUILD_PASS", "cargo").env("SEMIO_COMPILER_PARALLELISM", tokens.to_string());
++            child.env("RUSTC_WRAPPER", &wrapper).env("SEMIO_CARGO_WRAPPER", "1").env("SEMIO_BUILD_BROKER", started.endpoint()).env("SEMIO_BUILD_PASS", "cargo").env("SEMIO_COMPILER_PARALLELISM", tokens.to_string());
++            for (name, value) in self.unit_cache(child, &wrapper, tokens) { child.env(name, value); }
+         }
+         self.ledger.mark("scheduler", "ready");
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🔗️unit-cache/🦀️.rs
+@@ -0,0 +1,85 @@
++use serde_json::{json, Value};
++use std::path::{Path, PathBuf};
++use std::process::{Command, Stdio};
++
++/// 🏁️ Where the verb of the unit cache lives, relative to the checkout.
++pub const ENTRY: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔗️native-chain/🏁️entry.ts";
++
++/// 🔗️ What the native session tells the unit-cache chain about one launch; the field names are those of `NativeChainRequestV1`.
++/// @see ../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔗️native-chain/🟦️.ts
++pub struct Chain<'a> {
++    pub cache_root: &'a Path,
++    pub lane: &'a str,
++    pub lane_root: &'a Path,
++    pub scheduler: &'a Path,
++    pub compiler: &'a str,
++    pub toolchain: &'a str,
++    pub focus: &'a [String],
++    pub slots: u64,
++    pub workspace_root: &'a Path,
++}
++
++/// 🔗️ The request the verb of the unit cache answers the environment block for.
++pub fn request(chain: &Chain) -> Value {
++    json!({
++        "cacheRoot": chain.cache_root.to_string_lossy(),
++        "lane": chain.lane,
++        "laneRoot": chain.lane_root.to_string_lossy(),
++        "scheduler": chain.scheduler.to_string_lossy(),
++        "compiler": chain.compiler,
++        "toolchain": chain.toolchain,
++        "focus": chain.focus,
++        "slots": chain.slots,
++        "workspaceRoot": chain.workspace_root.to_string_lossy(),
++    })
++}
++
++/// 🔗️ The variables to put into the environment of Cargo, `None` when the answer is a refusal (`SEMIO_UNIT_CACHE=off`, no wrapper) or no object of strings: the session then keeps its scheduler wrapper and runs uncached.
++pub fn variables(answer: &str) -> Option<Vec<(String, String)>> {
++    let object = serde_json::from_str::<Value>(answer.trim()).ok()?;
++    let object = object.as_object()?;
++    let rows: Vec<(String, String)> = object.iter().map(|(name, value)| Some((name.clone(), value.as_str()?.to_owned()))).collect::<Option<_>>()?;
++    let refused = rows.iter().any(|(name, value)| name == "SEMIO_UNIT_CACHE" && value == "off") || rows.iter().all(|(name, _)| name != "RUSTC_WRAPPER");
++    (!refused).then_some(rows)
++}
++
++/// 🔗️ Asks the entry of the unit cache for the block of this launch; `None` (uncached) when the runtime, the entry or the answer is missing.
++pub fn block(chain: &Chain, entry: &Path) -> Option<Vec<(String, String)>> {
++    let runtime = js_runtime::runtime(&|name| std::env::var(name).ok())?;
++    let run = Command::new(runtime).arg(entry).arg(request(chain).to_string()).stdin(Stdio::null()).stderr(Stdio::inherit()).output().ok()?;
++    run.status.success().then(|| variables(&String::from_utf8_lossy(&run.stdout))).flatten()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const CORPUS: &str = include_str!("../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔗️native-chain/🧪️tests/🔣️.json");
++
++    #[test]
++    fn the_request_of_every_corpus_case_is_what_the_entry_reads() {
++        let corpus: Value = serde_json::from_str(CORPUS).unwrap();
++        for case in corpus["cases"].as_array().unwrap() {
++            let body = &case["request"];
++            let focus: Vec<String> = body["focus"].as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_owned()).collect();
++            let chain = Chain { cache_root: Path::new(body["cacheRoot"].as_str().unwrap()), lane: body["lane"].as_str().unwrap(), lane_root: Path::new(body["laneRoot"].as_str().unwrap()), scheduler: Path::new(body["scheduler"].as_str().unwrap()), compiler: body["compiler"].as_str().unwrap(), toolchain: body["toolchain"].as_str().unwrap(), focus: &focus, slots: body["slots"].as_u64().unwrap(), workspace_root: Path::new(body["workspaceRoot"].as_str().unwrap()) };
++            let mut expected = body.clone();
++            expected.as_object_mut().unwrap().remove("lightSlots");
++            assert_eq!(request(&chain), expected, "{}", case["id"]);
++        }
++    }
++
++    #[test]
++    fn the_answer_of_every_corpus_case_is_applied_or_refused_whole() {
++        let corpus: Value = serde_json::from_str(CORPUS).unwrap();
++        for case in corpus["cases"].as_array().unwrap() {
++            let applied = variables(&case["expect"].to_string());
++            let off = case["expect"].get("SEMIO_UNIT_CACHE").is_some();
++            assert_eq!(applied.is_none(), off, "{}", case["id"]);
++            if let Some(rows) = applied { assert_eq!(rows.len(), case["expect"].as_object().unwrap().len(), "{}", case["id"]); }
++        }
++        assert!(variables("not json").is_none());
++        assert!(variables(r#"{"RUSTC_WRAPPER":3}"#).is_none());
++        assert!(variables(r#"{"SEMIO_UNIT_CACHE":"off","RUSTC_WRAPPER":""}"#).is_none());
++    }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+@@ -124,4 +124,5 @@
+ semio-framework-repo-mcp-front = { path = "../../../🔌️mcp/🛡️front/📦️packages/🦀️rust" }
+ machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
++js_runtime = { package = "semio-framework-process-js-runtime", path = "../../../../../../🔨️modules/🏃️process/🏗️build/🧰️js-runtime/📦️packages/🦀️rust" }
+ semio-framework-process-metrics = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust" }
+ semio-framework-repo-metrics = { path = "../../../📊️metrics/📦️packages/🦀️rust" }

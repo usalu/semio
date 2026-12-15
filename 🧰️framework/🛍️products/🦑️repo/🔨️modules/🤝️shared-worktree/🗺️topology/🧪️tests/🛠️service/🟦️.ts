@@ -140,22 +140,20 @@ test("linux: a unit this account may write is replaced and reloaded, a failing r
  expect(bad.files.get(LINUX_UNIT)).toBe(before);expect(bad.calls).toEqual(["systemctl daemon-reload","systemctl daemon-reload"]);
 });
 
-test("linux server: cache and relay launch scripts are maintained next to the replica, restarted before it, and a compaction of a server keeps --collect-blobs",()=>{
+test("linux server: the relay launch script are maintained next to the replica, restarted before it, and a compaction of a server keeps --collect-blobs",()=>{
  const parts=workerPartsV1(topology,group,"linux",true),extra=serverPartsV1(topology,group),files:Record<string,string>={};
  const put=(path:string,text:string):void=>{files[fillHome(path)]=fillHome(text)+"\n";};
- put(parts["target"]!,parts["definition"]!);put(parts["compact-target"]!,parts["compact-definition"]!);put(extra["cache-target"]!,extra["cache-unit"]!);put(extra["relay-target"]!,extra["relay-unit"]!);
- put(parts["launch-target"]!,parts["launch-definition"]!);put(parts["compact-launch-target"]!,parts["compact-launch-definition"]!);put(extra["cache-launch-target"]!,extra["cache-launch"]!);put(extra["relay-launch-target"]!,extra["relay-launch"]!);
+ put(parts["target"]!,parts["definition"]!);put(parts["compact-target"]!,parts["compact-definition"]!);put(extra["relay-target"]!,extra["relay-unit"]!);
+ put(parts["launch-target"]!,parts["launch-definition"]!);put(parts["compact-launch-target"]!,parts["compact-launch-definition"]!);put(extra["relay-launch-target"]!,extra["relay-launch"]!);
  const ports=fake("linux",files);
  expect(pass(ports)).toEqual({action:"current"});
- const cache=fillHome(extra["cache-launch-target"]!),relay=fillHome(extra["relay-launch-target"]!),compact=fillHome(parts["compact-launch-target"]!);
+ const relay=fillHome(extra["relay-launch-target"]!),compact=fillHome(parts["compact-launch-target"]!);
  expect(compact).toBe(LINUX_COMPACT_SCRIPT);
- ports.files.set(cache,ports.files.get(cache)!.replace("renice -n -5","renice -n -4"));
- ports.files.set(relay,ports.files.get(relay)!.replace("renice -n 0","renice -n 1"));
+  ports.files.set(relay,ports.files.get(relay)!.replace("renice -n 0","renice -n 1"));
  ports.files.set(LINUX_REPLICA_SCRIPT,ports.files.get(LINUX_REPLICA_SCRIPT)!.replace("renice -n -5","renice -n -4"));
- ports.outputs["systemctl show --property=MainPID --value semio-fleet-cache"]="11\n";ports.outputs["systemctl show --property=MainPID --value semio-fleet-relay"]="22\n";ports.outputs["systemctl show --property=MainPID --value semio-fleet-replica"]="33\n";
+ ports.outputs["systemctl show --property=MainPID --value semio-fleet-relay"]="22\n";ports.outputs["systemctl show --property=MainPID --value semio-fleet-replica"]="33\n";
  expect(pass(ports,2)).toMatchObject({action:"applied"});
- expect(ports.calls.filter(call=>call.startsWith("kill"))).toEqual(["kill -TERM 11","kill -TERM 22","kill -TERM 33"]);
- expect(ports.files.get(cache)).toContain("renice -n -5");
+ expect(ports.calls.filter(call=>call.startsWith("kill"))).toEqual(["kill -TERM 22","kill -TERM 33"]);
  expect(ports.files.get(compact)).toContain("--collect-blobs");
  expect(pass(ports)).toEqual({action:"current"});
 });
@@ -164,32 +162,31 @@ const macServer=():Fake=>{
  const parts=workerPartsV1(topology,"b2","macos",true),extra=serverPartsV1(topology,"b2");
  return fake("macos",{
   [MAC_REPLICA]:oldPlist(parts["definition"]!,ENVIRONMENT),[MAC_COMPACT]:oldPlist(parts["compact-definition"]!,ENVIRONMENT),
-  [fillHome(extra["cache-target"]!)]:oldPlist(extra["cache-unit"]!,ENVIRONMENT),[fillHome(extra["relay-target"]!)]:oldPlist(extra["relay-unit"]!,ENVIRONMENT)
+  [fillHome(extra["relay-target"]!)]:oldPlist(extra["relay-unit"]!,ENVIRONMENT)
  });
 };
 
-test("macos server: the cache and relay agents are re-rendered with their scheduling class and the helper job swaps them too",()=>{
- const ports=macServer(),cache=`${HOME}/Library/LaunchAgents/tech.semio.fleet.cache.plist`,relay=`${HOME}/Library/LaunchAgents/tech.semio.fleet.relay.plist`;
+test("macos server: the relay agent are re-rendered with their scheduling class and the helper job swaps them too",()=>{
+ const ports=macServer(),relay=`${HOME}/Library/LaunchAgents/tech.semio.fleet.relay.plist`;
  const result=maintainServiceDefinitionV1({topology,groupId:"b2",ports});
  expect(result).toMatchObject({action:"pending"});
  ports.clock.now+=QUIET+1;
- expect(maintainServiceDefinitionV1({topology,groupId:"b2",ports})).toMatchObject({action:"reloading",services:["tech.semio.fleet.replica","tech.semio.fleet.compact","tech.semio.fleet.cache","tech.semio.fleet.relay"]});
- expect(ports.files.get(cache)).toContain("<key>ProcessType</key><string>Interactive</string>");
- expect(ports.files.get(cache)).toContain(ENVIRONMENT);
+ expect(maintainServiceDefinitionV1({topology,groupId:"b2",ports})).toMatchObject({action:"reloading",services:["tech.semio.fleet.replica","tech.semio.fleet.compact","tech.semio.fleet.relay"]});
+ expect(ports.files.get(relay)).toContain(ENVIRONMENT);
  expect(ports.files.get(relay)).toContain("<key>ProcessType</key><string>Standard</string>");
  const script=ports.files.get("/entry/service-definition/reload.sh")!;
- expect(script).toContain("swap 'tech.semio.fleet.cache'");expect(script).toContain("settled 'tech.semio.fleet.relay' running");
+ expect(script).toContain("swap 'tech.semio.fleet.relay'");expect(script).toContain("settled 'tech.semio.fleet.relay' running");
  expect(spawnSync("sh",["-n"],{input:script}).status).toBe(0);
  ports.clock.now+=QUIET+1;
  expect(maintainServiceDefinitionV1({topology,groupId:"b2",ports})).toEqual({action:"current"});
 });
 
-test("windows server: the cache and relay tasks that exist are registered again and restarted",()=>{
+test("windows server: the relay task that exist are registered again and restarted",()=>{
  const ports=fake("windows");ports.outputs["schtasks /Query /TN semio-fleet-compact /XML"]="<Task>--collect-blobs</Task>";
  maintainServiceDefinitionV1({topology,groupId:"c3",ports});ports.clock.now+=QUIET+1;
  expect(maintainServiceDefinitionV1({topology,groupId:"c3",ports})).toMatchObject({action:"applied"});
- expect(ports.calls.filter(call=>call.startsWith("schtasks /Create")).map(call=>call.split(" ")[3])).toEqual(["semio-fleet-replica","semio-fleet-compact","semio-fleet-store-mount","semio-fleet-cache","semio-fleet-relay"]);
- expect(ports.calls).toContain("schtasks /End /TN semio-fleet-cache");expect(ports.calls).toContain("schtasks /Run /TN semio-fleet-relay");
+ expect(ports.calls.filter(call=>call.startsWith("schtasks /Create")).map(call=>call.split(" ")[3])).toEqual(["semio-fleet-replica","semio-fleet-compact","semio-fleet-store-mount","semio-fleet-relay"]);
+ expect(ports.calls).toContain("schtasks /End /TN semio-fleet-relay");expect(ports.calls).toContain("schtasks /Run /TN semio-fleet-relay");
  expect(ports.calls).not.toContain("schtasks /End /TN semio-fleet-replica");
  expect(ports.calls).not.toContain("schtasks /End /TN semio-fleet-store-mount");
 });
@@ -267,7 +264,7 @@ test("oracle: every fixed Linux unit and launch script is checked by an independ
  expect(python).toBeDefined();
  const dir=mkdtempSync(join(tmpdir(),"semio-e64-"));scratch.push(dir);
  const parts=workerPartsV1(topology,group,"linux",true),extra=serverPartsV1(topology,group);
- const cases:readonly (readonly [string,string,string])[]=[["replica",parts["definition"]!,parts["launch-definition"]!],["compact",parts["compact-definition"]!,parts["compact-launch-definition"]!],["cache",extra["cache-unit"]!,extra["cache-launch"]!],["relay",extra["relay-unit"]!,extra["relay-launch"]!]];
+ const cases:readonly (readonly [string,string,string])[]=[["replica",parts["definition"]!,parts["launch-definition"]!],["compact",parts["compact-definition"]!,parts["compact-launch-definition"]!],["relay",extra["relay-unit"]!,extra["relay-launch"]!]];
  for(const [service,unit,script] of cases){
   writeFileSync(join(dir,`${service}.unit`),fillHome(unit));writeFileSync(join(dir,`${service}.sh`),fillHome(script)+"\n");
   const run=spawnSync(python!,["-I",oracle,"check",join(dir,`${service}.unit`),join(dir,`${service}.sh`),service,prioritySchema],{encoding:"utf8"});
@@ -295,15 +292,56 @@ test("service-bootstrap: the one privileged script installs the fixed units and,
  expect(readFileSync(unitFile,"utf8")).toBe(`${fillHome(workerPartsV1(topology,group,"linux",true)["definition"]!).replaceAll(HOME,home)}\n`);
  expect(readFileSync(launch,"utf8")).toContain(`exec /bin/sh "${home}/.local/share/semio/fleet/entry/boot.sh" run`);
  expect(statSync(launch).mode&0o777).toBe(0o755);
- for(const name of["cache","relay","compact"])expect(existsSync(join(home,".local/share/semio/fleet/entry/service",`${name}.sh`))).toBe(true);
- for(const name of["semio-fleet-cache.service","semio-fleet-relay.service","semio-fleet-compact@.service","semio-fleet-compact@.timer"])expect(existsSync(join(system,name))).toBe(true);
+ for(const name of["relay","compact"])expect(existsSync(join(home,".local/share/semio/fleet/entry/service",`${name}.sh`))).toBe(true);
+ for(const name of["semio-fleet-relay.service","semio-fleet-compact@.service","semio-fleet-compact@.timer"])expect(existsSync(join(system,name))).toBe(true);
  const calls=readFileSync(log,"utf8").trim().split("\n");
  expect(calls[0]).toBe("systemctl daemon-reload");
- expect(calls[1]).toContain("enable semio-fleet-replica@deck.service semio-fleet-cache.service semio-fleet-relay.service semio-fleet-compact@deck.timer");
+ expect(calls[1]).toContain("enable semio-fleet-replica@deck.service semio-fleet-relay.service semio-fleet-compact@deck.timer");
  expect(calls[2]).toContain("restart semio-fleet-replica@deck.service");
  const second=run();expect(second.status).toBe(0);
  expect(readFileSync(launch,"utf8")).toBe(readFileSync(launch,"utf8"));
  expect(()=>serviceBootstrapScriptV1(topology,group,{user:"x; rm -rf /",server:false})).toThrow("Valid account name required");
  expect(()=>serviceBootstrapScriptV1(topology,"b2",{user:"deck",server:true})).toThrow();
- expect(serviceBootstrapScriptV1(topology,group,{user:"deck",server:false})).not.toContain("semio-fleet-cache");
+ expect(serviceBootstrapScriptV1(topology,group,{user:"deck",server:true})).not.toContain("semio-fleet-cache");
 });
+
+type Stub={bin:string;state:string};
+const stubReloadLaunchctl=(exitSeconds:number,refuse:boolean):Stub=>{
+ const state=mkdtempSync(join(tmpdir(),"semio-reload-")),bin=join(state,"bin");scratch.push(state);mkdirSync(bin,{recursive:true});
+ writeFileSync(join(state,"loaded"),"");
+ writeFileSync(join(bin,"launchctl"),[
+  "#!/bin/sh",
+  `S=${JSON.stringify(state)}`,
+  'name=${2##*/}; case "$1:$name" in bootstrap:*|*:*replica) ;; *) exit 0;; esac',
+  'if [ -f "$S/deadline" ] && [ "$(date +%s)" -ge "$(cat "$S/deadline")" ]; then rm -f "$S/loaded" "$S/deadline"; fi',
+  'echo "$1 $name" >> "$S/calls.log"',
+  'case "$1" in',
+  ` bootout) [ -f "$S/loaded" ] && echo $(( $(date +%s) + ${exitSeconds} )) > "$S/deadline";;`,
+  ' print) [ -f "$S/loaded" ] || exit 113; echo "state = running";;',
+  ` bootstrap) ${refuse?"exit 5":'[ -f "$S/loaded" ] && exit 5; touch "$S/loaded"; echo ok >> "$S/bootstrapped"'};;`,
+  "esac",
+  ""
+ ].join("\n"),{mode:0o755});
+ return {bin,state};
+};
+const runReload=(stub:Stub,limits:Readonly<{unloadSeconds:number;bootstrapSeconds:number;settleSeconds:number}>):string=>{
+ const result=join(stub.state,"result.json"),script=join(stub.state,"reload.sh");
+ writeFileSync(script,reloadScriptV1({domain:"gui/501",helper:"tech.semio.fleet.replica.reload",result,items:[{label:"tech.semio.fleet.replica",plist:join(stub.state,"agent.plist"),previous:join(stub.state,"previous.plist"),expect:"running"}],delaySeconds:0,...limits}),{mode:0o755});
+ writeFileSync(join(stub.state,"previous.plist"),"<previous/>\n");writeFileSync(join(stub.state,"agent.plist"),"<next/>\n");
+ const run=spawnSync("sh",[script],{encoding:"utf8",env:{...process.env,PATH:`${stub.bin}:${process.env["PATH"]}`}});
+ expect(run.status).toBe(0);
+ return (JSON.parse(readFileSync(result,"utf8")) as {outcome:string}).outcome;
+};
+
+test("macos reload: an old job that leaves the service manager later than the wait is not mistaken for the new one, bootstrap is retried until it is accepted and the agent ends up loaded",()=>{
+ const stub=stubReloadLaunchctl(4,false);
+ expect(runReload(stub,{unloadSeconds:1,bootstrapSeconds:20,settleSeconds:3})).toBe("applied");
+ expect(existsSync(join(stub.state,"loaded"))).toBe(true);
+ expect(readFileSync(join(stub.state,"bootstrapped"),"utf8").trim().split("\n")).toHaveLength(1);
+},stretchedBudgetMillisecondsV1(60_000));
+
+test("macos reload: when the service manager never accepts a plist the outcome is failed, never applied, after the previous plist was tried too",()=>{
+ const stub=stubReloadLaunchctl(0,true);
+ expect(runReload(stub,{unloadSeconds:1,bootstrapSeconds:2,settleSeconds:1})).toBe("failed");
+ expect(readFileSync(join(stub.state,"agent.plist"),"utf8")).toBe("<previous/>\n");
+},stretchedBudgetMillisecondsV1(60_000));

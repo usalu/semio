@@ -51,7 +51,7 @@
         "secondImplementationLanguage": "python",
         "specificationSource": "../🧬️schema/📸️snapshot/🔣️.json; ../🧬️schema/🧬️mutations/🔣️.json; ../🧬️schema/🧫️fixtures/🧬️mutations",
         "fixtureCoverage": {
-          "vectors": 18,
+          "vectors": 21,
           "capabilitiesCovered": [
             "wfc2d-1-mutate"
           ]
@@ -83,7 +83,11 @@
         "create-rule",
         "delete-rule",
         "drag-slots",
-        "set-slot-positions"
+        "set-slot-positions",
+        "change-tile-label",
+        "change-rule",
+        "change-edge-relation",
+        "change-solver"
       ],
       "vectors": [
         {
@@ -274,6 +278,54 @@
             {
               "id": "sets-slots-a-and-c",
               "directoryName": "🎯️sets-slots-a-and-c"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-tile-label",
+          "sourceMutationDirectoryName": "📛️change-tile-label",
+          "mutationDirectoryName": "📛️change-tile-label",
+          "scenarios": [
+            {
+              "id": "relabels-the-roof-tile",
+              "directoryName": "📛️relabels"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-rule",
+          "sourceMutationDirectoryName": "🔀️change-rule",
+          "mutationDirectoryName": "🔀️change-rule",
+          "scenarios": [
+            {
+              "id": "forbids-roof-over-wall",
+              "directoryName": "🔀️forbids"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-edge-relation",
+          "sourceMutationDirectoryName": "🧷️change-edge-relation",
+          "mutationDirectoryName": "🧷️change-edge-relation",
+          "scenarios": [
+            {
+              "id": "reclassifies-edge-ab",
+              "directoryName": "🧷️reclassifies"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-solver",
+          "sourceMutationDirectoryName": "⚙️change-solver",
+          "mutationDirectoryName": "⚙️change-solver",
+          "scenarios": [
+            {
+              "id": "retunes-the-solver-to-mrv-with-luby-restarts",
+              "directoryName": "⚙️retunes"
+            },
+            {
+              "id": "keeps-the-default-solver",
+              "directoryName": "💤️keeps-the-default-solver"
             }
           ]
         }
@@ -629,6 +681,90 @@
             "operation": "set-slot-positions",
             "bridgeVersion": 1,
             "variant": "SetSlotPositions"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-tile-label",
+          "capability": "wfc2d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-tile-label",
+            "bridgeVersion": 1,
+            "variant": "ChangeTileLabel"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-rule",
+          "capability": "wfc2d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-rule",
+            "bridgeVersion": 1,
+            "variant": "ChangeRule"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-edge-relation",
+          "capability": "wfc2d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-edge-relation",
+            "bridgeVersion": 1,
+            "variant": "ChangeEdgeRelation"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-solver",
+          "capability": "wfc2d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-solver",
+            "bridgeVersion": 1,
+            "variant": "ChangeSolver"
           },
           "oracleRequirements": [
             {

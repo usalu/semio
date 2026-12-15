@@ -2,7 +2,7 @@ import {binary64} from "@semio-tech/framework/value/ieee754";
 // 🔷️ Example `hex-ring` — the TypeScript twin of `🦀️.rs`'s builder, same rounding, same ids.
 
 import type { Wfc2dSlot, Wfc2dSlotEdge, Wfc2dSnapshot } from "../../🧬️schema/📸️snapshot/🟦️.ts";
-import { WFC_2D_DOCUMENT_SCHEMA } from "../../🧬️schema/📸️snapshot/🟦️.ts";
+import { WFC_2D_DOCUMENT_SCHEMA, defaultWfc2dSolver } from "../../🧬️schema/📸️snapshot/🟦️.ts";
 import { filledSquare } from "../🚪️two-room-corridor/🟦️.ts";
 
 export const ID = "hex-ring";
@@ -30,6 +30,7 @@ export function document(): Wfc2dSnapshot {
   return {
     schema: WFC_2D_DOCUMENT_SCHEMA,
     seed: BigInt(SEED),
+    solver: defaultWfc2dSolver(),
     slots: indices.map(hexSlot),
     edges: indices.map(ringEdge),
     tiles: [

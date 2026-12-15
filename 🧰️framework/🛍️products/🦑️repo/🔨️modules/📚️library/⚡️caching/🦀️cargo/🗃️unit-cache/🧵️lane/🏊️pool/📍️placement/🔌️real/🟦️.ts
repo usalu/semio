@@ -54,7 +54,7 @@ export async function growIdleShardForProjectionV1(workspace:string,lane:string,
  try{
   const root=join(homeDirectoryV1(workspace),"m","u"),ports=await laneImagePortsV1(root,signal);
   if(ports===undefined)return false;
-  const made=await ensureLaneImageV1(root,lane,ports,undefined,laneProjectedMinimumBytesV1({projectedBytes}),projectedBytes);
+  const made=await ensureLaneImageV1(root,lane,ports,undefined,laneProjectedMinimumBytesV1({projectedBytes}));
   return made.kind==="grown";
  }catch(error){signal?.throwIfAborted();return false;}
 }

@@ -3,7 +3,7 @@ import {expect,test} from "bun:test";
 import {fleetInstallAwaitPaceV1} from "../../📦️install/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
 
-const minimum=(schema.definitions as Record<string,{const:Record<string,number>}>).Policy?.const.installAwaitMinimumMilliseconds??1000;
+const minimum=schema.definitions.Policy.const.installPollMinimumMilliseconds;
 
 test("an instant answer that is not stored sleeps the minimum, a partial one the rest",()=>{
  expect(fleetInstallAwaitPaceV1(0,"pending")).toBe(minimum);

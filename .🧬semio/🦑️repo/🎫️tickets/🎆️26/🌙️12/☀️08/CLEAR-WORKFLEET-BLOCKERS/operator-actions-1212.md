@@ -24,13 +24,14 @@ Do on each machine, in a terminal, as the replica account (copy the whole block)
 RT="$(command -v node || command -v bun)"
 ENTRY="$HOME/Library/Application Support/semio/fleet/entry"
 STORE="$("$RT" -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).store)' "$ENTRY/entry.json")"
-SRC="$(ls -d "$STORE"/v1/bootstrap/code/215251eab0ba3ba415ec0794f0084b6cff4abe9bbc4c17d71f1178a9d8c3420a/files/*/*/*/*/*/*/*entry)"
+PIN="$("$RT" -e 'const f=require("fs"),s=process.argv[1];for(const d of Object.values(JSON.parse(f.readFileSync(s+"/v1/bootstrap/event-pins.json","utf8")).pins))if(f.existsSync(s+"/v1/bootstrap/code/"+d+"/sealed.json")){console.log(d);break}' "$STORE")"
+SRC="$(ls -d "$STORE"/v1/bootstrap/code/"$PIN"/files/*/*/*/*/*/*/*entry)"
 "$RT" "$SRC"/*.mjs install --worktree "$(cat "$ENTRY/worktree")" --store "$STORE"
 ```
 
-Expected result, printed once as one line: `{"action":"installed","version":36,...}`. If the machine already has it: `{"action":"current",...}`, also fine. Takes a few seconds (the program tests itself first).
+Expected result, printed once as one line: `{"action":"installed","version":N,...}` where N is the boot version of the current pin (42 today, 43 once it is pinned). If the machine already has it: `{"action":"current",...}`, also fine. Takes a few seconds (the program tests itself first).
 Not fine: `refused-selftest`, `refused-downgrade`, `refused-foreign`, `refused-incomplete`: nothing was changed; send the line unchanged to the coordinator.
-The digest `215251eab0ba...` is the boot program the store pins today (boot 36). If someone has published a newer one, read the current one with `cat /Users/Shared/semio-store/v1/bootstrap/event-pins.json` on g1-server and replace the digest; the line with the highest number is the current one.
+Nothing is hardcoded: the block reads the pin from `event-pins.json` of the store when it runs (the first pin whose sealed snapshot exists, the same rule the fleet uses), so it cannot go stale. If it prints an empty `PIN` or `ls` fails, the store is not mounted or holds no sealed snapshot: send the output to the coordinator.
 
 Then restart the service so it uses it (macOS):
 ```
@@ -74,7 +75,8 @@ If the machine still lacks the fleet's boot program (the check `Test-Path "$env:
 Step A for Windows (PowerShell):
 ```
 $e="$env:LOCALAPPDATA\semio\fleet\entry"; $s=(Get-Content "$e\entry.json" | ConvertFrom-Json).store
-$src=(Get-ChildItem -Directory "$s\v1\bootstrap\code\215251eab0ba3ba415ec0794f0084b6cff4abe9bbc4c17d71f1178a9d8c3420a\files\*\*\*\*\*\*\*entry").FullName
+$pin=(Get-Content "$s\v1\bootstrap\event-pins.json" | ConvertFrom-Json).pins.PSObject.Properties | ForEach-Object Value | Where-Object { Test-Path "$s\v1\bootstrap\code\$_\sealed.json" } | Select-Object -First 1
+$src=(Get-ChildItem -Directory "$s\v1\bootstrap\code\$pin\files\*\*\*\*\*\*\*entry").FullName
 node.exe "$src\$((Get-ChildItem "$src\*.mjs").Name)" install --worktree (Get-Content "$e\worktree") --store $s
 schtasks /End /TN semio-fleet-replica; schtasks /Run /TN semio-fleet-replica
 ```
@@ -116,3 +118,49 @@ This needs someone at the screen (a prompt cannot be clicked remotely without sc
 ## M06 (13 Dec, 17:45): daemon down with a hung boot shim
 - m06 came back by itself at about 17:40 (see result-m06.md); no action needed now.
 - If a machine has a fresh `replicaPid` but a frozen boot state: on the machine run `tail -n 3 "$HOME/Library/Application Support/semio/fleet/entry/shim.txt"` (from boot 39 on the same line is `status` boot.shim); if the last line is "attaching the detached cache images", run `hdiutil info | head -40`, detach the wedged image (`hdiutil detach -force <dev>`), then `launchctl kickstart -k gui/$(id -u)/tech.semio.fleet.replica`. Boot 39 bounds that step by itself (180 s).
+
+## M06 (14 Dec, 03:50): launchd service `tech.semio.fleet.replica` is gone, daemon dead (m06 answers the gate, no verb can load the agent)
+At the Mac (or ssh as the replica account):
+```
+U=$(id -u); ENTRY="$HOME/Library/Application Support/semio/fleet/entry"
+cat "$ENTRY/service-definition/result.json" "$ENTRY/service-definition/state.json"; tail -n 20 "$ENTRY/service-definition/reload.log"
+ls -l "$HOME/Library/LaunchAgents/tech.semio.fleet.replica.plist" "$ENTRY/service-definition/"
+launchctl print-disabled gui/$U | grep tech.semio.fleet
+launchctl enable gui/$U/tech.semio.fleet.replica
+launchctl bootstrap gui/$U "$HOME/Library/LaunchAgents/tech.semio.fleet.replica.plist"
+launchctl print gui/$U/tech.semio.fleet.replica | grep -E "state|pid"
+```
+Expected: `state = running` and a pid within seconds (the boot program starts; a first start may take up to 3 minutes while it attaches the cache images). On g1-server `mesh call g1-m06 status` then shows a replicaPid and `boot.state.phase` running. If the plist is missing: `cp "$ENTRY/service-definition/tech.semio.fleet.replica.previous" "$HOME/Library/LaunchAgents/tech.semio.fleet.replica.plist"` and run the last three lines; if there is no `.previous` either, run the provisioning script again (it is idempotent) and report. If `bootstrap` says `5: Input/output error`, nobody is logged in at the screen: log in as the account first. Send the text of `result.json` (`applied`/`restored`/`failed`) and `reload.log` to the coordinator: it proves whether the reload helper removed the agent. After the WRK install, `restart-replica` registers such an agent by itself.
+
+## M01 (14 Dec, 03:50): connection refused on port 22977
+m01 is up (refused, not timed out) but nothing listens, and its daemon wrote its last file at 01:42 (the Mac restarted about 01:28). At the screen: if a login window is shown, log in as the replica account (the agents load only in a session). Then in Terminal:
+```
+U=$(id -u); launchctl print gui/$U/tech.semio.fleet.mesh | grep -E "state|pid"; launchctl print gui/$U/tech.semio.fleet.replica | grep -E "state|pid"
+launchctl enable gui/$U/tech.semio.fleet.mesh; launchctl bootstrap gui/$U "$HOME/Library/LaunchAgents/tech.semio.fleet.mesh.plist"
+launchctl enable gui/$U/tech.semio.fleet.replica; launchctl bootstrap gui/$U "$HOME/Library/LaunchAgents/tech.semio.fleet.replica.plist"
+```
+(a line that says `already loaded`/`service already loaded` is fine). Expected on g1-server: `mesh call g1-m01 status` answers `"ok":true`. If a permission prompt about the Documents folder is on the screen, click Allow. m01 stays retired until RVT/coordinator lift it.
+
+## M17 (14 Dec, 03:50): daemon not running, `blocked: .cache/f/boot/beat.json`
+Same cause as Step D above (permission prompt or iCloud hold on a file of the worktree in Documents): use Step D text; `restart-replica` alone does not help.
+
+## M08 (14 Dec, 12:15): sync switched off (inferred, the new `log` verb is not on m08 yet)
+After flight 82 and `restart-replica` m08 runs a healthy but idle loop (16 turns/s, store ok, daemon pid 52783, 0 failures) and still follows nothing: its seed read 36,864 of 1,100,000 rows and stopped; its attestation is 2 h old. The new gate verb `log` (gate v8) answers `verb-unknown` on m08 because the new mesh program lives in the worktree that m08 cannot sync, so I could not read `.cache/f/sync.json`. At the screen of m08, in the worktree folder (the replica account):
+```
+cat .cache/f/sync.json
+```
+If it says `"enabled":false` (or the file is missing and `repo replica sync` reports off), switch it on:
+```
+repo replica sync on
+```
+Then on g1-server `mesh call g1-m08 status` shows `boot.facts.beat.activity` leaving `idle`, and within a few minutes the seed counter in `.cache/f/replica-status.json` grows past 36,864. If `sync.json` already says `"enabled":true`, do nothing and tell the coordinator: the cause is then something else (the new daemon names a paused loop `sync-paused` or `store-down` in `.cache/f/boot/beat.json` `activity`; read that file).
+
+
+## WRV 14 Dec 19:40: what is still a person's job
+- m02 m04 m07 m10 m11 m16 m18 m19: "not in the roster". Their boot is too old to start the fleet-mesh sidecar; the healer's `direct-restart` (every 1 to 2 h) cannot reach them. Run Step A above on each (macOS; m04 Linux block in Step B). After it, `mesh call g1-mNN status` must answer `"ok":true`; then `collect` works.
+- m16 (0.5 GB free) and m18 (4 GB free, swap 32 GB): after Step A run `mesh call g1-m16 collect` and `mesh call g1-m18 collect` from g1-server; if free stays under 24 GB, run `repo cache gc` on the machine.
+- m11: quit desktop apps (Claude app uses 3 GB) and restart the Mac; fseventsd holds 2.4 GB and foreign memory is 11 GB of 16, so the stage's 2048 MB grant cannot be admitted. Check afterwards: `python3 -c "import json;print(json.load(open('/Users/Shared/semio-store/v1/origins/g1-m11/memory.json'))['foreign'])"` on g1-server shows under 8000 MB.
+- m08: its daemon runs the new code and names its stage `sync-paused` in `.cache/f/activity.json` (seed stuck at 36864 of 1100000). At the screen, in the worktree: `cat .cache/f/sync.json`; if it says `"enabled":false` run `repo replica sync on`. Check: `done` in `v1/origins/g1-m08/activity.json` grows past 36864 within minutes.
+- m01: mesh answers "Connection timed out during banner exchange"; the Mac is up but its sshd starves or sleeps. Wake it, log in, `launchctl kickstart -k gui/$(id -u)/tech.semio.fleet.mesh`.
+- m05: Step C (OpenSSH Server) unchanged.
+- Not a person's job but needed: the lift of retired workers (FLY83). Retired workers never start their readiness sidecar, so no stage can run on them.

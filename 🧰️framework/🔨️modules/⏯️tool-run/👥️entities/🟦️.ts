@@ -9,7 +9,8 @@ export class ToolRunEntityEdit {
  private found=false;
  private closing=false;
  private owned=true;
- constructor(private entities:string[],private targets:string[],private readonly kind:"append"|"retract"){}
+ private entities:string[];private targets:string[];private readonly kind:"append"|"retract";
+ constructor(entities:string[],targets:string[],kind:"append"|"retract"){this.entities=entities;this.targets=targets;this.kind=kind;}
  get complete():boolean{return this.phase===4&&!this.closing;}
  get retained():boolean{return this.owned;}
  advance(maximumItems:number):number{

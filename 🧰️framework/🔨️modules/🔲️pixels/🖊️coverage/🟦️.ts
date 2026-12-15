@@ -21,14 +21,16 @@ function integral(a:number,b:number,height:number):number {
 }
 const xAt=(edge:Edge,y:number)=>edge.x+(y-edge.y)*edge.dx;
 class OwnedCoverageMask implements CoverageMask{
- constructor(readonly width:number,readonly height:number,private body:RetainedWorkBytes|null){}
+ readonly width:number;readonly height:number;private body:RetainedWorkBytes|null;
+ constructor(width:number,height:number,body:RetainedWorkBytes|null){this.width=width;this.height=height;this.body=body;}
  borrow():Uint8Array{if(this.body===null)throw Error("Coverage mask ownership transferred");return this.body.bytes;}
  intoRetirement():RetainedWorkRetirementCursor{if(this.body===null)throw Error("Coverage mask ownership transferred");let body:RetainedWorkBytes|null=this.body;this.body=null;return new RetainedWorkRetirement((work,turn)=>{if(body===null)return true;if(!body.retire(work,turn)||turn.actualWork()>0)return false;if(!work.canStep())return false;body=null;turn.commitActualWork();return false;});}
 }
 const BULK_SORT=16;
 class MergeSort{
  private width=1;private left=0;private i=0;private j=0;private k=0;private mid=0;private end=0;private picked=false;private value=0;private fromLeft=false;writes=0;
- constructor(private source:RetainedWorkBuffer<number>,private target:RetainedWorkBuffer<number>){this.setup();}
+ private source:RetainedWorkBuffer<number>;private target:RetainedWorkBuffer<number>;
+ constructor(source:RetainedWorkBuffer<number>,target:RetainedWorkBuffer<number>){this.source=source;this.target=target;this.setup();}
  get length():number{return this.source.length;}
  get done():boolean{return this.width>=this.source.length;}
  settlementPending():boolean{return this.picked||this.done;}
@@ -44,7 +46,8 @@ export class CoverageJob{
  private admission:"headers"|"mask"|"areas"|"ready"="headers";private headers=0;private preparationTotal=0;private stage:Stage="prepare";private pending:Pending=null;private count:number;private cancelled=false;private transferred=false;private failed:unknown=null;private work=0;private contour=0;private point=0;private prepared=0;
  private changes=0;private bulk=false;private passShifts=0;private sortAt=1;private sortJ=0;private sortKey=0;private sortPhase:"pick"|"shift"|"place"="pick";private findAt=0;private first=false;private previous=false;private firstX=0;private firstY=0;private previousX=0;private previousY=0;private edgeX=0;private edgeY=0;private edgeDx=0;private edgeWinding=0;private edgeStart=0;private edgeEnd=0;private edgeId=0;private eventBase=0;private selectedEdge=0;private selectedAt=0;private selectedLast=0;private areaAt=0;private areaValue=0;private maskAt=0;private maskValue=0;
  private event=0;private copy=0;private scan=0;private row=0;private y=0;private end=0;private winding=0;private left=-1;private spanLeft=-1;private spanRight=-1;private pixel=0;private pixelEnd=0;private dirtyStart:number;private dirtyEnd=0;
- constructor(private input:CoverageInput|null){if(input===null)invalid("Invalid vector coverage contract");this.count=validateExtent(input.width,input.height);if(!["nonzero","evenodd"].includes(input.rule)||input.transform.length!==6||input.contours.length>MAX_CONTOURS)invalid("Invalid vector coverage contract");for(let at=0;at<6;at++){const value=input.transform.at(at);if(value===undefined||!coordinate(value))invalid("Invalid vector coverage contract");}this.dirtyStart=input.width;}
+ private input:CoverageInput|null;
+ constructor(input:CoverageInput|null){this.input=input;if(input===null)invalid("Invalid vector coverage contract");this.count=validateExtent(input.width,input.height);if(!["nonzero","evenodd"].includes(input.rule)||input.transform.length!==6||input.contours.length>MAX_CONTOURS)invalid("Invalid vector coverage contract");for(let at=0;at<6;at++){const value=input.transform.at(at);if(value===undefined||!coordinate(value))invalid("Invalid vector coverage contract");}this.dirtyStart=input.width;}
  lastTurnWork():number{return this.#runtime.lastTurnWork();}lastTurnSemanticWork():number{return this.#runtime.lastTurnSemanticWork();}nextWorkDemand():RetainedWorkDemand{return this.#demand;}failurePending():boolean{return this.failed!==null;}
  settlementPending():boolean{if(this.cancelled||this.transferred||this.admission!=="ready")return false;return this.pending!==null||this.sorter!==null&&this.sorter.settlementPending()||this.stage==="copy"&&this.sortAt>=this.copied!.length||this.stage==="rebuild"&&(this.copy<this.active!.length||this.copied!.length<2)||this.stage==="prepare"&&this.contour===this.input!.contours.length&&this.eventIds!.length<2||this.stage==="cross"&&this.scan+1>=this.copied!.length||this.stage==="wind"&&this.scan>=this.copied!.length||this.stage==="span"&&this.pixel>=this.pixelEnd||this.stage==="finish"||this.stage==="write"&&this.pixel>=this.dirtyEnd||this.stage==="apply"&&this.y>=this.input!.height||this.stage==="done";}
  progress():CoverageProgress{const phase=this.stage==="done"?"complete":this.stage==="prepare"?"preparing":this.stage==="events"?"sorting":"rasterizing";return{phase,completed:phase==="preparing"?this.headers+this.prepared:phase==="sorting"?this.sorter?.writes??0:this.row*(this.input?.width??0),total:phase==="preparing"?this.admission==="headers"&&this.headers<(this.input?.contours.length??0)?MAX_POINTS+2*(this.input?.contours.length??0):this.preparationTotal+(this.input?.contours.length??0):phase==="sorting"?(this.sorter?.length??0)*Math.ceil(Math.log2(Math.max(1,this.sorter?.length??0))):this.count,work:this.work,done:this.#output!==null};}

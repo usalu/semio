@@ -235,7 +235,7 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
      poll.take_scalar_failure_step(cx,|failure,_,cx|retire_scalar_failure_step(diagnostic,failure,cx))?;
      status=Some(GuestPollSessionStatus::Ready);return Ok(())
     }
-    if actor_failure{return Err(invalid("Poll still owns its original actor failure reference"))}
+    if actor_failure{start_failure=true;status=Some(GuestPollSessionStatus::Ready);return Ok(())}
    }
    if poll.input_progress_pending(){awaiting_control=!poll.acknowledge_input_progress_step(cx)?;return Ok(())}
    if poll.scalar_progress().is_some(){awaiting_control=!poll.acknowledge_scalar_progress_step(cx)?;return Ok(())}

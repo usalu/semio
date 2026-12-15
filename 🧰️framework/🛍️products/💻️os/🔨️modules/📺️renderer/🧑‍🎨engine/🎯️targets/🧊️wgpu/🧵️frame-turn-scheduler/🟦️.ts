@@ -54,12 +54,16 @@ export class FrameTurnScheduler {
   private closing = false;
   private terminal = false;
 
+  private readonly schedule: FrameTurnSchedule;
+  private readonly frameStep: FrameTurnStep;
+  private readonly closeStep: FrameTurnCloseStep;
+  private readonly assetDecodeStep?: FrameTurnStep;
   constructor(
-    private readonly schedule: FrameTurnSchedule,
-    private readonly frameStep: FrameTurnStep,
-    private readonly closeStep: FrameTurnCloseStep,
-    private readonly assetDecodeStep?: FrameTurnStep,
-  ) {}
+    schedule: FrameTurnSchedule,
+    frameStep: FrameTurnStep,
+    closeStep: FrameTurnCloseStep,
+    assetDecodeStep?: FrameTurnStep,
+  ) {this.schedule = schedule;this.frameStep = frameStep;this.closeStep = closeStep;this.assetDecodeStep = assetDecodeStep;}
 
   request(owner: FrameTurnOwner = "frame"): void {
     if (this.closing || this.terminal) return;

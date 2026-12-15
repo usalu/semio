@@ -1,0 +1,12 @@
+import {applyBoundV1} from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧺️bounds/🟦️.ts";
+import {createServer} from "node:http";
+import {stat,readFile} from "node:fs/promises";
+import {join} from "node:path";
+const root=join(process.cwd(),".cache/f/runs");
+const server=createServer(async(_,res)=>{await stat(root).catch(()=>undefined);await readFile(join(process.cwd(),"CLAUDE.md")).catch(()=>undefined);res.end("ok");});
+await new Promise<void>(r=>server.listen(6199,"127.0.0.1",r));
+console.log("up");
+const started=performance.now();
+await applyBoundV1({directory:root,limit:200000,dryRun:true,select:()=>[]});
+console.log("done",Math.round(performance.now()-started));
+server.close();

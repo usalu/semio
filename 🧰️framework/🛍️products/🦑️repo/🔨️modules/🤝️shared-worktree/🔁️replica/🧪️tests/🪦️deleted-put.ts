@@ -19,7 +19,7 @@ async function world(){
   const file=join(source,sha(text));writeFileSync(file,text);await writeBlobV1(store,origin,sha(text),file);
   await appendEventsV1(store,origin,[{version:1,hlc:formatHlcV1({ms:now+offset,counter:0},origin),operation:"put",path,sha256:sha(text),bytes:text.length,executable:false,...(reassert?{kind:"file" as const,reassert:true as const}:{}),base}]);
  };
- const remove=(origin:string,offset:number,base:string):Promise<void>=>appendEventsV1(store,origin,[{version:1,hlc:formatHlcV1({ms:now+offset,counter:0},origin),operation:"delete",path,base}]);
+ const remove=(origin:string,offset:number,base:string):Promise<void>=>appendEventsV1(store,origin,[{version:1,hlc:formatHlcV1({ms:now+offset,counter:0},origin),operation:"delete",path,base}]).then(()=>undefined);
  const open=()=>openReplicaV1({worktree:tree,storeRoot:store,originId:"b",groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()+60_000},event=>events.push(event));
  return {tree,store,put,remove,open,events};
 }

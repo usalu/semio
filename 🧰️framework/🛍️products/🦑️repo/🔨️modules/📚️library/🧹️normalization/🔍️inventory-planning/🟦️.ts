@@ -24,9 +24,9 @@ import { type LeafStamp, inventoryEntriesByNormalizedPath, inventoryLeafStamps, 
 import { type CandidatePath, type MutableInventoryEntry, TEXT_LIMIT_BYTES, contentOf, leafContentOf, packageLocation, storedClassification } from "../📸️repository-capture/🟦️.ts";
 import { ancestorDirectoryKindIds, normalizeMutationCasePairs, pathPolicyViolations, provenMutationLeafOwners, sourceTreeDigest, validateMutationCasePairs } from "../👥️mutation-projection/🟦️.ts";
 import { canonicalDirectory, canonicalFile, classifyPackageRole, packageImplementationAdmittedAt, directoryHash, inventoryDigestOf, matchingFixedContracts, packageImplementationDestination } from "../📏️fixed-contracts/🟦️.ts";
-import { projectNestedCargoPackages, validateMutationPayloadSchemas, validateTicketImportantDirectories } from "../🗺️artifact-projection-catalogs/🟦️.ts";
+import { projectNestedCargoPackages, validateMutationPayloadSchemas } from "../🗺️artifact-projection-catalogs/🟦️.ts";
 import { assertGeneratorPreviewTarget } from "../🧐️preimage-assertions/🟦️.ts";
-import { projectArtifactCatalogs, projectArtifactEmptyFacetFiles, projectExactOwnedFiles, projectTicketDocumentFiles, projectTicketImportantFiles } from "../📂️owned-file-projection/🟦️.ts";
+import { projectArtifactCatalogs, projectArtifactEmptyFacetFiles, projectExactOwnedFiles, projectTicketDocumentFiles } from "../📂️owned-file-projection/🟦️.ts";
 import { type TaxonomyRepositoryCapture, historicalDocumentEvidence, inheritReferenceInventoryContext, inventoryCaptures, referenceInventoryContexts } from "../🔗️reference-inventory/🟦️.ts";
 import { normalizationRevision, referenceTokenStore, textualPath } from "../🧮️reference-digests/🟦️.ts";
 import { referenceGraph } from "../🕸️reference-graph/🟦️.ts";
@@ -213,8 +213,6 @@ export function inventoryTaxonomyWithSourceParentPruning(options: TaxonomyInvent
   projectExactOwnedFiles(repoRoot, entries, taxonomy);
   projectArtifactEmptyFacetFiles(repoRoot, entries, taxonomy);
   projectTicketDocumentFiles(repoRoot, entries, fixedDirectoryContractByPath, taxonomy);
-  projectTicketImportantFiles(repoRoot, entries, fixedDirectoryContractByPath, taxonomy);
-  validateTicketImportantDirectories(repoRoot, entries, directoryKindByPath, fixedDirectoryContractByPath);
   normalizeMutationCasePairs(repoRoot, scope, entries, directoryKindByPath, taxonomy);
   validateMutationPayloadSchemas(repoRoot, entries, taxonomy);
   validateMutationCasePairs(repoRoot, scope, entries, directoryKindByPath, taxonomy);

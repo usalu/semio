@@ -1,5 +1,6 @@
 /** 🪟️ The panel active paths, the history tab and override tab reveals, the time travel reveal and the tool tab selection effects. */
 import { useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+import { historyRefreshOwnerV1, type HistoryOwner } from "./🧾️history-owner.ts";
 import { FRAMEWORK_PANEL_TAB_HISTORY_ID, FRAMEWORK_PANEL_TAB_INSPECTION_ID, FRAMEWORK_PANEL_TAB_TOOL_RUN_ID, SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
 import { spawnedIdOfWindowInstanceV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { type Anchor, ANCHORS, findPanelTabInDock, findPanelTabPath, panelFitV1, panelTabChildren, reconcileActivePath } from "@semio-tech/ui-react";
@@ -34,17 +35,13 @@ export function usePanelPathsAndOverrideReveals({ dock, panels, session, refresh
     return result;
   }, [panels, dock]);
 
-  const historyTabOpenRef = useRef(false);
+  const historyOwnerRef = useRef<HistoryOwner | null>(null);
   useEffect(() => {
-    if (!session) {
-      historyTabOpenRef.current = false;
-      return;
-    }
     const historyOpen = Object.values(panelActivePaths).some((path) => path.includes(FRAMEWORK_PANEL_TAB_HISTORY_ID));
-    const opened = historyOpen && !historyTabOpenRef.current;
-    historyTabOpenRef.current = historyOpen;
-    if (!opened) return;
-    refreshHistorySnapshot(focusedProgram ?? { pluginId: session.pluginId, instanceId: session.instanceId });
+    const owner = session ? focusedProgram ?? { pluginId: session.pluginId, instanceId: session.instanceId } : null;
+    const next = historyRefreshOwnerV1(historyOwnerRef.current, historyOpen, owner);
+    historyOwnerRef.current = next.owner;
+    if (next.refresh && next.owner) void refreshHistorySnapshot(next.owner);
   }, [focusedProgram, panelActivePaths, refreshHistorySnapshot, session]);
 
   /**

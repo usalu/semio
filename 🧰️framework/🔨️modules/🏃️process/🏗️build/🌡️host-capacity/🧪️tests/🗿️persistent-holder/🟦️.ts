@@ -15,7 +15,7 @@ const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exit
 const now=1_000_000_000,{persistentOperations:_persistent,...classicWait}=pinned.hostCapacity.wait as typeof pinned.hostCapacity.wait&{persistentOperations?:readonly string[]};
 const withPersistent=readHostCapacityPolicyV1({...pinned.hostCapacity,wait:{...classicWait,persistentOperations:["interactive-service"]}});
 const classic=readHostCapacityPolicyV1({...pinned.hostCapacity,wait:classicWait});
-const ledger=fixture.grants.map((grant,at)=>({id:`grant${at}xxxxxxxx`,operation:grant.operation,jobs:1,cpu:1,reservedMegabytes:grant.megabytes,admittedAtMs:now-900_000,observedMegabytes:grant.megabytes,pid:1,startMs:1,bootAtMs:0}) as HostGrantV1);
+const ledger=fixture.grants.map((grant,at)=>({id:`grant${at}xxxxxxxx`,operation:grant.operation,jobs:1,cpu:1,reservedMegabytes:grant.megabytes,admittedAtMs:now-900_000,observedMegabytes:grant.megabytes,priority:(grant.operation)==="command"?"batch":"interactive",pid:1,startMs:1,bootAtMs:0}) as HostGrantV1);
 const held=fixture.grants.reduce((sum,grant)=>sum+grant.megabytes,0);
 const host=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.unmanagedMegabytes-held,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0},ledger);
 const request=(id:string,megabytes:number)=>({operation:"command",minimumJobs:1,cpuPerJob:1,id,priority:"batch" as const,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0});

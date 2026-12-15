@@ -106,7 +106,8 @@ class Reader {
   private readonly used = new Map<Table, Set<bigint>>();
   private completed = 0;
   private total = 0;
-  private constructor(private readonly options: ArtifactSqliteOptions) {}
+  private readonly options: ArtifactSqliteOptions;
+  private constructor(options: ArtifactSqliteOptions) {this.options=options;}
 
   static async create(database: SqliteDatabase, options: ArtifactSqliteOptions): Promise<Reader> {
     await artifactSqliteCheckpoint(options, "reconstructSnapshot", 0, 0);

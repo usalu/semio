@@ -6,9 +6,9 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {Database} from "bun:sqlite";
 import {selectToolRowsV1} from "../../../🧰️tool-setup/⌨️command/🟦️.ts";
-import {cacheSelectedImagesV1} from "../../⌨️command/🟦️.ts";
+import {cacheArgumentsV1,cacheSelectedImagesV1} from "../../⌨️command/🟦️.ts";
 import {cacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
-import {CACHE_GC_TOOL_PINS_V1,cacheGcPinsMissingV1,cacheGcToolSelectionV1,verifyToolsAfterGcV1,withSingleCacheGcV1} from "../../🛡️tool-pins/🟦️.ts";
+import {CACHE_GC_TOOL_PINS_V1,cacheGcPinsMissingV1,cacheGcToolSelectionV1,cacheGcVerifiesToolsV1,verifyToolsAfterGcV1,withSingleCacheGcV1} from "../../🛡️tool-pins/🟦️.ts";
 
 let base="";
 beforeAll(()=>{base=mkdtempSync(join(tmpdir(),"cgc-pins-"));});
@@ -137,4 +137,14 @@ test("the hard Graph bundle stays inside its graph-owned image and keeps Cargo c
  expect(cacheGcToolSelectionV1(only)).toEqual(CACHE_GC_TOOL_PINS_V1.rustScopedTools);
  expect(cacheGcToolSelectionV1(new Set([...ids,"nx-tooling"]))).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);
  expect(cacheGcToolSelectionV1(new Set([...ids,"unknown"]))).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);
+});
+
+test("a bounded maintenance collection of areas without pins never owes the tool verification, any other collection does",()=>{
+ const only=(...args:string[])=>cacheArgumentsV1(["gc",...args]).only;
+ expect(cacheGcVerifiesToolsV1(only("--reclaim=1073741824","--area=scratch,nx-tmp,rust-tmp,test-sandbox"))).toBe(false);
+ expect(cacheGcVerifiesToolsV1(only("--area=unit-cache"))).toBe(false);
+ expect(cacheGcVerifiesToolsV1(only())).toBe(true);
+ expect(cacheGcVerifiesToolsV1(only("--area=cargo-home"))).toBe(true);
+ expect(cacheGcVerifiesToolsV1(only("--area=scratch,rust"))).toBe(true);
+ for(const id of CACHE_GC_TOOL_PINS_V1.verifiedAreas)expect(()=>cacheArgumentsV1(["gc","--area="+id])).not.toThrow();
 });

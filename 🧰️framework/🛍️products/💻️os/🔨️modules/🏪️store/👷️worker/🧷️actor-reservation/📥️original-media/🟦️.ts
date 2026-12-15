@@ -14,7 +14,8 @@ const sameLoan = (a: SignedOriginalMediaLoan, b: SignedOriginalMediaLoan) => a.k
 /** 🔐️ The actor session owns registration; the Shell can only open its exact issued loan once. */
 export class SignedOriginalMediaOwner {
   private current: Owner | null = null;
-  constructor(private readonly documentId: string, private readonly active: () => { child: object | null; bindingGeneration: bigint; closed: boolean }) {}
+  private readonly documentId: string;private readonly active: () => { child: object | null; bindingGeneration: bigint; closed: boolean };
+  constructor(documentId: string, active: () => { child: object | null; bindingGeneration: bigint; closed: boolean }) {this.documentId=documentId;this.active=active;}
   register(value: unknown, actionSequence: number): void {
     const issued = parseSignedOriginalMediaLoan(value, this.documentId); const state = this.active();
     if (state.closed || !state.child || this.current || !Number.isSafeInteger(actionSequence) || actionSequence < 1) throw new Error("signed-original-media.owner-unavailable");

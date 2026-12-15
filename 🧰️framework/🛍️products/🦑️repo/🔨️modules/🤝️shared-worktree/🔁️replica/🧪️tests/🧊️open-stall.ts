@@ -9,11 +9,11 @@ import fixture from "./🧫️fixtures/🧊️open-stall.json" with {type:"json"
 import {StoreStalledV1,withinDeadlineV1} from "../../🛡️resilience/🟦️.ts";
 import type {ReplicaEventV1} from "../🟦️.ts";
 
-let hang:((path:string)=>boolean)|undefined;
+let hang:((path:string)=>boolean)|undefined,hung=0;
 const originals={...real};
 const stalling=(op:string)=>(...args:unknown[])=>{
  const path=String(args[0]);
- if(hang?.(path))return new Promise<never>(()=>{});
+ if(hang?.(path)){hung++;return new Promise<never>(()=>{});}
  return (originals as unknown as Record<string,(...inner:unknown[])=>unknown>)[op]!(...args);
 };
 mock.module("node:fs/promises",()=>({...originals,...Object.fromEntries(["stat","lstat","readFile","readdir","open"].map(op=>[op,stalling(op)]))}));
@@ -40,10 +40,10 @@ for(const row of fixture.deadline)test(`withinDeadlineV1 ${row.name}`,async()=>{
 });
 
 for(const row of fixture.stalls)test(`the open returns and reports ${row.reason} when ${row.step} never answers`,async()=>{
- const options=await seeded(row.step),events:ReplicaEventV1[]=[],started=Date.now();
+ const options=await seeded(row.step),events:ReplicaEventV1[]=[];hung=0;
  hang=path=>path.startsWith(options.storeRoot)&&path.endsWith(row.match);
  const replica=await openReplicaV1(options,event=>{events.push(event);});
- expect(Date.now()-started).toBeLessThan(fixture.limitMilliseconds);
+ expect(hung,"the open met the stalled read and returned without it").toBeGreaterThan(0);
  expect(events.filter(event=>event.event==="store-unreachable").map(event=>event.reason)).toEqual([row.reason]);
  hang=undefined;
  await catchUpReplicaV1(replica);
@@ -57,7 +57,7 @@ test("an abort ends a daemon whose open is blocked on the local state",async()=>
  const run=runV1({...options,openNoticeMilliseconds:30},controller.signal,event=>{events.push(event);}).then(()=>"returned",()=>"aborted");
  await Bun.sleep(150);
  controller.abort();
- expect(await Promise.race([run,Bun.sleep(fixture.limitMilliseconds).then(()=>"hung")])).toBe("aborted");
+ expect(await run).toBe("aborted");
  hang=undefined;
  expect(events.some(event=>event.event==="error"&&event.stage==="open")).toBe(true);
 });

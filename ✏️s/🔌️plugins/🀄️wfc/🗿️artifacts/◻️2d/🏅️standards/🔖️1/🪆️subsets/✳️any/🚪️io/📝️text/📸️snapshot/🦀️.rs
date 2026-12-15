@@ -15,7 +15,7 @@ pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
 pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.grammar.semio");
 //#endregion 📖️SemioGrammar
 
-use crate::schema::snapshot::{Wfc2dBitmapMedia, Wfc2dImageMedia, Wfc2dRule, Wfc2dSlot, Wfc2dSlotEdge, Wfc2dSnapshot, Wfc2dTile, Wfc2dTileMedia, Wfc2dVectorMedia, WFC_2D_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{Wfc2dBitmapMedia, Wfc2dImageMedia, Wfc2dRestart, Wfc2dRule, Wfc2dSlot, Wfc2dSlotEdge, Wfc2dSnapshot, Wfc2dSolver, Wfc2dTile, Wfc2dTileMedia, Wfc2dVectorMedia, WFC_2D_DOCUMENT_SCHEMA};
 
 //#region 🔖️DslMirror
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
@@ -104,6 +104,12 @@ pub fn rule_from_dsl(rule: Wfc2dRuleDsl) -> Wfc2dRule {
 pub(crate) struct Wfc2dSnapshotDsl {
     schema: String,
     seed: u64,
+    heuristic: String,
+    max_backtracks: Option<u64>,
+    restart_kind: String,
+    restart_base: Option<u64>,
+    restart_factor: Option<f64>,
+    max_attempts: u64,
     #[dsl(table)]
     slots: Vec<Wfc2dSlotDsl>,
     #[dsl(table)]
@@ -116,7 +122,7 @@ pub(crate) struct Wfc2dSnapshotDsl {
 
 impl Default for Wfc2dSnapshotDsl {
     fn default() -> Self {
-        Self { schema: WFC_2D_DOCUMENT_SCHEMA.into(), seed: 0, slots: Vec::new(), edges: Vec::new(), tiles: Vec::new(), rules: Vec::new() }
+        Self { schema: WFC_2D_DOCUMENT_SCHEMA.into(), seed: 0, heuristic: "weighted-entropy".into(), max_backtracks: None, restart_kind: "never".into(), restart_base: None, restart_factor: None, max_attempts: 1, slots: Vec::new(), edges: Vec::new(), tiles: Vec::new(), rules: Vec::new() }
     }
 }
 //#endregion 🔖️DslMirror
@@ -153,6 +159,12 @@ pub(crate) fn wfc2d_document_to_dsl(document: &Wfc2dSnapshot) -> Wfc2dSnapshotDs
     Wfc2dSnapshotDsl {
         schema: document.schema.clone(),
         seed: document.seed,
+        heuristic: document.solver.heuristic.as_str().into(),
+        max_backtracks: document.solver.max_backtracks,
+        restart_kind: document.solver.restart.kind.as_str().into(),
+        restart_base: document.solver.restart.base,
+        restart_factor: document.solver.restart.factor,
+        max_attempts: u64::from(document.solver.max_attempts),
         slots: document.slots.iter().map(slot_to_dsl).collect(),
         edges: document.edges.iter().map(edge_to_dsl).collect(),
         tiles: document.tiles.iter().map(tile_to_dsl).collect(),
@@ -160,10 +172,18 @@ pub(crate) fn wfc2d_document_to_dsl(document: &Wfc2dSnapshot) -> Wfc2dSnapshotDs
     }
 }
 
+/// ⚙️ The validated solver settings the flat snapshot twin carries.
+pub(crate) fn solver_from_dsl(parsed: &Wfc2dSnapshotDsl) -> Result<Wfc2dSolver, semio_framework_diagnostic::TextError> {
+    Wfc2dSolver::from_parts(&parsed.heuristic, parsed.max_backtracks, &parsed.restart_kind, parsed.restart_base, parsed.restart_factor, parsed.max_attempts)
+        .map_err(|reason| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, reason.to_string(), semio_framework_diagnostic::TextSpan::at(1, 1)))
+}
+
 pub(crate) fn wfc2d_document_from_dsl(parsed: Wfc2dSnapshotDsl) -> Result<Wfc2dSnapshot, semio_framework_diagnostic::TextError> {
+    let solver = solver_from_dsl(&parsed)?;
     Ok(Wfc2dSnapshot {
         schema: parsed.schema,
         seed: parsed.seed,
+        solver,
         slots: parsed.slots.into_iter().map(slot_from_dsl).collect(),
         edges: parsed.edges.into_iter().map(edge_from_dsl).collect(),
         tiles: parsed.tiles.into_iter().map(tile_from_dsl).collect::<Result<Vec<_>, _>>()?,

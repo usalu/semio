@@ -225,6 +225,7 @@
   "defaultBuildMode": "prototype",
   "elapsedSlackMs": 120000,
   "capacityWaitMs": 900000,
+  "remoteGrace": {"unknownExpectedMs": 10000, "baseMs": 5000, "factorBasisPoints": 20000, "floorMs": 10000, "ceilingMs": 60000},
   "pool": {"concurrency": 4, "maximumConcurrency": 32, "graceMs": 30000, "tickMs": 250, "variables": {"jobs": "SEMIO_TEST_FILE_JOBS", "progress": "SEMIO_TEST_FILE_PROGRESS"}},
   "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"],
   "pythonHints": ["python", "🐍️"],

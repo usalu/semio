@@ -485,17 +485,13 @@ func FinishTicket(ticket *model.Ticket, summary string, files []string, noManage
 		}
 	}
 
-	importantPreimage, err := inspectTicketImportantDocument(ticket)
-	if err != nil {
-		return err
-	}
-
 	var tickFilesResult *model.TicketDiffs
 	if (!bulk || len(files) > 0) && !noManagement {
-		tickFilesResult, err = ComputeTicketFiles(ticket, files)
+		computed, err := ComputeTicketFiles(ticket, files)
 		if err != nil {
 			return err
 		}
+		tickFilesResult = computed
 	}
 	if err := moveTicketPlanIntoFolder(ticket); err != nil {
 		return err
@@ -599,12 +595,6 @@ func FinishTicket(ticket *model.Ticket, summary string, files []string, noManage
 		Summary:    summary,
 		Files:      interactionFiles,
 	}
-	if _, err := inspectTicketImportantDocument(ticket); err != nil {
-		return err
-	}
-	if err := removeTicketImportantDocument(importantPreimage); err != nil {
-		return fmt.Errorf("remove important document: %w", err)
-	}
 	previousSummary := ticket.Summary
 	previousStatus := ticket.Status
 	previousInteractions := append([]model.Interaction(nil), ticket.Interactions...)
@@ -615,9 +605,6 @@ func FinishTicket(ticket *model.Ticket, summary string, files []string, noManage
 		ticket.Summary = previousSummary
 		ticket.Status = previousStatus
 		ticket.Interactions = previousInteractions
-		if restoreErr := restoreTicketImportantDocument(importantPreimage); restoreErr != nil {
-			return fmt.Errorf("save ticket: %w; restore important document: %v", err, restoreErr)
-		}
 		return err
 	}
 	if _, err := PurgeTicketGeneratedOutput(PurgeOptions{Root: workspace.GetRootDir(), TicketsDir: GetTicketsDir(), Selection: PurgeGenerated, Apply: true, Closing: true}, []string{ticket.FolderPath}); err != nil {
@@ -724,10 +711,6 @@ func ReopenTicket(ticket *model.Ticket, prompt, llm, effort, client, draft strin
 		}
 	}
 
-	importantCreation, err := ensureTicketImportantDocument(ticket)
-	if err != nil {
-		return err
-	}
 	previousGoal := ticket.Goal
 	previousParent := ticket.Parent
 	previousStatus := ticket.Status
@@ -758,9 +741,6 @@ func ReopenTicket(ticket *model.Ticket, prompt, llm, effort, client, draft strin
 		ticket.Status = previousStatus
 		ticket.Interactions = previousInteractions
 		ticket.Sessions = previousSessions
-		if rollbackErr := rollbackTicketImportantCreation(importantCreation); rollbackErr != nil {
-			return fmt.Errorf("save ticket: %w; rollback important document: %v", err, rollbackErr)
-		}
 		return err
 	}
 	ticketID := model.FormatTicketRelPath(ticket.Year, ticket.Month, ticket.Day, ticket.Slug)

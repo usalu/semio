@@ -96,8 +96,12 @@ class ControlledWorker extends EventEmitter{
  exitCode:number|null=null;
  signalCode:string|null=null;
  killed=false;
- constructor(private readonly blocked:string,private readonly events:string[],private readonly required:Promise<void>){
+ private readonly blocked:string;private readonly events:string[];private readonly required:Promise<void>;
+ constructor(blocked:string,events:string[],required:Promise<void>){
   super();
+  this.blocked=blocked;
+  this.events=events;
+  this.required=required;
   setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));
  }
  send(message:{type:string;id?:number;jobFile?:string}){

@@ -22,8 +22,8 @@ fn idle_reservations(policy:&Value,ledger:&[Value],waiters:&[Value],now:Number)-
     if wanted<=0.{return None;}
     let protocol=protocol();
     let mut lenders: Vec<_>=ledger.iter().filter_map(|grant|{
-        let default=if grant.text("operation")=="command"{"batch"}else{"interactive"};
         let used=grant.optional("observedMegabytes")?;
+        let default=if grant.text("operation")=="command"{"batch"}else{"interactive"};
         if grant.has("lentSinceMs")||!grant.yes("retainReservation")||grant.yes("quiet")||grant.has("holder")||grant.text("operation")=="graph-plan"
             ||grant.named("priority").unwrap_or(default)!="batch"||age(grant,now)<protocol.number("idleLendAfterMilliseconds")||used*10_000.>=reserved(grant)*basis{return None;}
         let keep=reserved(grant).min(protocol.number("idleLendKeepMegabytes").max(fraction(used,protocol.number("idleLendKeepBasisPoints")).ceil()));

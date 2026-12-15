@@ -34,24 +34,26 @@ Run day 0 first with one group of two machines before you roll it out to all fiv
 | `🗺️topology` | The topology file and the commands `env`, `mount-plan`, `server-plan`, `worker-service`, `facts`, `validate` (`validate --reachable` also probes the hosts) and `preflight` (checks a provisioned machine). |
 | `🗺️topology/🥾️provision` | `🐚️.sh` (macOS, Linux) and `🔵️.ps1` (Windows): provision one worker or one group server from an empty disk. |
 
-## Existing repository, adopt and relocate
+## Existing repository and relocate
 
-The worktree of a machine is the account's existing repository. `join --adopt [--dry-run] [--force] [--sample N]` joins a
-non-empty repository whose files differ from the fleet, loss-free and resumable (`.cache/f/adopt.json` names the last finished step):
+The worktree of a machine may be the account's existing repository. Plain `join` joins it: a fresh worktree (no
+`.cache/f/state.ckp` or `state.wal`) whose shared files differ from the store joins **receive-only**. `join` writes the
+rebaseline marker `.cache/f/boot/rebaseline.json` (stamped after the newest differing file, so a file dated in the future is
+still stale bytes and never an edit on top) and prints `join.rebaseline` with the number of differing files; then:
 
-- names that are not NFC are renamed to NFC before anything is compared, by the code `bootstrap-settle` uses (`normaliseNamesV1` in `🔁️replica/🥾️bootstrap`): macOS `tar` extracts decomposed (NFD) names, the path policy shares NFC paths only, and a tree compared under NFD names would have its files refused, counted as missing and published a second time. Parents are renamed before their children; a name whose NFC spelling already exists beside it stays and remains refused. The plan and the report list the new paths (`renamed`);
-- identical files are adopted, files missing here come from the store. Identical means equal bytes and, on a volume that has it, an equal executable bit: equal bytes whose bit differs from the fleet's are a difference and follow the same rule as any other (history, base and git modes are compared with the bit), so the fleet's bit wins where the fleet had the local one before (`stale`), a bit set here on an unchanged fleet version is published (`edit`) and anything else is a `conflict`; such a path is marked "only the executable bit differs". A machine that cannot represent the bit (Windows, `modeless`) compares bytes only;
-- a path that differs is decided by content and never by a modification time, because an old version of a fleet file with a fresh modification time (checkout, copy, tool touch) must not overwrite newer fleet work and a file the fleet deleted must not come back. Per path the adoption knows the fleet's history of the path (every content hash an event of any origin ever left there, read from the journals, plus the blobs the path had in the commits of the fleet's history that this repository holds) and the repository's own base (the content at the fork point of its HEAD from the fleet's history, which is HEAD itself when it has no commits of its own). Classes: `same`; `stale` (the content equals one the fleet path had earlier, or the repository's unchanged base while the fleet moved on, or a file the fleet deleted since: the fleet wins, nothing is published, the local bytes go to `.cache/f/lost/adopt-<stamp>/stale/`); `edit` (content never seen in the fleet, the fleet's state equals the base: published as a new edit); `publish` (a path the fleet does not hold, or deleted while the base never had it: published as new work); `conflict` (never seen, and the fleet's state moved since the base, or there is no base to tell: the fleet's version stays at the path and the local version is kept in `.cache/f/lost/adopt-<stamp>/conflict/<path>` and listed with both hashes in the report, never written beside the path because a sibling would be published to every machine). A local deletion is not local work: the fleet's file comes back;
-- ignored files (the local and the fleet's `.gitignore`) and nested repositories are never touched by the adoption;
-- git: the objects are united first; a repository that shares no commit with the fleet is refused unless `--force`; branch refs follow the linearisation of concurrent commits (every commit kept, one linear history); the old index is copied to `.cache/f/lost/adopt-<stamp>/index`, the fleet's stage replaces it (rebuilt on the new HEAD when HEAD moved); `.git/config` stays local; refs other than loose branch heads (`packed-refs`, `refs/stash`, tags) are not merged: a differing one is decided like a file by the fleet-ahead rule of the apply and the local copy stays in `lost/`, so lift the local stashes and packed-only branches into loose `refs/old-repo/*` refs before adopting;
-- only an explicit list is published (files the store fold lacks, edits, refs, unseen objects), never the whole tree; a worktree with missing state rebuilds from the store fold;
-- `--dry-run` prints the names it would rename to NFC (it reads them under their NFC names and renames nothing), the counts per class, sample paths, every conflict with its reason (and the first stale files and edits), the evidence read (journal events, commits searched), the git relation, and changes nothing; the stop thresholds it prints are more than 50 conflicts or more than 1000 paths of new work; `lost/adopt-<stamp>.json` and `.md` report every difference of a real run (conflicts first).
+- identical files are kept as they are, files missing here come from the store;
+- every differing file written before the marker is kept under `.cache/f/lost/<hlc>/<path>` and set back to the fleet's head; a file the fleet does not hold stays;
+- nothing is published until the replica caught up with every origin and compared every head with the tree; only then is the marker lifted, and only paths the fleet never saw and edits written after the marker are published;
+- what was local work is in `lost/`: three-way merge each file against the current fleet file and save it as a normal edit.
 
-`relocate --to <path> [--worktree <old>] --phase prepare|move|finish|all [--dry-run] [--force] [--wait S]` moves an already
+A join never publishes a surveyed tree: a publish of a survey has no compare-and-swap against the head it surveyed (a
+concurrent fleet edit would be overwritten), and a survey can run on an incomplete manifest.
+
+`relocate --to <path> [--worktree <old>] --phase prepare|move|finish|all [--wait S]` moves an already
 joined machine: `prepare` stops publishing in the old tree, `move` (the old services must be stopped) carries `machine.json`, the cursors and the clock to the new
-tree (the origin id never changes and is never reused) and adopts the store there, `finish` verifies the new tree (and the fleet with `--wait`) and only then writes
+tree (the origin id never changes and is never reused) and joins the store there with the same join (receive-only when the new tree differs), `finish` verifies the new tree (and the fleet with `--wait`) and only then writes
 `.cache/f/relocated.json` and turns synchronisation off in the old tree, which is never deleted. Markers in both trees make every step re-runnable.
-The provision script does this by itself when the installed replica service points to another worktree (`--plan` prints the dry run first, `--relocate-from` names the old tree).
+The provision script does this by itself when the installed replica service points to another worktree (`--relocate-from` names the old tree).
 After a relocation run `repo dependencies sync --all` once on that machine: the dependency generations (`.cache/b/d/m/j/<generation>`) are bound to the root they were installed for, their ready receipts (`bindings.json`) name the old root, and every launcher older than `🚀️launcher/🔖️current/🔣️.json` stops every command with `Unexpected error: exact managed workspace Source binding required` until the launcher is rebuilt (`🚀️launcher/📥️install/🐚️.sh`, or `🔩️native/🥾️bootstrap/🐚️.sh setup` in a development checkout); a current launcher still runs `repo dependencies sync --all` and `repo tools setup` with a notice, and every `repo ./📜️script.ts ...` command (this module's `fleet` and `status` included) is refused with the remedy until the owner of those generations has written new ones for the new root and moved `node_modules` to them (seen on g1-server on 2026-11-15 after the move to `/Users/ueli/Documents/semio`; it resolved when that sync had run).
 
 ### Lost edits are reported
@@ -68,7 +70,7 @@ Resolution stays last-writer-wins: when an incoming change overwrites a local ed
 A launchd job cannot read `~/Documents` without a consent, and a LaunchDaemon has no session to ask in. Measured on macOS 27: the process that launchd starts stays the
 responsible binary after it execs the runtime, so one consent for the launcher (`repo`) covers the runtime of every version; a shell parent does not become responsible, and a runtime started directly is
 its own responsible path. Therefore every macOS service that runs `repo` (replica, compact, relay, cache) is a per-user LaunchAgent in the `gui/<uid>` domain; the store mounts stay LaunchDaemons.
-One measured exception, the cache server of a group server whose worktree lies outside the protected folders (for example `/Users/Shared/semio`): it needs no consent, so it may run as a system LaunchDaemon with `UserName` set to the server account and `WorkingDirectory` at the worktree (`tech.semio.fleet.cache` on the first group server is installed that way, and starts at boot without a login). The generator renders the LaunchAgent because the committed worktree `~/Documents/semio` is a protected folder; `server-plan --part cache-unit` is the reference for a default layout and the installed job is the variant for a worktree outside Documents, Desktop and Downloads. Both read `/etc/semio/remote-cache.env` and run the same command.
+The cache of a group server is not a unit of its own: it is the `build-cache` role that the replica daemon hosts and supervises (single source of truth, no second service, no token file). It answers by the signature of the fleet identity and takes its directory and size from the cache policy (`remoteCache.server`: the fleet area of the group store, sized from the disk).
 The first start asks once ("repo would like to access files in your Documents folder"); the consent is lost only when the launcher binary is rebuilt. A machine needs a logged-in session (auto-login on the group server).
 While the folder cannot be read the daemon waits, writes `origins/<origin>/access.json`, and `status`, `fleet` and `preflight` report `worktree-access-denied` with the switch to flip.
 
@@ -92,7 +94,7 @@ replica commands print their messages in English and German, `--language en|de` 
 | Replica command | Options | What it does |
 |---|---|---|
 | `seed` | `--group --origin` `[--worktree --store]` | First machine only: publish the whole shared tree and write `.cache/f/machine.json`. |
-| `join` | `--group --origin` `[--worktree --store]` | Materialise the tree from the newest snapshot plus the journal. A non-empty tree must hold only shared files that match the store by hash, otherwise it is refused; matching files are adopted. |
+| `join` | `--group --origin` `[--worktree --store]` | Materialise the tree from the newest snapshot plus the journal; matching files are kept. A fresh tree whose shared files differ from the store joins receive-only (see "Existing repository and relocate"). |
 | `run` | `[--worktree --store --poll --scan --debounce]` | The replica daemon. Needs `machine.json`. `--scan` is the floor of the interval of the file sweep in seconds (jittered, 90 by default, see "Finding changes"). NDJSON progress on stdout. Writes its attestation and restarts itself when its code changed (see "Attestation, fleet and self-restart"). |
 | `status` | `[--worktree --store --json --deep]` | Daemon, store reachability, queues (`--deep` scans the tree for the outgoing count and for the number of refused paths), overwritten files kept in `.cache/f/lost`, lag per origin and, when the store is reachable, the fleet table of `fleet`. Needs `machine.json`. |
 | `fleet` | `[--worktree --store --wait <seconds> --json --diff]` | Whether every worker with sync on holds the same state: one row per origin (the column `view` is `modified/deleted/untracked` of its working tree), exit 0 on agreement, exit 1 naming origin and field otherwise. `--wait` polls once a second with progress lines until agreement or timeout; cancel with a signal (exit 130). `--json` writes one report. `--diff` (not with `--json` or `--wait`) reads the `view.txt` of every origin and prints, per origin whose working tree differs from this machine, the lines only there and the lines only here (40 per side, then `+N more`); exit 1 when any differs or an attested view is unavailable. In text mode it adds the readiness table of the workers (see "Self-made readiness"); the exit code does not depend on it. Needs `machine.json`. |
@@ -114,7 +116,7 @@ the topology for this OS. `relay --peers <group>=<directory>[,<group>=<directory
 | Topology command | Options | Prints |
 |---|---|---|
 | `mount-plan` | `--group [--platform --part]` | Mount of the group store for the OS, by the protocol of the group server (NFS, or SMB for a Windows server without Server for NFS). On Linux also the sysctl.d file with the inotify limits (parts `sysctl-path`, `sysctl`); on Windows the `cache` part that switches off the attribute and name caches of the SMB or NFS client. |
-| `server-plan` | `--group [--part]` | Setup of the group server on the platform that the topology names for it (Linux, macOS or Windows). Every platform has `prepare`, `provision`, `start`, `relay-peers`, `cache-environment-target`, `cache-environment`, `cache-target`, `cache-unit`, `replica-unit`, `relay-target`, `relay-unit`; Linux adds `exports-target`, `exports`, `sysctl-target`, `sysctl`, `fstab`; macOS `exports-target`, `exports`, `nfs-conf-target`, `nfs-conf`, `peer-mount-target`, `peer-mount-unit`; Windows `feature`, `share`, `firewall`. |
+| `server-plan` | `--group [--part]` | Setup of the group server on the platform that the topology names for it (Linux, macOS or Windows). Every platform has `prepare`, `provision`, `start`, `relay-peers`, `replica-unit`, `relay-target`, `relay-unit`; Linux adds `exports-target`, `exports`, `sysctl-target`, `sysctl`, `fstab`; macOS `exports-target`, `exports`, `nfs-conf-target`, `nfs-conf`, `peer-mount-target`, `peer-mount-unit`; Windows `feature`, `share`, `firewall`. |
 | `worker-service` | `--group [--platform --part --role worker\|server]` | Service definitions; parts `target`, `definition` (replica daemon), `compact-target`, `compact-definition` and, on Linux, `timer-target`, `timer-definition`. `--role server` renders the group server's compaction with `--collect-blobs` (on the server's own platform). |
 | `facts` | `--group [--platform --shell]` | Paths, protocol, mount values and server facts for the provisioning scripts. |
 | `preflight` | `[--group] [--worktree --store --timeout <ms> --language en\|de]` | Run on any machine after provisioning: checks without changing anything, see "Preflight" under Day 0. Progress per finished check on stderr, the report on stdout in English and German (`--language` picks one), exit 1 when a check failed or Ctrl+C cancelled it. |
@@ -433,16 +435,14 @@ How the three servers differ:
 - **macOS.** The export must lie below `/Users` or `/Volumes` (the root volume is read-only; the topology refuses other
   paths). `/etc/exports` gets two lines (workers read-write by `-network/-mask`, peers `-ro`), `/etc/nfs.conf` pins the mount
   daemon to port 892. The server has no mount of its own store: its replica, relay and compaction use the exported folder itself
-  (`--store`, recorded in `machine.json`). Cache and relay are LaunchAgents of the account (see "macOS privacy"); the cache reads
-  `/etc/semio/remote-cache.env` (mode 0600, owner = the server account) through `sh`.
+  (`--store`, recorded in `machine.json`). The relay is a LaunchAgent of the account (see "macOS privacy"); the cache is a role of the replica and needs no unit and no token file.
 - **Windows.** `nfs.export` is the single-segment share name (`/semio-store`) and `server.directory` the local folder
   (`C:\semio-store`). Server for NFS (`FS-NFS-Service`, Windows Server only) shares it with `New-NfsShare` (anonymous
   access mapped to uid 1500, read-only entries for the peer servers); the `smb` fallback creates the local accounts
   `semio-fleet` (workers, Change) and `semio-fleet-peer` (relays, Read) with `New-SmbShare`. Windows workers of an SMB group
   store the account once with `cmdkey /add:<host> /user:<server name>\semio-fleet /pass:<password>` (the `credential` part of
-  `mount-plan`). The firewall allows the store ports from the local subnet (`LocalSubnet`, or the pinned `server.network`) and from the peer servers only. Cache and relay
-  are Scheduled Tasks (`semio-fleet-cache`, `semio-fleet-relay`) next to the replica task; the cache task reads
-  `C:\ProgramData\semio\remote-cache.env`, which only the server account can read. All three tasks run at logon of the
+  `mount-plan`). The firewall allows the store ports from the local subnet (`LocalSubnet`, or the pinned `server.network`) and from the peer servers only. The relay
+  is a Scheduled Task (`semio-fleet-relay`) next to the replica task (the cache is a role of the replica; its firewall rule `semio-fleet-cache` stays). Both tasks run at logon of the
   server account (give the machine an automatic logon, or register them with a password).
 
 ### The one file the operator edits
@@ -495,9 +495,9 @@ them, before any tool exists, and refuse to continue when the topology command l
 worktree. Steps, in this order:
 
 1. Create the canonical worktree directory. A directory that already holds a checkout skips
-   the archive; when it holds the account's own repository (not joined yet) it is **adopted** (see "Existing repository"
+   the archive; when it holds the account's own repository (not joined yet) it **joins receive-only** (see "Existing repository and relocate"
    above), never refused; a tree that the script extracted itself in an earlier run is not the account's own repository: it carries
-   the marker `.cache/f/bootstrap-extract` and is settled (step 5), never adopted; one with files but without the fleet module is refused with the instruction to update that
+   the marker `.cache/f/bootstrap-extract` and is settled (step 5) first; one with files but without the fleet module is refused with the instruction to update that
    repository first. **Windows: the script first sets
    `HKLM\SYSTEM\CurrentControlSet\Control\FileSystem\LongPathsEnabled = 1` and reads it back** (the tree has deep emoji paths;
    the path policy allows 256 UTF-16 units below the root, and `MAX_PATH` is 260 units including the drive and the terminating NUL), and keeps the worktree root short:
@@ -514,7 +514,7 @@ worktree. Steps, in this order:
    marker after `join`. Until the machine has joined, a later run reads it: `complete` skips the archive and settles the
    tree, `started` (the extraction was interrupted) extracts again over it. `--plan` (`-Plan`) on an empty worktree stops
    before the archive is fetched and extracts nothing; it used to extract and stop, and the next run then took the tree for
-   the account's own repository and adopted it.
+   the account's own repository.
 3. Prepare the native Rust seed for the account with `🔩️native/🥾️bootstrap/🐚️.sh launcher <directory>` or
    `🔵️.ps1 launcher -Destination <directory>`. The installer provisions pinned Node and Rustup, verifies Bun and builds the seed.
    Link it as `~/.local/bin/repo`, or add the launcher directory to the user `PATH` on Windows. On macOS, the script also links
@@ -522,12 +522,12 @@ worktree. Steps, in this order:
 4. Mount the store for good (fstab line on Linux, LaunchDaemon on macOS, logon task on Windows), write the cache
    environment, install the replica daemon and the daily `compact` (see Day 2).
 5. `bootstrap-settle`, then `join --group <group> --origin <origin>`. The archive can be up to `bootstrapMinutes`
-   old, so some files differ from the store by then. `join` refuses a tree with such files, so `bootstrap-settle` first
+   old, so some files differ from the store by then. `join` would keep such files under `lost/`, so `bootstrap-settle` first
    renames names that the OS tar extracted as NFD (macOS `tar` does this) back to NFC, then moves every shared file that differs from the store, or that the store deleted, to
    `.cache/f/lost/bootstrap-<ms>/<path>` (on macOS and Linux a file whose executable bit differs from the store counts as
    different; it never deletes, it refuses a store without files and a tree that already has `machine.json`); where the store holds a version of a moved file, settle puts that version back at once (otherwise the subsystem's own
    scripts, if they changed since the archive, would be gone before `join` starts); `join` then
-   adopts the matching files and materialises the rest. The extracted files are recorded in the replica state as seen
+   keeps the matching files and materialises the rest. The extracted files are recorded in the replica state as seen
    now, so the first scan of the daemon trusts those whose modification time is more than 2 s older and rehashes the others
    once (the racy-timestamp rule); the daemon follows the store before its first publish, so nothing of the archive is
    published as a local edit.
@@ -583,12 +583,12 @@ and restarted when a definition changed. A machine that was provisioned with ano
 silently rejoined.
 
 Every step probes first, so a failed run can simply be repeated, also one that stopped during or after the extraction
-(the marker of step 2). A tree that an older version of the script extracted carries no marker and is adopted; `join --adopt`
-renames its NFD names and decides its executable bits like `bootstrap-settle` does, so it ends in the same state.
+(the marker of step 2). A tree that an older version of the script extracted carries no marker and joins receive-only: every file that differs from
+the store is kept under `lost/` and set back to the fleet's head.
 
 **Language.** The launcher refuses a start that chooses no language, and a fresh Ubuntu has `LANG=C.UTF-8`, which names none. The
 script therefore runs every `repo` call with `SEMIO_LANGUAGE` (default `en`, override it in the environment of the script), and the
-generated Linux cache unit carries `Environment=SEMIO_LANGUAGE=en`. The replica units do not need it: the replica prints
+launch scripts that start `repo` carry `SEMIO_LANGUAGE=en`. The replica units do not need it: the replica prints
 both languages.
 
 **Changed mount plan.** The Linux worker replaces its own `/etc/fstab` line (same source and mount point, other options) and
@@ -628,10 +628,8 @@ path, the store is empty, and `seed` runs instead of `join`; it is refused when 
 `--server` (Windows `-Server`) marks the group server, the first one (`--first-machine --server`) or a later one, on the platform
 that the topology names for it (the script refuses another one). The script does the whole server setup of the
 `server-plan` of that platform: creates the folders, writes the exports (Linux `/etc/exports.d`, macOS `/etc/exports` and `/etc/nfs.conf`;
-Windows `New-NfsShare` or `New-SmbShare` plus firewall rules), mounts or reads the peers, installs the cache and relay
-services and starts them after the join. It never writes the cache tokens: `/etc/semio/remote-cache.env` (Windows
-`C:\ProgramData\semio\remote-cache.env`) must exist with real values for both lines of `server-plan --part cache-environment`, or the
-script stops. On Linux the store is the export bind-mounted at the store mount (no NFS client entry); on macOS and Windows the
+Windows `New-NfsShare` or `New-SmbShare` plus firewall rules), mounts or reads the peers, installs the relay
+service and starts it after the join (the cache is a role of the replica and needs neither a unit nor a token file). On Linux the store is the export bind-mounted at the store mount (no NFS client entry); on macOS and Windows the
 store root is the exported folder (`--store`). The daily compaction is installed with `--collect-blobs`; a later server (no
 `--first-machine`) needs `--archive` (Windows `-ArchivePath`) and, before settle and join, runs `relay --once` with the peers of
 the `relay-peers` part to copy the other groups into its still empty store.
@@ -656,9 +654,7 @@ the `relay-peers` part to copy the other groups into its still empty store.
       cache directories, `/etc/semio` and the mount points (Linux). On macOS and Windows it prints the folders and
       the Windows features or local accounts instead; apply it. The script writes the exports and the fstab block itself
       (step 4 below); a peer whose server does not exist yet is skipped with a warning and mounted at boot (`nofail`) or by the next run.
-   2. Write `/etc/semio/remote-cache.env` (owner root, group `semio`, mode 0640) with the two lines of
-      `server-plan --part cache-environment` and the real tokens. The cache server refuses a non-loopback
-      address without a token, and the unit binds `0.0.0.0`.
+   2. Nothing to write: the cache runs inside the replica and answers by the signature of the fleet identity.
    3. Copy a complete checkout (a root `.git` may be included; only its allow-listed part replicates) to the worktree path and `chown -R semio:semio` it. Put the
       `🗺️topology` directory somewhere the script can read it.
    4. Run `bash 🥾️provision/🐚️.sh g1 g1-server --user semio --first-machine --server`. It builds the launcher, mounts the store, seeds it (about 270k
@@ -880,7 +876,7 @@ operator may give a worker account the **write token** in `SEMIO_REMOTE_CACHE_TO
 Only the build tools need the token; the replica daemons do not. Whether every way an agent starts a build
 (ssh, IDE terminal, service) inherits the variable has not been checked: run `repo remote-cache status` as the
 agent's own user, it prints whether the token variable is set (never its value). For a consumer that must not
-upload (a CI job), give it the read token and `SEMIO_REMOTE_CACHE_ACCESS=read-only`. The tokens of `/etc/semio/remote-cache.env` stay the server's own read and write tokens; to rotate those, change the file and restart the cache service.
+upload (a CI job), give it the read token and `SEMIO_REMOTE_CACHE_ACCESS=read-only`. A standalone `repo remote-cache serve` (not the fleet's cache) keeps its own read and write tokens in its environment.
 
 ## Day 2
 
@@ -1138,9 +1134,7 @@ Stated hardware: machines with 4 to 16 cores, 8 to 128 GB RAM and 128 GB to 2 TB
 - **Relay traffic.** Every blob crosses the links between groups once per other group. Peak traffic is the
   size of the changes times four. Keep the cross-group links well above the sustained change rate.
 - **Cache server.** It stores build results of its group only; the default store is 2.5 GiB of a 3 GiB
-  budget, which is too small for ten machines. The generated unit sets `--max-bytes` to 200 GiB, so put the store
-  on its own NVMe volume of at least 250 GB (`/var/lib/semio-remote-cache`) and adjust the number in the topology
-  module if your volume differs. Watch `repo remote-cache status` for the hit rate and evictions and grow the
+  budget, which is too small for ten machines. The size is derived from the disk, never written into a unit: the policy `remoteCache.server.sizing` sets the headroom and the bounds, and the CAS image grows itself (`grow`) while the host has room above `disk.floorBytes`. Watch `repo remote-cache status` for the hit rate and evictions and grow the
   volume if recent entries are evicted before they are reused. Entries are limited to 512 MiB by default.
 - **Server memory and cores.** The NFS server needs memory for the page cache of the active tree (a few GB
   beyond the store's hot set) and a few cores. The relay and the cache server are light on CPU. Recommendation: 8
@@ -1242,7 +1236,7 @@ Replicated code is written by other machines, so a service definition that runs 
 The daemon runs children beside itself, declared in `🗺️topology/🔣️.json` under `sidecars` (shape: `SidecarChild` and `Sidecars` of `🗺️topology/🧬️schema/🔣️.json`, mechanism: `🔁️replica/🧷️sidecars/🟦️.ts`). The mechanism knows nothing about builds; the two children shipped are `build-agent` (the build worker and the load reporter in one process, `argument agent`) and `build-scheduler` (the scheduler of remote execution, `argument scheduler`, group server only), both scripts of `📚️library/🏗️build/🌐️remote-execution/🛰️sidecar`. `build-agent` has `requires: "none"` (2026-11-14): every machine runs it and reports its load, also the only machine of its platform (a Linux or Windows worker without a same-platform peer used to report nothing and was not shown); whether work may be offloaded to a machine stays a per-platform decision of the build scheduler, not of the sidecar mechanism. `requires: "platform-peer"` remains available to children that need a peer.
 
 - **Switch.** `sidecars.enabled` is the master switch, every child has its own `enabled`; `SEMIO_FLEET_SIDECARS=off` (or a comma list of child names) overrides it for one machine. A child with `requires: "platform-peer"` runs only while at least one other machine of the same platform has attested within ten minutes (read from `<store>/v1/origins/*/attest.json` once a minute; it stops after three reads without a peer); `roles` says whether it runs on every machine (`member`) or on the group server (`server`, origin `<group>-server`).
-- **Start.** Only after the daemon is healthy (store `ok`, running code attested) and `startAfterSeconds` (30) after its own start; while the origin is retired (`retired.json`, or sync switched off on the native daemon) only children whose `onRetired` is `run` start (today `fleet-mesh`, so a parked machine stays reachable for repair); a child that is running is not stopped when the daemon turns unhealthy.
+- **Start.** Only after the daemon is healthy (store `ok`, running code attested) and `startAfterSeconds` (30) after its own start; while the origin is retired (`retired.json`, or sync switched off on the native daemon) only children whose `onRetired` is `run` (today `fleet-mesh`, so a parked machine stays reachable for repair) or, while the retirement is a record and the checkout still follows the fleet, `execute-only` (today `build-agent`, so a retired machine runs offloaded jobs and publishes nothing: every receiver refuses its puts) start; with sync off or the retirement not yet read only `run` children start (`Retirement` of the sidecars schema); a child that is running is not stopped when the daemon turns unhealthy.
 - **Isolation.** Each child is a process of its own (`process.execPath`, the script below the worktree, output in `.cache/f/sidecars/<name>.log`, rotated at 2 MiB). A crash, a refused start or a hang of a child never reaches the daemon: the child restarts after `initialMilliseconds` doubled per failure up to `maximumMilliseconds` (1 s to 60 s), a run longer than `stableMilliseconds` (60 s) starts the count again. A child runs detached and is owned by a lease file (`.cache/f/sidecars/<name>.lease`, renewed by the daemon every 5 s): it outlives the daemon and ends itself only when nobody renews the lease for 10 minutes.
 - **Stop and adoption.** A daemon that stops for good stops its children: SIGTERM, SIGKILL after `graceSeconds` (10). A daemon that restarts onto new code lets go of them (`release`), and a daemon that is killed by its watchdog or crashes leaves them running. The next daemon *adopts* a child instead of starting another: its launcher keeps `.cache/f/sidecars/<name>.json` (name, process id, start, last write, sha256 of the entry script) fresh every 2 s; the record is adopted when the process lives, the last write is at most 15 s old and the entry script still has the recorded hash. A living child with another hash is ended (SIGTERM, SIGKILL after the grace) and started again. A change of the code a child runs restarts only that child, by its own launcher.
 - **Visible.** `.cache/f/health.json` carries `sidecars` (state `off`, `waiting`, `running`, `backoff`, `stopped`, process id, restarts, last exit, next start) and `status` prints one line per child.
@@ -1269,7 +1263,7 @@ The build system uses the replica manifest instead of a file walk only at the ti
 
 **The incident.** A new Mac with an old checkout in `~/Documents/semio` could not join: the provision script (the kit, copied outside the worktree) runs `fleet` and `replica` from the machine's own checkout, whose code did not know `--home` (`Unknown option for facts: --home`). The same skew hits the PowerShell script and every machine whose checkout is days old, which is the case the adopt path exists for.
 
-**The overlay (step 2b of `🐚️.sh`, step 4b of `🔵️.ps1`).** Before its first `fleet` or `replica` call on a checkout that has not joined yet (an old repository to adopt, a tree just extracted from the bootstrap archive, a relocation target) the script brings the checkout's fleet code to the sealed code of the fleet:
+**The overlay (step 2b of `🐚️.sh`, step 4b of `🔵️.ps1`).** Before its first `fleet` or `replica` call on a checkout that has not joined yet (an old repository to join, a tree just extracted from the bootstrap archive, a relocation target) the script brings the checkout's fleet code to the sealed code of the fleet:
 
 1. It reads the digest that `<group>-server` attests (`v1/origins/<group>-server/attest.json`, field `code`). The store is mounted read-only for this (or `--archive` / `-ArchivePath` names the bootstrap directory of the group). If the store has no snapshot of that digest (the server publishes its snapshot after ten healthy minutes), the newest intact snapshot is used; with none, the script warns and goes on.
 2. It verifies `v1/bootstrap/code/<digest>/sealed.json` against the files: version 1, the digest equals the folder name, every path is relative and has no `..`, every file has the sealed size and sha256. This is the check of `verifyCodeSnapshotV1` and of the boot program, written again in shell and PowerShell because neither a launcher nor any fleet code exists yet at this point; the Python oracle (`🗺️topology/🥾️provision/🧪️tests/🐍️.py`) and the TypeScript verifier decide the same fixtures. One damaged file means nothing is copied.

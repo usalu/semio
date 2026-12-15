@@ -174,7 +174,8 @@ it("publishes viewport dimensions once per size and recipient", async () => {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, size.width, size.height));
   const observers: (() => void)[] = [];
   vi.stubGlobal("ResizeObserver", class implements ResizeObserver {
-    constructor(readonly notify: ResizeObserverCallback) {}
+    readonly notify: ResizeObserverCallback;
+    constructor(notify: ResizeObserverCallback) {this.notify=notify;}
     observe(target: Element) {
       if (target.hasAttribute("data-surface-id")) observers.push(() => this.notify([], this));
     }

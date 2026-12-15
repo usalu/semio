@@ -35,7 +35,8 @@ const spread=(value:number)=>{let n=value;n=(n|(n<<8))&0x00ff00ff;n=(n|(n<<4))&0
 function morton(e:Edge,b:Box):number {const x=b[2]===b[0]?0:Math.max(0,Math.min(65535,Math.floor(((e.a[0]+e.b[0])/2-b[0])/(b[2]-b[0])*65535))),y=b[3]===b[1]?0:Math.max(0,Math.min(65535,Math.floor(((e.a[1]+e.b[1])/2-b[1])/(b[3]-b[1])*65535)));return(spread(x)|(spread(y)<<1))>>>0;}
 class Heap<T> {
  private values:T[]=[];
- constructor(private compare:(a:T,b:T)=>number){}
+ private compare:(a:T,b:T)=>number;
+ constructor(compare:(a:T,b:T)=>number){this.compare=compare;}
  get size():number{return this.values.length;}
  release():void{this.values=[];}
  push(value:T):void {let at=this.values.length;this.values.push(value);while(at>0){const parent=(at-1)>>1;if(this.compare(this.values[parent]!,value)<=0)break;this.values[at]=this.values[parent]!;at=parent;}this.values[at]=value;}
@@ -56,7 +57,9 @@ export class BooleanJob {
  private ringHeap=new Heap<{key:[number,number,number,number];ring:number}>((a,b)=>a.key[0]-b.key[0]||a.key[1]-b.key[1]||a.key[2]-b.key[2]||a.key[3]-b.key[3]);private emitting:number|null=null;private emitAt=0;private output:PathSegment[]=[];
  /** 📥️ Refused contracts keep their actual input under retained admission. */
  static admit(input:BooleanInput):BooleanJob{return new BooleanJob(input,retainedAdmission);}
- constructor(private input:BooleanInput,admission?:typeof retainedAdmission) {
+ private input:BooleanInput;
+ constructor(input:BooleanInput,admission?:typeof retainedAdmission) {
+  this.input=input;
   try{
   if(!["union","difference","intersection","xor"].includes(input.operation)||!Array.isArray(input.operands)||!input.operands.length||input.operands.length>1024||!Number.isFinite(input.epsilon)||input.epsilon<1e-12||input.epsilon>16||!integer(input.maxEdges,262144)||!integer(input.maxParameters,1048576)||!integer(input.maxAtomicEdges,262144)||!integer(input.maxSegments,327680)||!integer(input.maxWork,1000000000))bad("Invalid boolean contract");this.input={...input};}catch(error){if(admission!==retainedAdmission)throw error;this.failure=error;}
  }

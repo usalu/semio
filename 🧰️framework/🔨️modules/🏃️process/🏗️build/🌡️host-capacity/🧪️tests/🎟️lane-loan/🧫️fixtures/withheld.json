@@ -1,0 +1,7 @@
+{
+  "totalMegabytes": 32768,
+  "availableMegabytes": 6000,
+  "borrowerMegabytes": 14000,
+  "waiterMegabytes": 1024,
+  "expect": { "verdict": "admit", "reason": "fits", "headroomMegabytes": 1904, "laneWithheldMegabytes": 0 }
+}

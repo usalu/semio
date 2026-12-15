@@ -1,0 +1,31 @@
+{
+  "schema": null,
+  "seed": null,
+  "solver": {
+    "heuristic": "mrv",
+    "maxBacktracks": 50,
+    "restart": {
+      "kind": "geometric",
+      "base": 4,
+      "factor": 1.5
+    },
+    "maxAttempts": 3
+  },
+  "input": {
+    "size": null,
+    "writes": []
+  },
+  "palette": {
+    "removed": [],
+    "inserted": [],
+    "recolored": []
+  },
+  "output": null,
+  "model": null,
+  "pinned": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

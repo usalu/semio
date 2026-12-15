@@ -1,6 +1,8 @@
 import { ephemeralMap } from "../../../../../../🔨️modules/🫧️transient/🟦️.ts";
 
-import { extname } from "node:path";
+import { closeSync, mkdtempSync, openSync, readSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { extname, join } from "node:path";
 import type { Taxonomy } from "../📑️taxonomy-document/🟦️.ts";
 import { tomlTableBody } from "../🪧️owner-markers/🟦️.ts";
 import { TranspilerV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🔬️source/🟦️.ts";
@@ -58,23 +60,39 @@ export function parseGeneratorInputProjection<ContractId extends GeneratorInputP
 
 export const gitlinkBoundaryCache = ephemeralMap<string, ReadonlySet<string>>("framework.products.repo.modules.lib.discovery.component.ts.gitlinkBoundaryCache");
 
-/** 🧷️ Stage-zero `160000` index entries are retained terminal repository boundaries — leaves, never descended. */
+/** 🪢️ Collects the stage-zero `160000` rows of a NUL separated `git ls-files --stage` listing read from `descriptor` in fixed chunks, so only the gitlinks themselves, never the whole index, are held in memory. */
+function gitlinkRowsV1(descriptor: number): Set<string> {
+  const found = new Set<string>(), mode = Buffer.from("160000 "), chunk = Buffer.allocUnsafe(1 << 20);
+  const take = (row: Buffer): void => {
+    if (row.length < mode.length || !row.subarray(0, mode.length).equals(mode)) return;
+    const text = row.toString("utf8"), tab = text.indexOf("\t");
+    if (tab >= 0 && text.slice(0, tab).split(" ")[2] === "0") found.add(text.slice(tab + 1).normalize("NFC"));
+  };
+  let carry: Buffer = Buffer.alloc(0), position = 0;
+  for (let read = readSync(descriptor, chunk, 0, chunk.length, position); read > 0; position += read, read = readSync(descriptor, chunk, 0, chunk.length, position)) {
+    const data = carry.length === 0 ? chunk.subarray(0, read) : Buffer.concat([carry, chunk.subarray(0, read)]);
+    let start = 0;
+    for (let end = data.indexOf(0, start); end >= 0; end = data.indexOf(0, start)) { take(data.subarray(start, end)); start = end + 1; }
+    carry = Buffer.from(data.subarray(start));
+  }
+  take(carry);
+  return found;
+}
+
+/** 🧷️ Stage-zero `160000` index entries are retained terminal repository boundaries — leaves, never descended; the listing goes through a scratch file and is scanned in chunks, so a worktree of a million paths never becomes one string. */
 export function registryCatalogGitlinkBoundaries(repoRoot: string): ReadonlySet<string> {
   const cached = gitlinkBoundaryCache.get(repoRoot);
   if (cached) return cached;
   let boundaries: ReadonlySet<string>;
+  const scratch = mkdtempSync(join(tmpdir(), "semio-gitlinks-"));
   try {
-    const stdout = runToolSyncV1("git", ["-c", "core.fsmonitor=false", "ls-files", "--stage", "-z"], { check: true, cwd: repoRoot, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).stdout;
-    const found = new Set<string>();
-    for (const row of stdout.split("\0")) {
-      if (!row) continue;
-      const tab = row.indexOf("\t");
-      if (tab < 0) continue;
-      const [mode, , stage] = row.slice(0, tab).split(" ");
-      if (mode === "160000" && stage === "0") found.add(row.slice(tab + 1).normalize("NFC"));
-    }
-    boundaries = found;
+    const descriptor = openSync(join(scratch, "stage"), "w+");
+    try {
+      runToolSyncV1("git", ["-c", "core.fsmonitor=false", "ls-files", "--stage", "-z"], { check: true, cwd: repoRoot, stdio: ["ignore", descriptor, "ignore"] });
+      boundaries = gitlinkRowsV1(descriptor);
+    } finally { closeSync(descriptor); }
   } catch { boundaries = new Set(); }
+  finally { rmSync(scratch, { recursive: true, force: true }); }
   gitlinkBoundaryCache.set(repoRoot, boundaries);
   return boundaries;
 }

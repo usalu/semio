@@ -26,7 +26,8 @@ import { writeFbxViews } from "../🎬️fbx/🟦️.ts";
 import { isEntry, watchParent } from "../🎭️cast/🟦️.ts";
 import { writeGlbDetailed } from "../🧊️glb/🟦️.ts";
 import { type FileKind, type PlannedFile, MEMBER_FOLDER, plannedFiles, writeModel } from "../🗿️model/🟦️.ts";
-import { writeZipFile, type ZipEntry } from "../🗜️zip/🟦️.ts";
+import { type ZipEntry } from "../🗜️zip/🟦️.ts";
+import { writeZipFile } from "../🗜️zip/💾️file/🟦️.ts";
 import { producerDigest } from "./🔏️producer/🟦️.ts";
 
 export { plannedFiles, MEMBER_FOLDER, type PlannedFile } from "../🗿️model/🟦️.ts";

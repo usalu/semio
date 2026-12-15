@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {mkdtempSync,mkdirSync,rmSync,writeFileSync} from "node:fs";
@@ -12,6 +13,6 @@ test("selected workspace lock is fenced only when backed by the snapshot",()=>{
 });
 
 test("a previously changed selected lock is checked immediately",async()=>{
- const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Original diagnostic fixture directory required");const root=mkdtempSync(join(resolve(base),"workspace-lock-")),live=join(root,"live"),snapshot=join(root,"snapshot"),workspace=join(snapshot,"hub"),path=join(live,"hub","Cargo.lock"),expected=createHash("sha256").update("old").digest("hex"),observed=createHash("sha256").update("new").digest("hex");mkdirSync(join(live,"hub"),{recursive:true});writeFileSync(path,"new");const seen:unknown[]=[];const watcher=watchCargoSourceDriftV1([],Date.now()+100000,mismatch=>{seen.push(mismatch);});
+ const base=hermeticScratchRootV1("native-build");if(!base)throw Error("Original diagnostic fixture directory required");const root=mkdtempSync(join(resolve(base),"workspace-lock-")),live=join(root,"live"),snapshot=join(root,"snapshot"),workspace=join(snapshot,"hub"),path=join(live,"hub","Cargo.lock"),expected=createHash("sha256").update("old").digest("hex"),observed=createHash("sha256").update("new").digest("hex");mkdirSync(join(live,"hub"),{recursive:true});writeFileSync(path,"new");const seen:unknown[]=[];const watcher=watchCargoSourceDriftV1([],Date.now()+100000,mismatch=>{seen.push(mismatch);});
  try{const selected=selectedLiveCargoWorkspaceLockV1({workspace:live},snapshot,workspace,false,new Map([["hub/Cargo.lock",expected]]));expect(selected).toBeDefined();watcher.add(selected!);await new Promise(done=>setTimeout(done,1500));expect(seen).toEqual([{path,expected,observed}]);const error=liveCargoOriginMismatchV1(seen[0] as {path:string;expected:string;observed:string});expect(error.message).toContain(expected);expect(error.message).toContain(observed);}finally{await watcher();rmSync(root,{recursive:true,force:true});}
 },5000);

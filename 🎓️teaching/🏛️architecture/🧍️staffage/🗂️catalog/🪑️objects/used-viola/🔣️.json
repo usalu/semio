@@ -783,6 +783,19 @@
      "en": "Hair in the head mortise",
      "de": "Haar im Kopfkeil"
     }
+   },
+   {
+    "id": "lid-hand",
+    "bone": "lid",
+    "x": 0.25,
+    "y": 0,
+    "z": 0,
+    "kind": "support",
+    "title": {
+     "en": "Hand on the free edge of the lid",
+     "de": "Hand an der freien Deckelkante"
+    },
+    "support": "pin"
    }
   ],
   "representations": {
@@ -22740,6 +22753,11 @@
       "anchor": "back-contact",
       "fromS": 3.4,
       "toS": 4
+     },
+     {
+      "anchor": "lid-hand",
+      "fromS": 0,
+      "toS": 1.4
      }
     ],
     "phases": [

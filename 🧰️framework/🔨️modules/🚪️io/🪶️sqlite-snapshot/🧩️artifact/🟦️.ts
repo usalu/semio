@@ -19,7 +19,11 @@ export class ArtifactSqliteProjection {
   private count = 0;
   private bytes = 0;
   private completed = false;
-  private constructor(private readonly sql: string, private readonly schema: SqliteDatabase, private readonly options: SqliteOperation,private readonly index:ArtifactSqliteTableIndex) { this.rows = schema.tables.map(() => []); }
+  private readonly sql: string;
+  private readonly schema: SqliteDatabase;
+  private readonly options: SqliteOperation;
+  private readonly index: ArtifactSqliteTableIndex;
+  private constructor(sql: string, schema: SqliteDatabase, options: SqliteOperation,index:ArtifactSqliteTableIndex) { this.sql=sql;this.schema=schema;this.options=options;this.index=index; this.rows = schema.tables.map(() => []); }
 
   /** 🏛️ Accepts only the caller's handcrafted schema and publishes an initial checkpoint. */
   static async create(sql: string, options: ArtifactSqliteOptions = {}): Promise<ArtifactSqliteProjection> {

@@ -13,7 +13,7 @@ import pdfTextFixture from "../../../../../../../../../../✏️s/🔌️plugins
 import { paintDrawingScene, type PathSegment, type StrokeStyle } from "@semio-tech/framework/2d";
 
 function context() {
-  vi.stubGlobal("Path2D", class { constructor(readonly svg?: string) {} });
+  vi.stubGlobal("Path2D", class { readonly svg?: string;constructor(svg?: string) {this.svg=svg;} });
   return {clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), transform: vi.fn(), fill: vi.fn(), stroke: vi.fn(), setLineDash: vi.fn(), lineWidth: 0};
 }
 

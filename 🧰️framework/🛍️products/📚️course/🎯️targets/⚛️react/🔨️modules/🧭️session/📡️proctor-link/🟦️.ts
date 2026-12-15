@@ -6,12 +6,16 @@ import { ProctorUnavailable, isNotFound, pause, retryTransient, type ProctorClie
 //#region 📡️ProctorLink
 /** 🔗️ The proctor with the timing a session asks it by: its `timing` of retries, the `patienceMs` a learner waits for a decision and the clock. */
 export class ProctorLink {
+  readonly proctor: ProctorClient;
+  readonly timing: RetryTiming;
+  readonly patienceMs: number;
+  private readonly clock: () => number;
   constructor(
-    readonly proctor: ProctorClient,
-    readonly timing: RetryTiming,
-    readonly patienceMs: number,
-    private readonly clock: () => number,
-  ) {}
+    proctor: ProctorClient,
+    timing: RetryTiming,
+    patienceMs: number,
+    clock: () => number,
+  ) {this.proctor = proctor;this.timing = timing;this.patienceMs = patienceMs;this.clock = clock;}
 
   /** 🕰️ The session's clock in milliseconds since the Unix epoch: the instant an answer or an opening is stamped with
    * and the one every countdown is measured against. */

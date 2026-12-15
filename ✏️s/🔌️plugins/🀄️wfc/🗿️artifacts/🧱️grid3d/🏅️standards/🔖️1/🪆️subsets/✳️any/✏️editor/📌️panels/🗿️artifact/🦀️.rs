@@ -1,7 +1,7 @@
 //! 📄️ WFC 3D grid artifact panel — the artifact tree: tiles, rules, pinned cells, masked cells.
 
 use crate::protocol::{DomainTopology, InteractionTopology};
-use crate::schema::snapshot::{Grid3dCell, Grid3dPinnedCell, Grid3dRule, Grid3dTile};
+use crate::schema::snapshot::{Grid3dHeuristic, Grid3dRestart, Grid3dRestartKind, Grid3dSolver, Grid3dCell, Grid3dPinnedCell, Grid3dRule, Grid3dTile};
 use crate::Grid3dSnapshot;
 use semio_plugin::GranularityDefinition;
 use semio_plugin::HierarchyProvider;
@@ -40,6 +40,7 @@ pub const WFC_GRID3D_GRANULARITY_PIN: &str = "pin";
 pub const WFC_GRID3D_TREE_PINS: &str = "wfc-grid3d-artifact.pins";
 pub const WFC_GRID3D_GRANULARITY_MASK: &str = "mask";
 pub const WFC_GRID3D_TREE_MASKS: &str = "wfc-grid3d-artifact.masks";
+pub const WFC_GRID3D_TREE_SOLVER: &str = "wfc-grid3d-artifact.solver";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -106,6 +107,73 @@ pub fn interaction_topology(snapshot: &Grid3dSnapshot) -> InteractionTopology {
 }
 //#endregion 🔖️Targets
 
+//#region ⚙️Solver
+fn heuristic_label(locale: Locale, heuristic: Grid3dHeuristic) -> &'static str {
+    match heuristic {
+        Grid3dHeuristic::WeightedEntropy => text(locale, "Weighted entropy", "Gewichtete Entropie"),
+        Grid3dHeuristic::Mrv => text(locale, "Fewest options first", "Wenigste Optionen zuerst"),
+        Grid3dHeuristic::Scanline => text(locale, "Scanline", "Zeilenweise"),
+    }
+}
+
+fn restart_label(locale: Locale, kind: Grid3dRestartKind) -> &'static str {
+    match kind {
+        Grid3dRestartKind::Never => text(locale, "Never", "Nie"),
+        Grid3dRestartKind::Fixed => text(locale, "Fixed", "Fest"),
+        Grid3dRestartKind::Geometric => text(locale, "Geometric", "Geometrisch"),
+        Grid3dRestartKind::Luby => text(locale, "Luby", "Luby"),
+    }
+}
+
+/// 🎛️ The `changeSolver` argument bag that installs `solver` — every row of the section dispatches the whole settings so one activation is one undoable mutation.
+fn solver_action(solver: &Grid3dSolver) -> UiAssemblyResult<(semio_plugin::ActionId, Option<semio_plugin::UiValue>)> {
+    let text_value = |value: &str| semio_plugin::UiText::try_from_str(value).map(semio_plugin::UiValue::Text).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "wfc grid3d solver text admission failed"));
+    let mut map = semio_plugin::UiMapBuilder::try_new().ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "wfc grid3d solver map admission failed"))?;
+    let full = |_| PluginAssemblyError::new("ui.fixed-capacity", "wfc grid3d solver map entry admission failed");
+    map.push("heuristic".to_owned(), text_value(solver.heuristic.label())?).map_err(full)?;
+    if let Some(budget) = solver.max_backtracks {
+        map.push("maxBacktracks".to_owned(), semio_plugin::UiValue::Number(budget as f64)).map_err(full)?;
+    }
+    map.push("restart".to_owned(), text_value(solver.restart.kind.label())?).map_err(full)?;
+    if let Some(base) = solver.restart.base {
+        map.push("restartBase".to_owned(), semio_plugin::UiValue::Number(base as f64)).map_err(full)?;
+    }
+    if let Some(factor) = solver.restart.factor {
+        map.push("restartFactor".to_owned(), semio_plugin::UiValue::Number(factor)).map_err(full)?;
+    }
+    map.push("maxAttempts".to_owned(), semio_plugin::UiValue::Number(f64::from(solver.max_attempts))).map_err(full)?;
+    semio_plugin::ActionFactory::new(WFC_GRID3D_CONTROLLER_ID).action("changeSolver", Some(semio_plugin::UiValue::Map(map.finish())))
+}
+
+fn restart_defaults(kind: Grid3dRestartKind) -> Grid3dRestart {
+    match kind {
+        Grid3dRestartKind::Never => Grid3dRestart { kind, base: None, factor: None },
+        Grid3dRestartKind::Fixed | Grid3dRestartKind::Luby => Grid3dRestart { kind, base: Some(100), factor: None },
+        Grid3dRestartKind::Geometric => Grid3dRestart { kind, base: Some(100), factor: Some(2.0) },
+    }
+}
+
+/// 🎛️ The solver settings section: one activatable row per heuristic and restart kind (the current one marked), then the numeric settings as read-only rows whose edit form is the `changeSolver` command.
+pub fn solver_rows(solver: &Grid3dSolver, locale: Locale) -> UiAssemblyResult<semio_plugin::UiFixedList<semio_plugin::BuiltNode>> {
+    let mark = |current: bool| current.then(|| "✓".to_owned());
+    let mut rows = Vec::new();
+    for heuristic in Grid3dHeuristic::ALL {
+        let next = Grid3dSolver { heuristic, ..solver.clone() };
+        rows.push(semio_plugin::tree_item_with_action(format!("{WFC_GRID3D_TREE_SOLVER}.heuristic.{}", heuristic.label()), format!("{}: {}", text(locale, "Heuristic", "Heuristik"), heuristic_label(locale, heuristic)).as_str(), mark(solver.heuristic == heuristic), solver_action(&next)?)); 
+    }
+    for kind in Grid3dRestartKind::ALL {
+        let next = Grid3dSolver { restart: if solver.restart.kind == kind { solver.restart.clone() } else { restart_defaults(kind) }, ..solver.clone() };
+        rows.push(semio_plugin::tree_item_with_action(format!("{WFC_GRID3D_TREE_SOLVER}.restart.{}", kind.label()), format!("{}: {}", text(locale, "Restart", "Neustart"), restart_label(locale, kind)).as_str(), mark(solver.restart.kind == kind), solver_action(&next)?)); 
+    }
+    let unlimited = text(locale, "unlimited", "unbegrenzt");
+    rows.push(semio_plugin::tree_item_desc(format!("{WFC_GRID3D_TREE_SOLVER}.max-backtracks"), ui_label(text(locale, "Max backtracks", "Max. Rückschritte"))?, Some(solver.max_backtracks.map_or_else(|| unlimited.to_owned(), |budget| budget.to_string()))));
+    rows.push(semio_plugin::tree_item_desc(format!("{WFC_GRID3D_TREE_SOLVER}.restart-base"), ui_label(text(locale, "Restart base", "Neustart-Basis"))?, solver.restart.base.map(|base| base.to_string())));
+    rows.push(semio_plugin::tree_item_desc(format!("{WFC_GRID3D_TREE_SOLVER}.restart-factor"), ui_label(text(locale, "Restart factor", "Neustart-Faktor"))?, solver.restart.factor.map(|factor| factor.to_string())));
+    rows.push(semio_plugin::tree_item_desc(format!("{WFC_GRID3D_TREE_SOLVER}.max-attempts"), ui_label(text(locale, "Max attempts", "Max. Versuche"))?, Some(solver.max_attempts.to_string())));
+    semio_plugin::ui_node_list(rows)
+}
+//#endregion ⚙️Solver
+
 //#region 🔖️Render
 fn ui_label(value: impl AsRef<str>) -> UiAssemblyResult<Label> {
     Label::try_from(value.as_ref().to_string()).map_err(|error| PluginAssemblyError::new("ui.document", error))
@@ -133,6 +201,7 @@ pub fn render(snapshot: &Grid3dSnapshot, view: &ViewModel) -> UiAssemblyResult<s
         .window_section(&windows, WFC_GRID3D_TREE_RULES, Some(ui_label(text(locale, "Rules", "Regeln"))?), true, &snapshot.rules, |e| pick_item(rule_target_id(e), format!("{} → {}", e.tile_a_id, e.tile_b_id), Some(format!("{:?} · {}", e.direction, if e.allowed { text(locale, "Allowed", "Erlaubt") } else { text(locale, "Forbidden", "Verboten") })), "link", WFC_GRID3D_GRANULARITY_RULE))?
         .window_section(&windows, WFC_GRID3D_TREE_PINS, Some(ui_label(text(locale, "Pinned Cells", "Angeheftete Zellen"))?), true, &snapshot.pinned, |e| pick_item(pin_target_id(e), format!("({}, {}, {})", e.x, e.y, e.z), Some(e.tile_id.clone()), "pin", WFC_GRID3D_GRANULARITY_PIN))?
         .window_section(&windows, WFC_GRID3D_TREE_MASKS, Some(ui_label(text(locale, "Masked Cells", "Ausgeblendete Zellen"))?), true, &snapshot.masked, |e| pick_item(mask_target_id(e), format!("({}, {}, {})", e.x, e.y, e.z), None, "eye-off", WFC_GRID3D_GRANULARITY_MASK))?
+        .section(WFC_GRID3D_TREE_SOLVER, Some(ui_label(text(locale, "Solver", "Solver"))?), false, solver_rows(&snapshot.solver, locale)?)?
         .interaction_domain(WFC_GRID3D_CONTROLLER_ID, WFC_GRID3D_INTERACTION_ARTIFACT)?
         .build()
 }

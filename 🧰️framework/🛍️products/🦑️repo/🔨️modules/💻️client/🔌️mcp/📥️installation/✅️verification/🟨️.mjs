@@ -126,10 +126,10 @@ function record(file, definition) {
 /** 🧾️ Binds closed retained release provenance to the exact compiler executable bytes. */
 export function verifyNativeReleaseReceiptV1(text, platform, binaryDigest, bytes) {
     const value = JSON.parse(text), binary = value?.binary;
-    const closed = (object, required) => object && typeof object === "object" && !Array.isArray(object)
-        && Object.keys(object).length === required.length && required.every(key => Object.hasOwn(object, key));
+    const closed = (object, required, optional = 0) => object && typeof object === "object" && !Array.isArray(object)
+        && Object.keys(object).length === required.length + optional && required.every(key => Object.hasOwn(object, key));
     const hashes = release.required.filter(key => release.properties[key].$ref === "#/definitions/digest");
-    if (!closed(value, release.required) || value.version !== release.properties.version.const || text !== JSON.stringify(value) + "\n"
+    if (!closed(value, release.required, Object.hasOwn(value ?? {}, "grantFormat") ? 1 : 0) || (Object.hasOwn(value, "grantFormat") && !(Number.isSafeInteger(value.grantFormat) && value.grantFormat >= release.properties.grantFormat.minimum)) || value.version !== release.properties.version.const || text !== JSON.stringify(value) + "\n"
         || !hashes.every(key => digest(value[key])) || !closed(binary, release.properties.binary.required)
         || binary.name !== name(platform, layout.binaryName) || binary.sha256 !== binaryDigest || !digest(binary.sha256)
         || !Number.isSafeInteger(binary.bytes) || binary.bytes < 1 || binary.bytes !== bytes) throw refused("release source receipt binding");

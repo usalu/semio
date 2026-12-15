@@ -38,7 +38,7 @@ impl WitnessPagePlan {
             else { self.current = FragmentQuoteCursor::new(self.operation, self.generation, self.count as u8, 4096); }
             return RetainedWorkOutcome { work: 1, result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })) };
         }
-        let Some(page) = source.contiguous_at(self.offset) else { return RetainedWorkOutcome { work: 0, result: Err(invalid()) }; };
+        let Some(page) = source.retained_bytes().contiguous_at(self.offset) else { return RetainedWorkOutcome { work: 0, result: Err(invalid()) }; };
         let scalar = size_of::<FragmentQuoteCursor>() + 2 * size_of::<usize>() + 2 * size_of::<u16>() + 2 * size_of::<bool>();
         let allowed = page.len().min(self.length - self.offset).min(64).min(usize::try_from(fuel).unwrap_or(usize::MAX)).min(grant.maximum_copy_bytes.saturating_sub(scalar));
         if allowed == 0 { return none(); }

@@ -37,3 +37,11 @@ Feature: Centre-of-mass sway keyer
     Given the stance target of the walking clip as the zero-moment point and a centre of mass 0.92 m high
     When the centre of mass that realises it is read at 16 instants of the cycle
     Then every harmonic of the target is divided by one plus height over gravity times the squared angular frequency
+
+  @id-along-target
+  @level-quick
+  @mode-differential
+  Scenario: The fore-aft stance target is the mean place of the loaded anchors
+    Given the heel and ball anchors of two feet at known places along the walking direction and a ramp of 0.1 s
+    When the fore-aft stance target is read at every instant
+    Then every anchor weighs the smoothed on or off of its spans times the weight of its foot, and the target is the weighted mean of the places of the anchors, so the resultant stands over the heel at strike and over the ball at toe-off

@@ -897,6 +897,34 @@
       "en": "Origin {origin} is not retired; there is nothing to undo.",
       "de": "Ursprung {origin} ist nicht stillgelegt; es gibt nichts rückgängig zu machen."
     },
+    "park.done": {
+      "en": "Origin {origin} is parked (by {by}). Its daemon pauses follow and publish at its next pass and it no longer holds back the change-set switch of the fleet. Resume with: unpark {origin}",
+      "de": "Ursprung {origin} ist geparkt (durch {by}). Sein Daemon pausiert Folgen und Veröffentlichen beim nächsten Durchlauf und hält den Änderungssatz-Schalter der Flotte nicht mehr auf. Fortsetzen mit: unpark {origin}"
+    },
+    "park.already": {
+      "en": "Origin {origin} is parked already.",
+      "de": "Ursprung {origin} ist bereits geparkt."
+    },
+    "unpark.done": {
+      "en": "Origin {origin} is unparked: its daemon resumes follow and publish at its next pass.",
+      "de": "Ursprung {origin} ist nicht mehr geparkt: Sein Daemon setzt Folgen und Veröffentlichen beim nächsten Durchlauf fort."
+    },
+    "unpark.notparked": {
+      "en": "Origin {origin} is not parked.",
+      "de": "Ursprung {origin} ist nicht geparkt."
+    },
+    "unpark.refused": {
+      "en": "Origin {origin} stays parked: it advertises protocol {protocol} and the fleet needs {need}. Lift its code first, so that it never reads change-set marks it rejects.",
+      "de": "Ursprung {origin} bleibt geparkt: Er meldet Protokoll {protocol}, die Flotte braucht {need}. Zuerst seinen Code anheben, damit er nie Änderungssatz-Markierungen liest, die er ablehnt."
+    },
+    "error.park.origin": {
+      "en": "park needs the origin to park as its first argument, for example: park g1-m03 --reason \"old code\".",
+      "de": "park braucht den zu parkenden Ursprung als erstes Argument, zum Beispiel: park g1-m03 --reason \"alter Code\"."
+    },
+    "error.unpark.origin": {
+      "en": "unpark needs the origin to resume as its first argument, for example: unpark g1-m03.",
+      "de": "unpark braucht den fortzusetzenden Ursprung als erstes Argument, zum Beispiel: unpark g1-m03."
+    },
     "error.retire.origin": {
       "en": "retire needs the origin to retire as its first argument, for example: retire g1-m03 --reason \"left the fleet\".",
       "de": "retire braucht den stillzulegenden Ursprung als erstes Argument, zum Beispiel: retire g1-m03 --reason \"hat die Flotte verlassen\"."
@@ -945,9 +973,121 @@
       "en": "Background tiers, last pass (cost, duty cycle of one core): hot {hot}, directory sweep {sweep}, file sweep {file}, tree walk {walk}, git view {view}.",
       "de": "Hintergrundstufen, letzter Durchlauf (Kosten, Auslastung eines Kerns): heiß {hot}, Verzeichnisdurchlauf {sweep}, Dateidurchlauf {file}, Baumdurchlauf {walk}, Git-Ansicht {view}."
     },
+    "event.held-ancestor": {
+      "en": "The put of {origin} for {path} is not applied and kept in .cache/f/held-stale.jsonl: its content ({sha}) is the committed {commit} of the path, republished over newer content by a tree that never saw it. The file stays and is published again on top; an intended restore needs an explicit reassert.",
+      "de": "Der Put von {origin} für {path} wird nicht angewendet und in .cache/f/held-stale.jsonl festgehalten: sein Inhalt ({sha}) ist der festgeschriebene Stand {commit} des Pfads, über neueren Inhalt erneut veröffentlicht von einem Baum, der diesen nie sah. Die Datei bleibt und wird darauf erneut veröffentlicht; eine gewollte Wiederherstellung braucht ein ausdrückliches Reassert."
+    },
     "event.stale-put-held": {
       "en": "The put of {origin} for {path} is not applied and kept in .cache/f/held-stale.jsonl: it republishes an older content ({sha}) on an older base ({base}) while the fleet head is newer, the shape of a stale tree from a snapshot jump or an old checkout. Nothing is dropped; the content stays in the store.",
       "de": "Der Put von {origin} für {path} wird nicht angewendet und in .cache/f/held-stale.jsonl festgehalten: er veröffentlicht einen älteren Inhalt ({sha}) auf einer älteren Basis ({base}), während der Stand der Flotte neuer ist, die Form eines veralteten Baums nach einem Snapshot-Sprung oder alten Checkout. Nichts wird verworfen; der Inhalt bleibt im Speicher."
+    },
+    "relocate.start": {
+      "en": "Relocating this machine from {from} to {to} (phase {phase})",
+      "de": "Verlege diese Maschine von {from} nach {to} (Phase {phase})"
+    },
+    "relocate.done": {
+      "en": "Relocation step reached: {step}; origin {origin}, old worktree {from}, new worktree {to}.",
+      "de": "Verlegungsschritt erreicht: {step}; Ursprung {origin}, altes Arbeitsverzeichnis {from}, neues Arbeitsverzeichnis {to}."
+    },
+    "relocate.verified": {
+      "en": "The new worktree is verified ({checked} paths checked).",
+      "de": "Das neue Arbeitsverzeichnis ist geprüft ({checked} Pfade geprüft)."
+    },
+    "error.relocate.to": {
+      "en": "relocate needs --to <path>.",
+      "de": "relocate braucht --to <Pfad>."
+    },
+    "error.relocate.phase": {
+      "en": "--phase must be prepare, move, finish or all.",
+      "de": "--phase muss prepare, move, finish oder all sein."
+    },
+    "error.relocate.same-path": {
+      "en": "The new worktree is the old one.",
+      "de": "Das neue Arbeitsverzeichnis ist das alte."
+    },
+    "error.relocate.nested": {
+      "en": "One worktree lies inside the other.",
+      "de": "Ein Arbeitsverzeichnis liegt im anderen."
+    },
+    "error.relocate.not-joined": {
+      "en": "The old worktree has no machine identity (.cache/f/machine.json): it has not joined.",
+      "de": "Das alte Arbeitsverzeichnis hat keine Maschinenidentität (.cache/f/machine.json): es ist nicht beigetreten."
+    },
+    "error.relocate.target-joined": {
+      "en": "The new worktree belongs to another origin.",
+      "de": "Das neue Arbeitsverzeichnis gehört zu einem anderen Ursprung."
+    },
+    "error.relocate.running": {
+      "en": "The replica daemon of the old worktree is still running: stop its services first (nothing was moved), or wait with --wait <seconds>.",
+      "de": "Der Replica-Daemon des alten Arbeitsverzeichnisses läuft noch: stoppe zuerst seine Dienste (nichts wurde verschoben) oder warte mit --wait <Sekunden>."
+    },
+    "error.relocate.order": {
+      "en": "This phase needs the earlier phases first: prepare, then move, then finish.",
+      "de": "Diese Phase braucht zuerst die früheren Phasen: prepare, dann move, dann finish."
+    },
+    "error.relocate.unverified": {
+      "en": "The new worktree or the fleet does not agree yet: the old worktree stays as it is. Fix the cause and run finish again.",
+      "de": "Das neue Arbeitsverzeichnis oder der Verbund stimmt noch nicht überein: das alte Arbeitsverzeichnis bleibt, wie es ist. Behebe die Ursache und führe finish erneut aus."
+    },
+    "access.hint.macos": {
+      "en": "macOS asks once for the launcher: accept the prompt \"repo would like to access files in your Documents folder\" in the logged-in session, or switch it on in System Settings > Privacy & Security > Files & Folders (or Full Disk Access) for repo.",
+      "de": "macOS fragt einmal für den Launcher: bestätige die Abfrage \"repo möchte auf Dateien in deinem Ordner Dokumente zugreifen\" in der angemeldeten Sitzung oder schalte es in Systemeinstellungen > Datenschutz & Sicherheit > Dateien & Ordner (oder Voller Festplattenzugriff) für repo ein."
+    },
+    "access.hint.other": {
+      "en": "Give the account that runs the replica read and write permission on the worktree.",
+      "de": "Gib dem Konto, das die Replica ausführt, Lese- und Schreibrechte auf das Arbeitsverzeichnis."
+    },
+    "status.access.denied": {
+      "en": "worktree-access-denied: the replica cannot read {worktree} ({platform}). {hint}",
+      "de": "worktree-access-denied: die Replica kann {worktree} nicht lesen ({platform}). {hint}"
+    },
+    "status.access.waiting-for-consent": {
+      "en": "worktree-access-denied (waiting): reading {worktree} does not return; a consent prompt is probably waiting. {hint}",
+      "de": "worktree-access-denied (wartet): das Lesen von {worktree} kehrt nicht zurück; vermutlich wartet eine Abfrage auf Bestätigung. {hint}"
+    },
+    "fleet.access": {
+      "en": "{origin} cannot read its worktree {worktree} ({state}): worktree-access-denied",
+      "de": "{origin} kann sein Arbeitsverzeichnis {worktree} nicht lesen ({state}): worktree-access-denied"
+    },
+    "sets.progress.waiting": {
+      "en": "Change set {set} from {origin}: {ready} of {count} files here, waiting for {missing} (since {seconds} s).",
+      "de": "Änderungspaket {set} von {origin}: {ready} von {count} Dateien hier, wartet auf {missing} (seit {seconds} s)."
+    },
+    "sets.progress.staging": {
+      "en": "Change set {set}: staging {done} of {count} files ({bytes} bytes).",
+      "de": "Änderungspaket {set}: {done} von {count} Dateien bereitgestellt ({bytes} Bytes)."
+    },
+    "sets.progress.applying": {
+      "en": "Change set {set}: applying {count} files together.",
+      "de": "Änderungspaket {set}: {count} Dateien werden gemeinsam angewendet."
+    },
+    "sets.progress.applied": {
+      "en": "Change set {set} from {origin} applied: {count} files.",
+      "de": "Änderungspaket {set} von {origin} angewendet: {count} Dateien."
+    },
+    "sets.escalated": {
+      "en": "Change set {set} from {origin} is still incomplete after {seconds} s: {missing} files are missing and are requested again. Nothing of it was applied.",
+      "de": "Änderungspaket {set} von {origin} ist nach {seconds} s noch unvollständig: {missing} Dateien fehlen und werden erneut angefordert. Nichts davon wurde angewendet."
+    },
+    "sets.abandoned": {
+      "en": "Change set {set} from {origin} was given up after {seconds} s: {missing} files never arrived, so its files are applied one by one. Check the tree before building.",
+      "de": "Änderungspaket {set} von {origin} wurde nach {seconds} s aufgegeben: {missing} Dateien kamen nie an, die übrigen werden einzeln angewendet. Prüfe den Baum vor dem Bauen."
+    },
+    "sets.veto": {
+      "en": "Change set {set} from {origin} is held by the gate: {reason}.",
+      "de": "Änderungspaket {set} von {origin} wird vom Gate zurückgehalten: {reason}."
+    },
+    "sets.cancel.staging": {
+      "en": "Change set {set} cancelled while staging: nothing was applied and the staged copies are removed.",
+      "de": "Änderungspaket {set} beim Bereitstellen abgebrochen: nichts wurde angewendet, die bereitgestellten Kopien sind entfernt."
+    },
+    "sets.cancel.applying": {
+      "en": "Change set {set} was being applied when the stop came: the remaining files are applied before stopping, so the set lands whole.",
+      "de": "Änderungspaket {set} wurde angewendet, als der Stopp kam: die übrigen Dateien werden noch angewendet, damit das Paket ganz ankommt."
+    },
+    "sets.cancel.rolled-back": {
+      "en": "Change set {set} failed at {path} and was rolled back: none of its files changed.",
+      "de": "Änderungspaket {set} scheiterte bei {path} und wurde zurückgerollt: keine seiner Dateien hat sich geändert."
     }
   }
 }

@@ -1,12 +1,12 @@
 /** 🧲️ A drag the host previews itself (the meta layer's `localDrag`): the marquee and lasso paint in the canvas frame of the pointer, no press and no move
  * reach the app, the one release carries the whole path, and the pointer events of one frame cost one paint.
  *   1. a declared drag sends NOTHING on press and on every move, and ONE `canvasPointerUp { path }` on release;
- *   2. a rectangle sends its two corners, a lasso its polyline decimated to the cap, press and release kept;
+ *   2. a rectangle sends its two corners, a lasso its whole polyline, press and release kept;
  *   3. a cancel sends nothing and frees the lane;
  *   4. N moves (or N gumball ghosts) of one frame paint once, in the next animation frame;
  *   5. the preview paints the rectangle and the polygon in screen pixels. */
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { CANVAS_LOCAL_DRAG_PATH_MAX, createFrameCoalescer, decimatePath, localDragPath, type CanvasPointerDispatch } from "../../👆️pointer-lane/🟦️.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createFrameCoalescer, localDragPath, type CanvasPointerDispatch } from "../../👆️pointer-lane/🟦️.ts";
 import { drawLocalDrag } from "../../🖍️layer-paint/🟦️.ts";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 
@@ -38,6 +38,8 @@ function localSession(shape: "rectangle" | "lasso", dispatch: CanvasPointerDispa
 afterEach(() => vi.unstubAllGlobals());
 
 describe("a drag the host previews itself", () => {
+  beforeEach(() => { frames(); });
+
   it("sends nothing for the press and the moves and one release carrying the rectangle's corners", async () => {
     const { sent, dispatch } = receiver();
     const live = localSession("rectangle", dispatch);
@@ -122,15 +124,10 @@ describe("a drag the host previews itself", () => {
 });
 
 describe("the local drag path", () => {
-  it("keeps a rectangle to its two corners and decimates a long lasso evenly with both ends kept", () => {
+  it("keeps a rectangle to its two corners and a long lasso as every ordered sample", () => {
     expect(localDragPath("rectangle", [[1, 1], [5, 5], [9, 9]])).toEqual([[1, 1], [9, 9]]);
     const long = Array.from({ length: 5000 }, (_, index) => [index, index] as const);
-    const lasso = localDragPath("lasso", long);
-    expect(lasso).toHaveLength(CANVAS_LOCAL_DRAG_PATH_MAX);
-    expect(lasso[0]).toEqual([0, 0]);
-    expect(lasso.at(-1)).toEqual([4999, 4999]);
-    expect(lasso.map(([x]) => x)).toEqual([...lasso.map(([x]) => x)].sort((left, right) => left - right));
-    expect(decimatePath([1, 2, 3], 512)).toEqual([1, 2, 3]);
+    expect(localDragPath("lasso", long)).toEqual(long);
   });
 
   it("collapses requests into one run per frame and can flush or cancel it", () => {
@@ -150,6 +147,8 @@ describe("the local drag path", () => {
     frame.cancel();
     queued.splice(0).forEach((callback) => callback());
     expect(run).toHaveBeenCalledTimes(2);
+    frame.flush();
+    expect(run).toHaveBeenCalledTimes(3);
   });
 
   it("paints the rectangle and the lasso polygon in screen pixels", () => {

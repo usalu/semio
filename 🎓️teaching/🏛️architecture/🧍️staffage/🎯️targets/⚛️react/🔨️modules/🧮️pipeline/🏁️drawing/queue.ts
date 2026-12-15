@@ -3,28 +3,51 @@ import { packedAsset } from "../../📚️catalog/🗜️payload/🟦️.ts";
 import { drawFigure, type Drawing, type DrawingReply, type DrawingRequest } from "./🟦️.ts";
 
 type AssetReference = { readonly id: number; count: number };
-type Lease = { readonly asset: Asset; readonly reference: AssetReference; readonly options: DepictionOptions; readonly wrapLoops: boolean; readonly receive: (drawing: Drawing, query: EvaluationQuery) => void; readonly fail: (error: Error) => void; key: string };
+type Lease = { readonly asset: Asset; readonly reference: AssetReference; readonly options: DepictionOptions; readonly wrapLoops: boolean; readonly receive: (drawing: Drawing, query: EvaluationQuery) => void; readonly fail: (error: Error) => void; readonly rank: () => number; key: string };
 type Work = { readonly query: EvaluationQuery; readonly lease: Lease; readonly id: number };
 type DrawingPort = { postMessage(request: DrawingRequest): void; terminate(): void; onmessage: ((event: MessageEvent<DrawingReply>) => void) | null; onerror: ((event: ErrorEvent) => void) | null };
+type Slot = { readonly port: DrawingPort; active: Work | null; readonly shipped: Set<number> };
 
 /** 🪢️ A mounted drawing target and its coalescing submission port. */
 export type DrawingLease = { readonly request: (query: EvaluationQuery) => void; readonly cancelPending: () => void; readonly release: () => void };
 
-/** 📭️ A single-worker mailbox. It keeps one latest pending request per target and lets each active reply paint before advancing the queue. */
+/** 🏊️ The logical cores the page leaves to everything else, and the most drawing workers it starts. */
+export const DRAWING_POOL = { reserve: 2, cap: 4 } as const;
+
+/** 🧮️ How many drawing workers a machine of `cores` logical cores gets: all but the reserve, at least one, at most the cap; one when the machine does not say. */
+export function drawingPoolSize(cores: number | undefined): number {
+  return cores === undefined || !Number.isFinite(cores) ? 1 : Math.min(DRAWING_POOL.cap, Math.max(1, Math.floor(cores) - DRAWING_POOL.reserve));
+}
+
+/** ⚙️ How a queue grows: `spawn` starts one more worker when every started one is busy and fewer than `size` run. */
+export type DrawingPoolOptions = { readonly size?: number; readonly spawn?: () => DrawingPort | null };
+
+/** 📭️ A mailbox over a pool of workers. It keeps one latest pending request per target, hands the best-ranked one (nearest to the reader first) to a free worker, ships an asset to a worker when that worker first draws it, and lets each reply paint before it advances. */
 export class DrawingQueue {
   #sequence = 0;
-  #active: Work | null = null;
-  #port: DrawingPort | null;
+  readonly #slots: Slot[] = [];
   readonly #leases = new Map<number, Lease>();
   readonly #assets = new WeakMap<Asset, AssetReference>();
   readonly #pending = new Map<number, Work>();
+  readonly #size: number;
+  #spawn: (() => DrawingPort | null) | null;
+  #lives = true;
 
-  constructor(port: DrawingPort, readonly empty: () => void) {
-    this.#port = port;
+  readonly empty: () => void;
+  constructor(ports: DrawingPort | readonly DrawingPort[], empty: () => void, pool: DrawingPoolOptions = {}) {
+    this.empty = empty;
+    for (const port of Array.isArray(ports) ? ports : [ports as DrawingPort]) this.#adopt(port);
+    this.#spawn = pool.spawn ?? null;
+    this.#size = Math.max(this.#slots.length, pool.size ?? 1);
+  }
+
+  #adopt(port: DrawingPort): Slot {
+    const slot: Slot = { port, active: null, shipped: new Set() };
+    this.#slots.push(slot);
     port.onmessage = ({ data }) => {
-      const active = this.#active;
+      const active = slot.active;
       if (active?.id !== data.lease) return;
-      this.#active = null;
+      slot.active = null;
       if (this.#leases.has(data.lease)) {
         if ("drawing" in data) active.lease.receive(data.drawing, active.query);
         else active.lease.fail(new Error(data.error));
@@ -33,22 +56,30 @@ export class DrawingQueue {
     };
     port.onerror = () => {
       port.terminate();
-      this.#port = null;
-      if (this.#active && !this.#pending.has(this.#active.id)) this.#pending.set(this.#active.id, this.#active);
-      this.#active = null;
+      this.#slots.splice(this.#slots.indexOf(slot), 1);
+      if (slot.active && this.#leases.has(slot.active.id) && !this.#pending.has(slot.active.id)) this.#pending.set(slot.active.id, slot.active);
+      slot.active = null;
+      if (this.#slots.length === 0) this.#spawn = null;
       this.#flush();
     };
+    return slot;
   }
 
-  retain(asset: Asset, options: DepictionOptions, wrapLoops: boolean, receive: Lease["receive"], fail: Lease["fail"]): DrawingLease {
+  #ship(slot: Slot, asset: Asset, reference: AssetReference): void {
+    if (slot.shipped.has(reference.id)) return;
+    slot.shipped.add(reference.id);
+    const packed = packedAsset(asset);
+    slot.port.postMessage(packed === undefined ? { kind: "asset", id: reference.id, asset } : { kind: "packed", id: reference.id, packed });
+  }
+
+  retain(asset: Asset, options: DepictionOptions, wrapLoops: boolean, receive: Lease["receive"], fail: Lease["fail"], rank: () => number = () => 0): DrawingLease {
     let reference = this.#assets.get(asset);
     if (!reference) {
       this.#assets.set(asset, (reference = { id: ++this.#sequence, count: 0 }));
-      const packed = packedAsset(asset);
-      this.#port?.postMessage(packed === undefined ? { kind: "asset", id: reference.id, asset } : { kind: "packed", id: reference.id, packed });
+      if (this.#slots[0]) this.#ship(this.#slots[0], asset, reference);
     }
     reference.count++;
-    const lease: Lease = { asset, reference, options, wrapLoops, receive, fail, key: "" };
+    const lease: Lease = { asset, reference, options, wrapLoops, receive, fail, rank, key: "" };
     const id = ++this.#sequence;
     this.#leases.set(id, lease);
     return {
@@ -68,49 +99,89 @@ export class DrawingQueue {
         this.#pending.delete(id);
         if (--reference.count === 0) {
           this.#assets.delete(asset);
-          this.#port?.postMessage({ kind: "release", id: reference.id });
+          for (const slot of this.#slots) if (slot.shipped.delete(reference.id)) slot.port.postMessage({ kind: "release", id: reference.id });
         }
-        if (this.#leases.size === 0) {
-          this.#port?.terminate();
-          this.#port = null;
-          this.#active = null;
+        if (this.#leases.size === 0 && this.#lives) {
+          for (const slot of this.#slots) slot.port.terminate();
+          this.#slots.length = 0;
+          this.#lives = false;
           this.empty();
         }
       },
     };
   }
 
+  #best(): Work | null {
+    let best: Work | null = null;
+    let top = -Infinity;
+    for (const work of this.#pending.values()) {
+      const rank = work.lease.rank();
+      if (rank > top) { top = rank; best = work; }
+    }
+    return best;
+  }
+
+  #idle(work: Work): Slot | null {
+    let free: Slot | null = null;
+    for (const slot of this.#slots) {
+      if (slot.active) continue;
+      if (slot.shipped.has(work.lease.reference.id)) return slot;
+      free ??= slot;
+    }
+    if (free === null && this.#spawn !== null && this.#slots.length < this.#size) {
+      const port = this.#spawn();
+      if (port === null) this.#spawn = null;
+      else return this.#adopt(port);
+    }
+    return free;
+  }
+
   #flush(): void {
-    if (this.#active) return;
-    for (const [id, work] of this.#pending) {
-      this.#pending.delete(id);
+    if (!this.#lives) return;
+    for (;;) {
+      const work = this.#best();
+      if (work === null) return;
+      if (this.#slots.length === 0 && this.#spawn === null) {
+        this.#pending.delete(work.id);
+        const { query, lease } = work;
+        try {
+          lease.receive(drawFigure(lease.asset, lease.options, query, lease.wrapLoops), query);
+        } catch (error) {
+          lease.fail(error instanceof Error ? error : new Error(String(error)));
+        }
+        continue;
+      }
+      const slot = this.#idle(work);
+      if (slot === null) return;
+      this.#pending.delete(work.id);
+      slot.active = work;
       const { query, lease } = work;
-      if (this.#port) {
-        this.#active = work;
-        this.#port.postMessage({ kind: "draw", id: lease.reference.id, lease: id, options: lease.options, query, wrapLoops: lease.wrapLoops });
-        return;
-      }
-      try {
-        lease.receive(drawFigure(lease.asset, lease.options, query, lease.wrapLoops), query);
-      } catch (error) {
-        lease.fail(error instanceof Error ? error : new Error(String(error)));
-      }
+      this.#ship(slot, lease.asset, lease.reference);
+      slot.port.postMessage({ kind: "draw", id: lease.reference.id, lease: work.id, options: lease.options, query, wrapLoops: lease.wrapLoops });
     }
   }
 }
 
 let queue: DrawingQueue | null = null;
 
-/** 🧵️ Retains a target on the browser's shared drawing worker. */
-export function retainDrawing(asset: Asset, options: DepictionOptions, wrapLoops: boolean, receive: Lease["receive"], fail: Lease["fail"]): DrawingLease | null {
+/** 🧵️ Retains a target on the browser's shared pool of drawing workers; `rank` says how near the reader the target is (higher is served first). */
+export function retainDrawing(asset: Asset, options: DepictionOptions, wrapLoops: boolean, receive: Lease["receive"], fail: Lease["fail"], rank?: () => number): DrawingLease | null {
   if (typeof Worker !== "function") return null;
   if (queue === null) {
     try {
-      const port = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
-      queue = new DrawingQueue(port, () => { queue = null; });
+      const spawn = (): DrawingPort | null => {
+        try {
+          return new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+        } catch {
+          return null;
+        }
+      };
+      const first = spawn();
+      if (first === null) return null;
+      queue = new DrawingQueue(first, () => { queue = null; }, { size: drawingPoolSize(globalThis.navigator?.hardwareConcurrency), spawn });
     } catch {
       return null;
     }
   }
-  return queue.retain(asset, options, wrapLoops, receive, fail);
+  return queue.retain(asset, options, wrapLoops, receive, fail, rank);
 }

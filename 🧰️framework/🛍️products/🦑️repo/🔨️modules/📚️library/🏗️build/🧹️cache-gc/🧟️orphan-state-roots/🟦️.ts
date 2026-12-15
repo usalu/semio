@@ -52,7 +52,7 @@ export type OrphanStateRootPortsV1=Readonly<{
  holders(mounts:readonly string[]):Promise<number|null>;
  consumers(root:string):OrphanStateRootConsumersV1;
  newestWrite(root:string,skip:ReadonlySet<string>,depth:number|null):number;
- detach(device:string,force:boolean):Promise<boolean>;
+ detach(device:string,force:boolean,image:string):Promise<boolean>;
  remove(root:string):void;
  trash(base:string,prefix:string,minutes:number):readonly string[];
  purge(path:string):void;
@@ -84,9 +84,9 @@ export async function sweepOrphanStateRootsV1(ports:OrphanStateRootPortsV1,optio
   let failed=false;
   for(const image of images){
    if(image.device===undefined){failed=true;break;}
-   if(await ports.detach(image.device,false))continue;
+   if(await ports.detach(image.device,false,image.image))continue;
    const again=await ports.holders(image.mounts);
-   if(again!==0||!await ports.detach(image.device,true)){failed=true;break;}
+   if(again!==0||!await ports.detach(image.device,true,image.image)){failed=true;break;}
   }
   if(failed){rows.push({root,images:images.length,result:"failed",reason:"detach-failed"});continue;}
   const after=await ports.attached();
@@ -179,7 +179,7 @@ export function realOrphanStateRootPortsV1(options:Readonly<{signal?:AbortSignal
   return{links:linksIntoV1(root,P.consumers.linkDirectories.map(row=>place(row,places))),pointers:pointersToV1(root,home,now),leases:leasesNamingV1(root,P.consumers.leaseDirectories.map(row=>place(row,places)),now)};
  },
   newestWrite:(root,skip,depth)=>newestWriteV1(root,skip,P.entryBudget,depth),
-  detach:(device,force)=>images.detach(device,force),
+  detach:(device,force,image)=>images.detach(device,force,image),
   remove:root=>{const trash=join(dirname(root),P.trashPrefix+basename(root)+"-"+Date.now());renameSync(root,trash);void rm(trash,{recursive:true,force:true}).catch(()=>{});},
   trash:(base,prefix,minutes)=>{try{return readdirSync(base).filter(name=>name.startsWith(prefix)&&Date.now()-statSync(join(base,name)).mtimeMs>=minutes*60000).map(name=>join(base,name));}catch{return[];}},
   purge:path=>{void rm(path,{recursive:true,force:true}).catch(()=>{});},

@@ -1,0 +1,145 @@
+--- /Volumes/semio-store/v1/blobs/2d/2d57e046deee681a14a719e1e0a0ee67160698d57d80c96a7c6d2fd793ec5dfb	2026-12-14 12:33:52
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json	2026-12-14 12:39:33
+@@ -3955,6 +3955,142 @@
+    "extra": 0,
+    "files": 10,
+    "reason": "register"
++  }
++ ],
++ "unprovenReverts": [
++  {
++   "name": "a daemon that starts with a register row written from the manifest and older known bytes does not publish them",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": true,
++   "row": {
++    "mtimeMs": 0,
++    "seenMs": null
++   },
++   "fileMtimeMs": 5000,
++   "stale": true
++  },
++  {
++   "name": "a file without any register row whose content is a known earlier version is stale",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": true,
++   "row": null,
++   "fileMtimeMs": 5000,
++   "stale": true
++  },
++  {
++   "name": "a verified row and a write after it prove a deliberate revert to an earlier version",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": true,
++   "row": {
++    "mtimeMs": 1000,
++    "seenMs": 2000
++   },
++   "fileMtimeMs": 5000,
++   "stale": false
++  },
++  {
++   "name": "a verified row and a file that was not written since stays stale",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": true,
++   "row": {
++    "mtimeMs": 5000,
++    "seenMs": 6000
++   },
++   "fileMtimeMs": 5000,
++   "stale": true
++  },
++  {
++   "name": "new content is an edit whatever the row",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": false,
++   "row": {
++    "mtimeMs": 0,
++    "seenMs": null
++   },
++   "fileMtimeMs": 5000,
++   "stale": false
++  },
++  {
++   "name": "content equal to the head is no revert",
++   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "known": true,
++   "row": {
++    "mtimeMs": 0,
++    "seenMs": null
++   },
++   "fileMtimeMs": 5000,
++   "stale": false
++  },
++  {
++   "name": "a path without a head has nothing to revert",
++   "head": null,
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "known": true,
++   "row": null,
++   "fileMtimeMs": 5000,
++   "stale": false
+   }
++ ],
++ "incomingFates": [
++  {
++   "name": "a file equal to its register row takes the head",
++   "retired": false,
++   "differs": false,
++   "same": false,
++   "base": false,
++   "older": false,
++   "fate": "apply"
++  },
++  {
++   "name": "the same content needs no write",
++   "retired": false,
++   "differs": false,
++   "same": true,
++   "base": false,
++   "older": false,
++   "fate": "keep"
++  },
++  {
++   "name": "a file equal to a known base takes the head",
++   "retired": false,
++   "differs": true,
++   "same": false,
++   "base": true,
++   "older": false,
++   "fate": "apply"
++  },
++  {
++   "name": "an older copy is kept in lost before the head is written over it",
++   "retired": true,
++   "differs": true,
++   "same": false,
++   "base": false,
++   "older": true,
++   "fate": "lost-apply"
++  },
++  {
++   "name": "an unpublished local edit of a retired origin is merged or held and kept, never overwritten silently",
++   "retired": true,
++   "differs": true,
++   "same": false,
++   "base": false,
++   "older": false,
++   "fate": "merge-or-hold"
++  },
++  {
++   "name": "a published local edit of a live origin is merged or held and kept",
++   "retired": false,
++   "differs": true,
++   "same": false,
++   "base": false,
++   "older": false,
++   "fate": "merge-or-hold"
++  }
+  ]
+ }

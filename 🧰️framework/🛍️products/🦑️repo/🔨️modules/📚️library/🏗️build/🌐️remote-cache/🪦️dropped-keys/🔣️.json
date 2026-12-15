@@ -1,0 +1,14 @@
+{
+ "description": "Vectors of the miss classification of the cache server: a lookup that finds nothing is `stale` when an entry was there but a blob of it was gone, `evicted` when the retention dropped the key (and the server still remembers it), else `new`; the memory keeps the most recent keys only.",
+ "beschreibung": "Vektoren der Fehlschlag-Einordnung des Cache-Servers: Eine Suche ohne Treffer ist `stale`, wenn ein Eintrag da war, aber ein Blob davon fehlte, `evicted`, wenn die Aufbewahrung den Schluessel verworfen hat (und der Server ihn noch kennt), sonst `new`; das Gedaechtnis haelt nur die juengsten Schluessel.",
+ "limit": 3,
+ "cases": [
+  {"label": "an unknown key is new", "steps": [], "ask": "a", "present": false, "blobGone": false, "expected": "new"},
+  {"label": "a dropped key is evicted", "steps": ["a"], "ask": "a", "present": false, "blobGone": false, "expected": "evicted"},
+  {"label": "an entry whose blob left is stale, dropped or not", "steps": ["a"], "ask": "a", "present": true, "blobGone": true, "expected": "stale"},
+  {"label": "the oldest key is forgotten once the limit is passed", "steps": ["a","b","c","d"], "ask": "a", "present": false, "blobGone": false, "expected": "new"},
+  {"label": "the newest keys are remembered", "steps": ["a","b","c","d"], "ask": "d", "present": false, "blobGone": false, "expected": "evicted"},
+  {"label": "a key dropped twice keeps its place of the second time", "steps": ["a","b","a","c","d"], "ask": "a", "present": false, "blobGone": false, "expected": "evicted"},
+  {"label": "a key that is present is no miss at all", "steps": ["a"], "ask": "a", "present": true, "blobGone": false, "expected": null}
+ ]
+}

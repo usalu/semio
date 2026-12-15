@@ -23,7 +23,7 @@ async fn envelope(id: &str, deps: &[&str], actor: &str, document: &protocol::Art
     protocol::MutationEnvelope {
         mutation_id: protocol::MutationId(id.to_string()),
         document_id: document.clone(),
-        actor: protocol::ActorId(actor.to_string()),
+        actor: protocol::ActorId(actor.to_string().into()),
         dependencies: deps.iter().map(|dep| protocol::MutationId((*dep).to_string())).collect(),
         observed: None,
         target: Vec::new(),
@@ -76,7 +76,7 @@ async fn artifact_submit_item_cap_plus_one_and_nested_bytes_plus_one_return_owne
     assert!(artifact_submit_credit(&rejected).is_err());
 
     let mut oversize = envelope("credit-oversize", &[], "credit-actor", &document, &[("x", serde_json::json!(1))]).await;
-    oversize.diff.payload = vec![0; ARTIFACT_SUBMIT_OPERATION_BYTES as usize + 1];
+    oversize.diff.payload = protocol::CausalPayload::try_from_slice(&vec![0; ARTIFACT_SUBMIT_OPERATION_BYTES as usize + 1]).unwrap();
     assert!(artifact_submit_credit(&db_artifact_contract::CommandBatch::unadmitted_envelopes_for_law(vec![oversize])).is_err());
 }
 

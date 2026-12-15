@@ -12,6 +12,7 @@
           "reservedMegabytes": 3584,
           "admittedAtMs": 900000,
           "observedMegabytes": 127,
+          "priority": "interactive",
           "pid": 12345,
           "startMs": 1,
           "bootAtMs": 800000
@@ -35,6 +36,7 @@
           "reservedMegabytes": 3584,
           "admittedAtMs": 900000,
           "observedMegabytes": 127,
+          "priority": "interactive",
           "pid": 12345,
           "startMs": 1,
           "bootAtMs": 1000
@@ -58,6 +60,7 @@
           "reservedMegabytes": 3584,
           "admittedAtMs": 900000,
           "observedMegabytes": 127,
+          "priority": "interactive",
           "pid": 12345,
           "startMs": 1,
           "bootAtMs": 800000
@@ -81,6 +84,7 @@
           "reservedMegabytes": 3584,
           "admittedAtMs": 900000,
           "observedMegabytes": 127,
+          "priority": "interactive",
           "pid": 12345,
           "startMs": 1,
           "bootAtMs": 800000
@@ -104,6 +108,7 @@
           "reservedMegabytes": 3584,
           "admittedAtMs": 900000,
           "observedMegabytes": 127,
+          "priority": "interactive",
           "pid": 12345,
           "startMs": 1,
           "bootAtMs": 680000
@@ -127,6 +132,7 @@
           "reservedMegabytes": 3584,
           "admittedAtMs": 900000,
           "observedMegabytes": 127,
+          "priority": "interactive",
           "pid": 12345,
           "startMs": 1,
           "bootAtMs": 679999
@@ -150,6 +156,7 @@
           "reservedMegabytes": 3584,
           "admittedAtMs": 900000,
           "observedMegabytes": 127,
+          "priority": "interactive",
           "pid": 12345,
           "startMs": 1,
           "bootAtMs": 800000
@@ -173,6 +180,7 @@
           "reservedMegabytes": 3584,
           "admittedAtMs": 900000,
           "observedMegabytes": 127,
+          "priority": "interactive",
           "pid": 12345,
           "startMs": 1,
           "bootAtMs": 800000
@@ -196,6 +204,7 @@
           "reservedMegabytes": 3584,
           "admittedAtMs": 900000,
           "observedMegabytes": 127,
+          "priority": "interactive",
           "pid": 12345,
           "startMs": 1,
           "bootAtMs": 800000
@@ -219,6 +228,7 @@
           "reservedMegabytes": 3584,
           "admittedAtMs": 900000,
           "observedMegabytes": 127,
+          "priority": "interactive",
           "pid": 12345,
           "startMs": 1,
           "bootAtMs": 800000
@@ -242,6 +252,7 @@
           "reservedMegabytes": 3584,
           "admittedAtMs": 900000,
           "observedMegabytes": 127,
+          "priority": "interactive",
           "pid": 12345,
           "startMs": 1,
           "bootAtMs": 800000

@@ -47,6 +47,10 @@ pub use pack_writer::*;
 mod pack_reader_and_recovery;
 pub use pack_reader_and_recovery::*;
 
+#[path = "🔌️byte-source/🦀️.rs"]
+mod byte_source;
+pub use byte_source::ByteSourceReader;
+
 //#region 🔖️Verify
 /// 🛡️ The exact shared Pack verification policy controls CRC and content hash checks.
 pub use semio_framework_replication_codec::PackVerificationLevel as VerificationLevel;

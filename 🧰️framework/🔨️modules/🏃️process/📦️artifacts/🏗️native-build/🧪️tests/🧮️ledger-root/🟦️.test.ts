@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {test,expect} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {join,resolve} from "node:path";
@@ -7,7 +8,7 @@ import fixture from "./🔣️.json";
 import {withCargoArtifactPlanV1} from "../../🟦️.ts";
 
 test("artifact ledger follows its owner rather than its captured source",async()=>{
- const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Ticket output required");const root=mkdtempSync(join(resolve(base),"l"));const key="SEMIO_MACHINE_STATE_DIRECTORY",saved=process.env[key];
+ const base=hermeticScratchRootV1("native-build");if(!base)throw Error("Ticket output required");const root=mkdtempSync(join(resolve(base),"l"));const key="SEMIO_MACHINE_STATE_DIRECTORY",saved=process.env[key];
  const oracle=new Database(":memory:");
  try{expect(new Ajv({strict:true}).validate({type:"object",required:["version","cases"],properties:{version:{const:1},cases:{type:"array",minItems:4,items:{type:"object",required:["id","source","owner","state","expected"],properties:{id:{type:"string"},source:{type:"string"},owner:{type:"string"},state:{type:["string","null"]},expected:{type:"string"}},additionalProperties:false}}},additionalProperties:false},fixture)).toBe(true);
  for(const row of fixture.cases){const dir=join(root,row.id),source=join(dir,row.source),owner=join(dir,row.owner);mkdirSync(source,{recursive:true});if(row.state)process.env[key]=join(root,"s");else delete process.env[key];

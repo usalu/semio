@@ -54,7 +54,7 @@ test("owned command cancellation and UTF-8 reports match independent Node execut
   const root = mkdtempSync(resolve(artifactParent, "owned-reports-")), module = resolve(root, "owner.mjs");
   const { createRequire } = await import("node:module"), { spawnSync } = await import("node:child_process");
   const bundled = await createRequire(import.meta.url)("esbuild").build({entryPoints:[owner],bundle:true,write:false,platform:"node",format:"esm",metafile:true,logLevel:"silent"});
-  const neutralValidator="🧰️framework/🔨️modules/🧬️schema/✅️validator/🟦️.ts";expect(Object.keys(bundled.metafile.inputs)).toContain(neutralValidator);const neutralOwners=["🧰️framework/🔨️modules/🧬️schema/✅️validator/","🧰️framework/🔨️modules/🧬️schema/📄️source/🔗️closure/","🧰️framework/🔨️modules/🎒️pack/🔤️json/","🧰️framework/🔨️modules/⚙️runtime/","🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/","🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/","🧰️framework/📦️packages/🟦️typescript/📁️filesystem/🧾️observation/📁️descriptor/","🧰️framework/📦️packages/🟦️typescript/⚙️runtime/"];expect(Object.keys(bundled.metafile.inputs).every((path:string)=>path.startsWith("🧰️framework/🔨️modules/🏃️process/")||neutralOwners.some(prefix=>path.startsWith(prefix)))).toBe(true);
+  const neutralValidator="🧰️framework/🔨️modules/🧬️schema/✅️validator/🟦️.ts";expect(Object.keys(bundled.metafile.inputs)).toContain(neutralValidator);const neutralOwners=["🧰️framework/🔨️modules/🧬️schema/✅️validator/","🧰️framework/🔨️modules/🧬️schema/📄️source/🔗️closure/","🧰️framework/🔨️modules/🎒️pack/🔤️json/","🧰️framework/🔨️modules/⏳️async/🔔️event-wait/","🧰️framework/🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/","🧰️framework/🔨️modules/⚙️runtime/","🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/","🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/","🧰️framework/📦️packages/🟦️typescript/📁️filesystem/🧾️observation/📁️descriptor/","🧰️framework/📦️packages/🟦️typescript/⚙️runtime/"];expect(Object.keys(bundled.metafile.inputs).every((path:string)=>path.startsWith("🧰️framework/🔨️modules/🏃️process/")||neutralOwners.some(prefix=>path.startsWith(prefix)))).toBe(true);
   writeFileSync(module, bundled.outputFiles[0].text);
   const run = async (api: any, executable: string, row: any): Promise<any> => {
     const marker = resolve(root, row.mode + ".txt"), controller = new AbortController(), lines: string[] = [];
@@ -136,9 +136,10 @@ test("owned timeout and stop drain descendant-created groups and inherited pipes
       for (const implementation of ["tree-kill", "owned"] as const) {
         let pids: number[] = [], settled = false, failure = "", oracle: ReturnType<typeof spawn> | undefined, work: Promise<void> | undefined;
         const controller = new AbortController();
+        let seen!: () => void; const seenReady = new Promise<void>(accept => { seen = accept; });
         const ready = (line: string): void => {
           if (!line.startsWith("READY ")) return;
-          const value = JSON.parse(line.slice(6)); pids = [value.root, value.descendant];
+          const value = JSON.parse(line.slice(6)); pids = [value.root, value.descendant]; seen();
           if (process.platform !== "win32") {
             const groups = spawnSync("ps", ["-o", "pgid=", "-p", pids.join(",")], { encoding: "utf8" }).stdout.trim().split(/\s+/).map(Number);
             expect(new Set(groups).size).toBe(2);
@@ -156,6 +157,7 @@ test("owned timeout and stop drain descendant-created groups and inherited pipes
             work = new Promise<void>(accept => oracle!.once("close", () => { settled = true; failure = row.expected.reason; accept(); }));
           }
           await Promise.race([work, Bun.sleep(row.settleMs)]);
+          await Promise.race([seenReady, Bun.sleep(row.settleMs)]);
           for (let attempt = 0; attempt < 20 && pids.some(alive); attempt++) await Bun.sleep(25);
           const result = { settled, survivors: pids.filter(alive).length, unrelatedAlive: alive(unrelated.pid!), reason: failure.includes(row.expected.reason) ? row.expected.reason : failure };
           expect(pids.length).toBe(2);

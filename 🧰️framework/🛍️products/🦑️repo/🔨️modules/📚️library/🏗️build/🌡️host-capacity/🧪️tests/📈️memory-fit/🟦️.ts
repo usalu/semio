@@ -20,7 +20,7 @@ function simulate(policy:HostCapacityPolicyV1,learned:boolean,rows:readonly Trac
  const scaled=scaleHostRequestV1(policy,base,estimate.ratioBasisPoints,TOTAL-2048),request:HostRequestV1=learned?rampHostRequestV1(base,scaled,estimate):scaled;
  let state=seed;const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
  const runs=Array.from({length:count},()=>{const row=draw[Math.floor(random()*draw.length)]!;return {peak:row.ratio*DEFAULT/10000,ttp:row.active,duration:row.active+30000};});
- const waiters=runs.map((_,index)=>({request:{...request,id:`req${String(index).padStart(6,"0")}`},arrivedAtMs:index,pid:1}));
+ const waiters=runs.map((_,index)=>({request:{...request,id:`req${String(index).padStart(6,"0")}`},arrivedAtMs:index,pid:1,startMs:1}));
  const started=new Map<string,number>(),waiting=new Set(waiters.map(row=>row.request.id));
  const real=(index:number,at:number)=>runs[index]!.peak*(0.2+0.8*Math.min(1,(at-started.get(waiters[index]!.request.id)!)/runs[index]!.ttp));
  let grants:HostGrantV1[]=[],finished=0,minFree=Infinity,ramping=0,concurrent=0;
@@ -35,7 +35,7 @@ function simulate(policy:HostCapacityPolicyV1,learned:boolean,rows:readonly Trac
   for(const decision of evaluateHostCapacityV1(policy,host,grants,queue,now).decisions)if(decision.verdict==="admit"){
    const waiter=waiters.find(row=>row.request.id===decision.id)!;waiting.delete(decision.id);started.set(decision.id,now);
    if(waiter.request.rampSlot===true)ramping=Math.max(ramping,1+grants.filter(grant=>grant.rampSlot===true&&now-grant.admittedAtMs<(grant.rampMilliseconds??policy.memory.rampMilliseconds)&&!(policy.memory.rampIdleAfterMilliseconds!==undefined&&policy.memory.rampIdleObservedBasisPoints!==undefined&&now-grant.admittedAtMs>=policy.memory.rampIdleAfterMilliseconds&&typeof grant.observedMegabytes==="number"&&grant.observedMegabytes*10000<grant.reservedMegabytes*policy.memory.rampIdleObservedBasisPoints)).length);
-   grants.push({id:decision.id,operation:"run",jobs:decision.jobs,cpu:decision.jobs,reservedMegabytes:decision.reservedMegabytes,admittedAtMs:now,observedMegabytes:null,pid:1,bootAtMs:0,...waiter.request.rampMilliseconds===undefined?{}:{rampMilliseconds:waiter.request.rampMilliseconds},...waiter.request.rampSlot===undefined?{}:{rampSlot:waiter.request.rampSlot}});
+   grants.push({id:decision.id,operation:"run",jobs:decision.jobs,cpu:decision.jobs,reservedMegabytes:decision.reservedMegabytes,admittedAtMs:now,observedMegabytes:null,pid:1,startMs:1,bootAtMs:0,...waiter.request.rampMilliseconds===undefined?{}:{rampMilliseconds:waiter.request.rampMilliseconds},...waiter.request.rampSlot===undefined?{}:{rampSlot:waiter.request.rampSlot}});
   }
  }
  return {minFree:Math.round(minFree),ramping,concurrent,finished:finished===runs.length};

@@ -8,7 +8,7 @@
  * @see https://code.blender.org/2013/08/fbx-binary-file-format-specification/
  * @see https://help.autodesk.com/view/FBX/2017/ENU/
  */
-import type { Animation, Channel, Material, Mesh, ModelDocument, Node, Operation, Primitive, Skin, Slug, Variant } from "../../🧬️schema/🟦️.ts";
+import type { Animation, Material, Mesh, ModelDocument, Node, Operation, Primitive, Skin, Slug, Track, Variant } from "../../🧬️schema/🟦️.ts";
 import { CancelledError, Pace } from "../../⏱️operation/🟦️.ts";
 import { scenesOf, selectScene } from "../../🎞️scenes/🟦️.ts";
 import { compose, invert4, multiply4, qNormalize, worldMatrices } from "../../🧮️math/🟦️.ts";
@@ -44,8 +44,11 @@ export class FbxCancelledError extends CancelledError {
 
 /** 🚫️ Thrown for a document or option FBX cannot encode; `code` is stable, `message` English, `german` the German text. */
 export class FbxEncodeError extends Error {
-  constructor(readonly code: string, message: string, readonly german: string) {
+  readonly code: string;readonly german: string;
+  constructor(code: string, message: string, german: string) {
     super(message);
+    this.code = code;
+    this.german = german;
     this.name = "FbxEncodeError";
   }
 }
@@ -400,34 +403,34 @@ export function encodeFbxDetailed(source: ModelDocument, options: FbxOptions, op
       });
     };
     const kinds = { translation: ["T", "Lcl Translation"], rotation: ["R", "Lcl Rotation"], scale: ["S", "Lcl Scaling"] } as const;
-    animation.channels.forEach((channel: Channel, position) => {
+    animation.tracks.forEach((track: Track, position) => {
       check();
-      operation.report(0.45 + (0.15 * position) / Math.max(1, animation.channels.length));
-      if (channel.times.length === 0) return;
-      const target = channel.target;
+      operation.report(0.45 + (0.15 * position) / Math.max(1, animation.tracks.length));
+      if (track.keys.length === 0) return;
+      const target = track.target;
       if ("node" in target) {
         const item = nodesById.get(target.node);
-        if (!item) return fail("unknown-target", `Channel targets the unknown node ${target.node}.`, `Der Kanal zielt auf den unbekannten Knoten ${target.node}.`);
+        if (!item) return fail("unknown-target", `Track targets the unknown node ${target.node}.`, `Die Spur zielt auf den unbekannten Knoten ${target.node}.`);
         const key = `${target.node}:${target.path}`;
         if (seen.has(key)) {
-          notices.push({ code: "channel-duplicate", subject: key, message: { en: `Channel ${key} appears twice; the first one is written.`, de: `Der Kanal ${key} kommt doppelt vor; der erste wird geschrieben.` } });
+          notices.push({ code: "track-duplicate", subject: key, message: { en: `Track ${key} appears twice; the first one is written.`, de: `Die Spur ${key} kommt doppelt vor; der erste wird geschrieben.` } });
           return;
         }
         seen.add(key);
         const [curveNodeName, property] = kinds[target.path];
-        const curves = target.path === "rotation" ? rotationCurves(channel, preRotations.get(item.id)) : vectorCurves(channel);
+        const curves = target.path === "rotation" ? rotationCurves(animation, track, preRotations.get(item.id)) : vectorCurves(animation, track);
         const rest = target.path === "translation" ? item.translation : target.path === "scale" ? item.scale : eulerDegrees(item.rotation);
         emit(key, curveNodeName, modelIds.get(item.id)!, property, curves, rest);
       } else {
         const key = `${target.material}:${target.path}`;
         const fbxId = materialIds.get(target.material);
         if (fbxId === undefined) {
-          notices.push({ code: "material-animation-unbound", subject: key, message: { en: `Material ${target.material} is not used by the exported variant; its ${target.path} channel was skipped.`, de: `Das Material ${target.material} wird von der exportierten Variante nicht verwendet; der Kanal ${target.path} wurde übersprungen.` } });
+          notices.push({ code: "material-animation-unbound", subject: key, message: { en: `Material ${target.material} is not used by the exported variant; its ${target.path} track was skipped.`, de: `Das Material ${target.material} wird von der exportierten Variante nicht verwendet; die Spur ${target.path} wurde übersprungen.` } });
           return;
         }
         if (seen.has(key)) return;
         seen.add(key);
-        const curves = colourCurves(channel, target.path === "baseColor" ? 4 : 3);
+        const curves = colourCurves(animation, track, target.path === "baseColor" ? 4 : 3);
         if (curves.alphaVaries) notices.push({ code: "alpha-animation-skipped", subject: key, message: { en: `The alpha of ${key} varies; FBX colour curves carry rgb only, alpha was not animated.`, de: `Das Alpha von ${key} ändert sich; FBX-Farbkurven tragen nur RGB, Alpha wurde nicht animiert.` } });
         emit(key, `Surface ${COLOUR_PROPERTY[target.path]}`, fbxId, COLOUR_PROPERTY[target.path], curves, [curves.components[0][0], curves.components[1][0], curves.components[2][0]]);
       }

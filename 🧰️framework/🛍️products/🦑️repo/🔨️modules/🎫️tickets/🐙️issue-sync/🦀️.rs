@@ -232,7 +232,6 @@ pub fn sync_open_issue<T: IssueTracker>(tracker: &T, existing_issue: &str, title
         agents: Vec::new(),
         folder_path: String::new(),
         json_path: String::new(),
-        important_path: String::new(),
     };
     let warnings = ensure_ticket_issue(tracker, &mut ticket, title, prompt, issue, milestone, reopen_if_closed);
     IssueSyncOutcome { issue: ticket.management.map(|management| management.issue).unwrap_or_default(), warnings }
@@ -259,7 +258,6 @@ pub fn sync_close_issue<T: IssueTracker>(tracker: &T, issue_url: &str, summary: 
         agents: Vec::new(),
         folder_path: String::new(),
         json_path: String::new(),
-        important_path: String::new(),
     };
     close_ticket_issue(tracker, &ticket, summary, labels, bulk)
 }

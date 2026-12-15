@@ -2,6 +2,7 @@ CREATE TABLE wfc_grid2d_document (
  id INTEGER PRIMARY KEY CHECK(id=1), schema_id TEXT NOT NULL, seed TEXT NOT NULL,
  width INTEGER NOT NULL CHECK(width BETWEEN 0 AND 4294967295), height INTEGER NOT NULL CHECK(height BETWEEN 0 AND 4294967295),
  cell_width REAL, cell_height REAL, periodic_x INTEGER NOT NULL CHECK(periodic_x IN (0,1)), periodic_y INTEGER NOT NULL CHECK(periodic_y IN (0,1)),
+ solver_heuristic TEXT NOT NULL CHECK(solver_heuristic IN ('weighted-entropy','mrv','scanline')), solver_max_backtracks TEXT, solver_restart_kind TEXT NOT NULL CHECK(solver_restart_kind IN ('never','fixed','geometric','luby')), solver_restart_base TEXT, solver_restart_factor_bits TEXT, solver_max_attempts INTEGER NOT NULL CHECK(solver_max_attempts BETWEEN 1 AND 4294967295),
  cell_width_ieee754_bits INTEGER NOT NULL, cell_width_numeric_class TEXT NOT NULL CHECK(cell_width_numeric_class IN ('finite','positiveInfinity','negativeInfinity','nan')),
  cell_height_ieee754_bits INTEGER NOT NULL, cell_height_numeric_class TEXT NOT NULL CHECK(cell_height_numeric_class IN ('finite','positiveInfinity','negativeInfinity','nan'))
 );

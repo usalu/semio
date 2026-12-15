@@ -1,6 +1,7 @@
 {
   "schema": null,
   "seed": null,
+  "solver": null,
   "input": {
     "size": {
       "width": 6,

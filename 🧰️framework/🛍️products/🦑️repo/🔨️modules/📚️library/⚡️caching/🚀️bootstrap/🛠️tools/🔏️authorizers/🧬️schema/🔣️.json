@@ -696,6 +696,16 @@
           "roots": []
         },
         {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/🟦️.ts",
+          "count": 3,
+          "roots": []
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/🕸️wasm/🟦️.ts",
+          "count": 1,
+          "roots": []
+        },
+        {
           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🚨️policy/🏃️runner/🟦️.ts",
           "count": 1,
           "roots": []
@@ -883,6 +893,11 @@
           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🟨️.mjs",
           "count": 1,
           "covers": "data"
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts",
+          "count": 1,
+          "covers": "data"
         }
       ]
     },
@@ -899,6 +914,15 @@
       "const": {
         "maximumFileBytes": 33554432,
         "concurrency": 24
+      }
+    },
+    "SiteRowStorePolicy": {
+      "description": "The per-workspace store of the import sites of a file, named by the sha-256 of its bytes: the file beside the source memos, the most rows it keeps (oldest first out), the most bytes it may have, and the report line in both languages ({hits} rows read back, {misses} derived).",
+      "const": {
+        "file": "sites.json",
+        "maximumEntries": 120000,
+        "maximumBytes": 67108864,
+        "report": "import sites: {hits} read back, {misses} derived / Importstellen: {hits} zurückgelesen, {misses} abgeleitet"
       }
     },
     "RuntimeDataDiscoveryCase": {

@@ -1,0 +1,12 @@
+{
+  "ChangeSolver": {
+    "heuristic": "mrv",
+    "maxBacktracks": 1000,
+    "restart": {
+      "kind": "geometric",
+      "base": 10,
+      "factor": 1.5
+    },
+    "maxAttempts": 4
+  }
+}

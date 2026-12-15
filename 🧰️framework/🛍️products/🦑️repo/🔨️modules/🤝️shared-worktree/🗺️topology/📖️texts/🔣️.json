@@ -137,10 +137,6 @@
       "en": "daily compaction",
       "de": "Tägliche Verdichtung"
     },
-    "preflight.name.service.cache": {
-      "en": "cache service",
-      "de": "Cache-Dienst"
-    },
     "preflight.name.service.relay": {
       "en": "relay service",
       "de": "Relay-Dienst"

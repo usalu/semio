@@ -7,7 +7,9 @@ export class LocalSourceRevisionRegistryV1 {
   readonly #retiredPlugins = new WeakSet<object>();
   readonly #active = new Map<LocalSourceRevisionV1, Readonly<{ owner: SourceRevisionOwnerV1; plugin: object; unsubscribe(): void }>>();
 
-  constructor(readonly capacity = 1024) {
+  readonly capacity: number;
+  constructor(capacity = 1024) {
+    this.capacity = capacity;
     if (!Number.isSafeInteger(capacity) || capacity < 1) throw new RangeError("source owner capacity must be a positive safe integer");
   }
 

@@ -1,4 +1,4 @@
-use dashboard_terminal::testing::{Body, Dashboard, Effect, Link, LinkState};
+use dashboard_terminal::testing::{Body, Controls, Dashboard, Effect, Link, LinkState};
 use dashboard_terminal_keys::{Action, Flow};
 use dashboard_launch::TaskLabel;
 use dashboard_preferences::{Change, Preferences};

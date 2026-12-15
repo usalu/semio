@@ -107,17 +107,8 @@ pub struct TicketOutcome {
     pub rel_path: String,
     pub status: String,
     pub document: String,
-    #[serde(default, skip_serializing_if = "TransactionJournal::is_empty")]
-    pub journal: TransactionJournal,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
-}
-
-impl TransactionJournal {
-    /// 🈳️ Whether nothing was recorded.
-    pub fn is_empty(&self) -> bool {
-        self.steps.is_empty()
-    }
 }
 
 /// 🪪️ Request-scoped interaction facts, captured without mutating service or ambient repository state.
@@ -494,15 +485,11 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             agents: Vec::new(),
             folder_path: ticket_dir,
             json_path: self.layout.document_path(&id),
-            important_path: self.layout.important_path(&id),
         };
         append_session_id(&mut ticket, &request.session);
         apply_ticket_plan_from_ids(self.store, &self.roots, &mut ticket, self.mcp_client, &request.plan_id, &request.spec_id)?;
 
         self.store.create_directory_exclusive(&ticket.folder_path)?;
-        let mut journal = TransactionJournal::default();
-        self.store.write(&ticket.important_path, "")?;
-        journal.record("create-important", &ticket.important_path, "ok");
         drafts::attach(self.store, draft)?;
         let mut warnings: Vec<String> = Vec::new();
         if !request.no_issue && !request.no_management {
@@ -516,10 +503,10 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             &id,
             serde_json::json!({ "title": ticket.title, "prompt": request.prompt, "llm": llm, "effort": effort, "client": client, "goal": request.goal, "parent": ticket.parent }),
         );
-        Ok(self.outcome(&id, &ticket, journal, warnings))
+        Ok(self.outcome(&id, &ticket, warnings))
     }
 
-    /// 📪️ Closes a ticket: consumes the important document, moves the plan in, syncs and emits.
+    /// 📪️ Closes a ticket: moves the plan in, syncs and emits.
     pub fn close(&self, request: &TicketCloseRequest) -> TicketResult<TicketOutcome> {
         let id = TicketId::parse(&request.id)?;
         let mut ticket = self.read(&id)?;
@@ -540,17 +527,13 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
                 return Err(TicketError::invalid("at least one file is required to finish a ticket"));
             }
         }
-        let mut journal = TransactionJournal::default();
-        let preimage = inspect_important_document(self.store, &ticket.important_path.clone(), &mut journal)?;
         move_ticket_plan_into_folder(self.store, &mut ticket)?;
 
         let mut warnings: Vec<String> = Vec::new();
         if !request.no_management {
             warnings.extend(close_ticket_issue(self.tracker, &ticket, &summary, &[], request.bulk));
         }
-        remove_important_document(self.store, &preimage, &mut journal)?;
-
-        let previous = ticket.clone();
+        let client = ticket.interactions.last().map(|interaction| interaction.client.clone()).unwrap_or_default();
         ticket.summary = summary.clone();
         ticket.status = TicketStatus::Closed;
         ticket.interactions.push(Interaction {
@@ -558,7 +541,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             date: self.clock.stamp(),
             author: self.interaction_metadata.author.clone(),
             system: self.interaction_metadata.system.clone(),
-            client: previous.interactions.last().map(|interaction| interaction.client.clone()).unwrap_or_default(),
+            client,
             checkpoint: self.interaction_metadata.checkpoint.clone(),
             prompt: String::new(),
             summary: summary.clone(),
@@ -566,22 +549,12 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             effort: String::new(),
             files: files.iter().map(|path| InteractionFile { path: path.clone(), id: String::new(), uri: String::new() }).collect(),
         });
-        if let Err(error) = self.save(&ticket) {
-            journal.record("save", &ticket.json_path, "failed");
-            let restore = restore_important_document(self.store, &preimage, &mut journal);
-            ticket = previous;
-            let _ = ticket;
-            return match restore {
-                Ok(()) => Err(error),
-                Err(restore) => Err(TicketError::store(format!("save ticket: {error}; restore important document: {restore}"))),
-            };
-        }
-        journal.record("save", &ticket.json_path, "ok");
+        self.save(&ticket)?;
         self.emit_ticket_event(semio_framework_repo_events::TICKET_CLOSE_ENDED, &id, serde_json::json!({ "summary": summary, "files": files }));
-        Ok(self.outcome(&id, &ticket, journal, warnings))
+        Ok(self.outcome(&id, &ticket, warnings))
     }
 
-    /// ❗️ Reopens a closed ticket, creating the important document transactionally.
+    /// ❗️ Reopens a closed ticket, attaching an optional draft, syncs and emits.
     pub fn reopen(&self, request: &TicketReopenRequest) -> TicketResult<TicketOutcome> {
         let id = TicketId::parse(&request.id)?;
         let mut ticket = self.read(&id)?;
@@ -602,11 +575,9 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         }
         apply_ticket_plan_from_ids(self.store, &self.roots, &mut ticket, self.mcp_client, &request.plan_id, &request.spec_id)?;
 
-        let mut journal = TransactionJournal::default();
         let draft = drafts::prepare(self.store, &self.layout, &id, &request.draft)?;
-        let creation = ensure_important_document(self.store, &ticket.important_path.clone(), &mut journal)?;
 
-        let previous = ticket.clone();
+        let previous_title = ticket.title.clone();
         ticket.status = TicketStatus::Open;
         ticket.interactions.push(Interaction {
             kind: "ticket.reopen".to_string(),
@@ -626,24 +597,16 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         drafts::attach(self.store, draft)?;
         let mut warnings: Vec<String> = Vec::new();
         if !request.no_management {
-            warnings.extend(ensure_ticket_issue(self.tracker, &mut ticket, &previous.title, &request.prompt, "", None, true));
+            warnings.extend(ensure_ticket_issue(self.tracker, &mut ticket, &previous_title, &request.prompt, "", None, true));
             if let Some(management) = ticket.management.as_ref().filter(|management| !management.issue.is_empty()) {
                 if let Err(error) = self.tracker.add_comment(&management.issue, &format_prompt_heading(&request.prompt)) {
                     warnings.push(format!("Failed to add prompt comment to GitHub issue: {}", error.message));
                 }
             }
         }
-        if let Err(error) = self.save(&ticket) {
-            journal.record("save", &ticket.json_path, "failed");
-            let rollback = rollback_important_creation(self.store, &creation, &mut journal);
-            return match rollback {
-                Ok(()) => Err(error),
-                Err(rollback) => Err(TicketError::store(format!("save ticket: {error}; rollback important document: {rollback}"))),
-            };
-        }
-        journal.record("save", &ticket.json_path, "ok");
+        self.save(&ticket)?;
         self.emit_ticket_event(semio_framework_repo_events::TICKET_REOPEN_ENDED, &id, serde_json::json!({ "prompt": request.prompt, "llm": llm, "effort": effort, "client": client }));
-        Ok(self.outcome(&id, &ticket, journal, warnings))
+        Ok(self.outcome(&id, &ticket, warnings))
     }
 
     /// 🔁️ Changes a ticket in place, renaming its folder when the title changes its slug.
@@ -655,7 +618,6 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         let directory = drafts::owned_ticket_path(&self.layout, &id)?;
         drafts::existing_ancestry(self.store, &directory)?;
         let (mut ticket, original) = self.read_document_with_text(&id)?;
-        let mut journal = TransactionJournal::default();
         let mut next_id = id.clone();
         if let Some(title) = request.title.as_ref() {
             let title = title.trim();
@@ -676,8 +638,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         }
         self.hydrate(&mut ticket, &next_id);
         if next_id == id { self.save(&ticket)?; }
-        else { self.retitle(&id, &next_id, &ticket, original, &mut journal)?; }
-        journal.record("save", &ticket.json_path, "ok");
+        else { self.retitle(&id, &next_id, &ticket, original)?; }
         let mut warnings = Vec::new();
         if request.title.is_some() && !request.no_management {
             if let Some(management) = ticket.management.as_ref().filter(|value| !value.issue.is_empty()) {
@@ -685,10 +646,10 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             }
         }
         self.emit_ticket_event(semio_framework_repo_events::TICKET_CHANGE_ENDED, &next_id, serde_json::json!({ "title": ticket.title, "goal": ticket.goal }));
-        Ok(self.outcome(&next_id, &ticket, journal, warnings))
+        Ok(self.outcome(&next_id, &ticket, warnings))
     }
 
-    fn retitle(&self, id: &TicketId, next: &TicketId, ticket: &Ticket, original: String, journal: &mut TransactionJournal) -> TicketResult<()> {
+    fn retitle(&self, id: &TicketId, next: &TicketId, ticket: &Ticket, original: String) -> TicketResult<()> {
         let source = drafts::owned_ticket_path(&self.layout, id)?;
         let target = drafts::owned_ticket_path(&self.layout, next)?;
         drafts::existing_ancestry(self.store, &target)?;
@@ -717,7 +678,6 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         let former = self.layout.document_path(id);
         writes.push((former, ticket.json_path.clone(), original, encode_ticket_document(ticket)));
         self.store.rename(&source, &target)?;
-        journal.record("rename", &target, "ok");
         let mut attempted = 0;
         for (_, path, original, updated) in &writes {
             let result = if self.store.is_file(path) && self.store.read(path).is_ok_and(|text| text == *original) {
@@ -754,11 +714,10 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         ticket.slug = id.slug.clone();
         ticket.folder_path = self.layout.ticket_dir(id);
         ticket.json_path = self.layout.document_path(id);
-        ticket.important_path = self.layout.important_path(id);
     }
 
-    pub(super) fn outcome(&self, id: &TicketId, ticket: &Ticket, journal: TransactionJournal, warnings: Vec<String>) -> TicketOutcome {
-        TicketOutcome { id: id.id(), rel_path: id.rel_path(), status: ticket.status.as_str().to_string(), document: encode_ticket_document(ticket), journal, warnings }
+    pub(super) fn outcome(&self, id: &TicketId, ticket: &Ticket, warnings: Vec<String>) -> TicketOutcome {
+        TicketOutcome { id: id.id(), rel_path: id.rel_path(), status: ticket.status.as_str().to_string(), document: encode_ticket_document(ticket), warnings }
     }
 
     fn emit_ticket_event(&self, kind: &str, id: &TicketId, extra: Value) {
@@ -787,8 +746,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
 }
 
 pub(super) fn visible_ticket_segment(segment: &str) -> bool {
-    drafts::segment(segment) && !segment.starts_with('.') && segment != TICKET_GENERATED_DIRECTORY
-        && segment != IMPORTANT_DIR_NAME && !SKIPPED_WALK_DIRS.contains(&segment)
+    drafts::segment(segment) && !segment.starts_with('.') && segment != TICKET_GENERATED_DIRECTORY && !SKIPPED_WALK_DIRS.contains(&segment)
 }
 
 fn declares_parent(declared: &str, parent: &str) -> bool {

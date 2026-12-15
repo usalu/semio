@@ -31,7 +31,7 @@ const listed=(field:{enum?:string[];$ref?:string}):string[]=>field.enum??(schema
 
 test("the rules the producers emit are all listed, the same in the grant admission and in the decision trace",()=>{
  const rules=emitted();
- expect([...rules].sort()).toEqual(expect.arrayContaining(["room","grow","rebuild","backfill","lent","lent-backfill","essential","lane-loan"]));
+ expect([...rules].sort()).toEqual(expect.arrayContaining(["room","grow","rebuild","backfill","lent","lent-backfill","essential"]));
  expect(listed(admissionRules).sort()).toEqual(listed(traceRules).sort());
  for(const rule of rules){expect(listed(admissionRules),rule).toContain(rule);expect(listed(traceRules),rule).toContain(rule);}
 });

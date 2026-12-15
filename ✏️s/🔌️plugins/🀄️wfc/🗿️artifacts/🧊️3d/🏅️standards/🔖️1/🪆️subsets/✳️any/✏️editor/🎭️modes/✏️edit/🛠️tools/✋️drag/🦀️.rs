@@ -3,7 +3,7 @@
 //! node-graph gesture record ([`NodeDragRecord`]: the press, the moved node ids and their ONE relative offset in
 //! canvas units), decoded by the shared `node_graph_edit_rows`. The release leaves as ONE `ToolTransaction` of relative
 //! `drag-slots` leaves (plus the wire and slot edits the gesture drew, cut or deleted), one edit, one history row. The canvas is a plan, so a drag never moves a
-//! slot along `z`. Tool state is never history; the yielded leaves are (design
+//! slot along `z`: elevation is authored through the `z` field of the `create-slot` and `move-slot` forms. Tool state is never history; the yielded leaves are (design
 //! `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️30/NON-DESTRUCTIVE-HISTORY-EDITING/📋️design.md` §5, §13.3).
 
 use crate::mutations::{drag_slots, Wfc3dMutation};

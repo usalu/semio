@@ -11,6 +11,8 @@ import{requiresNativeToolchainScopeV1,runToolsCommandV1}from"../🟦️.ts";
 import{findToolV1,toolCommandNameV1,toolForCommandV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import{buildCapacityAskV1}from"../../../🌡️host-capacity/🟦️.ts";
 
+/** 🧪️ Reads the SQL oracle row of an exit status into its type: an integer `exit`, anything else fails here, at the loader. */
+const exitOf=(row:unknown):number=>{const exit=(row as {exit?:unknown}|null)?.exit;if(typeof exit!=="number"||!Number.isInteger(exit))throw new TypeError("oracle row without an integer exit");return exit;};
 test("only Windows native compiler executions require held toolchain scope",()=>{
  const db=new Database(":memory:");try{for(const row of fixture.cases){const command=row.args[0],raw=row.args[1]==="--cwd"?row.args[3]:row.args[1],entry=raw?(findToolV1(raw)??toolForCommandV1(raw)):undefined,oracle=db.query("select ?1='win32' and ?2='exec' and (?3='cc' or (?3='cargo' and ?4='rustc')) accepted").get(row.platform,command,entry?.id??null,raw?toolCommandNameV1(raw):null) as{accepted:number};expect(Boolean(oracle.accepted)).toBe(row.scoped);expect(requiresNativeToolchainScopeV1(row.args,row.platform)).toBe(row.scoped);}}finally{db.close();}
 });
@@ -51,9 +53,9 @@ test("a stopped registered child returns the conventional cancellation exit",asy
     expect(existsSync(started),row.name).toBe(true);
     if(row.signal==="SIGINT"||row.signal==="SIGTERM")process.emit(row.signal,row.signal);
     else controller.abort(Error("caller cancelled"));
-    const oracle=database.query("select 128 + ?1 as exit").get(row.signalNumber);
+    const oracle:unknown=database.query("select 128 + ?1 as exit").get(row.signalNumber);
     expect(oracle).toEqual({exit:row.exit});
-    expect(await result,row.name).toEqual(oracle);
+    expect(await result,row.name).toEqual({exit:exitOf(oracle)});
    }finally{
     controller.abort();
     await result;

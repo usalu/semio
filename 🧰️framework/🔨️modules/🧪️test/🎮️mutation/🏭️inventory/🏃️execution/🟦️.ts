@@ -48,7 +48,8 @@ export class MutationInventoryProcessWorkspace {
 }
 /** 🛑️ Carries the same operation workspace when controlled admission or execution refuses. */
 export class MutationInventoryProcessError extends Error {
-  constructor(readonly reason: MutationInventoryProcessReason, readonly workspace: MutationInventoryProcessWorkspace) { super("Mutation inventory process refused: "+reason); }
+  readonly reason: MutationInventoryProcessReason;readonly workspace: MutationInventoryProcessWorkspace;
+  constructor(reason: MutationInventoryProcessReason, workspace: MutationInventoryProcessWorkspace) { super("Mutation inventory process refused: "+reason);this.reason=reason;this.workspace=workspace; }
 }
 /** 🔐️ Reads the single closed, explicitly authored execution policy. */
 export function readMutationInventoryExecutionPolicy(environment: Readonly<Record<string,string|undefined>>): MutationInventoryExecutionPolicy {

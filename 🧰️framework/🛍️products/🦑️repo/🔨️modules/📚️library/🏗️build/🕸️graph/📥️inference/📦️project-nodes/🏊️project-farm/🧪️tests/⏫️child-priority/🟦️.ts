@@ -39,7 +39,8 @@ test("a platform that lets the child be raised ends at the declared class",()=>{
 
 class Scripted extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;
- constructor(readonly pid:number){super();}
+ readonly pid: number;
+ constructor(pid:number){super(); this.pid=pid;}
  send(message:{type:string}){if(message.type==="shutdown"){this.exitCode=0;setImmediate(()=>this.emit("exit"));}return true;}
  kill(){this.exitCode=0;setImmediate(()=>this.emit("exit"));return true;}
 }

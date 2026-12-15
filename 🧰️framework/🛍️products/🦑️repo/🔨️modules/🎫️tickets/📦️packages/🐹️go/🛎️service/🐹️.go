@@ -74,12 +74,11 @@ type TicketChangeRequest struct {
 
 // 🎫️TicketOutcome is the outcome of one lifecycle operation.
 type TicketOutcome struct {
-	ID       string             `json:"id"`
-	RelPath  string             `json:"relPath"`
-	Status   string             `json:"status"`
-	Document string             `json:"document"`
-	Journal  TransactionJournal `json:"journal"`
-	Warnings []string           `json:"warnings"`
+	ID       string   `json:"id"`
+	RelPath  string   `json:"relPath"`
+	Status   string   `json:"status"`
+	Document string   `json:"document"`
+	Warnings []string `json:"warnings"`
 }
 
 // 🪪️TicketInteractionMetadata holds repository-bound interaction facts.
@@ -325,7 +324,7 @@ func (service *TicketService) visitVisible(parent TicketID, after string, parent
 
 func visibleTicketSegment(name string) bool {
 	return portableDraftSegment(name) && !strings.HasPrefix(name, ".") && name != TicketGeneratedDirectory &&
-		name != ImportantDirName && !containsTicketString(SkippedWalkDirs, name)
+		!containsTicketString(SkippedWalkDirs, name)
 }
 
 func declaresTicketParent(declared, parent string) bool {
@@ -452,8 +451,6 @@ func (service *TicketService) Open(request TicketOpenRequest) (TicketOutcome, er
 	if StoreExists(service.Store, ticketDir) {
 		return TicketOutcome{}, errConflict("ticket folder already exists: " + ticketDir)
 	}
-	journal := TransactionJournal{}
-
 	ticket := &model.Ticket{
 		Year:        year,
 		Month:       month,
@@ -473,9 +470,8 @@ func (service *TicketService) Open(request TicketOpenRequest) (TicketOutcome, er
 			LLM:    llm,
 			Effort: effort,
 		}},
-		FolderPath:    ticketDir,
-		JsonPath:      service.Layout.DocumentPath(id),
-		ImportantPath: service.Layout.ImportantPath(id),
+		FolderPath: ticketDir,
+		JsonPath:   service.Layout.DocumentPath(id),
 	}
 	service.stampInteraction(&ticket.Interactions[0])
 	AppendSessionID(ticket, request.Session)
@@ -483,16 +479,10 @@ func (service *TicketService) Open(request TicketOpenRequest) (TicketOutcome, er
 		return TicketOutcome{}, err
 	}
  transfer,err:=service.prepareDraft(ticket,request.Draft);if err!=nil {return TicketOutcome{},err}
-	if err:=ticketPathBound(service.Layout.ImportantPath(id));err!=nil {return TicketOutcome{},err}
  if err:=service.validateAncestors(id);err!=nil {return TicketOutcome{},err}
 	if err := service.Store.CreateDirectoryExclusive(ticketDir); err != nil {
 		return TicketOutcome{}, err
 	}
-	if err := service.Store.Write(service.Layout.ImportantPath(id), ""); err != nil {
-		return TicketOutcome{}, err
-	}
-	journal.Record("create-important", service.Layout.ImportantPath(id), "ok")
-
  if err=service.transferDraft(transfer);err!=nil {return TicketOutcome{},err}
 	warnings := make([]string, 0)
 	if !request.NoIssue && !request.NoManagement {
@@ -506,7 +496,7 @@ func (service *TicketService) Open(request TicketOpenRequest) (TicketOutcome, er
 		"title": ticket.Title, "prompt": request.Prompt, "llm": llm, "effort": effort,
 		"client": client, "goal": request.Goal, "parent": ticket.Parent,
 	})
-	return service.outcome(id, ticket, journal, warnings), nil
+	return service.outcome(id, ticket, warnings), nil
 }
 
 // #endregion 🛎️Service
@@ -538,7 +528,7 @@ func portableDraftSegment(value string) bool {
 func (service *TicketService) validateID(id TicketID) error {
  if id.Year<0||id.Year>99||id.Month<1||id.Month>12||id.Day<1||id.Day>31 {return errInvalid("ticket date is invalid")}
  for _,part:=range strings.Split(id.Slug,"/") {if !portableDraftSegment(part) {return errInvalid("ticket slug contains an invalid path segment")}}
- return ticketPathBound(service.Layout.ImportantPath(id))
+ return ticketPathBound(service.Layout.DocumentPath(id))
 }
 
 // 📝️draftSource resolves a relative draft through the selected store only.
@@ -592,7 +582,7 @@ func (service *TicketService) prepareDraft(ticket *model.Ticket,draft string) (d
  if err:=service.validateID(id);err!=nil {return draftTransferPlan{},err}
  if NormalizeSeparators(ticket.FolderPath)!=service.Layout.TicketDir(id) {return draftTransferPlan{},errInvalid("ticket folder is outside its selected layout")}
  source,entries,err:=service.draftSource(draft);if err!=nil||source=="" {return draftTransferPlan{},err}
- destinations:=make([]string,len(entries));reserved:=map[string]bool{JoinPath(ticket.FolderPath,TicketDocumentName):true,JoinPath(ticket.FolderPath,ImportantDirName):true}
+ destinations:=make([]string,len(entries));reserved:=map[string]bool{JoinPath(ticket.FolderPath,TicketDocumentName):true}
  for i,entry:=range entries {
   destination:=JoinPath(ticket.FolderPath,entry.Name)
   extension:=path.Ext(entry.Name);stem:=strings.TrimSuffix(entry.Name,extension)

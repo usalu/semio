@@ -53,7 +53,9 @@ export class ParentComponentMemoryV1{
  #timedOut?:Readonly<{allowance:number;extra:number}>;
  #waitedOut=false;
  #unattainable?:Readonly<{required:number;room:number}>;
- constructor(allowanceMegabytes:number,readonly baselineMegabytes=0,readonly growth?:ParentComponentGrowthV1){this.#allowanceMegabytes=allowanceMegabytes;}
+ readonly baselineMegabytes:number;
+ readonly growth?:ParentComponentGrowthV1;
+ constructor(allowanceMegabytes:number,baselineMegabytes=0,growth?:ParentComponentGrowthV1){this.#allowanceMegabytes=allowanceMegabytes;this.baselineMegabytes=baselineMegabytes;this.growth=growth;}
  get allowanceMegabytes():number{return this.#allowanceMegabytes;}
  /** 🪙️ Adds supplementary reservations held by this component scope to the authenticated parent. */
  brokerAllowanceBytes(parentBytes:number|undefined):number|undefined{return parentBytes===undefined||parentBytes<=0?parentBytes:parentBytes+this.#supplementaryMegabytes*1048576;}
@@ -131,18 +133,23 @@ export class ParentComponentMemoryV1{
 
 /** 🛑️ No admissible route remains and the parent allowance cannot carry the required local job. */
 export class ParentComponentMemoryRequiredErrorV1 extends Error{
- constructor(readonly requiredMegabytes:number,readonly allowanceMegabytes:number){
+ readonly requiredMegabytes: number;
+ readonly allowanceMegabytes: number;
+ constructor(requiredMegabytes:number,allowanceMegabytes:number){
   const messages=schema.definitions.Messages.const,values={required:requiredMegabytes,allowance:allowanceMegabytes};
-  super([messages.en.errors.parentMemoryRequired,messages.de.errors.parentMemoryRequired].map(message=>fill(message,values)).join(" / "));
+  super([messages.en.errors.parentMemoryRequired,messages.de.errors.parentMemoryRequired].map(message=>fill(message,values)).join(" / ")); this.requiredMegabytes=requiredMegabytes;this.allowanceMegabytes=allowanceMegabytes;
   this.name="ParentComponentMemoryRequiredErrorV1";
  }
 }
 
 /** 🧗️ The minimal step the grant could not give: the host holds less free memory beyond its floor than one final needs and no fleet placement helps, so waiting for a wider grant would never end. */
 export class ParentComponentGrowthUnattainableErrorV1 extends Error{
- constructor(readonly requiredMegabytes:number,readonly roomMegabytes:number,readonly stepMegabytes:number){
+ readonly requiredMegabytes: number;
+ readonly roomMegabytes: number;
+ readonly stepMegabytes: number;
+ constructor(requiredMegabytes:number,roomMegabytes:number,stepMegabytes:number){
   const messages=schema.definitions.Messages.const,values={required:requiredMegabytes,room:roomMegabytes,step:stepMegabytes};
-  super([messages.en.errors.growthUnattainable,messages.de.errors.growthUnattainable].map(message=>fill(message,values)).join(" / "));
+  super([messages.en.errors.growthUnattainable,messages.de.errors.growthUnattainable].map(message=>fill(message,values)).join(" / ")); this.requiredMegabytes=requiredMegabytes;this.roomMegabytes=roomMegabytes;this.stepMegabytes=stepMegabytes;
   this.name="ParentComponentGrowthUnattainableErrorV1";
  }
 }

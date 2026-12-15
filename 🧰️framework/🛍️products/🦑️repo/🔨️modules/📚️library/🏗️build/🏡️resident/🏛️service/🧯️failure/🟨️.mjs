@@ -89,6 +89,14 @@ export function wantedRefusalOfV1(error,depth=4){
  return wantedRefusalOfV1(error.cause,depth-1);
 }
 
+/** 🪦️ The retirement intent a graph read was refused for (`GRAPH_RETIREMENT_INTENT_REFUSED`): the intent path and the reason, found through the causes of the error; `undefined` for any other failure.
+ * @see ../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/🔁️remount-identity/🟦️.ts */
+export function retirementIntentOfV1(error,depth=4){
+ if(typeof error!=="object"||error===null||depth<0)return undefined;
+ if(error.code==="GRAPH_RETIREMENT_INTENT_REFUSED"&&typeof error.intent==="string"&&typeof error.reason==="string")return{intent:error.intent,reason:error.reason};
+ return retirementIntentOfV1(error.cause,depth-1);
+}
+
 /** 🪜️ The words of a graph read whose plan (the assembly of a wave) grew past what this machine gives a plan (`build.graph.plan-too-heavy`): the refusal\'s own values, or, when it crossed a process boundary as text, the JSON its message ends with; `undefined` for every other failure. @see ../../../🧠️memory/🪜️plan-stage/🟨️.mjs */
 export function planRefusalOfV1(error,depth=4){
  if(typeof error!=="object"||error===null||depth<0)return undefined;

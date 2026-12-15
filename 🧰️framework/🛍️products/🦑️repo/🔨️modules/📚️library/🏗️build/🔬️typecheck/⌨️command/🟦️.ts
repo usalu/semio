@@ -24,6 +24,18 @@ export function firstChildFailureLineV1(output:string):string{
  return lines.find(line=>/\b(error|failed|refus\w*|required|erforderlich|fehler\w*)\b/i.test(line)&&!line.startsWith("[script]"))??lines.at(-1)??"";
 }
 
+/** 💓️ Whether a line of a child's output shows work moving: the heartbeats of the child's own watchdog and the echo of the parent's lease are not progress. */
+export function producerProgressLineV1(line:string):boolean{
+ const text=line.trim();
+ return text.length>0&&!/still (running|working) after \d|remains active on |"owner":"typecheck"/.test(text);
+}
+
+/** 🛑️ Ends a producer child that shows no progress: asks it to stop, then kills it after a grace period. */
+function stopProducerChildV1(child:ReturnType<typeof spawn>,graceMs:number):void{
+ child.kill("SIGTERM");
+ setTimeout(()=>{if(child.exitCode===null&&child.signalCode===null)child.kill("SIGKILL");},graceMs).unref();
+}
+
 /** 📂️ The run folder a child process left under `.cache/f/runs` (named by its pid), or its parent when the child recorded none. */
 export function childRunFolderV1(root:string,pid:number|undefined):string{
  const runs=join(root,".cache","f","runs");
@@ -33,7 +45,7 @@ export function childRunFolderV1(root:string,pid:number|undefined):string{
 
 /** 🏭️ Produces the generated inputs a compile misses through their owners: the owner a verifier settles is settled without a run, the others are asked in as few `repo` children as the targets allow (one `repo run-many` for all of them when its product asks exactly these owners, so the graph slice is read and the build tool starts once and independent generators run side by side; a lone owner by `repo run <target>`), from the live checkout and without the snapshot of the run; their output is progress, the signal ends the running child. A red owner does not hide the others: every batch runs, the owners that did not fail are settled, and the first failure ends the production naming the failed owners, the first failure line of the child and its run folder.
  * @see ../🏭️generated-inputs/📦️batches/🟦️.ts the grouping */
-export async function produceTypecheckInputsV1(root:string,environment:NodeJS.ProcessEnv,targets:readonly string[],signal?:AbortSignal,settled?:(target:string)=>void,command?:RepoExecutableV1,snapshot?:string,manifests?:(owners:readonly string[])=>ProjectTargetsV1):Promise<void>{
+export async function produceTypecheckInputsV1(root:string,environment:NodeJS.ProcessEnv,targets:readonly string[],signal?:AbortSignal,settled?:(target:string)=>void,command?:RepoExecutableV1,snapshot?:string,manifests?:(owners:readonly string[])=>ProjectTargetsV1,stallMs:number=policyV1.producerStallMs):Promise<void>{
  const asked:string[]=[];
  for(const target of targets){
   signal?.throwIfAborted();
@@ -51,17 +63,27 @@ export async function produceTypecheckInputsV1(root:string,environment:NodeJS.Pr
  let failure:RepoErrorV1|undefined;
  for(const batch of planProducerBatchesV1(asked,known)){
   signal?.throwIfAborted();
-  let output="",pid:number|undefined;
+  let output="",pid:number|undefined,last="",lastAt=Date.now(),stalled=false,tail="";
   const status=await new Promise<number|null>((accept,reject)=>{
    let broken:Error|undefined;
    const [executable,args,childEnvironment]=bootstrapRepoCommandV1(root,[...batch.arguments],environment,command);
    const child=spawn(executable,args,{cwd:root,env:Object.fromEntries(Object.entries(childEnvironment).filter(([name])=>!name.startsWith("SEMIO_SOURCE_SNAPSHOT"))),stdio:["ignore","pipe","pipe"],windowsHide:true,...signal===undefined?{}:{signal}});
    pid=child.pid;
-   for(const stream of [child.stdout,child.stderr])stream?.on("data",(chunk:Buffer)=>{process.stderr.write(chunk);if(output.length<262144)output+=chunk.toString("utf8");});
-   child.once("error",error=>{broken=error;});
-   child.once("close",code=>{if(broken)reject(broken);else accept(code);});
+   for(const stream of [child.stdout,child.stderr])stream?.on("data",(chunk:Buffer)=>{
+    process.stderr.write(chunk);const text=chunk.toString("utf8");if(output.length<262144)output+=text;
+    const lines=(tail+text).split(/\r?\n/);tail=lines.pop()??"";
+    for(const line of lines)if(producerProgressLineV1(line)){last=line.trim();lastAt=Date.now();}
+   });
+   const watch=setInterval(()=>{if(!stalled&&Date.now()-lastAt>=stallMs){stalled=true;stopProducerChildV1(child,Math.min(15000,stallMs));}},Math.max(10,Math.min(5000,Math.floor(stallMs/4))));
+   child.once("error",error=>{clearInterval(watch);broken=error;});
+   child.once("close",code=>{clearInterval(watch);if(broken)reject(broken);else accept(code);});
   });
   signal?.throwIfAborted();
+  if(stalled){
+   for(const owner of batch.owners)process.stderr.write(`[typecheck-owner-stalled] ${owner}\n`);
+   failure??=refuseBuildV1("failed","typecheck.producer-stalled",{target:batch.owners.join(", "),seconds:String(Math.round(stallMs/1000)),last:last.slice(0,300)||"-",folder:childRunFolderV1(root,pid)});
+   continue;
+  }
   const failed=status===0?[]:failedProducerOwnersV1(output,batch.owners);
   for(const owner of batch.owners)if(!failed.includes(owner)){process.stderr.write(`[typecheck-owner-done] ${owner}\n`);settled?.(owner);}
   signal?.throwIfAborted();

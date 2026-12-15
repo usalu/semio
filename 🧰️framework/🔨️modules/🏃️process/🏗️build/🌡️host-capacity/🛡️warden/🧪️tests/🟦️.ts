@@ -32,8 +32,8 @@ const mutable=<T>(value:unknown):T=>value as T;
 
 test("the schema is closed and every kind names a pattern, a rank, actions and a source that exists in the repository",()=>{
  const kinds=schema.definitions.Kinds.const;
- expect(kinds.map(kind=>kind.name)).toEqual(["remote-unit","local-unit","linker","pool-child","farm-worker","warm-deriver","heavy-question","browser","headless-browser","vite","tsc","wasm-tool","test","vitest","vitest-worker","bun-eval","test-binary","foreign-git-read","slice-worker","cargo","stage","script"]);
- expect(kinds.map(kind=>kind.rank)).toEqual([10,20,22,25,30,35,40,45,46,47,48,49,50,51,52,53,55,56,60,65,90,57]);
+ expect(kinds.map(kind=>kind.name)).toEqual(["remote-unit","local-unit","linker","pool-child","farm-worker","warm-deriver","heavy-question","playground-stage","browser","headless-browser","vite","tsc","wasm-tool","test","vitest","vitest-worker","bun-eval","test-binary","foreign-git-read","slice-worker","cargo","stage","script"]);
+ expect(kinds.map(kind=>kind.rank)).toEqual([10,20,22,25,30,35,40,42,45,46,47,48,49,50,51,52,53,55,56,60,65,90,57]);
  const ordered=kinds.slice(0,-1).map(kind=>kind.rank);
  expect(ordered,"kinds are listed by ascending cost").toEqual([...ordered].sort((a,b)=>a-b));
  expect(kinds.at(-1)!.name,"the catch-all of interpreter scripts is matched after every other kind").toBe("script");
@@ -44,7 +44,7 @@ test("the schema is closed and every kind names a pattern, a rank, actions and a
  }
  expect(kinds.find(kind=>kind.name==="stage")).toMatchObject({actions:["cancel"],signal:"SIGTERM",scope:"tree"});
  const capped=Object.fromEntries(kinds.filter(kind=>"capMegabytes" in kind).map(kind=>[kind.name,(kind as {capMegabytes:number}).capMegabytes]));
- expect(capped).toEqual({"remote-unit":10240,"local-unit":10240,linker:8192,"pool-child":6144,"farm-worker":4096,"warm-deriver":6144,"heavy-question":8192,browser:4096,cargo:10240,"headless-browser":4096,vite:4096,tsc:6144,"wasm-tool":6144,test:8192,vitest:8192,"vitest-worker":8192,"test-binary":8192,"foreign-git-read":1536,"slice-worker":6144,script:4096});
+ expect(capped).toEqual({"remote-unit":10240,"local-unit":10240,linker:8192,"pool-child":6144,"farm-worker":4096,"warm-deriver":6144,"heavy-question":8192,"playground-stage":4096,browser:4096,cargo:10240,"headless-browser":4096,vite:4096,tsc:6144,"wasm-tool":6144,test:8192,vitest:8192,"vitest-worker":8192,"test-binary":8192,"foreign-git-read":1536,"slice-worker":6144,script:4096});
  const shares=Object.fromEntries(kinds.filter(kind=>"capBasisPoints" in kind).map(kind=>[kind.name,(kind as {capBasisPoints:number}).capBasisPoints]));
  expect(shares,"every capped kind except the foreign git read is bounded by a share of the physical memory").toEqual({"remote-unit":5000,"local-unit":5000,linker:3500,"pool-child":3000,"farm-worker":2000,"warm-deriver":3000,"heavy-question":3500,browser:2200,"headless-browser":2200,vite:2000,tsc:2500,"wasm-tool":3000,test:4000,vitest:3000,"vitest-worker":3000,"test-binary":4000,"slice-worker":2500,script:2500});
  expect(Math.floor(16384*shares["slice-worker"]!/10000),"a slice worker may hold at most 4096 MB of a 16 GB host, no longer 6144 MB").toBe(4096);
@@ -216,8 +216,8 @@ test("a suspension spares the root a job-control shell waits for and stops what 
 
 test.skipIf(process.platform==="win32")("a stop is observable on exactly the process it is sent to and a continue undoes it, so a stopped descendant leaves its root running",async()=>{
  const run=async(target:"root"|"child"):Promise<string>=>{
-  const script=`sh -c 'sleep 3; true' & J=$!; sleep 0.3; C=$(pgrep -P $J); T=${target==="root"?"$J":"$C"}; kill -STOP $T; sleep 0.3; echo "$(ps -o stat= -p $J | cut -c1)$(ps -o stat= -p $C | cut -c1)"; kill -CONT $T; sleep 0.3; echo "$(ps -o stat= -p $J | cut -c1)$(ps -o stat= -p $C | cut -c1)"; kill $J $C 2>/dev/null; wait 2>/dev/null`;
-  const done=Bun.spawnSync(["sh","-c",script]);return decoder.decode(done.stdout).trim().split("\n").map(line=>[...line].map(c=>c==="T"?"T":"-").join("")).join(",");
+  const script=`sh -c 'sleep 120; true' & J=$!; C=; until [ -n "$C" ]; do C=$(pgrep -P $J); done; T=${target==="root"?"$J":"$C"}; st(){ ps -o stat= -p $1 | cut -c1; }; kill -STOP $T; until [ "$(st $T)" = T ]; do :; done; echo "$(st $J)$(st $C)"; kill -CONT $T; until [ "$(st $T)" != T ]; do :; done; echo "$(st $J)$(st $C)"; kill $J $C 2>/dev/null; wait 2>/dev/null`;
+  const done=Bun.spawnSync(["sh","-c",script],{timeout:MOUNTED_BUDGET_MS-5000});return decoder.decode(done.stdout).trim().split("\n").map(line=>[...line].map(c=>c==="T"?"T":"-").join("")).join(",");
  };
  expect(await run("root")).toBe("T-,--");
  expect(await run("child")).toBe("-T,--");
@@ -410,7 +410,7 @@ test("MOUNTED: observe mode decides and alarms once per decision but signals not
  expect(none.counters).toEqual({suspended:0,resumed:0,cancelled:0});
  for(const child of[f,g,h])expect(stateOf(child.pid)).not.toBe("");
  expect(existsSync(join(guarded,"alarms.jsonl"))).toBe(false);
-});
+},MOUNTED_BUDGET_MS);
 
 test("MOUNTED: the loop ends by itself when no subject was seen for the idle time and when its sources changed",async()=>{
  const idle=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:scripted(fresh(),[host(3000)],[]),policy:{...quickPolicy,idleMilliseconds:50,foreignHeavyMegabytes:Number.MAX_SAFE_INTEGER},tables:{roots:["nothing-matches-this"],never:[],kinds:[]},maxTicks:50,code:"idle"});
@@ -820,6 +820,26 @@ test("watchdog: below the cap nothing is signalled, and a kind without a cap is 
  expect(small.signals).toEqual([]);expect(small.alarms).toEqual([]);
  const large=await watchdog([...fakeTable(500,400),rowOf(14,10,9000,"/fake/probe --huge")]);
  expect(large.signals,"the probe kind declares no cap").toEqual([]);
+});
+
+test("watchdog: the footprint of a tree leaves out the footprints of the subjects nested below it, so a heavy child never counts into the cap of its parent",async()=>{
+ const nested=[rowOf(1,0,1,"/sbin/launchd"),rowOf(10,1,50,"/fake/root run"),rowOf(11,10,100,"/fake/chromium/chrome --headless"),rowOf(14,11,300,"/fake/probe --serve")];
+ const probed:number[]=[];
+ const footprints:Readonly<Record<number,number>>={11:1900,14:1500};
+ const run=await watchdog(nested,{footprint:async pid=>{probed.push(pid);return footprints[pid]??null;}});
+ expect(probed.sort()).toEqual([11,14]);
+ expect(run.signals,"the parent holds 400 MB of its own: 1900 MB of footprint less the 1500 MB of the nested child").toEqual([]);
+ const alone=await watchdog(nested.filter(row=>row.pid!==14),{footprint:async pid=>footprints[pid]??null});
+ expect(alone.signals,"without the nested child the same footprint is the parent's").toEqual(["SIGKILL:11"]);
+});
+
+test("watchdog: a footprint probed while a nested child lived is never reused after the child ended (the parent would carry the child's memory)",async()=>{
+ const base=fresh(),directory=join(base,"warden"),signals:string[]=[];
+ let rows:readonly HostWardenRowV1[]=[rowOf(1,0,1,"/sbin/launchd"),rowOf(10,1,50,"/fake/root run"),rowOf(11,10,100,"/fake/chromium/chrome --headless"),rowOf(14,11,300,"/fake/probe --serve")];
+ const footprints:Readonly<Record<number,number>>={11:1900,14:1500};
+ const ports:HostWardenPortsV1={directory,now:Date.now,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(9000),table:async()=>rows,signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{rows=rows.filter(row=>row.pid!==14);},footprint:async pid=>pid===11&&!rows.some(row=>row.pid===14)?400:footprints[pid]??null};
+ await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,tables:watchdogTables,policy:{...quickPolicy,capMilliseconds:3_600_000},maxTicks:2,code:"fake",platform:"linux",workspaces:[]});
+ expect(signals,"the second tick measures the parent without the cached footprint of the ended child").toEqual([]);
 });
 
 test("watchdog: the footprint (what the OS compressed or swapped out of the tree) counts, not only the resident set",async()=>{

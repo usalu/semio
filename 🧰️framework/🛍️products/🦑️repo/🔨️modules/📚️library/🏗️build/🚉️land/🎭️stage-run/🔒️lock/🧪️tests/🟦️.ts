@@ -11,6 +11,7 @@ import {lockCheckV1} from "../../../../🚧️limits/🔒️lock/🟦️.ts";
 import {stageLockMembersV1} from "../🫧️owners/🟦️.ts";
 import {stageLockPlanV1,stageLockV1,type StageLockPortsV1} from "../🟦️.ts";
 import type {StageCargoRunV1} from "../../🦀️cargo/🟦️.ts";
+import {pinnedRustToolchainV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/📌️pinned/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 import membership from "./members.json" with {type:"json"};
 import planning from "./plan.json" with {type:"json"};
@@ -20,11 +21,7 @@ const rows=fixture.cases as unknown as readonly Row[],rename=rows[0]!,oracle=joi
 const toml=(text:string):{package:readonly {name:string;version:string;dependencies?:readonly string[]}[]}=>(globalThis as unknown as {Bun:{TOML:{parse:(text:string)=>never}}}).Bun.TOML.parse(text);
 const plain={...Object.fromEntries(Object.entries(process.env).filter(([name])=>!/^(RUSTC|RUSTFLAGS|CARGO_BUILD_|CARGO_ENCODED_|CARGO_TARGET_DIR)/u.test(name))),CARGO_BUILD_RUSTC:"rustc",CARGO_BUILD_RUSTC_WRAPPER:""};
 const cargoBinary=process.env.SEMIO_TOOL_CARGO??"cargo";
-const environment=((): NodeJS.ProcessEnv=>{
- if(spawnSync(cargoBinary,["--version"],{encoding:"utf8",env:plain}).status===0)return plain;
- const first=spawnSync("rustup",["toolchain","list"],{encoding:"utf8",env:plain}).stdout.split("\n")[0]?.split(" ")[0];
- return first?{...plain,RUSTUP_TOOLCHAIN:first}:plain;
-})();
+const environment:NodeJS.ProcessEnv={...plain,...pinnedRustToolchainV1().environment};
 const packages=(text:string):readonly string[]=>toml(text).package.map(row=>JSON.stringify([row.name,row.version,(row.dependencies??[]).map(entry=>entry.split(" ")[0]!).sort()])).sort();
 const memberPackage=(name:string,version="0.1.0")=>`[package]\nname="${name}"\nversion="${version}"\nedition="2021"\n[lib]\npath="lib.rs"\n`;
 const expected=(row:Row):Readonly<Record<string,readonly string[]>>=>{

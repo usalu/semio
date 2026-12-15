@@ -2,6 +2,7 @@ import{expect}from"bun:test";
 import Ajv from"ajv";
 import{defineTestAdapter,type AdapterContext}from"@semio-tech/framework/test/adapter";
 import{createScriptProcessEnvelope,createIssuedResourceControlV1,createRequestedIssuedResourceControlV1,readIssuedScriptProcessEnvelopeV1,withIssuedResourceControlV1,withIssuedResourceOperationV1,withScriptInvocationSignalV1,withScriptProcessEnvelope}from"../../🟦️.ts";
+import{withFixtureRootEnvelopeV1}from"../🌱️fixture-root/🟦️.ts";
 import type{ResourceLeaseControl}from"../../../../../🔒️leases/🎛️control/🟦️.ts";
 import schema from"../🧬️schema/🌊️drain.json";
 
@@ -27,7 +28,7 @@ async function joins(selected:readonly Row[]){
    for(let step=0;step<row.hops;step++)await null;
    try{await withIssuedResourceOperationV1(control,async()=>{await new Promise<void>(done=>setTimeout(done,20));note("late-end");});}catch{note("late-refused");}
   });};
-  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"fixture:drain",maximumElapsedMilliseconds:0},{fixture:"drain"},Date.now()),async original=>{
+  await withFixtureRootEnvelopeV1(createScriptProcessEnvelope({version:1,owner:"fixture:drain",maximumElapsedMilliseconds:0},{fixture:"drain"},Date.now()),async original=>{
    if(row.scope==="process"){start(createIssuedResourceControlV1(original,"fixture:drain",0));return;}
    await withIssuedResourceControlV1(original,"fixture:drain-loan",0,async loan=>{start(createRequestedIssuedResourceControlV1(loan,0));});
    note("settled");
@@ -47,7 +48,7 @@ async function joins(selected:readonly Row[]){
 
 async function topLevel(){
  const outcomes:Record<string,string>={};
- await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"fixture:drain-top",maximumElapsedMilliseconds:0},{fixture:"drain"},Date.now()),async original=>{
+ await withFixtureRootEnvelopeV1(createScriptProcessEnvelope({version:1,owner:"fixture:drain-top",maximumElapsedMilliseconds:0},{fixture:"drain"},Date.now()),async original=>{
   const owner=createIssuedResourceControlV1(original,"fixture:drain-owner",0),attempt=async(name:string,run:()=>unknown)=>{try{await run();outcomes[name]="admitted";}catch{outcomes[name]="refused";}};
   void withIssuedResourceOperationV1(owner,async()=>{
    await new Promise<void>(done=>setImmediate(done));
@@ -63,7 +64,7 @@ async function topLevel(){
 
 async function cancelled(){
  const reason=Error("fixture cancellation"),cancellation=new AbortController(),events:string[]=[];let late:unknown;
- await expect(withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"fixture:drain-cancel",maximumElapsedMilliseconds:0},{fixture:"drain"},Date.now()),async original=>{
+ await expect(withFixtureRootEnvelopeV1(createScriptProcessEnvelope({version:1,owner:"fixture:drain-cancel",maximumElapsedMilliseconds:0},{fixture:"drain"},Date.now()),async original=>{
   await expect(withScriptInvocationSignalV1(original,cancellation.signal,async alias=>{
    const owner=createIssuedResourceControlV1(alias,"fixture:drain-cancel-owner",0);
    void withIssuedResourceOperationV1(owner,async()=>{

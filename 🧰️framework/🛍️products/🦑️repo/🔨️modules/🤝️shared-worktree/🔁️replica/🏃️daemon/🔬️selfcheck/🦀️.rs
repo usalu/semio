@@ -3,7 +3,7 @@
 
 use super::{run, Options};
 use serde_json::{json, Value};
-use std::{fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
+use std::{fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, Arc}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 
 const CATALOGUES: [(&str, &str); 3] = [("daemon", include_str!("../📖️texts/🔣️.json")), ("supervise", include_str!("../🛟️supervise/📖️texts/🔣️.json")), ("git-glue", include_str!("../🌿️git-glue/📖️texts/🔣️.json"))];
 const SCHEMAS: [(&str, &str); 1] = [("daemon", include_str!("../🧬️schema/🔣️.json"))];
@@ -50,6 +50,19 @@ pub fn join_within<T>(handle: thread::JoinHandle<T>, limit: Duration, phase: &st
     let end = Instant::now() + limit;
     while !handle.is_finished() {
         if Instant::now() >= end { return Err(format!("timeout: {phase} did not end within {} s", limit.as_secs())); }
+        thread::sleep(Duration::from_millis(20));
+    }
+    handle.join().map_err(|_| format!("{phase} panicked"))
+}
+
+/// ⏱️ Joins a daemon within `turns` loop turns of `counter` (`stopTurns` of the pace) instead of seconds of the host: a loaded host runs fewer turns a second and is given the time it needs. A thread that does not end within the turns is named by its `phase`; a counter that does not move for `stall` (a loop frozen inside one turn) is named too; `None` judges by turns alone and waits for a loop that runs no turn, which a loaded host needs and the test budget of the caller bounds.
+pub fn join_within_turns<T>(handle: thread::JoinHandle<T>, turns: u64, counter: &AtomicU64, stall: Option<Duration>, phase: &str) -> Result<T, String> {
+    let (start, mut seen, mut moved) = (counter.load(Ordering::Relaxed), counter.load(Ordering::Relaxed), Instant::now());
+    while !handle.is_finished() {
+        let now = counter.load(Ordering::Relaxed);
+        if now.saturating_sub(start) > turns { return Err(format!("timeout: {phase} did not end within {turns} loop turns")); }
+        if now != seen { seen = now; moved = Instant::now(); }
+        else if stall.is_some_and(|stall| moved.elapsed() >= stall) { return Err(format!("timeout: {phase} did not end and no loop turn ran for {} ms", stall.map_or(0, |stall| stall.as_millis()))); }
         thread::sleep(Duration::from_millis(20));
     }
     handle.join().map_err(|_| format!("{phase} panicked"))

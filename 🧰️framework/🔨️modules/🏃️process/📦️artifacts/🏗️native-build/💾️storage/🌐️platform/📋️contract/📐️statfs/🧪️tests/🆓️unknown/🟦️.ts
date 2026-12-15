@@ -1,3 +1,4 @@
+import {hermeticScratchRootV1} from "../../../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
 import {mkdtempSync,readdirSync,readFileSync,rmSync,statSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
@@ -10,7 +11,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 
 const python=():string=>{const found=testPythonV1()??Bun.which("python3")??Bun.which("python");if(!found)throw Error("Independent Python oracle required");return found;};
 const ask=(program:string,...args:string[]):unknown=>{const run=Bun.spawnSync([python(),"-I","-c",program,...args],{stdout:"pipe",stderr:"pipe"});if(run.exitCode!==0)throw Error(run.stderr.toString());return JSON.parse(run.stdout.toString());};
-const scratch=():string=>mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR?resolve(process.env.SEMIO_TEST_ARTIFACT_DIR):tmpdir(),"free-"));
+const scratch=():string=>mkdtempSync(join(hermeticScratchRootV1("native-build")?resolve(hermeticScratchRootV1("native-build")):tmpdir(),"free-"));
 const gibibyte=1073741824;
 
 test("a statfs row is judged exactly as the independent Python reading judges it, and an incoherent row is unknown",()=>{

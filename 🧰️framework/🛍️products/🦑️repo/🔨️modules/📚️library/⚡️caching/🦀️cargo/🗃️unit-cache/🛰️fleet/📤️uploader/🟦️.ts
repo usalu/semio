@@ -60,8 +60,11 @@ const scriptOf=()=>{const path=fileURLToPath(new URL("../../📜️script.ts",ph
 /** 📌️ How the detached upload worker is spawned: from the cache root, never from the directory of the build that started it (a build script runs inside a registry source tree on the mounted cargo image, and a worker that lives for hours with that directory as its working directory keeps the image busy, so it can be neither detached nor shrunk), without a descriptor of its parent. */
 export function uploaderSpawnOptionsV1(root:string,env:Record<string,string>):Readonly<{cwd:string;env:Record<string,string>;detached:true;stdio:"ignore";windowsHide:true}>{return Object.freeze({cwd:root,env,detached:true,stdio:"ignore",windowsHide:true});}
 
+/** 🧾️ The arguments of the upload worker after its script: the verb, the cache root, `--takeover` when it succeeds a worker of another cache identity and `--parent <pid>` when a long-lived process (the machine sidecar) started it and the worker must end with it; a worker a build starts has no parent, because it outlives the build by design. */
+export function uploaderArgumentsV1(root:string,options:Readonly<{succeeding:boolean;parent?:number}>):readonly string[]{return ["--semio-unit-cache","fleet-upload","--root",root,...options.succeeding?["--takeover"]:[],...options.parent===undefined?[]:["--parent",String(options.parent)]];}
+
 /** 🚀️ Starts the upload worker when none is alive (`true` when it started one) and registers the root with the machine's sidecar, which starts the worker again whenever the spool holds jobs and none lives (a build that ends, a worker that is killed or crashes, a machine that restarts): one detached process per machine (a lock file with a heartbeat names it), without any inherited descriptor, so Cargo never waits for it and the compiler's exit is not delayed by uploads. A start storm is throttled per cache identity: the stamp names the identity of the last start, so a build whose credential, endpoint or generation changed within `uploader.spawnThrottleMilliseconds` of that start still hands the spool over to a successor at once, and the drainer of the old identity (which lives as long as any job waits) never keeps the lock. */
-export function startUploaderV1(root:string,environment:Environment):boolean{
+export function startUploaderV1(root:string,environment:Environment,options:Readonly<{parent?:number}>={}):boolean{
  try{
   const directory=join(root,fleet.layout.state);mkdirSync(directory,{recursive:true});
   const stamp=join(directory,fleet.layout.spawned),identityFile=join(directory,fleet.layout.uploaderIdentity),mine=readFleetSettingsV1(root,environment)?.identity;
@@ -74,7 +77,7 @@ export function startUploaderV1(root:string,environment:Environment):boolean{
   writeFileSync(stamp,mine??"");if(mine!==undefined)writeFileSync(identityFile,mine);
   const script=scriptOf(),env:Record<string,string>={};
   for(const [name,value] of Object.entries(environment)){if(value!==undefined&&!/^(CARGO_MAKEFLAGS|MAKEFLAGS|MFLAGS)$/u.test(name))env[name]=value;}
-  const child=spawn(process.execPath,[...(script?[script]:[]),"--semio-unit-cache","fleet-upload","--root",root,...succeeding?["--takeover"]:[]],uploaderSpawnOptionsV1(root,env));
+  const child=spawn(process.execPath,[...(script?[script]:[]),...uploaderArgumentsV1(root,{succeeding,...options.parent===undefined?{}:{parent:options.parent}})],uploaderSpawnOptionsV1(root,env));
   child.on("error",()=>{});child.unref();return true;
  }catch{return false;}
 }
@@ -192,8 +195,19 @@ export type DrainResultV1=Readonly<{uploaded:number;failed:number;dropped:number
 /** 🫧️ Gives the heap of an idle uploader back: a drain that ran a busy period leaves the buffers of its uploads as garbage the allocator keeps (an uploader that waited 9 hours for work held 2.1 GB of footprint, nearly all of it dirty and compressed), so one full collection and a shrink run when work settles and the scanner waits, even when retries remain on disk. */
 const releaseHeapV1=():void=>{try{(globalThis as {Bun?:{gc(force:boolean):void;shrink?:()=>void}}).Bun?.gc(true);(globalThis as {Bun?:{shrink?:()=>void}}).Bun?.shrink?.();}catch{}};
 
+/** 🕰️ The time the drain waits by, replaceable by tests: the current time in milliseconds and a sleep that ends early when the signal aborts. */
+export type DrainClockV1=Readonly<{now():number;sleep(milliseconds:number,signal?:AbortSignal):Promise<void>}>;
+/** 👪️ The process that started the worker: the worker ends when it is gone (`alive` answers for its pid). */
+export type DrainParentV1=Readonly<{pid:number;alive(pid:number):boolean}>;
+/** 🎛️ The options of {@link drainUploadsV1}. */
+export type DrainOptionsV1=Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean;clock?:DrainClockV1;parent?:DrainParentV1}>;
+/** 🔩️ The real clock. */
+export const realDrainClockV1:DrainClockV1=Object.freeze({now:()=>Date.now(),sleep:(milliseconds,signal)=>new Promise<void>(done=>{if(signal?.aborted)return done();const timer=setTimeout(finish,milliseconds);function finish(){clearTimeout(timer);signal?.removeEventListener("abort",finish);done();}signal?.addEventListener("abort",finish,{once:true});})});
+/** 🔩️ Whether a process lives (signal 0 probes without sending). */
+export const processAliveV1=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}};
+
 /** 🚰️ Drains the spool until it has been empty for `idleMilliseconds` (default `uploader.idleMilliseconds`, `SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS` overrides; or once, with `idleMilliseconds` 0): one drainer per machine holds the lock (on an idle end it releases the lock, then clears the spawn stamp, then looks at the spool again: a unit queued while it was ending either is seen by it or finds neither a worker nor a throttle, so it is never left without a worker), takes units oldest first, uploads a few at a time in a sliding pool (`maximumUploadJobs`, so one slow upload never stalls the others), and lives as long as any job waits, so a cache that is down for minutes costs no unit. A job leaves the spool only when it is uploaded, settled by the fleet, refused for good, or too old; a job that must wait (cache down or busy or full) is rewritten in place with a later due time and keeps its slot. The claim of a unit that was not uploaded is released so a waiter can take over. A drainer lives with the cache identity it started with (endpoint, generation, token): `takeover` names a new identity in `uploader.identity`, the old drainer finishes its running uploads and leaves, and this one replaces it (the next compile with another identity does the same through {@link startUploaderV1}). */
-export async function drainUploadsV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean}>={}):Promise<DrainResultV1|"busy">{
+export async function drainUploadsV1(root:string,environment:Environment,options:DrainOptionsV1={}):Promise<DrainResultV1|"busy">{
  let total:DrainResultV1|undefined;
  for(let pass=0;;pass++){
   const drained=await drainPassV1(root,environment,pass===0?options:{...options,takeover:false});
@@ -209,7 +223,7 @@ export async function drainUploadsV1(root:string,environment:Environment,options
 const sumDrainV1=(left:DrainResultV1,right:DrainResultV1):DrainResultV1=>({uploaded:left.uploaded+right.uploaded,failed:left.failed+right.failed,dropped:left.dropped+right.dropped,...left.retried===undefined&&right.retried===undefined?{}:{retried:(left.retried??0)+(right.retried??0)},...left.deferred===undefined&&right.deferred===undefined?{}:{deferred:(left.deferred??0)+(right.deferred??0)}});
 
 /** 🔂️ One pass of {@link drainUploadsV1} under the lock; `idled` when it ended because the spool was empty, so the caller looks at the spool again after the lock is released (a job queued while this pass was ending found the lock still held and started no worker; the releaser is the one that must see it). */
-async function drainPassV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean}>):Promise<Readonly<{result:DrainResultV1;idled:boolean}>|"busy">{
+async function drainPassV1(root:string,environment:Environment,options:DrainOptionsV1):Promise<Readonly<{result:DrainResultV1;idled:boolean}>|"busy">{
  const settings=readFleetSettingsV1(root,environment);if(!settings)return "busy";
  const directory=join(root,fleet.layout.state);mkdirSync(directory,{recursive:true});
  const identityFile=join(directory,fleet.layout.uploaderIdentity),identity=()=>{try{return readFileSync(identityFile,"utf8");}catch{return undefined;}};
@@ -224,12 +238,13 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
   const digests=[...pinned.keys()].sort().slice(0,policy.pinMaximumJobs).flatMap(name=>pinned.get(name)!);
   pinning=pinning.then(()=>digests.length===0?releaseCasPinsV1(cas,pinHolder):pinCasV1(cas,CAS_POLICY_V1,pinHolder,digests,CAS_POLICY_V1.leaseMaxMs,now)).catch(()=>undefined);
  };
- let quietSince=Date.now(),listedAt=0,idled=false,busyBefore=false;const dueAt=new Map<string,number>(),inFlight=new Set<string>(),queued=new Set<string>(),running=new Set<Promise<boolean>>(),queue:string[]=[];
- const pause=(milliseconds:number)=>new Promise(done=>setTimeout(done,milliseconds));
+ const clock=options.clock??realDrainClockV1;
+ let quietSince=clock.now(),listedAt=0,idled=false,busyBefore=false;const dueAt=new Map<string,number>(),inFlight=new Set<string>(),queued=new Set<string>(),running=new Set<Promise<boolean>>(),queue:string[]=[];
+ const pause=(milliseconds:number)=>clock.sleep(milliseconds,options.signal);let downSince:number|undefined;
  const releaseIdleHeap=():void=>{if(!busyBefore)return;busyBefore=false;releaseHeapV1();};
  const refill=():number=>{
   let names:string[]=[];try{names=readdirSync(spool).filter(name=>name.endsWith(".json")).sort();}catch{}
-  listedAt=Date.now();noteSpoolV1(workspace,names.length,spoolBoundV1(root));
+  listedAt=clock.now();noteSpoolV1(workspace,names.length,spoolBoundV1(root));
   const now=listedAt,present=new Set(names);for(const name of dueAt.keys())if(!present.has(name))dueAt.delete(name);
   for(const name of pinned.keys())if(!present.has(name)){pinned.delete(name);pinsChanged=true;}
   for(const name of names){
@@ -284,16 +299,18 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
  try{
   for(;;){
    if(options.signal?.aborted)break;
+   if(options.parent!==undefined&&!options.parent.alive(options.parent.pid))break;
    if(options.idleMilliseconds!==0){const named=identity();if(named!==undefined&&named!==settings.identity)break;}
-   if(running.size===0&&client.state()==="down"){if(idle===0){result.deferred=(result.deferred??0)+spoolLengthV1(root);break;}quietSince=Date.now();releaseIdleHeap();await pause(policy.waitingPollMilliseconds);continue;}
+   if(running.size===0&&client.state()==="down"){if(idle===0){result.deferred=(result.deferred??0)+spoolLengthV1(root);break;}downSince??=clock.now();if(clock.now()-downSince>=policy.downMilliseconds)break;quietSince=clock.now();releaseIdleHeap();await pause(policy.waitingPollMilliseconds);continue;}
+   downSince=undefined;
    while(running.size<limits.maximumUploadJobs&&queue.length>0){const name=queue.shift()!;queued.delete(name);start(name);}
    if(running.size>=limits.maximumUploadJobs){await Promise.race([...running]);continue;}
-   if(queue.length===0&&Date.now()-listedAt>=(running.size>0?policy.pollMilliseconds*5:0)){
+   if(queue.length===0&&clock.now()-listedAt>=(running.size>0?policy.pollMilliseconds*5:0)){
     const files=refill();
-    if(files>0||running.size>0)quietSince=Date.now();
+    if(files>0||running.size>0)quietSince=clock.now();
     if(queue.length>0)continue;
     if(running.size===0){
-     if(files===0&&Date.now()-quietSince>=idle){idled=true;break;}
+     if(files===0&&clock.now()-quietSince>=idle){idled=true;break;}
      if(idle===0)break;
      releaseIdleHeap();
      await pause(files===0?policy.pollMilliseconds:policy.waitingPollMilliseconds);continue;

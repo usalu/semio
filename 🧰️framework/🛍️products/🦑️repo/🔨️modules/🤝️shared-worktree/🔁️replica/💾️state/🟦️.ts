@@ -90,7 +90,7 @@ export async function writeCheckpointV1(file:string,temporary:string,checkpoint:
 }
 
 /** 📖️ Reads a checkpoint part by part straight into the arrays `destination` hands out (one `read` per chunk into the final memory, no per-entry parse), verifying the header check, the length, the magic, the version and the sha256 of the payload; `destination` returns `undefined` for a part it does not want, which is hashed and skipped. Returns the header, or `undefined` when the file does not exist; throws `StateCorruptV1` otherwise. The destinations hold garbage after a throw. */
-export async function readCheckpointV1(file:string,destination:(name:string,length:number,header:CheckpointHeaderV1)=>Uint8Array|undefined,options:Readonly<{chunkBytes?:number}>={}):Promise<CheckpointHeaderV1|undefined>{
+export async function readCheckpointV1(file:string,destination:(name:string,length:number,header:CheckpointHeaderV1)=>Uint8Array|undefined,options:Readonly<{chunkBytes?:number;reads?:{count:number}}>={}):Promise<CheckpointHeaderV1|undefined>{
  let handle:FileHandle;
  try{handle=await open(file,"r");}catch(error){if((error as {code?:string}).code==="ENOENT")return undefined;throw error;}
  const chunk=options.chunkBytes??chunkBytesV1;
@@ -99,6 +99,7 @@ export async function readCheckpointV1(file:string,destination:(name:string,leng
   const take=async(into:Uint8Array,position:number):Promise<void>=>{
    let done=0;
    while(done<into.length){
+    if(options.reads)options.reads.count++;
     const {bytesRead}=await handle.read(into,done,Math.min(chunk,into.length-done),position+done);
     if(bytesRead===0)throw new StateCorruptV1("short read");
     done+=bytesRead;
@@ -178,7 +179,7 @@ export function scanWalV1(data:Uint8Array):WalScanV1{
 }
 
 /** 📜️ A value of a local table as the log carries it: the entry of a path (`null` removes it) or an opaque named memo (`null` removes it). */
-export type WalEntryV1=FleetManifestEntryV1&Readonly<{mtimeMs?:number;seenMs?:number}>;
+export type WalEntryV1=FleetManifestEntryV1&Readonly<{mtimeMs?:number;seenMs?:number;unverified?:true}>;
 export type WalRecordV1=Readonly<{kind:"files"|"queue";path:string;entry:WalEntryV1|null}|{kind:"memo";name:string;value:Uint8Array|null}>;
 
 const kinds={files:1,queue:3,memo:5} as const,operations={put:1,delete:2,link:3} as const,names=["put","delete","link"] as const;
@@ -215,7 +216,7 @@ function encodeRecord(out:Out,record:WalRecordV1):void{
  if(entry===null){out.u8(kinds[record.kind]+1);out.text(record.path,false);return;}
  out.u8(kinds[record.kind]);out.text(record.path,false);
  out.u8(operations[entry.operation]);
- out.u8((entry.executable===true?1:0)|(entry.seenMs!==undefined?2:0)|(entry.mtimeMs!==undefined?4:0));
+ out.u8((entry.executable===true?1:0)|(entry.seenMs!==undefined?2:0)|(entry.mtimeMs!==undefined?4:0)|(entry.unverified===true?0:8));
  out.u8(entry.hlc.length);out.raw(Buffer.from(entry.hlc,"ascii"));
  out.f64(entry.mtimeMs??0);out.f64(entry.seenMs??0);out.f64(entry.bytes??0);
  if(entry.operation==="put")out.raw(Buffer.from(entry.sha256!,"hex"));
@@ -255,7 +256,7 @@ export function decodeRecordsV1(payload:Uint8Array):WalRecordV1[]{
   if(operation===undefined||position+hlcLength+24>payload.length)fail();
   const hlc=Buffer.from(payload.subarray(position,position+hlcLength)).toString("ascii");position+=hlcLength;
   const mtime=view.getFloat64(position,true),seen=view.getFloat64(position+8,true),bytes=view.getFloat64(position+16,true);position+=24;
-  const extras={...((flags&4)!==0?{mtimeMs:mtime}:{}),...((flags&2)!==0?{seenMs:seen}:{})};
+  const extras={...((flags&4)!==0?{mtimeMs:mtime}:{}),...((flags&2)!==0?{seenMs:seen}:{}),...((flags&8)===0?{unverified:true as const}:{})};
   if(operation==="put"){
    if(position+32>payload.length)fail();
    records.push({kind:family,path:name,entry:{hlc,operation,sha256:Buffer.from(payload.subarray(position,position+32)).toString("hex"),bytes,executable:(flags&1)!==0,...extras}});position+=32;

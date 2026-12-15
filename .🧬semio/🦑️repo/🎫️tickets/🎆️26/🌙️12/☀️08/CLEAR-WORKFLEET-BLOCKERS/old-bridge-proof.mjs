@@ -1,0 +1,33 @@
+import {createHash} from "node:crypto";
+import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {dirname,join} from "node:path";
+const repo="/Users/ueli/Documents/semio",moduleRoot="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree",real="/Users/Shared/semio-store/v1/bootstrap/code",entrySrc=join(repo,moduleRoot,"🔁️replica","🥾️entry"),rel="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree";
+const sha=d=>createHash("sha256").update(d).digest("hex");
+const olds=Object.fromEntries(process.argv.slice(2).map(a=>a.split("=")));
+const results=[];
+for(const [label,prefix] of Object.entries(olds)){
+ const digest=readdirSync(real).find(n=>n.startsWith(prefix));
+ const oldFile=join(real,digest,"files",moduleRoot,"🔁️replica","🥾️entry","🟨️.mjs");
+ const base=mkdtempSync(join(tmpdir(),`bridge-${label}-`)),store=join(base,"store"),entry=join(base,"entry"),wt=join(base,"wt"),meshDir=join(base,"mesh"),home=join(base,"home");
+ for(const d of [wt,entry,meshDir,home,join(store,"v1","bootstrap","code")])mkdirSync(d,{recursive:true});
+ const snap=sha("bridge-"+label),dir=join(store,"v1","bootstrap","code",snap),rows=[];
+ const add=(path,data)=>{const f=join(dir,"files",...path.split("/"));mkdirSync(dirname(f),{recursive:true});writeFileSync(f,data);rows.push({path,bytes:data.length,sha256:sha(data)});};
+ for(const n of ["🟨️.mjs","🐚️.sh","🔵️.ps1","🟦️.ts","🟨️.d.mts"])add(`${moduleRoot}/🔁️replica/🥾️entry/${n}`,readFileSync(join(entrySrc,n)));
+ const mesh=join(repo,moduleRoot,"🔁️replica","🧷️sidecars","🕸️mesh");
+ add(`${moduleRoot}/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs`,readFileSync(join(mesh,"🟨️.mjs")));add(`${moduleRoot}/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json`,readFileSync(join(mesh,"🧬️schema","🔣️.json")));
+ add("🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs",readFileSync(join(repo,"🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs")));
+ add(`${moduleRoot}/🔁️replica/📜️script.ts`,Buffer.from("export const fine=1;\n"));
+ writeFileSync(join(dir,"sealed.json"),JSON.stringify({version:1,digest:snap,createdMs:Date.now(),moduleRoot,files:rows}));
+ writeFileSync(join(store,"v1","bootstrap","event-pins.json"),JSON.stringify({version:1,pins:{"1":snap}}));
+ const oldVersion=Number(/export const bootVersionV1=(\d+);/.exec(readFileSync(oldFile,"utf8"))[1]);
+ writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,bootVersion:oldVersion,files:{},worktree:wt,module:rel,store}));
+ const copy=join(base,"old.mjs");cpSync(oldFile,copy);
+ const env={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:meshDir};
+ const old=await import(copy),lines=[];
+ const action=await old.bootChannelV1({entry,store,worktree:wt,moduleRel:rel,environment:env,limits:old.limitsV1(env),say:l=>lines.push(l)});
+ const manifest=JSON.parse(readFileSync(join(entry,"entry.json"),"utf8"));
+ const out={label,oldBoot:oldVersion,oldChannelDigest:digest.slice(0,8),action,installedBoot:manifest.bootVersion,reader:existsSync(join(entry,"💽️statfs","🟨️.mjs")),gateInstalled:existsSync(join(meshDir,"mesh.mjs")),verify:Bun.spawnSync([process.execPath,join(entry,"boot.mjs"),"verify"],{env}).stdout.toString().trim(),lines:lines.map(l=>l.slice(0,160))};
+ results.push(out);rmSync(base,{recursive:true,force:true});
+}
+console.log(JSON.stringify(results,null,1));

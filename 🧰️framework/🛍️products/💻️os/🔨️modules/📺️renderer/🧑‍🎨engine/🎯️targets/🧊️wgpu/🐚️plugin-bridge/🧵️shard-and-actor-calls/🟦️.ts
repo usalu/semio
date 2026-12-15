@@ -30,7 +30,9 @@ class MainThreadShardWorker implements ShardWorkerLike {
   private readonly queued: { readonly message: unknown; readonly transfer?: readonly Transferable[] }[] = [];
   private terminated = false;
 
-  constructor(private readonly shardIndex: number) {
+  private readonly shardIndex: number;
+  constructor(shardIndex: number) {
+    this.shardIndex = shardIndex;
     routeShardPorts();
     shardPortWaiters.set(shardIndex, (port) => this.attach(port));
     (self as unknown as { postMessage(message: unknown): void }).postMessage({ kind: "shard-spawn", shardIndex, url: SHARD_WORKER_URL });
@@ -179,8 +181,11 @@ export const WGPU_ACTOR_CALL_QUEUE_CAPACITY = 256;
 export class WgpuActorCallQueueFullError extends Error {
   override readonly name = "WgpuActorCallQueueFullError";
   readonly code = "wgpu-actor-call.queue-full" as const;
-  constructor(readonly actorId: string, readonly capacity: number) {
+  readonly actorId: string;readonly capacity: number;
+  constructor(actorId: string, capacity: number) {
     super(`serializeWgpuActorCall: actor ${actorId}'s queue is full (>${capacity} pending calls) — rejected rather than growing unbounded`);
+    this.actorId = actorId;
+    this.capacity = capacity;
   }
 }
 

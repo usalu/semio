@@ -1,5 +1,5 @@
 import {afterAll,expect,test} from "bun:test";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaEventV1,type ReplicaV1} from "../🟦️.ts";
@@ -29,6 +29,7 @@ test("a local write of the content an apply just replaced is held back, reported
   expect(readFileSync(join(second,path),"utf8")).toBe(applied);
   const head=b.files.get(path)?.sha256;
   write(second,committed);
+  const old=new Date(Date.now()-3_600_000);utimesSync(join(second,path),old,old);
   await publishOnceV1(b);
   expect(b.files.get(path)?.sha256).toBe(head);
   const finding=events.find(event=>event.event==="echo-revert");
@@ -63,5 +64,21 @@ test("a different local edit inside the window and the same revert after the win
   write(second,committed);
   await settle();
   expect(readFileSync(join(first,path),"utf8")).toBe(committed);
+ }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
+},120_000);
+
+test("a fresh local write of the older content on the machine that applied the head is a deliberate revert and reaches every peer",async()=>{
+ const {a,b,second,first,write,settle}=await world();
+ try{
+  write(first,committed);await settle();
+  write(first,applied);await settle();
+  expect(readFileSync(join(second,path),"utf8")).toBe(applied);
+  write(second,committed);
+  const fresh=new Date(Date.now()+5_000);utimesSync(join(second,path),fresh,fresh);
+  await publishOnceV1(b);
+  await settle();
+  expect(readFileSync(join(first,path),"utf8")).toBe(committed);
+  expect(readFileSync(join(second,path),"utf8")).toBe(committed);
+  expect(a.files.get(path)?.sha256).toBe(b.files.get(path)?.sha256);
  }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
 },120_000);

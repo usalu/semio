@@ -26,7 +26,8 @@ declare module "../🧩️hub/🟦️.ts" { interface ReservationCollaborators {
 /** 🧵️ Completes each guest Host request using one exact actor-owned upload slot. */
 export class ReservationOriginalUploads {
  private readonly session: ReservationSession; private entry: Entry | null = null;
- constructor(private readonly hub: ReservationHub) { this.session = hub.session; this.session.abort.signal.addEventListener("abort", () => this.cancel(), { once: true }); }
+ private readonly hub: ReservationHub;
+ constructor(hub: ReservationHub) {this.hub=hub; this.session = hub.session; this.session.abort.signal.addEventListener("abort", () => this.cancel(), { once: true }); }
  private valid(entry: Entry): boolean { return !this.session.closed && !this.session.abort.signal.aborted && this.session.child === entry.child && this.session.documentBindingGeneration === entry.bindingGeneration && this.session.artifact.openClientInstanceId === entry.clientInstanceId; }
  private scope(entry: Entry) { return { ...this.session.scope, clientInstanceId: entry.clientInstanceId, operationId: entry.operationId }; }
  private cancel(): void { const entry = this.entry; if (!entry) return; this.entry = null; originalUploadRequest({ kind: "original-upload-cancel", ...this.scope(entry) }, entry.sink); }

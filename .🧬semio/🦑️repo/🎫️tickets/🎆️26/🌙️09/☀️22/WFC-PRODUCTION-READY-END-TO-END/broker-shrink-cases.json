@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "id": "shared-growth-returned",
+      "running": false,
+      "serial": false,
+      "predicted": 3,
+      "allowance": 1,
+      "expected": "retryable-refusal"
+    },
+    {
+      "id": "grant-still-fits",
+      "running": false,
+      "serial": false,
+      "predicted": 3,
+      "allowance": 3,
+      "expected": "continue"
+    },
+    {
+      "id": "serial-has-own-admission-policy",
+      "running": false,
+      "serial": true,
+      "predicted": 3,
+      "allowance": 1,
+      "expected": "continue"
+    },
+    {
+      "id": "already-running",
+      "running": true,
+      "serial": false,
+      "predicted": 3,
+      "allowance": 1,
+      "expected": "continue"
+    }
+  ]
+}

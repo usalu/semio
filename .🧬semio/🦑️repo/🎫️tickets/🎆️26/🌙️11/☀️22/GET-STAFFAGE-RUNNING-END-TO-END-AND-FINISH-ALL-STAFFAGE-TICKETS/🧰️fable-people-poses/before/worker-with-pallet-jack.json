@@ -38424,7 +38424,10 @@
     "structure": {
       "gravityMS2": 9.80665,
       "dynamics": "inertial",
-      "supports": [],
+      "supports": [
+        "steer-contact",
+        "roller-contact"
+      ],
       "assumptions": [
         {
           "en": "Segments are point masses at the de Leva centres; the steering unit (30 kg), the tiller (6 kg), the fork frame (34 kg) and pallet with load (349 kg) are point masses on their own bones, and the weight of pallet and load is also applied as a load at its centre.",
@@ -52206,6 +52209,84 @@
             },
             "member": "forks",
             "part": "mass"
+          },
+          {
+            "id": "support-steer-contact",
+            "kind": "revolve",
+            "bone": "pallet-jack",
+            "material": "polyurethane",
+            "role": "body",
+            "tone": 0.3,
+            "profile": [
+              [
+                -0.01,
+                0
+              ],
+              [
+                -0.01,
+                0.006
+              ],
+              [
+                0.01,
+                0.006
+              ],
+              [
+                0.01,
+                0
+              ]
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "origin": [
+              0,
+              -0.094,
+              0
+            ],
+            "member": "pallet-jack",
+            "part": "support",
+            "anchor": "steer-contact"
+          },
+          {
+            "id": "support-roller-contact",
+            "kind": "revolve",
+            "bone": "pallet-jack",
+            "material": "polyurethane",
+            "role": "body",
+            "tone": 0.3,
+            "profile": [
+              [
+                -0.01,
+                0
+              ],
+              [
+                -0.01,
+                0.006
+              ],
+              [
+                0.01,
+                0.006
+              ],
+              [
+                0.01,
+                0
+              ]
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "origin": [
+              -1.2,
+              -0.094,
+              0
+            ],
+            "member": "pallet-jack",
+            "part": "support",
+            "anchor": "roller-contact"
           }
         ],
         "decisions": [
@@ -58553,6 +58634,84 @@
             },
             "member": "forks",
             "part": "mass"
+          },
+          {
+            "id": "support-steer-contact",
+            "kind": "revolve",
+            "bone": "pallet-jack",
+            "material": "polyurethane",
+            "role": "body",
+            "tone": 0.3,
+            "profile": [
+              [
+                -0.02,
+                0
+              ],
+              [
+                -0.02,
+                0.008
+              ],
+              [
+                0.02,
+                0.008
+              ],
+              [
+                0.02,
+                0
+              ]
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "origin": [
+              0,
+              -0.092,
+              0
+            ],
+            "member": "pallet-jack",
+            "part": "support",
+            "anchor": "steer-contact"
+          },
+          {
+            "id": "support-roller-contact",
+            "kind": "revolve",
+            "bone": "pallet-jack",
+            "material": "polyurethane",
+            "role": "body",
+            "tone": 0.3,
+            "profile": [
+              [
+                -0.02,
+                0
+              ],
+              [
+                -0.02,
+                0.008
+              ],
+              [
+                0.02,
+                0.008
+              ],
+              [
+                0.02,
+                0
+              ]
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "origin": [
+              -1.2,
+              -0.092,
+              0
+            ],
+            "member": "pallet-jack",
+            "part": "support",
+            "anchor": "roller-contact"
           }
         ],
         "decisions": [
@@ -62283,6 +62442,84 @@
             "r1": 0.0155,
             "member": "clavicle-r",
             "part": "joint"
+          },
+          {
+            "id": "support-steer-contact",
+            "kind": "revolve",
+            "bone": "pallet-jack",
+            "material": "polyurethane",
+            "role": "body",
+            "tone": 0.3,
+            "profile": [
+              [
+                -0.016,
+                0
+              ],
+              [
+                -0.016,
+                0.016
+              ],
+              [
+                0.016,
+                0.016
+              ],
+              [
+                0.016,
+                0
+              ]
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "origin": [
+              0,
+              -0.084,
+              0
+            ],
+            "member": "pallet-jack",
+            "part": "support",
+            "anchor": "steer-contact"
+          },
+          {
+            "id": "support-roller-contact",
+            "kind": "revolve",
+            "bone": "pallet-jack",
+            "material": "polyurethane",
+            "role": "body",
+            "tone": 0.3,
+            "profile": [
+              [
+                -0.016,
+                0
+              ],
+              [
+                -0.016,
+                0.016
+              ],
+              [
+                0.016,
+                0.016
+              ],
+              [
+                0.016,
+                0
+              ]
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "origin": [
+              -1.2,
+              -0.084,
+              0
+            ],
+            "member": "pallet-jack",
+            "part": "support",
+            "anchor": "roller-contact"
           }
         ],
         "decisions": [
@@ -64762,6 +64999,84 @@
             },
             "member": "load",
             "part": "mass"
+          },
+          {
+            "id": "support-steer-contact",
+            "kind": "revolve",
+            "bone": "pallet-jack",
+            "material": "polyurethane",
+            "role": "body",
+            "tone": 0.3,
+            "profile": [
+              [
+                -0.036,
+                0
+              ],
+              [
+                -0.036,
+                0.036
+              ],
+              [
+                0.036,
+                0.036
+              ],
+              [
+                0.036,
+                0
+              ]
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "origin": [
+              0,
+              -0.064,
+              0
+            ],
+            "member": "pallet-jack",
+            "part": "support",
+            "anchor": "steer-contact"
+          },
+          {
+            "id": "support-roller-contact",
+            "kind": "revolve",
+            "bone": "pallet-jack",
+            "material": "polyurethane",
+            "role": "body",
+            "tone": 0.3,
+            "profile": [
+              [
+                -0.036,
+                0
+              ],
+              [
+                -0.036,
+                0.036
+              ],
+              [
+                0.036,
+                0.036
+              ],
+              [
+                0.036,
+                0
+              ]
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "origin": [
+              -1.2,
+              -0.064,
+              0
+            ],
+            "member": "pallet-jack",
+            "part": "support",
+            "anchor": "roller-contact"
           }
         ],
         "decisions": [

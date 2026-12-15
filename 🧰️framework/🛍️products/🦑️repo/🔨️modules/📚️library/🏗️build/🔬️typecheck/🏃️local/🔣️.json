@@ -4,9 +4,9 @@
   "definitions": {
     "Port": {
       "const": {
-        "argument": "--run-local-repo-typecheck-v2",
-        "ready": "repo-typecheck-local-v2",
-        "environment": "SEMIO_NATIVE_LOCAL_TYPECHECK_V2",
+        "argument": "--run-local-repo-typecheck-v3",
+        "ready": "repo-typecheck-local-v3",
+        "environment": "SEMIO_NATIVE_LOCAL_TYPECHECK_V3",
         "maximumFrameBytes": 16777216,
         "maximumChildOutputBytes": 16777216,
         "maximumFrames": 128,
@@ -379,6 +379,36 @@
             "string",
             "null"
           ]
+        }
+      }
+    },
+    "Refreshed": {
+      "description": "EN: The answer to a refresh of stale generated outputs: the targets that were not refreshed (failed, or no answer within the bound), which the compile counts against as they are. DE: Die Antwort auf die Aktualisierung veralteter generierter Ausgaben: die Ziele, die nicht aktualisiert wurden (gescheitert oder keine Antwort innerhalb der Grenze); der Compiler zählt gegen sie, wie sie sind.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "error",
+        "unrefreshed"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unrefreshed": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
         }
       }
     },

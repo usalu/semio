@@ -72,6 +72,7 @@ fn require_artifact_routable(capability: &CapabilityDefinition) -> Result<(), Ga
 /// (`📓️terra-P1b-report.md` §7.2) — nothing here is per-connection-session-aware yet either.
 pub struct ActionAdapter {
     pub channel: Mutex<Box<ArtifactChannels>>,
+    inference_lane: Mutex<Option<InferenceLaneOpener>>,
     pub handles: Arc<HandleTable>,
     pub idempotency: Arc<IdempotencyStore>,
     pub audit: Arc<AuditSinks>,
@@ -83,12 +84,15 @@ pub struct ActionAdapter {
     approvals: Mutex<Option<Arc<ApprovalCoordinator>>>,
 }
 
+/// 🛤️ Opens one fresh artifact channel for exactly one inference run, so a long guest run never occupies the shared channel the mutation protocol uses.
+pub type InferenceLaneOpener = Arc<dyn Fn() -> ArtifactChannels + Send + Sync>;
+
 pub(crate) const INSTANCE_BUSY_MAX_ATTEMPTS: u32 = 3;
 
 impl ActionAdapter {
     pub fn new(channel: Box<ArtifactChannels>, handles: Arc<HandleTable>, idempotency: Arc<IdempotencyStore>, audit: Arc<AuditSinks>, auto_approve: AutoApprovePolicy, client: ClientInfo) -> Self {
         let policy = PolicyEngine::new(handles.clone(), auto_approve);
-        Self { channel: Mutex::new(channel), handles, idempotency, audit, policy, client, invocation_counter: AtomicU64::new(0), targets: Mutex::new(std::collections::BTreeMap::new()), history_undo_port: Mutex::new(None), approvals: Mutex::new(None) }
+        Self { channel: Mutex::new(channel), inference_lane: Mutex::new(None), handles, idempotency, audit, policy, client, invocation_counter: AtomicU64::new(0), targets: Mutex::new(std::collections::BTreeMap::new()), history_undo_port: Mutex::new(None), approvals: Mutex::new(None) }
     }
 
     //#region 💡️Inference
@@ -107,10 +111,21 @@ impl ActionAdapter {
     /// 💡️ Runs one plugin-declared inference over the SAME [`ArtifactChannel`] every mutation [Design notes](README.md#source-notes-89).
     pub fn run_inference(&self, instance: u32, command: InferCommand) -> Result<InferenceOutcome, GatewayError> {
         let requested_schema = command.inference_schema.clone();
-        let mut channel = self.channel.lock().expect("artifact channel lock poisoned");
-        let frames = exchange_blocking(&mut **channel, instance, vec![AppCommand::Infer(command)]).map_err(|fault| map_fault(&fault))?;
-        drop(channel);
+        let lane = self.inference_lane.lock().expect("inference lane lock poisoned").clone();
+        let frames = match lane {
+            Some(open) => exchange_blocking(&mut open(), instance, vec![AppCommand::Infer(command)]),
+            None => {
+                let mut channel = self.channel.lock().expect("artifact channel lock poisoned");
+                exchange_blocking(&mut **channel, instance, vec![AppCommand::Infer(command)])
+            }
+        }
+        .map_err(|fault| map_fault(&fault))?;
         inference_reply::accept_inference_reply(&requested_schema, frames.into_iter().next())
+    }
+
+    /// 🛤️ Routes every later inference through its own channel from `open`, leaving the shared channel free for other jobs and actions.
+    pub fn bind_inference_lane(&self, open: InferenceLaneOpener) {
+        *self.inference_lane.lock().expect("inference lane lock poisoned") = Some(open);
     }
 
     /// 🔌 Binds the sole workspace-owned remote history implementation before serving tools.

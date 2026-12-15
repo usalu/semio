@@ -1,8 +1,7 @@
 import {afterAll,expect,test} from "bun:test";
-import {cpSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+import {cpSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,sep} from "node:path";
-import {createHash} from "node:crypto";
 import replicaFixture from "../../🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
 import {listOriginsV1} from "../../../📒️journal/🟦️.ts";
 import Ajv from "ajv";
@@ -37,18 +36,11 @@ async function converge(machines:readonly Machine[],done:()=>boolean,rounds:numb
  }
  throw Error("The machines did not converge");
 }
-const sha=(data:Buffer):string=>createHash("sha256").update(data).digest("hex");
-function snapshot(root:string):string[]{
- const lines:string[]=[];
- const walk=(directory:string):void=>{
-  for(const item of readdirSync(directory,{withFileTypes:true}).sort((left,right)=>left.name<right.name?-1:1)){
-   const path=join(directory,item.name),info=statSync(path);
-   if(item.isDirectory()){lines.push(`d ${path.slice(root.length)} ${info.mtimeMs}`);walk(path);}
-   else lines.push(`f ${path.slice(root.length)} ${info.size} ${info.mtimeMs} ${sha(readFileSync(path))}`);
-  }
- };
- walk(root);
- return lines;
+function kept(root:string,name:string):string[]{
+ const found:string[]=[];
+ const walk=(directory:string):void=>{for(const item of readdirSync(directory,{withFileTypes:true})){const path=join(directory,item.name);if(item.isDirectory())walk(path);else if(item.name===name)found.push(readFileSync(path,"utf8"));}};
+ if(existsSync(root))walk(root);
+ return found;
 }
 
 async function build(){
@@ -74,7 +66,7 @@ async function build(){
  return {store,server,old,target,clock,cursors};
 }
 
-const run=(fleet:Awaited<ReturnType<typeof build>>,extra:Partial<{phase:"prepare"|"move"|"finish"|"all";dryRun:boolean;waitSeconds:number;fault:(step:RelocateStepV1|string)=>void}>={})=>relocateV1({from:fleet.old.options.worktree,to:fleet.target,phase:"all",dryRun:false,force:false,sample:20,waitSeconds:0,...extra} as never);
+const run=(fleet:Awaited<ReturnType<typeof build>>,extra:Partial<{phase:"prepare"|"move"|"finish"|"all";waitSeconds:number;fault:(step:RelocateStepV1)=>void}>={})=>relocateV1({from:fleet.old.options.worktree,to:fleet.target,phase:"all",waitSeconds:0,...extra});
 
 async function checkRelocated(fleet:Awaited<ReturnType<typeof build>>,origins:readonly string[]):Promise<void>{
  const {store,server,old,target}=fleet,moved=machine("g1-m01",store,target);
@@ -85,11 +77,9 @@ async function checkRelocated(fleet:Awaited<ReturnType<typeof build>>,origins:re
  expect(await syncEnabledV1(old.options.worktree)).toBe(false);
  expect((await readRelocationV1(old.options.worktree))?.step).toBe("finished");expect((await readRelocationV1(target))?.step).toBe("finished");
  expect(readFileSync(at(target,"c2.txt"),"utf8")).toBe("fleet only\n");expect(readFileSync(at(target,"from-old.txt"),"utf8")).toBe("published by the old tree\n");expect(readFileSync(at(target,"b.txt"),"utf8")).toBe("bravo two\n");
- const lost=at(target,".cache/f/lost"),reports=readdirSync(lost).filter(name=>name.startsWith("adopt-")&&name.endsWith(".json"));
- expect(reports.length).toBe(1);
- const adopted=JSON.parse(readFileSync(join(lost,reports[0]!),"utf8")) as {stale:{path:string;lost:string;reason:string}[];conflicts:unknown[]};
- expect(adopted.stale.map(item=>[item.path,item.reason])).toEqual([["b.txt","journal"]]);expect(adopted.conflicts).toEqual([]);
- expect(readFileSync(at(target,".cache/f/"+adopted.stale[0]!.lost),"utf8")).toBe("bravo\n");
+ expect(kept(at(target,".cache/f/lost"),"b.txt")).toEqual(["bravo\n"]);
+ const marker=JSON.parse(readFileSync(at(target,".cache/f/boot/rebaseline.json"),"utf8")) as {atMs:number;by:string};
+ expect(marker.by).toBe("join");expect(marker.atMs).toBeGreaterThan(Date.now()+29*86_400_000);
  expect(await verifyV1(moved.options)).toMatchObject({ok:true});
  await open(moved);
  const clock=moved.replica!.clock;
@@ -101,7 +91,7 @@ async function checkRelocated(fleet:Awaited<ReturnType<typeof build>>,origins:re
  }finally{await shut(moved);await shut(server);}
 }
 
-posixTest("a joined machine moves to another repository keeping its origin id, cursors and clock, adopts the store there, retires the old tree without deleting it and converges",async()=>{
+posixTest("a joined machine moves to another repository keeping its origin id, cursors and clock, joins the store there receive-only (a stale copy dated in the future included), retires the old tree without deleting it and converges",async()=>{
  const fleet=await build(),origins=await listOriginsV1(fleet.store);
  try{
   await run(fleet);
@@ -109,13 +99,9 @@ posixTest("a joined machine moves to another repository keeping its origin id, c
  }finally{await shut(fleet.server);}
 },180_000);
 
-posixTest("the dry run plans the adoption in the new tree and changes nothing, and a running old daemon stops the move until it is gone",async()=>{
+posixTest("a running old daemon stops the move until it is gone, and finish needs the move first",async()=>{
  const fleet=await build();
  try{
-  const before=[snapshot(fleet.target),snapshot(fleet.old.options.worktree),snapshot(fleet.store)];
-  const dry=await run(fleet,{dryRun:true});
-  expect(dry.plan?.dryRun).toBe(true);expect(dry.plan!.counts.materialise).toBeGreaterThanOrEqual(1);
-  expect([snapshot(fleet.target),snapshot(fleet.old.options.worktree),snapshot(fleet.store)]).toEqual(before);
   expect(existsSync(at(fleet.target,".cache"))).toBe(false);
   await open(fleet.old);
   await run(fleet,{phase:"prepare"});
@@ -129,7 +115,7 @@ posixTest("the dry run plans the adoption in the new tree and changes nothing, a
  }finally{await shut(fleet.server);await shut(fleet.old);}
 },180_000);
 
-for(const step of ["prepared","moved","planned","files","applied","reported","adopted","finished"]){
+for(const step of ["prepared","moved","joined","finished"] as const){
  posixTest(`a relocation that crashes after ${step} is continued by the same command and ends in the same state`,async()=>{
   const fleet=await build(),origins=await listOriginsV1(fleet.store);
   try{
@@ -144,10 +130,10 @@ for(const step of ["prepared","moved","planned","files","applied","reported","ad
 posixTest("a relocation into itself, into a nested tree or onto another origin's tree is refused",async()=>{
  const fleet=await build();
  try{
-  await expect(relocateV1({from:fleet.old.options.worktree,to:fleet.old.options.worktree,phase:"all",dryRun:false,force:false,sample:3,waitSeconds:0})).rejects.toMatchObject({reason:"same-path"});
-  await expect(relocateV1({from:fleet.old.options.worktree,to:join(fleet.old.options.worktree,"inside"),phase:"all",dryRun:false,force:false,sample:3,waitSeconds:0})).rejects.toMatchObject({reason:"nested"});
-  await expect(relocateV1({from:fleet.old.options.worktree,to:fleet.server.options.worktree,phase:"all",dryRun:false,force:false,sample:3,waitSeconds:0})).rejects.toMatchObject({reason:"target-joined"});
-  await expect(relocateV1({from:fleet.target,to:fleet.old.options.worktree,phase:"all",dryRun:false,force:false,sample:3,waitSeconds:0})).rejects.toMatchObject({reason:"not-joined"});
+  await expect(relocateV1({from:fleet.old.options.worktree,to:fleet.old.options.worktree,phase:"all",waitSeconds:0})).rejects.toMatchObject({reason:"same-path"});
+  await expect(relocateV1({from:fleet.old.options.worktree,to:join(fleet.old.options.worktree,"inside"),phase:"all",waitSeconds:0})).rejects.toMatchObject({reason:"nested"});
+  await expect(relocateV1({from:fleet.old.options.worktree,to:fleet.server.options.worktree,phase:"all",waitSeconds:0})).rejects.toMatchObject({reason:"target-joined"});
+  await expect(relocateV1({from:fleet.target,to:fleet.old.options.worktree,phase:"all",waitSeconds:0})).rejects.toMatchObject({reason:"not-joined"});
  }finally{await shut(fleet.server);}
 },180_000);
 

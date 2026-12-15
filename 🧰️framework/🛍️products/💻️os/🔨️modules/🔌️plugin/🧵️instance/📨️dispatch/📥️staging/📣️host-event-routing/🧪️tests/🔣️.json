@@ -6,9 +6,18 @@
     "queued": "[queued, key, expected]",
     "leave": "[leave, key, changed]: the lane releases or drops its queue slot",
     "idlePublication": "[idlePublication, key, commandSourcePending, changed]: an idle publication may release a lane only after its retained command source settles and its grant was confirmed by the lane's own claim",
-    "idle": "[idle, expected]: no holder and no waiter"
+    "idle": "[idle, expected]: no holder and no waiter",
+    "ownerChain": "[ownerChain, key, commandSourcePending, expected]: the blocking owner chain a silent-gate report names for the lane: holder=self|other|none, queued=<position>|none, waiting=<count>, source_pending=<bool>"
   },
   "scripts": {
+    "ownerChainNamesTheBlockingHolderAndQueue": [
+      ["ownerChain", "a", true, "holder=none queued=none waiting=0 source_pending=true"],
+      ["claim", "a", false, false],
+      ["claim", "b", false, false],
+      ["ownerChain", "b", false, "holder=other queued=0 waiting=1 source_pending=false"],
+      ["ownerChain", "a", false, "holder=self queued=none waiting=1 source_pending=false"],
+      ["ownerChain", "c", true, "holder=other queued=none waiting=1 source_pending=true"]
+    ],
     "idlePublicationKeepsThePendingCommandHolderAndWaiter": [
       ["claim", "a", false, false],
       ["claim", "b", true, false],

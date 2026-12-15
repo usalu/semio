@@ -1,6 +1,5 @@
 import {spawn} from "node:child_process";
 import {mkdirSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
-import {homedir} from "node:os";
 import {isAbsolute,join,relative} from "node:path";
 import {createInterface} from "node:readline";
 import {TEST_RUST_POLICY_V1,testRustArgumentsV1,testRustDeclaredCratesV1,testRustFileWorkspaceV1,testRustGroupV1,testRustIsFileV1,testRustListArgumentsV1,testRustListingV1,testRustPackagesV1,testRustPartsV1,testRustQueryKindV1,testRustResolveV1,testRustSelectionV1,testRustTargetV1,testRustTextV1,testRustVerdictsV1,testRustWorkspaceKeyV1,testRustWorkspacesV1,type TestRustLanguageV1,type TestRustPartV1,type TestRustPolicyV1,type TestRustTargetV1,type TestRustVerdictV1} from "../🟦️.ts";
@@ -11,6 +10,7 @@ import {SCHEDULED_JOB_V1} from "../../🗓️scheduler/🎟️ticket/🟦️.ts"
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {firstFailureTextV1,firstFailureV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
 import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+import {healthNativeEntryV1} from "../../🏥️compile-health/🏠️environment/🟦️.ts";
 import {nativeCargoEnvironmentV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🦀️cargo/🛤️native/🟦️.ts";
 
 /** 🧾️ The options of one call: the test paths, `--no-merge` (run alone, never merged with other requests) and `--json`. */
@@ -51,11 +51,17 @@ export function testRustRequestVerdictV1(verdicts:readonly TestRustVerdictV1[]):
 /** 🎟️ The environment of a Cargo child of a test-rust ticket: the ticket holds a scheduler slot but no capacity grant, so the child must not claim the ticket job (the capacity gate refuses a scheduled job without a grant to borrow) and books its own capacity like the plain Cargo route. */
 export function ungranted(environment:NodeJS.ProcessEnv):NodeJS.ProcessEnv{const{[SCHEDULED_JOB_V1]:_job,...rest}=environment;return rest;}
 
-/** 🏃️ Runs one `repo` command line in the checkout as a fresh public caller (no inherited script or snapshot variables, the Cargo contract pinned, see `nativeCargoEnvironmentV1`: an inherited snapshot makes the native Cargo ingress refuse with "Cargo runs only through the native repo binary") and hands every output line on; resolves with its exit code, stops it on abort. */
-async function runRepoV1(args:readonly string[],root:string,environment:NodeJS.ProcessEnv,signal:AbortSignal,line:(line:string)=>void,diagnostic=line):Promise<number>{
- const {readyRepoBinaryV1}=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts"),program=readyRepoBinaryV1(homedir(),environment)??"repo";
+/** 🏃️ The executable of the nested `repo` calls of one request: an explicit `SEMIO_REPO_BINARY`, else the native public entry of the installation, else `repo`; never the portable bootstrap launcher, which serves every command through the TypeScript door and refuses `cargo` (`command.cargo-native-only`). */
+export function testRustProgramV1(environment:NodeJS.ProcessEnv,entry:(environment:NodeJS.ProcessEnv)=>string|undefined=healthNativeEntryV1):string{
+ const explicit=environment.SEMIO_REPO_BINARY;
+ return explicit!==undefined&&explicit!==""?explicit:entry(environment)??"repo";
+}
+
+/** 🏃️ Runs one `repo` command line in the checkout as a fresh public caller (the native entry, no inherited script or snapshot variables, the Cargo contract pinned, see `nativeCargoEnvironmentV1`: an inherited snapshot or the bootstrap launcher makes the Cargo ingress refuse with "Cargo runs only through the native repo binary") and hands every output line on; resolves with its exit code, stops it on abort. */
+export async function runRepoV1(args:readonly string[],root:string,environment:NodeJS.ProcessEnv,signal:AbortSignal,line:(line:string)=>void,diagnostic=line,spawnChild:typeof spawn=spawn,entry?:(environment:NodeJS.ProcessEnv)=>string|undefined):Promise<number>{
+ const program=testRustProgramV1(environment,entry);
  signal.throwIfAborted();
- const child=spawn(program,[...args],{cwd:root,env:nativeCargoEnvironmentV1(environment,{},root),stdio:["ignore","pipe","pipe"]}),stop=()=>child.kill("SIGINT");
+ const child=spawnChild(program,[...args],{cwd:root,env:{...nativeCargoEnvironmentV1(environment,{},root),SEMIO_REPO_BINARY:program},stdio:["ignore","pipe","pipe"]}),stop=()=>child.kill("SIGINT");
  signal.addEventListener("abort",stop,{once:true});
  const read=(stream:NodeJS.ReadableStream,receive:(line:string)=>void)=>new Promise<void>(resolve=>{const lines=createInterface({input:stream,crlfDelay:Infinity});lines.on("line",receive);lines.on("close",resolve);});
  try{

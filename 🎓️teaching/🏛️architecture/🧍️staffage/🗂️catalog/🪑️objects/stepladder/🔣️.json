@@ -337,6 +337,18 @@
           "en": "Standing point on the platform",
           "de": "Standpunkt auf der Plattform"
         }
+      },
+      {
+        "id": "fold-hand",
+        "bone": "front-frame",
+        "x": 1.8,
+        "y": 0,
+        "kind": "support",
+        "title": {
+          "en": "Hand on the head of the ladder",
+          "de": "Hand am Leiterkopf"
+        },
+        "support": "pin"
       }
     ],
     "representations": {
@@ -8364,8 +8376,8 @@
           "de": "Zusammenklappen"
         },
         "description": {
-          "en": "The platform is lifted off its rest tube and the spreader knuckles are lifted, the rear frame swings in on the head hinge; 4 s, then the ladder stands closed on its sole edges.",
-          "de": "Die Plattform wird vom Auflagerohr gehoben, die Kniegelenke der Spreizen werden angehoben, der Stützrahmen schwenkt am Kopfgelenk ein; 4 s, danach steht die Leiter geschlossen auf ihren Sohlenkanten."
+          "en": "The platform is lifted off its rest tube and the spreader knuckles are lifted, the rear frame swings in on the head hinge; 4 s, then the ladder stands closed on its sole edges, steadied by the hand on its head.",
+          "de": "Die Plattform wird vom Auflagerohr gehoben, die Kniegelenke der Spreizen werden angehoben, der Stützrahmen schwenkt am Kopfgelenk ein; 4 s, danach steht die Leiter geschlossen auf ihren Sohlenkanten, von der Hand am Leiterkopf gehalten."
         },
         "durationS": 5,
         "fps": 15,
@@ -8441,6 +8453,11 @@
           },
           {
             "anchor": "foot-rear-right",
+            "fromS": 0,
+            "toS": 5
+          },
+          {
+            "anchor": "fold-hand",
             "fromS": 0,
             "toS": 5
           }

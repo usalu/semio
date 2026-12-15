@@ -94,31 +94,8 @@ export function auditOwnedFileProjection(audit: TaxonomyAudit): void {
         ownerTuples.add(tuple);
         continue;
       }
-      if (contract.contractKind === "owner-sibling-manifest-file") {
-        exactKeys(contract, ["contractKind", "ownerFixedDirectoryContractId", "requiredSiblingFixedFilenameContractId", "manifestAdapter", "manifestStatusLocation", "allowedStatuses", "sourceFileKindId", "sourceFilename", "destinationDirectoryKindId", "destinationDirectoryName", "destinationFilename", "emptyContentRule", "statusDispositions", "rationaleRule"], scope);
-        if (contract.manifestAdapter !== "json" || contract.manifestStatusLocation !== "status" || contract.emptyContentRule !== "zero-byte" || contract.rationaleRule !== "ticket-important-markdown-projection-v1") problems.push(`${scope} must use the exact active ticket important owner-file grammar.`);
-        if (!Array.isArray(contract.allowedStatuses) || contract.allowedStatuses.join("\0") !== "closed\0open") problems.push(`${scope}.allowedStatuses must be exactly closed, open.`);
-        if (contract.statusDispositions && typeof contract.statusDispositions === "object" && !Array.isArray(contract.statusDispositions)) exactKeys(contract.statusDispositions, ["open", "closed-empty", "closed-nonempty", "invalid"], `${scope}.statusDispositions`);
-        else problems.push(`${scope}.statusDispositions must be an object.`);
-        if (JSON.stringify(contract.statusDispositions) !== JSON.stringify({ open: "project", "closed-empty": "remove", "closed-nonempty": "problem", invalid: "problem" })) problems.push(`${scope}.statusDispositions must be the exact lifecycle mapping.`);
-        if (!taxonomy.fixedFilenameContracts[contract.requiredSiblingFixedFilenameContractId]) problems.push(`${scope}.requiredSiblingFixedFilenameContractId is missing.`);
-      } else if (contract.contractKind === "owner-optional-sibling-manifest-file") {
-        exactKeys(contract, ["contractKind", "ownerFixedDirectoryContractId", "optionalSiblingFixedFilenameContractId", "manifestAdapter", "manifestStatusLocation", "sourceFileKindId", "sourceFilename", "destinationDirectoryKindId", "destinationDirectoryName", "destinationFilename", "admittedDispositions", "rationaleRule"], scope);
-        if (contract.manifestAdapter !== "json" || contract.manifestStatusLocation !== "status" || contract.rationaleRule !== "ticket-important-history-markdown-v1") problems.push(`${scope} must use the exact ticket important history grammar.`);
-        if (!Array.isArray(contract.admittedDispositions) || contract.admittedDispositions.join("\0") !== "closed-nonzero\0invalid-manifest\0missing-manifest") problems.push(`${scope}.admittedDispositions must be the exact history mapping.`);
-        if (!taxonomy.fixedFilenameContracts[contract.optionalSiblingFixedFilenameContractId]) problems.push(`${scope}.optionalSiblingFixedFilenameContractId is missing.`);
-      } else problems.push(`${scope}.contractKind is invalid.`);
-      if (!taxonomy.fixedDirectoryContracts[contract.ownerFixedDirectoryContractId]) problems.push(`${scope}.ownerFixedDirectoryContractId is missing.`);
-      if (typeof contract.sourceFilename !== "string" || !taxonomy.fileKinds[contract.sourceFileKindId] || fileKindIdForSourcePath(contract.sourceFilename, taxonomy) !== contract.sourceFileKindId) problems.push(`${scope}.sourceFilename must resolve to sourceFileKindId.`);
-      const destinationKind = taxonomy.semanticDirectoryKinds[contract.destinationDirectoryKindId];
-      if (!destinationKind || destinationKind.projectionOnly !== true || typeof contract.destinationDirectoryName !== "string" || semanticDirectoryKindId(contract.destinationDirectoryName, taxonomy, { parentKindId: "ticket-slug" }) !== contract.destinationDirectoryKindId) problems.push(`${scope}.destination directory must resolve to one ticket-scoped projectionOnly kind.`);
-      if (contract.destinationFilename !== "📝️.md" || typeof contract.destinationFilename !== "string" || fileKindIdForSourcePath(contract.destinationFilename, taxonomy) !== contract.sourceFileKindId) problems.push(`${scope}.destinationFilename must be the exact Markdown physical leaf.`);
-      for (const [field, value] of [["sourceFilename", contract.sourceFilename], ["destinationDirectoryName", contract.destinationDirectoryName], ["destinationFilename", contract.destinationFilename]] as const) if (typeof value !== "string" || !value || value !== value.normalize("NFC") || /[\\/]/u.test(value)) problems.push(`${scope}.${field} must be one non-empty NFC name.`);
-      const siblingContractId = contract.contractKind === "owner-sibling-manifest-file" ? contract.requiredSiblingFixedFilenameContractId : contract.optionalSiblingFixedFilenameContractId;
-      const tuple = [contract.ownerFixedDirectoryContractId, siblingContractId, contract.sourceFilename, contract.contractKind].join("\0");
-      if (ownerTuples.has(tuple)) problems.push(`${scope} overlaps another owned-file projection contract.`);
-      ownerTuples.add(tuple);
+      problems.push(`${scope}.contractKind is invalid.`);
     }
-    if (Object.keys(taxonomy.semanticOwnedFileProjectionContracts).join("\0") !== "artifact-empty-facet-primary-markdown-v1\0readme-license-owner-leaves-v1\0ticket-document-primary-markdown-v1\0ticket-important-history-markdown-v1\0ticket-important-markdown-v1") problems.push("semanticOwnedFileProjectionContracts must contain the exact artifact-facet, README/LICENSE, ticket-document, active ticket-important, and history ticket-important contracts.");
+    if (Object.keys(taxonomy.semanticOwnedFileProjectionContracts).join("\0") !== "artifact-empty-facet-primary-markdown-v1\0readme-license-owner-leaves-v1\0ticket-document-primary-markdown-v1") problems.push("semanticOwnedFileProjectionContracts must contain the exact artifact-facet, README/LICENSE, and ticket-document contracts.");
   }
 }

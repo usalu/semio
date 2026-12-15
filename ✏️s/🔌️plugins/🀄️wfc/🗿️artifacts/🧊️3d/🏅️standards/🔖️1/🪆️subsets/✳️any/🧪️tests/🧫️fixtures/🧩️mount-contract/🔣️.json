@@ -23,7 +23,11 @@
     "delete-rule",
     "change-seed",
     "drag-slots",
-    "set-slot-positions"
+    "set-slot-positions",
+    "change-tile-label",
+    "change-rule",
+    "change-edge",
+    "change-solver"
   ],
   "examples": [
     {"id": "two-room-corridor", "label": {"en": "Two Rooms And A Corridor", "de": "Zwei Räume und ein Korridor"}, "slots": 3},

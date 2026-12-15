@@ -199,6 +199,145 @@ pub struct Wfc2dRule {
 }
 //#endregion 🔖️Rule
 
+//#region 🔖️Solver
+/// 🎯️ Which unresolved slot the solver collapses next.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "kebab-case")]
+pub enum Wfc2dHeuristic {
+    Mrv,
+    #[default]
+    WeightedEntropy,
+    Scanline,
+}
+
+/// 🎰️ How a failed attempt's backtrack budget is scheduled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "kebab-case")]
+pub enum Wfc2dRestartKind {
+    #[default]
+    Never,
+    Fixed,
+    Geometric,
+    Luby,
+}
+
+/// 🔁️ The restart schedule: `base` is the budget unit of `fixed`/`geometric`/`luby`, `factor` the growth of `geometric`.
+#[derive(Clone, Copy, Debug, PartialEq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct Wfc2dRestart {
+    pub kind: Wfc2dRestartKind,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<u64>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub factor: Option<f64>,
+}
+
+/// ⚙️ The persisted solver settings of the document, authored only via `change-solver`. The default is the
+/// unbounded single-attempt weighted-entropy search; `Wfc2dSolver::validate` states the canonical shape.
+#[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct Wfc2dSolver {
+    pub heuristic: Wfc2dHeuristic,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_backtracks: Option<u64>,
+    pub restart: Wfc2dRestart,
+    pub max_attempts: u32,
+}
+
+impl Default for Wfc2dSolver {
+    fn default() -> Self {
+        Self { heuristic: Wfc2dHeuristic::WeightedEntropy, max_backtracks: None, restart: Wfc2dRestart::default(), max_attempts: 1 }
+    }
+}
+
+impl Wfc2dSolver {
+    /// ✅ `maxAttempts >= 1`; `never` carries no `base`/`factor`; `fixed`/`luby` carry `base >= 1` only; `geometric` carries `base >= 1` and a finite `factor > 1`.
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if self.max_attempts == 0 {
+            return Err("wfc2d solver maxAttempts must be at least 1");
+        }
+        let Wfc2dRestart { kind, base, factor } = self.restart;
+        match (kind, base, factor) {
+            (Wfc2dRestartKind::Never, None, None) => Ok(()),
+            (Wfc2dRestartKind::Never, _, _) => Err("wfc2d solver restart never carries no base or factor"),
+            (Wfc2dRestartKind::Fixed | Wfc2dRestartKind::Luby, Some(base), None) if base >= 1 => Ok(()),
+            (Wfc2dRestartKind::Fixed | Wfc2dRestartKind::Luby, _, _) => Err("wfc2d solver restart fixed and luby carry a base of at least 1 and no factor"),
+            (Wfc2dRestartKind::Geometric, Some(base), Some(factor)) if base >= 1 && factor.is_finite() && factor > 1.0 => Ok(()),
+            (Wfc2dRestartKind::Geometric, _, _) => Err("wfc2d solver restart geometric carries a base of at least 1 and a finite factor above 1"),
+        }
+    }
+
+    /// 🧩 Assembles settings from their flat wire parts (`heuristic`, `maxBacktracks`, restart `kind`/`base`/`factor`, `maxAttempts`) and validates them — the one constructor the text, binary and sqlite carriers share.
+    pub fn from_parts(heuristic: &str, max_backtracks: Option<u64>, kind: &str, base: Option<u64>, factor: Option<f64>, max_attempts: u64) -> Result<Self, &'static str> {
+        let solver = Self {
+            heuristic: Wfc2dHeuristic::parse(heuristic).ok_or("wfc2d solver heuristic differs")?,
+            max_backtracks,
+            restart: Wfc2dRestart { kind: Wfc2dRestartKind::parse(kind).ok_or("wfc2d solver restart kind differs")?, base, factor },
+            max_attempts: u32::try_from(max_attempts).map_err(|_| "wfc2d solver maxAttempts exceeds unsigned32")?,
+        };
+        solver.validate()?;
+        Ok(solver)
+    }
+
+    /// 🧾 The single-line canonical text `heuristic;maxBacktracks;kind;base;factor;maxAttempts` (absent parts empty) the sqlite projection stores.
+    pub fn to_canonical_text(&self) -> String {
+        let part = |value: Option<String>| value.unwrap_or_default();
+        format!("{};{};{};{};{};{}", self.heuristic.as_str(), part(self.max_backtracks.map(|v| v.to_string())), self.restart.kind.as_str(), part(self.restart.base.map(|v| v.to_string())), part(self.restart.factor.map(|v| v.to_string())), self.max_attempts)
+    }
+
+    /// 📜️ Parses [`Self::to_canonical_text`]; refuses anything that is not exactly its canonical, valid form.
+    pub fn from_canonical_text(text: &str) -> Result<Self, &'static str> {
+        let parts: Vec<&str> = text.split(';').collect();
+        let [heuristic, max_backtracks, kind, base, factor, max_attempts] = parts.as_slice() else { return Err("wfc2d solver text needs six fields") };
+        fn optional<T: std::str::FromStr>(text: &str) -> Result<Option<T>, &'static str> {
+            if text.is_empty() { Ok(None) } else { text.parse().map(Some).map_err(|_| "wfc2d solver number differs") }
+        }
+        let solver = Self::from_parts(heuristic, optional(max_backtracks)?, kind, optional(base)?, optional(factor)?, max_attempts.parse().map_err(|_| "wfc2d solver maxAttempts differs")?)?;
+        if solver.to_canonical_text() != text {
+            return Err("wfc2d solver text is not canonical");
+        }
+        Ok(solver)
+    }
+}
+
+impl Wfc2dHeuristic {
+    /// 🔤 The kebab-case wire spelling.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Mrv => "mrv",
+            Self::WeightedEntropy => "weighted-entropy",
+            Self::Scanline => "scanline",
+        }
+    }
+
+    /// 🔤 The heuristic a wire spelling names.
+    pub fn parse(text: &str) -> Option<Self> {
+        [Self::Mrv, Self::WeightedEntropy, Self::Scanline].into_iter().find(|kind| kind.as_str() == text)
+    }
+}
+
+impl Wfc2dRestartKind {
+    /// 🏷 The kebab-case wire spelling.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Never => "never",
+            Self::Fixed => "fixed",
+            Self::Geometric => "geometric",
+            Self::Luby => "luby",
+        }
+    }
+
+    /// 🔤 The restart kind a wire spelling names.
+    pub fn parse(text: &str) -> Option<Self> {
+        [Self::Never, Self::Fixed, Self::Geometric, Self::Luby].into_iter().find(|kind| kind.as_str() == text)
+    }
+}
+//#endregion 🔖️Solver
+
 //#region 🔖️Snapshot
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, ArtifactSchema, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase")]
@@ -210,6 +349,10 @@ pub struct Wfc2dSnapshot {
     /// the solve inference's `DepHash` caching stays sound.
     #[state(artifact)]
     pub seed: u64,
+    /// ⚙️ Persisted solver settings — authored only via `change-solver`; the headless inference and the interactive fill
+    /// read this one field, so a cached solve equals the interactive preview.
+    #[state(artifact)]
+    pub solver: Wfc2dSolver,
     #[state(artifact)]
     #[value(default)]
     pub slots: Vec<Wfc2dSlot>,
@@ -226,7 +369,7 @@ pub struct Wfc2dSnapshot {
 
 impl Default for Wfc2dSnapshot {
     fn default() -> Self {
-        Self { schema: WFC_2D_DOCUMENT_SCHEMA.into(), seed: 0, slots: Vec::new(), edges: Vec::new(), tiles: Vec::new(), rules: Vec::new() }
+        Self { schema: WFC_2D_DOCUMENT_SCHEMA.into(), seed: 0, solver: Wfc2dSolver::default(), slots: Vec::new(), edges: Vec::new(), tiles: Vec::new(), rules: Vec::new() }
     }
 }
 //#endregion 🔖️Snapshot

@@ -56,6 +56,22 @@ export interface Grid3dCell {
   z: number;
 }
 
+export type Grid3dHeuristic = "weighted-entropy" | "mrv" | "scanline";
+export type Grid3dRestartKind = "never" | "fixed" | "geometric" | "luby";
+
+export interface Grid3dRestart {
+  kind: Grid3dRestartKind;
+  base?: bigint;
+  factor?: Binary64;
+}
+
+export interface Grid3dSolver {
+  heuristic: Grid3dHeuristic;
+  maxBacktracks?: bigint;
+  restart: Grid3dRestart;
+  maxAttempts: number;
+}
+
 export interface Grid3dSnapshot {
   schema: string;
   seed: bigint;
@@ -72,6 +88,7 @@ export interface Grid3dSnapshot {
   rules: Grid3dRule[];
   pinned: Grid3dPinnedCell[];
   masked: Grid3dCell[];
+  solver: Grid3dSolver;
 }
 
 /** 📐 Cell `index`'s lower world coordinate on one axis — the cumulative sum of every size before it.
@@ -110,5 +127,6 @@ export function emptyGrid3dSnapshot(): Grid3dSnapshot {
     rules: [],
     pinned: [],
     masked: [],
+    solver: { heuristic: "weighted-entropy", restart: { kind: "never" }, maxAttempts: 1 },
   };
 }

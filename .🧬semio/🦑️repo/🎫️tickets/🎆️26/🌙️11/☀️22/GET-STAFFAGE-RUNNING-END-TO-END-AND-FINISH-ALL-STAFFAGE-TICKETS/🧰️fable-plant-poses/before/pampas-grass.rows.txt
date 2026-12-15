@@ -1,0 +1,16 @@
+BEFORE pampas-grass 1:500 calm | elevation iou 1.000 h 0.0000 | front iou 0.996 h 0.0097 | plan iou 0.998 h 0.0122 PASS
+BEFORE pampas-grass 1:500 windy | elevation iou 1.000 h 0.0000 | front iou 0.970 h 0.0220 | plan iou 0.956 h 0.0315 PASS
+BEFORE pampas-grass 1:500 storm | elevation iou 1.000 h 0.0000 | front iou 0.946 h 0.0391 | plan iou 0.920 h 0.0464 MISS FAIL
+BEFORE pampas-grass 1:500 snow | elevation iou 1.000 h 0.0000 | front iou 0.982 h 0.0136 | plan iou 0.993 h 0.0135 PASS
+BEFORE pampas-grass 1:200 calm | elevation iou 1.000 h 0.0000 | front iou 0.999 h 0.0106 | plan iou 0.998 h 0.0106 PASS
+BEFORE pampas-grass 1:200 windy | elevation iou 1.000 h 0.0000 | front iou 0.903 h 0.0906 MISS | plan iou 0.882 h 0.0212 MISS FAIL
+BEFORE pampas-grass 1:200 storm | elevation iou 1.000 h 0.0000 | front iou 0.837 h 0.1061 MISS | plan iou 0.808 h 0.0375 MISS FAIL
+BEFORE pampas-grass 1:200 snow | elevation iou 1.000 h 0.0000 | front iou 0.953 h 0.0546 | plan iou 0.926 h 0.0335 PASS
+BEFORE pampas-grass 1:100 calm | elevation iou 1.000 h 0.0000 | front iou 0.998 h 0.0212 | plan iou 0.999 h 0.0053 PASS
+BEFORE pampas-grass 1:100 windy | elevation iou 1.000 h 0.0000 | front iou 0.869 h 0.0671 MISS | plan iou 0.836 h 0.0225 MISS FAIL
+BEFORE pampas-grass 1:100 storm | elevation iou 1.000 h 0.0000 | front iou 0.801 h 0.0412 MISS | plan iou 0.760 h 0.0456 MISS FAIL
+BEFORE pampas-grass 1:100 snow | elevation iou 1.000 h 0.0000 | front iou 0.951 h 0.0309 MISS | plan iou 0.930 h 0.0412 MISS FAIL
+BEFORE pampas-grass 1:50 calm | elevation iou 1.000 h 0.0000 | front iou 0.998 h 0.0096 | plan iou 0.998 h 0.0037 PASS
+BEFORE pampas-grass 1:50 windy | elevation iou 1.000 h 0.0000 | front iou 0.851 h 0.0265 MISS | plan iou 0.793 h 0.0219 MISS FAIL
+BEFORE pampas-grass 1:50 storm | elevation iou 1.000 h 0.0000 | front iou 0.783 h 0.0596 MISS | plan iou 0.717 h 0.0469 MISS FAIL
+BEFORE pampas-grass 1:50 snow | elevation iou 1.000 h 0.0000 | front iou 0.941 h 0.0380 MISS | plan iou 0.920 h 0.0412 MISS FAIL

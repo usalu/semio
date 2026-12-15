@@ -82,7 +82,8 @@ export interface RetainedWorkRetirementCursor{advance(grant:number,work:Retained
 /** 🧹️ Each actual callback reports its own bounded CPU independently of retained currencies. */
 export class RetainedWorkRetirement implements RetainedWorkRetirementCursor{
  private done=false;private turns=0;private last=0;private counter=new RetainedWorkTurnCounter();private demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};
- constructor(private step:(work:RetainedWorkLedger,turn:RetainedWorkTurn)=>boolean){}
+ private step: (work:RetainedWorkLedger,turn:RetainedWorkTurn)=>boolean;
+ constructor(step:(work:RetainedWorkLedger,turn:RetainedWorkTurn)=>boolean){ this.step=step;}
  nextDemand(){return this.demand;}terminalIsEmpty(){return this.done;}lastTurnWork(){return this.last;}
  advance(grant:number,work:RetainedWorkLedger):RetainedWorkRetirementProgress{
   this.last=0;if(!Number.isSafeInteger(grant)||grant<1)throw Error("retained work retirement grant");if(this.done)return{work:this.turns,done:true};if(!work.admitsAbsolute(this.demand)){work.requireAbsolute(this.demand);return{work:this.turns,done:false};}const entered=work.enter();

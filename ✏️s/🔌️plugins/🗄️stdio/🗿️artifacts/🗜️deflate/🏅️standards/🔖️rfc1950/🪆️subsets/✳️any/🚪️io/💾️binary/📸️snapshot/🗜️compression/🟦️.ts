@@ -14,7 +14,8 @@ function invalid(reason:string):never{throw new CompressionSyntaxError("Deflate 
 function integer(value:number,maximum:number):number{if(!Number.isInteger(value)||value<0||value>maximum)invalid("integer range");return value}
 class Reader {
  at=0;
- constructor(private readonly bytes:readonly number[]){}
+ private readonly bytes:readonly number[];
+ constructor(bytes:readonly number[]){this.bytes=bytes;}
  get bitLength():number{return this.bytes.length*8}
  take(bits:number):number{let value=0;for(let bit=0;bit<bits;bit++){if(this.at>=this.bytes.length*8)invalid("truncated bits");value|=((this.bytes[this.at>>>3]!>>>(this.at&7))&1)<<bit;this.at++}return value}
 }
@@ -24,7 +25,9 @@ class Writer {
 }
 class Huffman {
  readonly codes:number[]=[];private readonly decode:Map<number,number>[]=[];
- constructor(readonly lengths:readonly number[],allowEmpty=false){
+ readonly lengths:readonly number[];
+ constructor(lengths:readonly number[],allowEmpty=false){
+  this.lengths=lengths;
   const counts=new Array<number>(16).fill(0),next=new Array<number>(16).fill(0);for(const length of lengths)counts[integer(length,15)]!++;counts[0]=0;
   let left=1,code=0;for(let length=1;length<=15;length++){left=left*2-counts[length]!;if(left<0)invalid("oversubscribed Huffman code");code=(code+counts[length-1]!)*2;next[length]=code;this.decode[length]=new Map()}
   if(left!==0&&!(counts[1]===1&&counts.slice(2).every(count=>count===0))&&!(allowEmpty&&counts.every(count=>count===0)))invalid("incomplete Huffman code");

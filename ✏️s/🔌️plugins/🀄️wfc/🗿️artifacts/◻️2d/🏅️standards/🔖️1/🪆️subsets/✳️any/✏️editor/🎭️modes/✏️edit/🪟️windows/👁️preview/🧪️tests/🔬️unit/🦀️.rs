@@ -87,9 +87,36 @@ fn a_partial_fill_preview_differs_from_empty_and_finished() {
         }
         assignments.insert(slot_id.clone(), Some(tile_id.clone()));
     }
-    let partial = Wfc2dFillTickPayload { source_revision: Vec::new(), assignments, contradiction: false, done: false , trace: Vec::new() };
+    let partial = Wfc2dFillTickPayload { source_revision: Vec::new(), assignments, contradiction: false, done: false, trace: Vec::new(), ..Default::default() };
     assert!(partial.decided_count() > 0 && partial.decided_count() < oracle.assignments.len());
     let mid = preview_layers_json(&document, &Wfc2dTransient::default(), Some(&partial));
     assert_ne!(mid, empty, "a partial board must not look empty");
     assert_ne!(mid, finished, "a partial board must not look finished");
+}
+
+#[test]
+fn live_partial_replaces_retained_assignments_until_the_run_ends() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("partial-preview.json")).unwrap();
+    let mut document = crate::examples::two_room_corridor::document();
+    let slots = fixture["slots"].as_array().unwrap();
+    let mut transient = Wfc2dTransient::default();
+    let mut partial = Wfc2dFillTickPayload::default();
+    for (index, id) in slots.iter().map(|value| value.as_str().unwrap()).enumerate() {
+        let slot = document.slots.iter_mut().find(|slot| slot.id == id).unwrap();
+        slot.pinned_tile_id = fixture["pins"][index].as_str().map(str::to_owned);
+        transient.assignments.push(Wfc2dAssignment {
+            slot_id: id.into(),
+            tile_id: fixture["retained"][index].as_str().unwrap().into(),
+        });
+        partial.assignments.insert(id.into(), fixture["live"][index].as_str().map(str::to_owned));
+    }
+
+    for (payload, expected) in [(Some(&partial), "expectedLive"), (None, "expectedRetained")] {
+        let layers: serde_json::Value = serde_json::from_str(&preview_layers_json(&document, &transient, payload)).unwrap();
+        let names: Vec<_> = slots.iter().map(|id| {
+            let layer_id = format!("slot-{}", id.as_str().unwrap());
+            layers.as_array().unwrap().iter().find(|layer| layer["id"] == layer_id).unwrap()["name"].clone()
+        }).collect();
+        assert_eq!(&names, fixture[expected].as_array().unwrap());
+    }
 }

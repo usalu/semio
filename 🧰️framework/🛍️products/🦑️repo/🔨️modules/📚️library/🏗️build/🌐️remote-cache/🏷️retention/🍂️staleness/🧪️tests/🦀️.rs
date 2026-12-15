@@ -56,7 +56,7 @@ fn judged(scenario: &Value) -> Value {
     let toolchains: Option<HashSet<String>> = scenario["toolchains"].as_array().map(|rows| rows.iter().map(|row| sha(row.as_str().unwrap())).collect());
     let retired = tombstones_of(scenario);
     let never = || false;
-    let input = Input { now: scenario["now"].as_i64().unwrap(), grace_milliseconds: scenario["grace"].as_i64().unwrap(), unreached_grace_milliseconds: None, digest: &digest, toolchains: toolchains.as_ref(), retired: &retired, cancelled: &never };
+    let input = Input { now: scenario["now"].as_i64().unwrap(), grace_milliseconds: scenario["grace"].as_i64().unwrap(), unreached_grace_milliseconds: None, digest: &digest, toolchains: toolchains.as_ref(), roots: None, retired: &retired, cancelled: &never };
     let verdicts = judge(&entries_of(scenario), &input).unwrap();
     let _ = std::fs::remove_dir_all(&root);
     Value::Object(verdicts.iter().map(|(key, verdict)| (key.clone(), Value::String(verdict.label()))).collect())
@@ -106,7 +106,8 @@ fn random_scenario(seed: u64) -> Value {
         }
         entries.push(row);
     }
-    let tree: serde_json::Map<String, Value> = files.iter().filter(|_| next() >= 0.1).map(|path| (path.clone(), json!(format!("v{}", (next() * 2.0) as usize)))).collect();
+    let mut tree = serde_json::Map::<String, Value>::new();
+    for path in &files { if next() >= 0.1 { tree.insert(path.clone(), json!(format!("v{}", (next() * 2.0) as usize))); } }
     let toolchains = if next() < 0.5 { Value::Null } else { json!(["t1"]) };
     let retired = if next() < 0.5 { json!([]) } else { json!([{"blob": "blob:gone", "path": files[(next() * 8.0) as usize], "content": "v0"}]) };
     json!({"name": format!("seed {seed}"), "now": now, "grace": grace, "toolchains": toolchains, "retired": retired, "tree": tree, "entries": entries})
@@ -127,7 +128,7 @@ fn a_cancelled_judgement_answers_cancelled_and_a_verdict_serializes_with_its_cau
     let digest = |path: &str| tree.digest(path);
     let retired = tombstones_of(scenario);
     let always = || true;
-    let input = Input { now: 1, grace_milliseconds: 1, unreached_grace_milliseconds: None, digest: &digest, toolchains: None, retired: &retired, cancelled: &always };
+    let input = Input { now: 1, grace_milliseconds: 1, unreached_grace_milliseconds: None, digest: &digest, toolchains: None, roots: None, retired: &retired, cancelled: &always };
     assert_eq!(judge(&entries_of(scenario), &input).unwrap_err(), Cancelled);
     let never = || false;
     let verdicts = judge(&entries_of(scenario), &Input { cancelled: &never, now: scenario["now"].as_i64().unwrap(), grace_milliseconds: scenario["grace"].as_i64().unwrap(), ..input }).unwrap();
@@ -204,7 +205,7 @@ fn the_report_counts_states_and_reasons_and_keeps_the_first_examples() {
     let digest = |path: &str| tree.digest(path);
     let retired = tombstones_of(scenario);
     let never = || false;
-    let input = Input { now: scenario["now"].as_i64().unwrap(), grace_milliseconds: scenario["grace"].as_i64().unwrap(), unreached_grace_milliseconds: None, digest: &digest, toolchains: None, retired: &retired, cancelled: &never };
+    let input = Input { now: scenario["now"].as_i64().unwrap(), grace_milliseconds: scenario["grace"].as_i64().unwrap(), unreached_grace_milliseconds: None, digest: &digest, toolchains: None, roots: None, retired: &retired, cancelled: &never };
     let verdicts = judge(&entries_of(scenario), &input).unwrap();
     let refused: BTreeMap<String, usize> = [("edited".to_string(), 2)].into();
     let sweep = report("observe", 99, &verdicts, 3, &refused, 2);
@@ -214,5 +215,29 @@ fn the_report_counts_states_and_reasons_and_keeps_the_first_examples() {
     assert_eq!((sweep.retired, sweep.swept_at, sweep.refused["edited"]), (3, 99, 2));
     assert_eq!(sweep.examples.len(), 2);
     assert_eq!(serde_json::to_value(&sweep).unwrap()["sweptAt"], 99);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn explicit_cut_roots_reach_only_their_transitive_producers_of_the_shared_vectors() {
+    let cases: Value = serde_json::from_str(include_str!("../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🪢️supersession/🧪️tests/cut-roots.json")).unwrap();
+    let edges = [("a", "b"), ("b", "c")];
+    let entries: Vec<Entry> = ["a", "b", "c", "d"].iter().map(|key| Entry {
+        key: key.to_string(),
+        stored_at: 1,
+        refs: Vec::new(),
+        declaration: Some(Declaration { version: 2, kind: "rust-unit".to_string(), name: Some(sha(key)), toolchain: sha("tool"), sources: Vec::new(), externs: Vec::new(), units: edges.iter().filter(|(consumer, _)| consumer == key).map(|(_, producer)| sha(producer)).collect() }),
+    }).collect();
+    let root = scratch("cut-roots");
+    let tree = Tree::open(&root, None);
+    let digest = |path: &str| tree.digest(path);
+    let (retired, never) = (HashMap::new(), || false);
+    for case in cases.as_array().unwrap() {
+        let roots: HashSet<String> = HashSet::from([case["root"].as_str().unwrap().to_string()]);
+        let input = Input { now: 100, grace_milliseconds: 0, unreached_grace_milliseconds: None, digest: &digest, toolchains: None, roots: Some(&roots), retired: &retired, cancelled: &never };
+        let mut live: Vec<String> = judge(&entries, &input).unwrap().into_iter().filter(|(_, verdict)| verdict.state == State::Live).map(|(key, _)| key).collect();
+        live.sort();
+        assert_eq!(live, strings(&case["expected"]), "{}", case["root"]);
+    }
     let _ = std::fs::remove_dir_all(&root);
 }

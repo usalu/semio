@@ -30,6 +30,8 @@ for case in cases:
         import re
         ls=[re.sub(r"[\x00-\x1f\x7f]","",l).strip() for l in case["text"].split("\n")]
         out.append([l[:case["characters"]] for l in ls if l!=""][-case["lines"]:])
+    elif case["kind"]=="starts":
+        out.append(case["retirement"]=="none" or case["mode"]=="run" or (case["mode"]=="execute-only" and case["retirement"]=="record"))
     elif case["kind"]=="gate":
         out.append(case["attesterReady"] or case["nowMs"]-case["startedMs"]>=case["graceMs"])
     else:

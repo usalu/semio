@@ -92,7 +92,7 @@ test("a real child's admitted deadline is not renewed by parent reprojection", a
     try { await pause(row.reprojectAfterMilliseconds); projected = wire(scriptResourceProcessEnvironmentV1(parent, {})); } catch (error) { failure = error; }
     await child;
     expect(failure).toBeUndefined();
-    expect(projected!.deadlineEpochMilliseconds).toBeLessThanOrEqual(first.deadlineEpochMilliseconds);
+    expect(projected!.deadlineEpochMilliseconds).toBeLessThanOrEqual(first.deadlineEpochMilliseconds + row.wallClockGranularityMilliseconds);
     expect(stdout.split(/\r?\n/u).filter(line => line.startsWith("issued-deadline:"))).toEqual(["issued-deadline:"+first.deadlineEpochMilliseconds, "issued-deadline:"+first.deadlineEpochMilliseconds]);
   });
 }, 30000);

@@ -15,6 +15,9 @@ def play(foreign, priority):
             queue += 1
         free = room - size * len(live)
         aged = second >= f["agingSeconds"]
+        if not live and second >= f["overrideSeconds"] and need <= f["totalMegabytes"] - foreign - f["floorMegabytes"]:
+            head_at = second
+            break
         if aged and need <= room:
             if free >= need:
                 head_at = second

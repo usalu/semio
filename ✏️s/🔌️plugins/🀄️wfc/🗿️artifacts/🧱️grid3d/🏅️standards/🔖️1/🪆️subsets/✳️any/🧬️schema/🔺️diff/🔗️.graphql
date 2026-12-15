@@ -149,4 +149,5 @@ type Grid3dDiff {
   rules: Grid3dRulesDelta! @state(class: ARTIFACT)
   pinned: Grid3dPinnedDelta! @state(class: ARTIFACT)
   masked: Grid3dMaskedDelta! @state(class: ARTIFACT)
+  solver: Grid3dSolver @state(class: ARTIFACT)
 }

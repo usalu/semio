@@ -15,11 +15,14 @@ export class DiagramLayoutPublication {
   private faulted = false;
   private terminalRetained = false;
 
+  private readonly sourceNodes: readonly Node[];
+  private readonly sourceEdges: readonly Edge[];
+  readonly descriptor: DiagramLayoutDescriptor;
   constructor(
-    private readonly sourceNodes: readonly Node[],
-    private readonly sourceEdges: readonly Edge[],
-    readonly descriptor: DiagramLayoutDescriptor,
-  ) {}
+    sourceNodes: readonly Node[],
+    sourceEdges: readonly Edge[],
+    descriptor: DiagramLayoutDescriptor,
+  ) {this.sourceNodes = sourceNodes;this.sourceEdges = sourceEdges;this.descriptor = descriptor;}
 
   readInputPage(cursor: number, maxItems: number): DiagramLayoutHostPage {
     try {
@@ -171,12 +174,16 @@ class DiagramLayoutPublishedResult implements DiagramLayoutPublicationResult {
   readonly nodes: Node[];
   readonly edges: Edge[];
 
+  private readonly nodeStore: DiagramPagedStore<Node>;
+  private readonly edgeStore: DiagramPagedStore<Edge>;
   constructor(
-    private readonly nodeStore: DiagramPagedStore<Node>,
-    private readonly edgeStore: DiagramPagedStore<Edge>,
+    nodeStore: DiagramPagedStore<Node>,
+    edgeStore: DiagramPagedStore<Edge>,
     nodeCount: number,
     edgeCount: number,
   ) {
+    this.nodeStore = nodeStore;
+    this.edgeStore = edgeStore;
     this.nodes = pagedLayoutArray(nodeStore, nodeCount);
     this.edges = pagedLayoutArray(edgeStore, edgeCount);
   }
@@ -193,12 +200,16 @@ export function createDiagramLayoutPublication(nodes: readonly Node[], edges: re
 }
 
 export class DiagramLayoutOwnedResult {
+  private readonly nodes: DiagramPagedStore<Node>;
+  private readonly edges: DiagramPagedStore<Edge>;
+  readonly nodeCount: number;
+  readonly edgeCount: number;
   constructor(
-    private readonly nodes: DiagramPagedStore<Node>,
-    private readonly edges: DiagramPagedStore<Edge>,
-    readonly nodeCount: number,
-    readonly edgeCount: number,
-  ) {}
+    nodes: DiagramPagedStore<Node>,
+    edges: DiagramPagedStore<Edge>,
+    nodeCount: number,
+    edgeCount: number,
+  ) {this.nodes = nodes;this.edges = edges;this.nodeCount = nodeCount;this.edgeCount = edgeCount;}
 
   takeNode(index: number): Node | undefined {
     return this.nodes.take(index);

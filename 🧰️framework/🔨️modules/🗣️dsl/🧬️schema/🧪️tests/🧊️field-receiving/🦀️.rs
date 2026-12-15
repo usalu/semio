@@ -7,7 +7,6 @@ use semio_framework_value_testing_admission::{EffectBank,Wallet,denials,driven,s
 use std::collections::BTreeSet;
 const BODY:usize=4096;
 const MAXIMUM:u64=1<<20;
-const NESTED_ITEMS:usize=3;
 const STALL:u32=1024;
 const SETTLE:usize=1_000_000;
 #[derive(Debug,PartialEq,semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
@@ -20,7 +19,7 @@ fn post<E:std::fmt::Debug>(bank:&mut EffectBank,g:RetainedCloneGrant,heap:(usize
 fn driven_turn<F:Send+'static>(bank:&mut EffectBank,g:RetainedCloneGrant,work:u64,mut run:impl FnMut(&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,F>)->RetainedWorkPoll<RetainedCloneProgress,F>{
     session_driven::<F>(bank,g,work.max(1),|effect,reply,_|Ok(match run(effect){RetainedWorkPoll::Complete(turn)=>reply.complete(turn.result.map(RetainedCloneStep::Progress)),RetainedWorkPoll::Pending{..}=>reply.pending()})).0.map(|step|step.progress())
 }
-fn advance<T:RetireOwned,C:OwnedFieldReceiving<T>>(bank:&mut EffectBank,selection:OwnedAdvanceSelection,g:RetainedCloneGrant,cursor:&mut C,source:&mut Option<FieldValue>)->OwnedPoll{match selection{OwnedAdvanceSelection::Nested=>session_nested(bank,g,|control,witness|cursor.advance_nested(source,control,witness,BODY,MAXIMUM,g)),OwnedAdvanceSelection::Local{work}=>driven_turn::<OriginalReceivingPrimary>(bank,g,work,|effect|cursor.advance_local(source,BODY,effect))}}
+fn advance<T:RetireOwned,C:OwnedFieldReceiving<T>>(bank:&mut EffectBank,selection:OwnedAdvanceSelection,g:RetainedCloneGrant,cursor:&mut C,source:&mut Option<FieldValue>)->OwnedPoll{match selection{OwnedAdvanceSelection::Nested{work,..}=>session_nested(bank,g,|control,witness|cursor.advance_nested(source,control,witness,BODY,work,g)),OwnedAdvanceSelection::Local{work}=>driven_turn::<OriginalReceivingPrimary>(bank,g,work,|effect|cursor.advance_local(source,BODY,effect))}}
 fn retire<V:RetireOwned>(value:V,bank:&mut EffectBank){
     let mut owner=ControlledRetirement::new(value).map_err(|(error,_)|error).unwrap();
     for _ in 0..SETTLE{if owner.terminal_is_empty(){return}
@@ -44,7 +43,7 @@ fn receive<T:RetireOwned,C:OwnedFieldReceiving<T>>(mut cursor:C,source:FieldValu
         let d=cursor.demands(&source,BODY).unwrap();
         let selection=cursor.select_advance(&source,BODY,MAXIMUM).unwrap();
         let g=match selection{
-            OwnedAdvanceSelection::Nested=>RetainedCloneGrant{maximum_items:NESTED_ITEMS,..grant(d)},
+            OwnedAdvanceSelection::Nested{items,..}=>RetainedCloneGrant{maximum_items:items,..grant(d)},
             OwnedAdvanceSelection::Local{..}=>grant(d),
         };
         if !parked{for denied in denials(g,d){let(poll,heap)=observe(||advance(bank,selection,denied,&mut cursor,&mut source));refused(poll,heap);assert_eq!(cursor.demands(&source,BODY).unwrap(),d,"denied turn changed its quote");}}

@@ -451,6 +451,7 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
     let stop=||cancelled().then_some(Stop::Interrupt);
     let total=host_capacity::declared(&env,"totalEnvironment",4);
     let cores=host_capacity::declared(&env,"coresEnvironment",1);
+    let monitor=monitor.with_rebuild_port(gate.rebuild_port(std::sync::Arc::new(|binary:&str,args:&[&str]|super::platform_query(binary,args,&|_|{})),total,cores));
     let mut previous=Value::Null;
     let query=|binary:&str,args:&[&str]|super::platform_query(binary,args,&|_|probe_interrupted.store(true,std::sync::atomic::Ordering::Relaxed));
     let mut sample=||{

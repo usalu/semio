@@ -151,7 +151,8 @@ export class TypedOperationCall {
   readonly diagnostics: OwnedOperationDiagnostic[] = [];
   diagnosticProgress: { readonly bytes: number; readonly nodes: number } | null = null;
   diagnosticOwnedBytes = 0;
-  constructor(readonly router: TypedOperationRouter, readonly label: string, readonly adopts: boolean = true) {}
+  readonly router: TypedOperationRouter;readonly label: string;readonly adopts: boolean;
+  constructor(router: TypedOperationRouter, label: string, adopts: boolean = true) {this.router=router;this.label=label;this.adopts=adopts;}
   observe(token: TypedOperationToken): boolean { return this.router.observe(this, token); }
   fault(token: TypedOperationToken, message: string): boolean { return this.router.fault(this, token, message); }
   accept(effects: readonly WireVariant[]): Promise<void> { return this.router.accept(this, effects); }
@@ -179,7 +180,8 @@ export class TypedOperationRouter {
   });
   private readonly live = new Set<TypedOperationCall>();
   private readonly parked: { readonly call: TypedOperationCall; readonly receiver: number; readonly operation: bigint; readonly message: string }[] = [];
-  constructor(private readonly report: (code: string, message: string) => void = reportTypedOperationFault, private readonly publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void = publishOperationDiagnostic, private readonly publishFault: (receiver: number, error: SemioFaultError) => boolean = publishOperationFault, private readonly settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean = settleOperationFault) {}
+  private readonly report: (code: string, message: string) => void;private readonly publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void;private readonly publishFault: (receiver: number, error: SemioFaultError) => boolean;private readonly settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean;
+  constructor(report: (code: string, message: string) => void = reportTypedOperationFault, publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void = publishOperationDiagnostic, publishFault: (receiver: number, error: SemioFaultError) => boolean = publishOperationFault, settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean = settleOperationFault) {this.report=report;this.publishDiagnostic=publishDiagnostic;this.publishFault=publishFault;this.settleFault=settleFault;}
   open(label: string, adopts = true): TypedOperationCall {
     const call = new TypedOperationCall(this, label, adopts);
     this.live.add(call);

@@ -29,8 +29,8 @@ LOGGIA = 2.0
 STOREYS = [
     dict(id="cellar", ffl=0.10, zf=9.0, zb=16.0, en="Cellar", de="Keller"),
     dict(id="ground-floor", ffl=3.10, zf=6.0, zb=17.5, en="Ground floor", de="Erdgeschoss"),
-    dict(id="upper-floor", ffl=6.10, zf=3.0, zb=20.5, en="Upper floor", de="Obergeschoss"),
-    dict(id="top-floor", ffl=9.10, zf=-3.0, zb=20.5, en="Top floor", de="Dachgeschoss"),
+    dict(id="upper-floor", ffl=6.10, zf=3.0, zb=20.5, en="First floor", de="1. Obergeschoss"),
+    dict(id="top-floor", ffl=9.10, zf=-3.0, zb=20.5, en="Second floor", de="2. Obergeschoss"),
 ]
 SHORT = {"cellar": "cellar", "ground-floor": "ground", "upper-floor": "upper", "top-floor": "top"}
 ROOF_RC = (11.70, 11.95)
@@ -44,6 +44,12 @@ GOING = 0.28
 RISE = 3.0 / RISERS
 STAIR_Z1 = STAIR_Z0 + (RISERS - 1) * GOING
 PART = 0.15
+WIN = 0.5
+WIN_SILL = 1.5
+WIN_STEP = 1.5
+WIN_GRID = {"east": 0.5, "west": 0.3}
+WIN_CLEAR = 0.1
+KITCHEN_TALL_Z = (8.4, 9.6)
 C1_Z = (10.2, 10.35)
 C2_Z = (11.5, 11.65)
 L1_X = (-0.075, 0.075)
@@ -151,6 +157,7 @@ def wall(E, id, axis, a0, a1, t0, t1, y0, y1, layers, rg, doors=(), wins=(), spl
     piers and lintels, windows are holes with a glass unit."""
     sgn = 1 if t1 > t0 else -1
     cuts = sorted(set([a0, a1] + [c for c in split if a0 < c < a1] + [d[0] for d in doors] + [d[1] for d in doors]))
+    assert all(any(c0 < w[0] and w[1] < c1 for c0, c1 in zip(cuts, cuts[1:])) for w in wins), id
     segs = []
     for k in range(len(cuts) - 1):
         s0, s1 = cuts[k], cuts[k + 1]
@@ -180,12 +187,28 @@ def layers_for(scale):
     return [(0.40, "concrete")]
 
 
-def tiny_windows(s):
-    out = []; z = s["zf"] + 2.75
-    while z + 0.5 < s["zb"] - 0.6 and SLOPE * (z + 0.5) < s["ffl"] + 1.5 - 0.3:
-        if not (STAIR_Z0 - 0.3 < z < STAIR_Z1 + 0.3 and False): out.append((z, z + 0.5, s["ffl"] + 1.5, s["ffl"] + 2.0))
-        z += 1.5
+def wall_abutments(s, side):
+    """🧷️ The z intervals where something meets the inside face of a bridge wall at the height of its tiny windows: the support line of the
+    cantilever, the ends of the cross partitions, the stair flight and the tall kitchen units."""
+    i = STOREYS.index(s); out = [(support_z(i), support_z(i))] if i > 0 else []
+    for (pid, axis, a0, a1, t0, doors) in partitions(s):
+        if axis == "x" and abs(a1 - XI if side == "east" else a0 + XI) < 1e-9: out.append((t0, t0 + PART))
+    if side == "east" and i < 3:
+        flight = [z for y in (s["ffl"] + WIN_SILL, s["ffl"] + WIN_SILL + WIN) for sp in spans(stair_profile(s["ffl"], STAIR_Z0, RISERS, RISE, GOING), y, 1) for z in sp]
+        out.append((min(flight), max(flight)))
+    if side == "west" and i == 3: out.append(KITCHEN_TALL_Z)
     return out
+
+
+def tiny_windows(s, side):
+    """🪟️ The tiny windows of a bridge wall as (z0, z1, y0, y1): a 1.5 m grid behind the glazed front and above the terrain, without the
+    positions where something meets the wall, so that no pane is crossed by a wall end, a stair or a joint."""
+    out = []; y0 = s["ffl"] + WIN_SILL; blocked = wall_abutments(s, side)
+    k = math.ceil((s["zf"] + LOGGIA + 0.46 - WIN_GRID[side]) / WIN_STEP - 1e-9)
+    while True:
+        z = r6(WIN_GRID[side] + WIN_STEP * k); k += 1
+        if not (z + WIN < s["zb"] - 0.6 and SLOPE * (z + WIN) < y0 - 0.3): return out
+        if not any(z < b + WIN_CLEAR - 1e-9 and z + WIN > a - WIN_CLEAR + 1e-9 for (a, b) in blocked): out.append((z, r6(z + WIN), y0, y0 + WIN))
 
 
 def support_z(i):
@@ -246,10 +269,10 @@ def partitions(s):
 
 
 ROOMS = {
-    "cellar": [("Garage", "Garage", -4.1, 0.4, 9.4, 15.6), ("Entrance hall with stair", "Eingangshalle mit Treppe", 0.55, 4.1, 9.4, 12.85), ("Technical room", "Technikraum", 0.55, 2.85, 13.0, 15.6)],
-    "ground-floor": [("Guest room", "Gästezimmer", -4.1, 4.1, 8.16, 10.2), ("Hall", "Diele", -4.1, 2.85, 10.35, 11.5), ("Corridor", "Flur", 0.075, 2.85, 11.5, 15.2), ("Bathroom", "Bad", -4.1, -0.075, 11.65, 14.05), ("Bathroom", "Bad", -4.1, -0.075, 14.2, 17.1), ("Laundry", "Waschküche", 0.075, 4.1, 15.35, 17.1), ("Loggia", "Loggia", -4.1, 4.1, 6.0, 8.0)],
-    "upper-floor": [("Bedroom west", "Schlafzimmer West", -4.1, -0.075, 5.16, 10.2), ("Bedroom east", "Schlafzimmer Ost", 0.075, 4.1, 5.16, 10.2), ("Hall", "Diele", -4.1, 2.85, 10.35, 11.5), ("Corridor", "Flur", 0.075, 2.85, 11.5, 15.2), ("Bathroom", "Bad", -4.1, -0.075, 11.65, 14.05), ("Dressing room", "Ankleide", -4.1, -0.075, 14.2, 16.5), ("Study", "Arbeitszimmer", -4.1, -0.075, 16.65, 20.1), ("Hobby room", "Hobbyraum", 0.075, 4.1, 15.35, 20.1), ("Loggia", "Loggia", -4.1, 4.1, 3.0, 5.0)],
-    "top-floor": [("Living room", "Wohnzimmer", -4.1, 4.1, -0.84, 5.0), ("Kitchen and dining", "Küche und Essen", -4.1, 4.1, 5.0, 10.2), ("Hall", "Diele", -4.1, 2.85, 10.35, 11.5), ("Corridor", "Flur", 0.075, 2.85, 11.5, 15.2), ("Pantry", "Vorratsraum", -4.1, -0.075, 11.65, 13.5), ("WC and shower", "WC und Dusche", -4.1, -0.075, 13.65, 15.5), ("Office", "Büro", -4.1, -0.075, 15.65, 20.1), ("Hobby room", "Hobbyraum", 0.075, 4.1, 15.35, 20.1), ("Loggia", "Loggia", -4.1, 4.1, -3.0, -1.0)],
+    "cellar": [("Garage", "Garage", -4.1, 0.4, 9.4, 15.6), ("Entrance hall", "Eingangshalle", 0.55, 4.1, 9.4, 12.85), ("Technical room", "Technikraum", 0.55, 2.85, 13.0, 15.6)],
+    "ground-floor": [("Guest room", "Gästezimmer", -4.1, 4.1, 8.16, 10.2), ("Corridor", "Flur", -4.1, 2.85, 10.35, 11.5), ("Stair hall", "Treppe", 0.075, 2.85, 11.5, 15.2), ("Bathroom", "Bad", -4.1, -0.075, 11.65, 14.05), ("Bathroom", "Bad", -4.1, -0.075, 14.2, 17.1), ("Laundry", "Waschküche", 0.075, 4.1, 15.35, 17.1), ("Loggia", "Loggia", -4.1, 4.1, 6.0, 8.0)],
+    "upper-floor": [("Bedroom west", "Schlafzimmer West", -4.1, -0.075, 5.16, 10.2), ("Bedroom east", "Schlafzimmer Ost", 0.075, 4.1, 5.16, 10.2), ("Corridor", "Flur", -4.1, 2.85, 10.35, 11.5), ("Stair hall", "Treppe", 0.075, 2.85, 11.5, 15.2), ("Bathroom", "Bad", -4.1, -0.075, 11.65, 14.05), ("Dressing room", "Ankleide", -4.1, -0.075, 14.2, 16.5), ("Study", "Arbeitszimmer", -4.1, -0.075, 16.65, 20.1), ("Hobby room", "Hobbyraum", 0.075, 4.1, 15.35, 20.1), ("Loggia", "Loggia", -4.1, 4.1, 3.0, 5.0)],
+    "top-floor": [("Living", "Wohnen", -4.1, 4.1, -0.84, 5.0), ("Cooking and dining", "Kochen und Essen", -4.1, 4.1, 5.0, 10.2), ("Corridor", "Flur", -4.1, 2.85, 10.35, 11.5), ("Stair hall", "Treppe", 0.075, 2.85, 11.5, 15.2), ("Pantry", "Vorratsraum", -4.1, -0.075, 11.65, 13.5), ("Shower room", "Duschbad", -4.1, -0.075, 13.65, 15.5), ("Study", "Arbeitszimmer", -4.1, -0.075, 15.65, 20.1), ("Hobby room", "Hobbyraum", 0.075, 4.1, 15.35, 20.1), ("Loggia", "Loggia", -4.1, 4.1, -3.0, -1.0)],
 }
 
 
@@ -297,10 +320,8 @@ def shell(E, scale):
         y0 = ffl - FIN; y1 = ffl + CLEAR
         rc0 = ffl - (0.45 if i == 0 else 0.40)
         hole = [(STAIR_X[0], STAIR_X[1], STAIR_Z0, STAIR_Z1)] if i > 0 else []
-        if scale != 50:
-            B(E, f"{sid}-slab", -XO, XO, rc0, ffl, zf, zb, "concrete", "soffit" if i else "wall-north", holes=hole, hn="y" if hole else None)
-        else:
-            B(E, f"{sid}-slab", -XO, XO, rc0, y0, zf, zb, "concrete", "soffit" if i else "wall-north", holes=hole, hn="y" if hole else None)
+        B(E, f"{sid}-slab", -XO, XO, rc0, ffl if scale != 50 else y0, zf, zb, "concrete", "soffit" if i else "wall-north", holes=hole, hn="y" if hole else None)
+        if scale == 50:
             zi = zb - WALL
             if i == 0:
                 B(E, f"{sid}-floor", -XI, XI, y0, ffl, zf + WALL, zi, "finish", "interior")
@@ -309,10 +330,9 @@ def shell(E, scale):
                 B(E, f"{sid}-floor-stair-south", STAIR_X[0], XI, y0, ffl, zf, STAIR_Z0, "finish", "interior")
                 B(E, f"{sid}-floor-stair-north", STAIR_X[0], XI, y0, ffl, STAIR_Z1, zi, "finish", "interior")
         wy0 = ffl if scale != 50 else y0
-        wins = tiny_windows(s)
         sp = [support_z(i)] if (i > 0 and scale != 200) else []
-        wall(E, f"{sid}-wall-east", "z", zf, zb, XI, XO, wy0, y1, L, "wall-east", wins=wins, split=sp, glass_t=gt)
-        wall(E, f"{sid}-wall-west", "z", zf, zb, -XI, -XO, wy0, y1, L, "wall-west", wins=wins, split=sp, glass_t=gt)
+        wall(E, f"{sid}-wall-east", "z", zf, zb, XI, XO, wy0, y1, L, "wall-east", wins=tiny_windows(s, "east"), split=sp, glass_t=gt)
+        wall(E, f"{sid}-wall-west", "z", zf, zb, -XI, -XO, wy0, y1, L, "wall-west", wins=tiny_windows(s, "west"), split=sp, glass_t=gt)
         back_doors = [(0.0, 2.0, 2.2 + (ffl - wy0))] if i == 3 else []
         wall(E, f"{sid}-wall-north", "x", -XI, XI, zb - WALL, zb, wy0, y1, L, "wall-north", doors=back_doors)
         if i == 0:
@@ -370,7 +390,7 @@ def interior(E, scale):
         f = STOREYS[3]["ffl"]
         B(E, "kitchen-island", -2.5, -0.1, f, f + 0.92, 6.5, 7.4, "fitout", "interior")
         B(E, "kitchen-counter", -XI, -3.5, f, f + 0.92, 5.6, 9.6, "fitout", "interior")
-        if scale == 50: B(E, "kitchen-tall-units", -XI, -3.5, f + 0.92, f + 2.2, 8.4, 9.6, "fitout", "interior")
+        if scale == 50: B(E, "kitchen-tall-units", -XI, -3.5, f + 0.92, f + 2.2, KITCHEN_TALL_Z[0], KITCHEN_TALL_Z[1], "fitout", "interior")
         B(E, "heat-pump-tank", 0.7, 1.4, 0.1, 1.9, 14.8, 15.5, "fitout", "interior")
 
 
@@ -458,9 +478,8 @@ def massing(E):
         sid = SHORT[s["id"]]; ffl = s["ffl"]; zf, zb = s["zf"], s["zb"]
         rc0 = ffl - (0.45 if i == 0 else 0.40)
         B(E, f"{sid}-slab", -XO, XO, rc0, ffl, zf, zb, "concrete", "soffit" if i else "wall-north")
-        wins = tiny_windows(s)
         for nm, sx in (("east", 1), ("west", -1)):
-            xa, xb = sorted((sx * XI, sx * XO))
+            xa, xb = sorted((sx * XI, sx * XO)); wins = tiny_windows(s, nm)
             B(E, f"{sid}-wall-{nm}", xa, xb, ffl, ffl + CLEAR, zf, zb, "concrete", f"wall-{nm}", holes=wins, hn="x" if wins else None)
             for k, w in enumerate(wins):
                 xa, xb = sorted((sx * (XI - 0.1), sx * (XI + 0.1)))
@@ -514,6 +533,37 @@ def loc(bone, x, y, z):
     return [r6(x - o[0]), r6(y - o[1]), r6(z - o[2])]
 
 
+def untwisted(pts):
+    """🌀 One rotation per station of a round pipe, [x, y, z, w]: the section stands across the centre line (central difference, as the loft does on its own) and its x axis is carried from station to station without turning about the pipe, so that the tube is not wrung to a waist where the centre line passes the bone axis (the apex of an arch)."""
+    out, x = [], None
+    for k in range(len(pts)):
+        a, b = pts[max(k - 1, 0)], pts[min(k + 1, len(pts) - 1)]
+        L = math.dist(a, b)
+        t = [(b[i] - a[i]) / L for i in range(3)]
+        if x is None:
+            x = [1 - t[0] * t[0], -t[1] * t[0], -t[2] * t[0]]
+            if math.hypot(*x) < 1e-6:
+                x = [-t[0] * t[2], -t[1] * t[2], 1 - t[2] * t[2]]
+        d = sum(x[i] * t[i] for i in range(3))
+        x = [x[i] - d * t[i] for i in range(3)]
+        L = math.hypot(*x)
+        x = [v / L for v in x]
+        y = [t[1] * x[2] - t[2] * x[1], t[2] * x[0] - t[0] * x[2], t[0] * x[1] - t[1] * x[0]]
+        m = [[x[0], y[0], t[0]], [x[1], y[1], t[1]], [x[2], y[2], t[2]]]
+        tr = m[0][0] + m[1][1] + m[2][2]
+        if tr > 0:
+            q = [m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1], 1 + tr]
+        elif m[0][0] > m[1][1] and m[0][0] > m[2][2]:
+            q = [1 + m[0][0] - m[1][1] - m[2][2], m[0][1] + m[1][0], m[0][2] + m[2][0], m[2][1] - m[1][2]]
+        elif m[1][1] > m[2][2]:
+            q = [m[0][1] + m[1][0], 1 + m[1][1] - m[0][0] - m[2][2], m[1][2] + m[2][1], m[0][2] - m[2][0]]
+        else:
+            q = [m[0][2] + m[2][0], m[1][2] + m[2][1], 1 + m[2][2] - m[0][0] - m[1][1], m[1][0] - m[0][1]]
+        L = math.sqrt(sum(v * v for v in q))
+        out.append([r6(v / L) for v in q])
+    return out
+
+
 def solid(e):
     b = e["bone"]; o = ORIGIN[b]
     s = dict(id=e["id"], kind=None, bone=b, material=e["mat"], role=e["role"], tone=e["tone"])
@@ -540,7 +590,8 @@ def solid(e):
     elif e["t"] == "pxy":
         s["kind"] = "extrude"; s["profile"] = [[r6(x - o[0]), r6(y - o[1])] for (x, y) in e["prof"]]; s["plane"] = "xy"; s["from"] = r6(e["z0"] - o[2]); s["to"] = r6(e["z1"] - o[2])
     elif e["t"] == "arch":
-        s["kind"] = "loft"; s["sections"] = [dict(at=loc(b, x, y, e["z"]), rx=ARCH_R, ry=ARCH_R) for (x, y) in arch_line(e["n"])]; s["capStart"] = True; s["capEnd"] = True
+        line = arch_line(e["n"])
+        s["kind"] = "loft"; s["sections"] = [dict(at=loc(b, x, y, e["z"]), rx=ARCH_R, ry=ARCH_R, rotation=q) for (x, y), q in zip(line, untwisted([(x, y, e["z"]) for (x, y) in line]))]; s["capStart"] = True; s["capEnd"] = True
     s.update(e["fl"])
     return s
 
@@ -721,7 +772,8 @@ def view_pieces(e, mode, facing, c):
     elif t == "arch":
         if mode == "elev": out.append((key(near), poly(arch_band(e["n"], ARCH_R)), None))
         else:
-            bb = (e["z0"], e["y0"], e["z1"], e["y1"]); out.append((key(near), rect(*bb), bb))
+            crown = [(e["z"] + ARCH_R * math.cos(math.pi * k / 8), e["y1"] - ARCH_R + ARCH_R * math.sin(math.pi * k / 8)) for k in range(9)]
+            out.append((key(near), poly([(e["z0"], e["y0"]), (e["z1"], e["y0"])] + crown), (e["z0"], e["y0"], e["z1"], e["y1"])))
     return out
 
 
@@ -733,44 +785,70 @@ def bbox_of(g):
     return None
 
 
+def covered(bb, faces):
+    """🙈️ Whether the rectangle bb lies inside the union of the rectangles `faces`."""
+    near = [o for o in faces if o[0] < bb[2] - 1e-9 and o[2] > bb[0] + 1e-9 and o[1] < bb[3] - 1e-9 and o[3] > bb[1] + 1e-9]
+    if any(o[0] <= bb[0] + 1e-9 and o[1] <= bb[1] + 1e-9 and o[2] >= bb[2] - 1e-9 and o[3] >= bb[3] - 1e-9 for o in near): return True
+    us = sorted(set([bb[0], bb[2]] + [u for o in near for u in (o[0], o[2]) if bb[0] < u < bb[2]]))
+    vs = sorted(set([bb[1], bb[3]] + [v for o in near for v in (o[1], o[3]) if bb[1] < v < bb[3]]))
+    return bool(near) and all(any(o[0] <= (u0 + u1) / 2 <= o[2] and o[1] <= (v0 + v1) / 2 <= o[3] for o in near) for u0, u1 in zip(us, us[1:]) if u1 - u0 > 1e-9 for v0, v1 in zip(vs, vs[1:]) if v1 - v0 > 1e-9)
+
+
 def draw(E, mode, facing="forward", c=None, std=False, hatch=True, poche=None, skip=lambda e: False, site_c=None):
-    """🖊️ One drawing of the element list: the cut faces at c (heavy, hatched, `cut`) over the painter-sorted faces beyond it."""
+    """🖊️ One drawing of the element list: the cut faces at c (heavy, hatched, `cut`) over the painter-sorted faces beyond it. A face
+    in front hides what its rectangle covers; a wall pierced by tiny windows hides, together with the faces in front, what lies behind it, except the
+    panes set in its own thickness. A thermal region that is hidden altogether keeps one face, behind a pierced wall a plain one whose edges cross no pane."""
     items = []
     for n, e in enumerate(E):
         if skip(e): continue
-        if e["fl"].get("texture") and std: continue
+        if e["fl"].get("texture") and std and e["mat"] != "net": continue
         for (k, g, bb) in view_pieces(e, mode, facing, site_c if (site_c is not None and e["bone"] == "site") else c):
             items.append([k, n, e, g, bb, False])
         if site_c is not None and e["bone"] == "site":
-            for g in cut_shapes(e, mode, site_c): items.append([1e6, n, e, g, None, False])
+            for g in cut_shapes(e, mode, site_c): items.append([1e6, n, e, g, None, True])
     items.sort(key=lambda it: (it[0], it[1]))
     keep = []
     solid_after = []
+    pierced_after = []
     culled = []
+    along = {"elev": "z", "front": "x"}.get(mode); across = {"elev": "x", "front": "z"}.get(mode)
+    inside = lambda bb, o: o[0] <= bb[0] + 1e-9 and o[1] <= bb[1] + 1e-9 and o[2] >= bb[2] - 1e-9 and o[3] >= bb[3] - 1e-9
     for it in reversed(items):
-        bb = it[4] or bbox_of(it[3])
-        hidden = bb is not None and any(o[0] <= bb[0] + 1e-9 and o[1] <= bb[1] + 1e-9 and o[2] >= bb[2] - 1e-9 and o[3] >= bb[3] - 1e-9 for o in solid_after)
+        e = it[2]
+        face = (e[across + "0"], e["y0"], e[across + "1"], e["y1"]) if (along and not it[5] and e["t"] == "box" and e["holes"] and e["hn"] == along) else None
+        bb = it[4] or bbox_of(it[3]) or face
+        own = lambda o: e["role"] == "glazing" and e[along + "0"] < o[5] + WALL and e[along + "1"] > o[4] - WALL
+        pierced = [o for o in pierced_after if not own(o)]
+        hidden = bb is not None and (any(inside(bb, o) for o in solid_after) or (any(o[0] < bb[2] and o[2] > bb[0] and o[1] < bb[3] and o[3] > bb[1] for o in pierced) and covered(bb, solid_after + pierced)))
         if not hidden: keep.append(it)
-        else: culled.append(it)
-        if it[4] and it[2]["role"] != "glazing" and not it[2]["fl"].get("texture"): solid_after.append(it[4])
+        else: culled.append(it + [face])
+        if it[4] and e["role"] != "glazing" and not e["fl"].get("texture"): solid_after.append(it[4])
+        elif face: pierced_after.append(face + (e[along + "0"], e[along + "1"]))
     have = set(it[2]["rg"] for it in keep)
-    for it in culled:
-        if it[2]["rg"] not in have: keep.append(it); have.add(it[2]["rg"])
+    panes = [bbox_of(it[3]) for it in keep if it[2]["role"] == "glazing" and it[3]["kind"] == "rect"]
+    clear = lambda it: all((inside(p, b) and (it[6] or it[3]["kind"] == "rect")) or b[0] >= p[2] - 1e-9 or b[2] <= p[0] + 1e-9 or b[1] >= p[3] - 1e-9 or b[3] <= p[1] + 1e-9 for b in [it[4] or bbox_of(it[3]) or it[6]] for p in panes)
+    for rg in sorted(set(it[2]["rg"] for it in culled) - have, key=[it[2]["rg"] for it in culled].index):
+        shown = [it for it in culled if it[2]["rg"] == rg]
+        it = next((c for c in shown if clear(c)), shown[0]) if pierced_after else shown[0]
+        keep.append(it[:3] + [rect(*it[6]) if it[6] else it[3]] + it[4:6])
     keep.sort(key=lambda it: (-it[0], -it[1]))
     keep.reverse()
     shapes = []
     used = {}
-    def add(e, g, z, cut):
+    def add(e, g, z, cut, face=False):
         base = e["id"] + ("-cut" if cut else ""); used[base] = used.get(base, 0) + 1
         sid = base if used[base] == 1 else f"{base}-{used[base]}"
         role = e["role"] if (std or cut or e["role"] in ("ground", "glazing", "texture")) else "detail"
         if (std or (mode != "plan" and not cut)) and role == "ground": role = "detail"
         if cut and e["role"] not in ("ground", "glazing"): role = "body"
+        if face and e["mat"] in HATCH: sh_hatch = HATCH[e["mat"]]
+        else: sh_hatch = None
         sh = dict(id=sid, bone=e["bone"], role=role, z=z, filled=not e["fl"].get("texture") or e["mat"] == "line-paint", tone=e["tone"], region=e["rg"], material=e["mat"])
         if cut:
             sh["cut"] = True
             if poche is not None and e["role"] not in ("glazing",): sh["tone"] = poche if e["mat"] in ("concrete", "masonry") else sh["tone"]
             elif hatch and e["mat"] in HATCH: sh["hatch"] = HATCH[e["mat"]]
+        if sh_hatch: sh["hatch"] = sh_hatch
         sh.update(g)
         if mode == "elev" and e["bone"] != "site":
             o = ORIGIN[e["bone"]]
@@ -778,7 +856,7 @@ def draw(E, mode, facing="forward", c=None, std=False, hatch=True, poche=None, s
         shapes.append(sh)
     z = 0
     for it in keep:
-        z += 1; add(it[2], it[3], z, False)
+        z += 1; add(it[2], it[3], z, False, it[5])
     if c is not None:
         for e in E:
             if skip(e): continue
@@ -797,7 +875,8 @@ def zshift(shapes, mode):
 
 def shift(sh, dx, dy):
     k = sh["kind"]
-    if k == "rect": sh["x"] = r6(sh["x"] + dx); sh["y"] = r6(sh["y"] + dy)
+    if k == "text": sh["x"] = r6(sh["x"] + dx); sh["y"] = r6(sh["y"] + dy)
+    elif k == "rect": sh["x"] = r6(sh["x"] + dx); sh["y"] = r6(sh["y"] + dy)
     elif k == "poly": sh["points"] = [[r6(p[0] + dx), r6(p[1] + dy)] for p in sh["points"]]
     elif k == "ellipse": sh["cx"] = r6(sh["cx"] + dx); sh["cy"] = r6(sh["cy"] + dy)
     elif k == "path":
@@ -824,40 +903,55 @@ def arc_path(id, cx, cy, r, a0, a1, z=9000, role="detail"):
     return dict(id=id, bone="house", role=role, z=z, filled=False, tone=0.0, kind="path", d=f"M {r6(x0)} {r6(y0)} A {r6(r)} {r6(r)} 0 0 {sweep} {r6(x1)} {r6(y1)}")
 
 
+def txt(id, x, y, en, de=None, anchor="middle", size=None, weight=None, rot=None):
+    """🔤️ A text of a drawing; a figure without a German form swaps the decimal point for a comma."""
+    t = dict(id=f"text-{id}", kind="text", x=r6(x), y=r6(y), text=T(en, en.replace(".", ",") if de is None else de), anchor=anchor)
+    if size: t["sizeMm"] = size
+    if weight: t["weight"] = weight
+    if rot: t["rotationDeg"] = rot
+    return t
+
+
+def level_text(y):
+    """🎚️ A level relative to the finished floor of the ground floor (±0.00)."""
+    v = round(y - DATUM_FFL, 2)
+    return "±0.00" if abs(v) < 0.005 else f"{v:+.2f}".replace("-", "−")
+
+
 def north_arrow(x, z, s):
     return [stroke("north-arrow-shaft", [(x, z - s), (x, z + s)]), stroke("north-arrow-head", [(x - 0.35 * s, z + 0.3 * s), (x, z + s), (x + 0.35 * s, z + 0.3 * s)], closed=True, filled=True, tone=0.1),
             stroke("north-arrow-bar", [(x - 0.3 * s, z - s), (x + 0.3 * s, z - s)])]
 
 
-def chain(id, pts, off, horizontal, tick):
-    """📏️ A dimension chain: the line at `off` with a tick at every station."""
-    out = []
+def chain(id, pts, off, horizontal, tick, avoid=()):
+    """↔️ A dimension chain: the line at `off` with a tick at every station and the figure of every bay in metres; the figures of a vertical chain stand upright against it, readable from the right, clear of the lines in `avoid`."""
+    out = []; k = tick / 0.12; w = 5 * GLYPH * TEXT_FIGURE_MM * k * 0.05; gap = 0.6 * tick
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        if horizontal: out.append(txt(f"{id}-{i}", (a + b) / 2, off + (0.8 if b - a > 8 * tick else 2.2) * tick, f"{b - a:.2f}", size=TEXT_FIGURE_MM))
+        elif b - a >= w + 2.4 * tick:
+            y = (a + b) / 2
+            for v in sorted(avoid):
+                if y - w / 2 - gap < v < y + w / 2 + gap: y = v + w / 2 + gap if v + w + 2 * gap < b - tick else v - w / 2 - gap
+            out.append(txt(f"{id}-{i}", off - 0.8 * tick, y, f"{b - a:.2f}", size=TEXT_FIGURE_MM, rot=90))
     if horizontal:
         out.append(stroke(f"{id}-line", [(pts[0], off), (pts[-1], off)]))
-        for k, p in enumerate(pts): out.append(stroke(f"{id}-tick-{k}", [(p - tick, off - tick), (p + tick, off + tick)]))
+        for j, p in enumerate(pts): out.append(stroke(f"{id}-tick-{j}", [(p - tick, off - tick), (p + tick, off + tick)]))
     else:
         out.append(stroke(f"{id}-line", [(off, pts[0]), (off, pts[-1])]))
-        for k, p in enumerate(pts): out.append(stroke(f"{id}-tick-{k}", [(off - tick, p - tick), (off + tick, p + tick)]))
+        for j, p in enumerate(pts): out.append(stroke(f"{id}-tick-{j}", [(off - tick, p - tick), (off + tick, p + tick)]))
     return out
 
 
 def level_mark(id, u, y, s, side=1):
-    return [stroke(f"{id}-line", [(u, y), (u + side * 3 * s, y)]), stroke(f"{id}-triangle", [(u + side * s, y), (u + side * 1.5 * s, y + s), (u + side * 2 * s, y)], closed=True, filled=True, tone=0.1)]
+    return [txt(id, u + side * 3.3 * s, y + 0.25 * s, level_text(y), anchor="start" if side > 0 else "end", size=TEXT_FIGURE_MM),
+            stroke(f"{id}-line", [(u, y), (u + side * 3 * s, y)]), stroke(f"{id}-triangle", [(u + side * s, y), (u + side * 1.5 * s, y + s), (u + side * 2 * s, y)], closed=True, filled=True, tone=0.1)]
 
 
-def section_marker(id, horizontal, at, a, b, s, look):
-    out = []
-    for k, e in enumerate((a, b)):
-        d = 1 if k == 0 else -1
-        if horizontal:
-            out.append(stroke(f"{id}-mark-{k}", [(e, at), (e + d * 2 * s, at)], pen=None, role="detail"))
-            out.append(stroke(f"{id}-arrow-{k}", [(e - 0.4 * s, at), (e + 0.4 * s, at), (e, at + look * s)], closed=True, filled=True, tone=0.1, role="detail"))
-        else:
-            out.append(stroke(f"{id}-mark-{k}", [(at, e), (at, e + d * 2 * s)], role="detail"))
-            out.append(stroke(f"{id}-arrow-{k}", [(at, e - 0.4 * s), (at, e + 0.4 * s), (at + look * s, e)], closed=True, filled=True, tone=0.1, role="detail"))
-    return out
-
-
+GLYPH = 0.52
+TEXT_MM = 1.8
+TEXT_FIGURE_MM = 1.5
+DATUM_FFL = STOREYS[1]["ffl"]
 SEC_A_X = 3.5
 SEC_B_Z = 12.5
 SEC_C_Z = 0.9
@@ -867,7 +961,8 @@ def plan_annotations(scale, s, site=False):
     k = scale / 50.0
     out = []
     zf, zb = (s["zf"], s["zb"]) if s else (-3.0, 20.5)
-    out += north_arrow(X_PLOT[1] - 1.5 if site else 7.6, (Z_PLOT[1] - 2.5) if site else zb + 1.0, 0.8 * k if not site else 1.6)
+    far = site or scale == 500
+    out += north_arrow(X_PLOT[1] - 1.5 if far else 7.6, (Z_PLOT[1] - 2.5) if far else zb + 1.0, 0.8 * k if not far else 1.6)
     if site:
         for y in range(1, 11):
             z = y / SLOPE
@@ -876,19 +971,64 @@ def plan_annotations(scale, s, site=False):
             out.append(stroke(f"contour-east-far-{y}", [(PATH_X[1], z), (X_PLOT[1], z)]))
         out.append(stroke("plot-boundary", [(X_PLOT[0] + 0.5, Z_STREET), (X_PLOT[1] - 0.5, Z_STREET), (X_PLOT[1] - 0.5, Z_PLOT[1] - 0.5), (X_PLOT[0] + 0.5, Z_PLOT[1] - 0.5)], closed=True, role="detail"))
         out.append(stroke("street-axis", [(X_PLOT[0], -8.0), (X_PLOT[1], -8.0)]))
+        out += [txt("street", -3.0, -7.5, "Street", "Strasse"), txt("forecourt", -3.0, -5.0, "Forecourt", "Vorplatz"), txt("garden", -8.6, 18.3, "Garden", "Garten"),
+                txt("level-street", 4.5, -7.5, level_text(0.0), size=TEXT_FIGURE_MM), txt("level-garden", -8.6, 25.4, level_text(terrain_y(Z_PLOT[1])), size=TEXT_FIGURE_MM), txt("level-roof", 0.0, 17.4, level_text(ROOF_TOP), size=TEXT_FIGURE_MM),
+                txt("north", X_PLOT[1] - 3.4, Z_PLOT[1] - 2.9, "N", "N", weight="bold"),
+                txt("name", 0.0, Z_PLOT[0] - 1.6, "Hillside House with Badminton Roof", "Hanghaus mit Badmintondach", weight="bold")]
         out += [stroke("access-arrow-shaft", [(1.85, -5.5), (1.85, 8.0)], role="detail"), stroke("access-arrow-head", [(1.5, 7.2), (1.85, 8.0), (2.2, 7.2)], closed=True, filled=True, tone=0.1, role="detail")]
         return out
     t = 0.12 * k
+    if scale == 500: return out + [txt("north", X_PLOT[1] - 3.4, Z_PLOT[1] - 2.9, "N", "N", weight="bold"), txt("level", 0.0, zf - 1.8, f"{s['en']} {level_text(s['ffl'])}", f"{s['de']} {level_text(s['ffl']).replace('.', ',')}", weight="bold")]
+    cz = zf - 0.3 * k - 0.25
+    if s: out.append(txt("level", 0.0, cz, f"{s['en']} FFL {level_text(s['ffl'])}", f"{s['de']} OKFF {level_text(s['ffl']).replace('.', ',')}", weight="bold"))
+    else: out += [txt("level", 0.0, cz, f"Roof {level_text(ROOF_TOP)}", f"Dach {level_text(ROOF_TOP).replace('.', ',')}", weight="bold"), txt("court", 0.0, COURT_Z[1] + 2.2, "Badminton court 13.40 x 6.10 m", "Badmintonfeld 13,40 x 6,10 m")]
     out += chain("dim-outer-x", [-XO, XO], zf - 1.6 * k - 0.4, True, t)
     out += chain("dim-wall-x", [-XO, -XI, XI, XO], zf - 0.9 * k - 0.4, True, t)
     zs = [zf, zb]
     if s and s["id"] != "cellar": zs = [zf, zf + LOGGIA, C1_Z[0], zb]
-    out += chain("dim-outer-z", [zf, zb], -XO - 1.6 * k - 0.4, False, t)
-    out += chain("dim-rooms-z", zs, -XO - 0.9 * k - 0.4, False, t)
-    out += section_marker("section-a", False, SEC_A_X, zf - 0.6, zb + 0.6, 0.5 * k, -1)
-    if zf < SEC_B_Z < zb: out += section_marker("section-b", True, SEC_B_Z, -XO - 0.6, XO + 0.6, 0.5 * k, 1)
-    if zf < SEC_C_Z < zb: out += section_marker("section-c", True, SEC_C_Z, -XO - 0.6, XO + 0.6, 0.5 * k, 1)
+    out += chain("dim-outer-z", [zf, zb], X_PLOT[0] - 1.2 * k - 0.2, False, t, (SEC_B_Z, SEC_C_Z))
+    if len(zs) > 2: out += chain("dim-rooms-z", zs, X_PLOT[0] - 0.5 * k - 0.2, False, t, (SEC_B_Z, SEC_C_Z))
     return out
+
+
+def obstacle_boxes(shapes):
+    """🚧️ The boxes of annotation shapes a text must stay clear of."""
+    out = []
+    for g in shapes:
+        if g["kind"] == "path":
+            v = [float(t) for t in g["d"].split() if t not in ("M", "L", "A", "Z")]; pts = [(v[0], v[1]), (v[-2], v[-1])]
+            out.append((min(q[0] for q in pts), min(q[1] for q in pts), max(q[0] for q in pts), max(q[1] for q in pts)))
+        elif g["kind"] != "text": out.append(bbox_of(g))
+    return out
+
+
+def room_labels(scale, s, obstacles):
+    """🏷️ The room names with their areas in a floor plan as two texts each, placed in the free spot of the room nearest to its centre, clear of walls, fittings, door swings and section lines; at 1:200 every room carries its number and a legend below the plot gives the names."""
+    out = []; line = TEXT_MM * scale / 1000.0; n = STOREYS.index(s); m = 0.1 + 0.25 * line; g = 0.07
+    obstacles = obstacles + [(-XO, SEC_B_Z - 0.02, XO, SEC_B_Z + 0.02), (-XO, SEC_C_Z - 0.02, XO, SEC_C_Z + 0.02), (SEC_A_X - 0.02, -99, SEC_A_X + 0.02, 99)]
+    for k, (en, de, x0, x1, z0, z1) in enumerate(ROOMS[s["id"]]):
+        area = f"{(x1 - x0) * (z1 - z0):.1f} m²"; number = f"{n - 1 if n else 'U'}.{k + 1:02d}"
+        if scale == 200:
+            col, row = divmod(k, 5)
+            out.append(txt(f"legend-{k + 1}", X_PLOT[0] + 6.5 * col, Z_PLOT[0] - 1.2 - 1.5 * line * row, f"{number} {en}", f"{number} {de}", anchor="start"))
+            en = de = number
+        w = max(len(en), len(de), len(area)) * GLYPH * line; h = 1.9 * line
+        best = None
+        nx = max(1, int(((x1 - x0) - 2 * m - w) / 0.05) + 1); nz = max(1, int(((z1 - z0) - 2 * m - h) / 0.05) + 1)
+        for i in range(nx):
+            for j in range(nz):
+                bx = x0 + m + i * 0.05 if nx > 1 else (x0 + x1 - w) / 2; bz = z0 + m + j * 0.05 if nz > 1 else (z0 + z1 - h) / 2
+                hit = sum(max(0.0, min(bx + w, o[2] + g) - max(bx, o[0] - g)) * max(0.0, min(bz + h, o[3] + g) - max(bz, o[1] - g)) for o in obstacles)
+                d = (bx + w / 2 - (x0 + x1) / 2) ** 2 + (bz + h / 2 - (z0 + z1) / 2) ** 2
+                if best is None or (hit, d) < best[0]: best = ((hit, d), bx, bz)
+        (hit, _), bx, bz = best
+        LABEL_HITS.append((scale, s["id"], en, round(hit, 3), round(min(x1 - x0 - w, z1 - z0 - h), 2)))
+        cx = bx + w / 2
+        out.append(txt(f"room-{k + 1}-name", cx, bz + 1.1 * line, en, de)); out.append(txt(f"room-{k + 1}-area", cx, bz + 0.1 * line, area, size=TEXT_FIGURE_MM))
+    return out
+
+
+LABEL_HITS = []
 
 
 def door_symbols(scale, s):
@@ -948,21 +1088,41 @@ def furniture(s):
 def section_annotations(scale, mode):
     k = scale / 50.0; out = []
     for s in STOREYS:
-        u = (s["zb"] + 0.6) if mode == "front" else XO + 0.6
-        out += level_mark(f"level-{SHORT[s['id']]}", u, s["ffl"], 0.25 * k)
-    out += level_mark("level-roof", (20.5 + 0.6) if mode == "front" else XO + 0.6, ROOF_TOP, 0.25 * k)
+        out += level_mark(f"level-{SHORT[s['id']]}", *((Z_PLOT[0] + 1.0 + 0.5 * k, s["ffl"], 0.2 * k, 1) if mode == "front" else (X_PLOT[1] - 0.3, s["ffl"], 0.15 * k, -1)))
+    out += level_mark("level-roof", *((Z_PLOT[0] + 1.0 + 0.5 * k, ROOF_TOP, 0.2 * k, 1) if mode == "front" else (X_PLOT[1] - 0.3, ROOF_TOP, 0.15 * k, -1)))
     t = 0.12 * k
     if mode == "front":
         n = int(Z_PLOT[1] / (0.75 * k))
         for i in range(n):
             a, b = i * 0.75 * k, i * 0.75 * k + 0.5 * k
             out.append(stroke(f"terrain-natural-{i + 1}", [(a, SLOPE * a), (b, SLOPE * b)], pen=None))
-        out += chain("dim-height", [0.0] + [s["ffl"] for s in STOREYS] + [ROOF_TOP, PARAPET_TOP], Z_PLOT[0] + 1.0, False, t)
+        out += chain("dim-height", [0.0] + [s["ffl"] for s in STOREYS] + [ROOF_TOP, PARAPET_TOP], Z_PLOT[0] + 1.0, False, t, [q["ffl"] + 1.0 for q in STOREYS])
         out += chain("dim-cantilevers", [-3.0, 3.0, 6.0, 9.0], PARAPET_TOP + ARCH_RISE + 1.2, True, t)
     else:
-        out += chain("dim-height", [0.0] + [s["ffl"] for s in STOREYS] + [ROOF_TOP, PARAPET_TOP], X_PLOT[0] + 1.0, False, t)
+        out += chain("dim-height", [0.0] + [s["ffl"] for s in STOREYS] + [ROOF_TOP, PARAPET_TOP], X_PLOT[0] - 0.3 - 0.25 * k, False, t, [q["ffl"] + 1.0 for q in STOREYS])
         out += chain("dim-width", [-XO, -XI, XI, XO], PARAPET_TOP + ARCH_RISE + 1.2, True, t)
     return out
+
+
+def elevation_annotations(scale, mode):
+    """🔡️ The lettering of an elevation: the level of every storey and of the roof outside the terrain block, and the overall heights from the street to the parapet and to the crown of the arches."""
+    k = scale / 50.0; out = []; t = 0.12 * k; lo, hi = (Z_PLOT if mode == "front" else X_PLOT)
+    for id, y in [(SHORT[s["id"]], s["ffl"]) for s in STOREYS] + [("roof", ROOF_TOP)]:
+        out += level_mark(f"level-{id}", *((lo - 0.3, y, 0.15 * k, -1) if mode == "front" else (hi + 0.3, y, 0.15 * k, 1)))
+    crown = round(PARAPET_TOP + ARCH_RISE + ARCH_R, 2)
+    off = (hi + 0.3 + 0.5 * k) if mode == "front" else (lo - 0.3 - 0.25 * k)
+    out += chain("dim-height", [0.0, PARAPET_TOP, crown], off, False, t)
+    out += chain("dim-height-total", [0.0, crown], off + 0.7 * k * (1 if mode == "front" else -1), False, t)
+    return out
+
+
+def path_lines(scale, c=None):
+    """🪜 The garden stair in a plan as strokes (its faces merge with the terrain region): both cheeks and the risers visible below the cut height c."""
+    step = {50: 1, 100: 1, 200: 2, 500: 4}[scale]
+    kmax = PATH_STEPS if c is None else max(0, min(PATH_STEPS, int(c / PATH_RISE)))
+    if kmax < step: return []
+    out = [stroke(f"garden-stair-cheek-{nm}", [(x, 0.0), (x, kmax * PATH_GOING)]) for nm, x in (("west", PATH_X[0]), ("east", PATH_X[1]))]
+    return out + [stroke(f"garden-stair-riser-{k}", [(PATH_X[0], k * PATH_GOING), (PATH_X[1], k * PATH_GOING)]) for k in range(0, kmax + 1, step)]
 
 
 def court_lines_2d(scale):
@@ -992,7 +1152,7 @@ def hatches(scale):
 
 def drawings(E, scale):
     D = []
-    poche = 0.12 if scale == 200 else None
+    poche = 0.12 if scale >= 200 else None
     def dr(id, kind, en, de, vp, facing, geom, section=None, storey=None, extra=None):
         d = dict(id=id, kind=kind, title=T(en, de), viewpoint=vp, facing=facing)
         if section: d["section"] = section
@@ -1004,9 +1164,10 @@ def drawings(E, scale):
         for s in STOREYS:
             h = s["ffl"] + 1.0
             g = draw(E, "plan", c=h, poche=poche)
-            x = door_symbols(scale, s) + (furniture(s) if scale != 200 else []) + plan_annotations(scale, s)
+            fit = door_symbols(scale, s) + (furniture(s) if scale != 200 else [])
+            x = fit + plan_annotations(scale, s) + path_lines(scale, h) + room_labels(scale, s, obstacle_boxes(fit) + [(STAIR_X[0] - 0.2, STAIR_Z0 - 0.3, STAIR_X[1], STAIR_Z1 + 0.3)] + [(b[0], b[1] + ZC, b[2], b[3] + ZC) for b in (bbox_of(q) for q in g if q.get("material") == "fitout" and not q.get("cut")) if b and (b[2] - b[0]) * (b[3] - b[1]) < 12])
             dr(f"{s['id']}-plan", "floor-plan", f"{s['en']} plan", f"Grundriss {s['de']}", "plan", "forward", g, dict(plane=r6(h), label=T(s["en"], s["de"]), retained="far"), s["id"], extra=x)
-        dr("roof-plan", "roof-plan", "Roof plan with badminton court", "Dachaufsicht mit Badmintonfeld", "plan", "forward", draw(E, "plan"), extra=court_lines_2d(scale) + plan_annotations(scale, None))
+        dr("roof-plan", "roof-plan", "Roof plan with badminton court", "Dachaufsicht mit Badmintonfeld", "plan", "forward", draw(E, "plan"), extra=court_lines_2d(scale) + plan_annotations(scale, None) + path_lines(scale))
         dr("section-a", "section", "Section A-A, longitudinal through the stair and the three cantilevers", "Schnitt A-A, längs durch Treppe und die drei Auskragungen", "front", "forward",
            draw(E, "front", c=SEC_A_X, poche=poche), dict(plane=SEC_A_X, label=T("A-A", "A-A"), retained="far"), extra=section_annotations(scale, "front"))
         dr("section-b", "section", "Section B-B, cross section through the stair", "Schnitt B-B, quer durch die Treppe", "elevation", "forward",
@@ -1014,12 +1175,17 @@ def drawings(E, scale):
         dr("section-c", "section", "Section C-C, cross section through the top cantilever", "Schnitt C-C, quer durch die oberste Auskragung", "elevation", "forward",
            draw(E, "elev", c=SEC_C_Z, poche=poche), dict(plane=r6(SEC_C_Z - ZC), label=T("C-C", "C-C"), retained="far"), extra=section_annotations(scale, "elev"))
     else:
-        dr("site-plan", "site-plan", "Site plan", "Lageplan", "plan", "forward", draw(E, "plan"), extra=plan_annotations(scale, None, site=True))
-    dr("south-elevation", "elevation", "South elevation (valley front)", "Ansicht Süd (Talseite)", "elevation", "forward", draw(E, "elev"))
+        dr("site-plan", "site-plan", "Site plan", "Lageplan", "plan", "forward", draw(E, "plan"), extra=plan_annotations(scale, None, site=True) + path_lines(scale))
+        for s in STOREYS:
+            h = s["ffl"] + 1.0
+            dr(f"{s['id']}-plan", "floor-plan", f"{s['en']} plan", f"Grundriss {s['de']}", "plan", "forward", draw(E, "plan", c=h, poche=poche), dict(plane=r6(h), label=T(s["en"], s["de"]), retained="far"), s["id"], extra=plan_annotations(scale, s) + path_lines(scale, h))
+        dr("section-a", "section", "Section A-A, longitudinal through the three cantilevers", "Schnitt A-A, längs durch die drei Auskragungen", "front", "forward",
+           draw(E, "front", c=SEC_A_X, poche=poche), dict(plane=SEC_A_X, label=T("A-A", "A-A"), retained="far"), extra=[g for q in STOREYS + [dict(id="roof", ffl=ROOF_TOP)] for g in level_mark(f"level-{SHORT.get(q['id'], 'roof')}", Z_PLOT[0] - 0.3, q["ffl"], 1.5, -1)])
+    dr("south-elevation", "elevation", "South elevation (valley front)", "Ansicht Süd (Talseite)", "elevation", "forward", draw(E, "elev"), extra=elevation_annotations(scale, "elev"))
     back = lambda e: e["bone"] == "site" and e["z0"] >= 22.0 and False
-    dr("north-elevation", "elevation", "North elevation (hill side)", "Ansicht Nord (Hangseite)", "elevation", "reverse", draw(E, "elev", facing="reverse", site_c=VER_Z[1] + 0.4))
-    dr("east-elevation", "elevation", "East elevation", "Ansicht Ost", "front", "forward", draw(E, "front"))
-    dr("west-elevation", "elevation", "West elevation", "Ansicht West", "front", "reverse", draw(E, "front", facing="reverse"))
+    dr("north-elevation", "elevation", "North elevation (hill side)", "Ansicht Nord (Hangseite)", "elevation", "reverse", draw(E, "elev", facing="reverse", site_c=VER_Z[1] + 0.4), extra=elevation_annotations(scale, "elev"))
+    dr("east-elevation", "elevation", "East elevation", "Ansicht Ost", "front", "forward", draw(E, "front"), extra=elevation_annotations(scale, "front"))
+    dr("west-elevation", "elevation", "West elevation", "Ansicht West", "front", "reverse", draw(E, "front", facing="reverse"), extra=elevation_annotations(scale, "front"))
     return D
 
 
@@ -1031,16 +1197,16 @@ def decisions(scale):
                      f"Vier Boxen treten aus einem 40-%-Hang, jede 3 m (die oberste 6 m) weiter über das Tal, unter sieben smaragdgrünen Bögen; in 1:{scale}: {d[1]}. Die Seitenansicht ist die Talfront von Süden, die Vorderansicht die Ostseite, der Grundriss die Dachaufsicht."),
         retained=T("Storey boxes, cantilevers, loggias with glass railings, tiny windows of the bridge walls, court arches, veranda, roof stair, terrain with forecourt cut and garden stair.", "Geschossboxen, Auskragungen, Loggien mit Glasgeländern, kleine Fenster der Brückenwände, Bögen des Spielfelds, Veranda, Dachtreppe, Gelände mit Vorplatz-Einschnitt und Gartentreppe."),
         merged=T(d[0], d[1]),
-        omitted=T("The court net is not drawn in the three standard views (it is a translucent texture of the model); furniture is drawn in the floor plans only.", "Das Netz des Spielfelds ist in den drei Standardansichten nicht gezeichnet (es ist eine durchscheinende Textur des Modells); Möbel stehen nur in den Grundrissen."),
+        omitted=T("The painted court lines are drawn in the roof plan only; furniture is drawn in the floor plans only.", "Die Spielfeldlinien sind nur in der Dachaufsicht gezeichnet; Möbel stehen nur in den Grundrissen."),
         thinElements=T("Glass railings, panes and the deck keep at least the printable thickness of this scale; the arches keep their real 140 mm.", "Glasgeländer, Scheiben und Deck behalten mindestens die druckbare Dicke dieses Massstabs; die Bögen behalten ihre echten 140 mm."),
         hatching=T("Cut concrete with a 45 degree hatch, insulation crossed, ground stippled, timber lined; at 1:200 the cut walls are a solid poché.", "Geschnittener Beton mit 45-Grad-Schraffur, Dämmung gekreuzt, Erdreich gepunktet, Holz liniert; in 1:200 sind die geschnittenen Wände ein volles Poché."),
         styles=T("Realistic style only.", "Nur der realistische Stil."),
-        overlays=T("The drawing set adds dimension chains, level marks, the north arrow and section markers as strokes; lettering is not part of the shape grammar.", "Der Plansatz ergänzt Masslinien, Höhenkoten, Nordpfeil und Schnittmarken als Striche; Beschriftung ist nicht Teil der Formgrammatik."))
+        overlays=T("The drawing set adds dimension chains with their figures in metres, level marks relative to the finished floor of the ground floor (±0.00), room names with areas, the north arrow and section markers.", "Der Plansatz ergänzt Massketten mit Masszahlen in Metern, Höhenkoten bezogen auf den Fertigfussboden des Erdgeschosses (±0,00), Raumnamen mit Flächen, Nordpfeil und Schnittmarken."))
 
 
 def representation(E, scale):
     return dict(status="authored", denominator=scale, validRange=dict(minDenominator=RANGE[scale][0], maxDenominator=RANGE[scale][1]), pens=PENS[scale], hatches=hatches(scale),
-                geometry=dict(elevation=draw(E, "elev", std=True), front=draw(E, "front", std=True), plan=draw(E, "plan", std=True)),
+                geometry=dict(elevation=draw(E, "elev", std=True), front=draw(E, "front", std=True), plan=draw(E, "plan", std=True) + zshift(path_lines(scale), "plan")),
                 drawings=drawings(E, scale), decisions=decisions(scale))
 
 
@@ -1174,7 +1340,7 @@ def asset():
         bones.append(dict(id=b, surfaceOnly=True, parent="house", title=T(en, de), x=r6(o[0] - oh[0]), y=r6(o[1] - oh[1]), z=r6(o[2] - oh[2]), angleDeg=0, lengthM=2.11 if b == "slide-top" else 1.0, joint=dict(type="prismatic", axisDeg=0, minM=lo, maxM=hi)))
     anchors = [dict(id="foundation", bone="house", x=4.5, y=-0.25, z=0.0, kind="support", title=T("Raft and strip foundations in the hill, fixed", "Bodenplatte und Streifenfundamente im Hang, eingespannt"), support="fixed"),
                dict(id="roof-centre", bone="house", x=4.5, y=r6(ROOF_TOP - oh[1]), z=r6(10.0 - oh[2]), kind="load", title=T("Centre of the roof behind the cantilever", "Dachmitte hinter der Auskragung")),
-               dict(id="valley-face", bone="house", x=4.5, y=r6(10.4 - oh[1]), z=r6(-3.0 - oh[2]), kind="load", title=T("Valley face of the top storey", "Talfassade des Dachgeschosses"))]
+               dict(id="valley-face", bone="house", x=4.5, y=r6(10.4 - oh[1]), z=r6(-3.0 - oh[2]), kind="load", title=T("Valley face of the second floor", "Talfassade des 2. Obergeschosses"))]
     for (b, st, y, zs, L) in CANT:
         anchors.append(dict(id=f"{b}-tip", bone=b, x=L, y=0, z=0, kind="load", title=T(f"Tip of the {b.replace('-', ' ')}", f"Spitze: {b}")))
 
@@ -1222,7 +1388,7 @@ def asset():
             if not (east or west or slab): continue
             mem = "house"
             for (b, stn, y, zs, L) in CANT:
-                if e["id"].startswith(SHORT[stn] + "-wall-east") and (e["z1"] <= zs + 1e-6 or sc in (200, 500)): mem = b
+                if (e["id"].startswith(SHORT[stn] + "-wall-east") or e["id"] == SHORT[stn] + "-slab") and (e["z1"] <= zs + 1e-6 or sc in (200, 500)): mem = b
             st.append(dict(id=f"member-{e['id']}", of=e["id"], member=mem, part="member"))
         st.append(dict(id="support-foundation", of="cellar-slab", member="house", part="support", anchor="foundation"))
         st.append(dict(id="member-site", of="terrain-core", member="site", part="member"))
@@ -1238,7 +1404,7 @@ def asset():
         tags=[tg("house", "house", "Haus"), tg("single-family", "single-family", "Einfamilienhaus"), tg("hillside", "hillside", "Hanglage"), tg("slope", "slope", "Hang"), tg("street-access", "street access", "Strassenzugang"), tg("cantilever", "cantilever", "Auskragung"),
               tg("bridge-wall", "bridge wall", "Brückenwand"), tg("flat-roof", "flat roof", "Flachdach"), tg("rooftop-court", "rooftop court", "Dachspielfeld"), tg("badminton", "badminton", "Badminton"), tg("loggia", "loggia", "Loggia"), tg("veranda", "veranda", "Veranda"),
               tg("emerald-pipes", "emerald pipes", "smaragdgrüne Rohre"), tg("triple-glazing", "triple glazing", "Dreifachverglasung"), tg("conditioned", "conditioned", "klimatisiert")],
-        provenance=dict(author="Semio staffage house authors (05)", method="handcrafted", created="2026-12-10", references=[
+        provenance=dict(author="Semio staffage house authors (05)", method="handcrafted", created="2026-12-10", notes=dict(en="The dimensions are those of the site model: the house together with its 22 x 37 m terrain block of the 40 % slope, from the underside of the block to the crown of the court arches.", de="Die Abmessungen sind die des Geländemodells: das Haus samt seinem 22 x 37 m grossen Geländeblock des 40-%-Hangs, von der Blockunterseite bis zum Scheitel der Spielfeldbögen."), references=[
             dict(id="en-1991-1-1", citation="EN 1991-1-1:2002 Actions on structures, densities, self-weight, imposed loads for buildings (category A floors 2.0 kN/m2, balconies 4.0 kN/m2, C4 5.0 kN/m2)."),
             dict(id="en-1991-1-3", citation="EN 1991-1-3:2003 Snow loads (illustrative lowland value 1.0 kN/m2)."),
             dict(id="en-1991-1-4", citation="EN 1991-1-4:2005 Wind actions (illustrative peak velocity pressure 0.6 kN/m2)."),
@@ -1269,7 +1435,7 @@ def asset():
     return a, VOL, m
 
 
-STOREYS_DE = [("ground-floor", "Erdgeschoss"), ("upper-floor", "Obergeschoss"), ("top-floor", "Dachgeschoss")]
+STOREYS_DE = [("ground-floor", "Erdgeschoss"), ("upper-floor", "1. Obergeschoss"), ("top-floor", "2. Obergeschoss")]
 
 
 def main():
@@ -1282,6 +1448,7 @@ def main():
     for (b, st, y, zs, L) in CANT:
         w = m[b] * 9.81 / L; wl = w + LIVE[b]
         stats[b] = dict(deadKNm=round(w / 1000, 1), serviceKNm=round(wl / 1000, 1), supportMomentKNm=round(wl * L * L / 2 / 1000, 0), tipDeflectionMm=round(wl * L ** 4 / (8 * E_C * SEC["secondMomentM4"]) * 1000, 2), limitMm=round(L / 250 * 1000, 1))
+    stats["labelHits"] = [h for h in LABEL_HITS if h[3] > 0 or h[4] < 0.2]
     json.dump(stats, open(os.path.join(gen, "stats.json"), "w"), indent=1)
     print(json.dumps(stats)[:3000])
 

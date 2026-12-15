@@ -148,7 +148,7 @@ function policyIsCanonicalArtifactKind(kind: string): boolean {
 /** 🔎️True when a regex match's own source line (from the preceding newline up to the match) already
  * contains a `//` — i.e. the "hit" is doc-comment prose (`///`/`//!` quoting the pattern as an
  * example), not real code. Cheap same-line guard against the exact false-positive class flagged in
- * this ticket's `📌️important.md` ("the sweep rule… strip comments, check the target"). */
+ * this ticket's notes ("the sweep rule… strip comments, check the target"). */
 function policyMatchIsCommentedOut(content: string, matchIndex: number): boolean {
   const lineStart = content.lastIndexOf("\n", matchIndex - 1) + 1;
   return content.slice(lineStart, matchIndex).includes("//");
@@ -261,7 +261,7 @@ const POLICY_DISSOLVED_KIND_CANONICAL_TYPES = [
  * collision only, never a fuzzy shape-similarity heuristic — because the ~25-plugin migration already
  * burned this down to zero known duplicates: this rule's job is to catch a NEW one being reintroduced,
  * not to re-litigate settled debt (a broad heuristic here would drown real signal, exactly the trap
- * `📌️important.md` warns against). */
+ * the ticket notes warn against). */
 export function policyDissolvedKindRedefinitionBreaches(repoRoot: string): BreachRecord[] {
   const breaches: BreachRecord[] = [];
   for (const relPath of policyAllRustFiles(repoRoot)) {

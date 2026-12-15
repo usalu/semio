@@ -15,7 +15,7 @@ const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exit
 const request=(id:string,megabytes:number,label?:string)=>({id,operation:"command",...label===undefined?{}:{label},priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
 
 const play=(row:typeof fixture.cases[number],waitedSeconds:number)=>{
- const waited=waitedSeconds*1000,ledger:HostGrantV1[]=[{id:holder,operation:"command",jobs:1,cpu:1,reservedMegabytes:fixture.holderReservedMegabytes,admittedAtMs:row.holder==="older"?now-3_600_000:now-waited+500,observedMegabytes:fixture.holderReservedMegabytes,pid:1,startMs:1,bootAtMs:0}];
+ const waited=waitedSeconds*1000,ledger:HostGrantV1[]=[{id:holder,operation:"command",jobs:1,cpu:1,reservedMegabytes:fixture.holderReservedMegabytes,admittedAtMs:row.holder==="older"?now-3_600_000:now-waited+500,observedMegabytes:fixture.holderReservedMegabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0}];
  const base:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:0,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0};
  const host=withUnmanagedHostV1({...base,availableMegabytes:hostFloorMegabytesV1(policy,base)+row.roomMegabytes},ledger);
  const queue:HostWaiterV1[]=[{request:{...request("head",fixture.headMegabytes),...(row as {headMarkedTop?:boolean}).headMarkedTop===true?{priority:"top" as const}:{}},arrivedAtMs:now-waited,pid:1,startMs:1},...row.growths.map(growth=>({request:request(growth.id,growth.megabytes,`unit-growth:${holder}`),arrivedAtMs:now-waited+1000,pid:1,startMs:1}))];

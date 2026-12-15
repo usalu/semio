@@ -378,8 +378,12 @@
           "maximum": 300000
         },
         "mode": {
-          "description": "EN: `rebaseline` orders a receive-only restart: before it stops the daemon the stage writes `.cache/f/boot/rebaseline.json` (version, sequence, by, atMs) and the respawned replica publishes nothing until it has caught up with the mesh and kept every local file that differs from the mesh head under `lost/`; absent or `restart` is the plain restart. DE: `rebaseline` ordnet einen Neustart nur im Empfangsmodus an; die Boot-Stufe schreibt vor dem Beenden des Daemons `.cache/f/boot/rebaseline.json`, und die neu gestartete Replik veröffentlicht nichts, bis sie das Netz eingeholt und jede lokal abweichende Datei unter `lost/` abgelegt hat.",
-          "enum": ["restart", "rebaseline"]
+          "description": "EN: `rebaseline` orders a receive-only restart: before it stops the daemon the stage writes `.cache/f/boot/rebaseline.json` (version, sequence, by, atMs) and the respawned replica publishes nothing until it has caught up with the mesh and kept every local file that differs from the mesh head under `lost/`; absent or `restart` is the plain restart. DE: `rebaseline` ordnet einen Neustart nur im Empfangsmodus an; die Boot-Stufe schreibt vor dem Beenden des Daemons `.cache/f/boot/rebaseline.json`, und die neu gestartete Replik veröffentlicht nichts, bis sie das Netz eingeholt und jede lokal abweichende Datei unter `lost/` abgelegt hat. EN: `adopt-store` orders the code of the store: the stage writes `.cache/f/boot/adopt-store.json` and the receive-only marker, and the next boot cycle starts no code of the worktree but the green code of the store, a newer published native binary first; honoured from boot 45 on, older boots refuse the order as `shape` and keep running. DE: `adopt-store` ordnet den Code des Stores an: die Boot-Stufe schreibt `.cache/f/boot/adopt-store.json` und die Empfangsmodus-Markierung, und der nächste Boot-Zyklus startet keinen Code des Arbeitsverzeichnisses, sondern den grünen Code des Stores, zuvor eine neuere veröffentlichte native Binärdatei; ab Boot 45, ältere Boots verweigern den Auftrag als `shape` und laufen weiter.",
+          "enum": [
+            "restart",
+            "rebaseline",
+            "adopt-store"
+          ]
         }
       }
     },

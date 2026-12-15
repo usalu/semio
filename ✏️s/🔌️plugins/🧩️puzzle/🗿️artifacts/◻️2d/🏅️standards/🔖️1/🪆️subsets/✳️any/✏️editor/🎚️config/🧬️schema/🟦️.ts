@@ -13,7 +13,8 @@ export interface Puzzle2dConfig {
 }
 
 export class Puzzle2dConfigGuardRefusal extends Error {
-  constructor(readonly at: string, readonly why: string) { super(`${at}: ${why}`); }
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) { super(`${at}: ${why}`);this.at=at;this.why=why; }
 }
 
 const record = (value: unknown, at: string): Readonly<Record<string, unknown>> => {

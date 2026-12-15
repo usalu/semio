@@ -22,12 +22,12 @@ function linesOf(text:string):string[]{
  return lines;
 }
 
-function hunksOf(a:Int32Array,b:Int32Array,limit:number):Hunk[]|undefined{
+function hunksOf(a:Int32Array,b:Int32Array,limit:number,distance?:{value:number}):Hunk[]|undefined{
  let prefix=0,suffix=0;
  while(prefix<a.length&&prefix<b.length&&a[prefix]===b[prefix])prefix++;
  while(suffix<a.length-prefix&&suffix<b.length-prefix&&a[a.length-1-suffix]===b[b.length-1-suffix])suffix++;
  const n=a.length-prefix-suffix,m=b.length-prefix-suffix,at=(x:number)=>a[prefix+x]!,bt=(y:number)=>b[prefix+y]!;
- if(n===0&&m===0)return [];
+ if(n===0&&m===0){if(distance)distance.value=0;return [];}
  const max=n+m,offset=max+1,v=new Int32Array(2*max+3),trace:Int32Array[]=[];
  let found=-1;
  for(let d=0;d<=max&&d<=limit&&found<0;d++){
@@ -40,6 +40,7 @@ function hunksOf(a:Int32Array,b:Int32Array,limit:number):Hunk[]|undefined{
   trace.push(v.slice(offset-d,offset+d+1));
  }
  if(found<0)return undefined;
+ if(distance)distance.value=found;
  const match=new Int32Array(n).fill(-1);
  let x=n,y=m;
  for(let d=found;d>0;d--){
@@ -59,6 +60,13 @@ function hunksOf(a:Int32Array,b:Int32Array,limit:number):Hunk[]|undefined{
   i++;j=nj+1;
  }
  return hunks;
+}
+
+/** 📏️ The number of edited lines (the length of the shortest edit script) between `from` and `to`, or `null` beyond `limit` edits: the diff of the merge costs this many rounds over the lines between the common head and tail, so a test measures the work and not the seconds. Twin of `edit_distance` in `🦀️.rs`. */
+export function editDistanceV1(from:Uint8Array,to:Uint8Array,limit:number):number|null{
+ const ids=new Map<string,number>(),intern=(lines:string[])=>Int32Array.from(lines,line=>{let id=ids.get(line);if(id===undefined){id=ids.size;ids.set(line,id);}return id;});
+ const distance={value:0};
+ return hunksOf(intern(linesOf(latin(from))),intern(linesOf(latin(to))),limit,distance)===undefined?null:distance.value;
 }
 
 /** 🔀️ Three-way merge of the lines of `ours` and `theirs` against their common `base`, byte exact (lines end at `\n`, the last one may lack it). Changes of the two sides that overlap or touch (no unchanged base line between them) are a conflict unless both sides made the same change; binary content (a NUL byte), sides over `mergeBytesLimitV1` and sides more than `mergeEditsLimitV1` line edits away from the base are never merged. Clean merges agree with `git merge-file`, which may still merge a few cases this merge calls a conflict. */

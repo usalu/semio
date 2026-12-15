@@ -48,7 +48,8 @@ export type DslValue = null | boolean | number | bigint | DslFloat | string | Ui
 
 /** 🪙️ A dynamic-value number that is a float even when it is whole. */
 export class DslFloat {
-  constructor(readonly value: number) {}
+  readonly value: number;
+  constructor(value: number) {this.value=value;}
 }
 
 /** 🌳️ One field value, tagged by the wire kind the shape decides. */
@@ -169,7 +170,9 @@ function f64Bytes(value: number): Uint8Array {
 export class Reader {
   at: number;
 
-  constructor(readonly data: Uint8Array, at = 0) {
+  readonly data: Uint8Array;
+  constructor(data: Uint8Array, at = 0) {
+    this.data = data;
     this.at = at;
   }
 
@@ -775,7 +778,8 @@ class Encoder {
   index = new Map<string, number>();
   chunks: Uint8Array[] = [];
 
-  constructor(readonly spec: RecordSpec) {}
+  readonly spec: RecordSpec;
+  constructor(spec: RecordSpec) {this.spec=spec;}
 
   intern(record: RecordFields): void {
     const counts = new Map<string, number>();
@@ -991,11 +995,14 @@ export function encodeRecord(spec: RecordSpec, record: RecordFields): Uint8Array
 // #region 🔖️Decode
 /** 🔬️ One document decode against a record spec: tags are self-describing, the spec only settles tuple versus list, packed element types and nested record shapes. */
 class Decoder {
+  readonly spec: RecordSpec;
+  readonly symbols: string[];
+  readonly chunks: Uint8Array[];
   constructor(
-    readonly spec: RecordSpec,
-    readonly symbols: string[],
-    readonly chunks: Uint8Array[],
-  ) {}
+    spec: RecordSpec,
+    symbols: string[],
+    chunks: Uint8Array[],
+  ) {this.spec = spec;this.symbols = symbols;this.chunks = chunks;}
 
   symbol(index: number): string {
     const found = this.symbols[index];
@@ -1232,10 +1239,12 @@ export type DocumentOptions = { omitNulls?: boolean; narrowF32?: boolean };
  * - every float shape is a JSON number; a field the spec's `float32` annotation lists is single precision, so the encoder narrows its number to `f32` first and the decoder
  *   returns the widened double, or with `narrowF32` the shortest decimal that round-trips the `f32` (`0.1`, as serde writes it). */
 export class Document {
+  readonly spec: RecordSpec;
+  readonly options: DocumentOptions;
   constructor(
-    readonly spec: RecordSpec,
-    readonly options: DocumentOptions = {},
-  ) {}
+    spec: RecordSpec,
+    options: DocumentOptions = {},
+  ) {this.spec = spec;this.options = options;}
 
   private unnest(specIndex: number, document: JsonObject): JsonObject {
     const nested = this.spec.nested.get(specIndex);

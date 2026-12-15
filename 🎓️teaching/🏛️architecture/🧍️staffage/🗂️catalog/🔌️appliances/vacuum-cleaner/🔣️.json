@@ -669,6 +669,18 @@
           "en": "Exhaust air behind the canister",
           "de": "Abluft hinter dem Kessel"
         }
+      },
+      {
+        "id": "grip-hand",
+        "bone": "grip",
+        "x": 0.1,
+        "y": 0,
+        "kind": "support",
+        "title": {
+          "en": "Hand on the hose grip",
+          "de": "Hand am Schlauchgriff"
+        },
+        "support": "pin"
       }
     ],
     "representations": {
@@ -10136,6 +10148,16 @@
             "anchor": "nozzle-contact",
             "fromS": 609,
             "toS": 1500
+          },
+          {
+            "anchor": "grip-hand",
+            "fromS": 0.9,
+            "toS": 5.2
+          },
+          {
+            "anchor": "grip-hand",
+            "fromS": 604.8,
+            "toS": 609.1
           }
         ],
         "phases": [
@@ -10626,13 +10648,12 @@
         "wheel-left-contact",
         "wheel-right-contact",
         "caster-left-contact",
-        "caster-right-contact",
-        "nozzle-contact"
+        "caster-right-contact"
       ],
       "assumptions": [
         {
-          "en": "A rigid body rolling on two wheels, a caster and the nozzle; the hose is a flexible chain.",
-          "de": "Ein starrer Körper auf zwei Rädern, einer Rolle und der Düse; der Schlauch ist eine flexible Kette."
+          "en": "A rigid body rolling on two wheels and a twin caster, its permanent supports; the hose is a flexible chain. The floor nozzle is no permanent support: it rests on the floor in every pose and while vacuuming, and is carried over the canister between parking and vacuuming, so every pose and clip names its contact.",
+          "de": "Ein starrer Körper auf zwei Rädern und einer Doppellenkrolle, seinen dauerhaften Auflagern; der Schlauch ist eine flexible Kette. Die Bodendüse ist kein dauerhaftes Auflager: sie liegt in jeder Pose und beim Saugen auf dem Boden und wird zwischen Parken und Saugen über den Kessel gehoben, daher nennt jede Pose und jeder Clip ihren Kontakt."
         }
       ],
       "clinical": false
@@ -21231,29 +21252,6 @@
             "part": "joint"
           },
           {
-            "id": "support-nozzle-contact",
-            "kind": "box",
-            "bone": "nozzle",
-            "material": "nylon-bristle",
-            "role": "ground",
-            "tone": 0.1,
-            "size": [
-              0.075,
-              0.008,
-              0.25
-            ],
-            "transform": {
-              "translation": [
-                0.0045,
-                -0.043,
-                0
-              ]
-            },
-            "member": "nozzle",
-            "part": "support",
-            "anchor": "nozzle-contact"
-          },
-          {
             "id": "mass-body",
             "kind": "ellipsoid",
             "bone": "body",
@@ -21422,8 +21420,8 @@
             "de": "Thermik: Kesselschale, Stoßband und Stutzen sind die Körperflächen; der Deckel ist eine unten offene Kuppel, damit sein Sitz auf der Schale nicht zählt, samt Griff und Tasten; das Abluftgitter ist eine Platte, deren Rückseite an der Schale eine eingebaute Fläche ist; Reifen, Felgen und Rollen, Schlauchrohre mit Muffe und Endstück, Rohre, Handgriff und Düsenteile verweisen auf ihre Körper; der Emitter Abluft ist eine 90-mm-Austrittsfläche auf dem Gitter."
           },
           {
-            "en": "Structure: the load path is the canister's base tub and its 3 mm side wall with both wheel bosses and the hose socket, which takes the pull of the hose; the 10 mm steel axle with both hub bearings, the caster stem and axle pin, the ten 0.6 mm hose walls with their joints, the handle tube on its swivel, the outer and inner wand tubes and the nozzle elbow, whose 35 mm pivot barrel sits between the two yoke cheeks of the hollow 2.5 mm nozzle housing; supports are a contact strip under both tyres, the caster tread and the two bristle strips; masses sit at the centres of mass of canister (motor and cord reel at the rear), wand, nozzle and handle.",
-            "de": "Tragwerk: Der Lastpfad ist die Bodenwanne des Kessels mit ihrer 3-mm-Seitenwand, beiden Radnaben und dem Schlauchstutzen, der den Zug des Schlauchs aufnimmt; die 10-mm-Stahlachse mit beiden Nabenlagern, Lenkrollenschaft und Achsstift, die zehn 0,6-mm-Schlauchwände mit ihren Gelenken, das Griffrohr auf seinem Drehgelenk, Außen- und Innenrohr und der Düsenkrümmer, dessen 35-mm-Gelenkwalze zwischen den beiden Gabelwangen des hohlen 2,5-mm-Düsengehäuses sitzt; Auflager sind ein Kontaktstreifen unter beiden Reifen, die Lauffläche der Lenkrolle und die zwei Borstenleisten; Massen liegen in den Schwerpunkten von Kessel (Motor und Kabeltrommel hinten), Rohr, Düse und Handgriff."
+            "en": "Structure: the load path is the canister's base tub and its 3 mm side wall with both wheel bosses and the hose socket, which takes the pull of the hose; the 10 mm steel axle with both hub bearings, the caster stem and axle pin, the ten 0.6 mm hose walls with their joints, the handle tube on its swivel, the outer and inner wand tubes and the nozzle elbow, whose 35 mm pivot barrel sits between the two yoke cheeks of the hollow 2.5 mm nozzle housing; supports are a contact strip under both tyres and the caster tread, while the nozzle, which is lifted between parking and vacuuming, has none; masses sit at the centres of mass of canister (motor and cord reel at the rear), wand, nozzle and handle.",
+            "de": "Tragwerk: Der Lastpfad ist die Bodenwanne des Kessels mit ihrer 3-mm-Seitenwand, beiden Radnaben und dem Schlauchstutzen, der den Zug des Schlauchs aufnimmt; die 10-mm-Stahlachse mit beiden Nabenlagern, Lenkrollenschaft und Achsstift, die zehn 0,6-mm-Schlauchwände mit ihren Gelenken, das Griffrohr auf seinem Drehgelenk, Außen- und Innenrohr und der Düsenkrümmer, dessen 35-mm-Gelenkwalze zwischen den beiden Gabelwangen des hohlen 2,5-mm-Düsengehäuses sitzt; Auflager sind ein Kontaktstreifen unter beiden Reifen und die Lauffläche der Lenkrolle, die Düse, die zwischen Parken und Saugen angehoben wird, hat keines; Massen liegen in den Schwerpunkten von Kessel (Motor und Kabeltrommel hinten), Rohr, Düse und Handgriff."
           },
           {
             "en": "Thermal: the heat source is a real part inside the canister, the bypass motor-fan unit (88 mm motor can, 136 mm fan stage) in the rear chamber on the canister axis in front of the exhaust grille; the 148 mm dust bag fills the front chamber behind the hose socket. Both show only in the cut.",
@@ -27461,29 +27459,6 @@
             "part": "joint"
           },
           {
-            "id": "support-nozzle-contact",
-            "kind": "box",
-            "bone": "nozzle",
-            "material": "nylon-bristle",
-            "role": "ground",
-            "tone": 0.1,
-            "size": [
-              0.075,
-              0.015,
-              0.25
-            ],
-            "transform": {
-              "translation": [
-                0.0045,
-                -0.0395,
-                0
-              ]
-            },
-            "member": "nozzle",
-            "part": "support",
-            "anchor": "nozzle-contact"
-          },
-          {
             "id": "mass-body",
             "kind": "ellipsoid",
             "bone": "body",
@@ -27624,8 +27599,8 @@
             "de": "Körper für 15 mm Detailgröße: Getrennte Wannen- und Deckelkörper tragen Griff, Ansaugstutzen und Gitterplatte. Die zwei 25 mm breiten Hinterreifen auf ihren Felgen laufen auf den 40-mm-Lagernaben der Schale; die Doppellenkrolle (je 12 mm) ist als eine 48 mm breite Rolle in ihrer Gabel dargestellt, wie in den Zeichnungen dieses Maßstabs. Schlauch, Saugrohr und Bodenkopf behalten ihre Arbeitsmaße."
           },
           {
-            "en": "Thermal and structure: the same regions on the simpler body (lid as open dome, grille plate with its built-in back, outlet patch, the caster roller as one tyre surface); the structure keeps the base tub with its wall, the hose socket as a 15 mm walled sleeve that ties the hose to the tub, the axle, the ten hose walls, handle and wand tubes, the hollow nozzle housing, joints only at the wheels, the handle swivel and the nozzle pivot, the supports under tyres, roller and bristles and four masses.",
-            "de": "Thermik und Tragwerk: dieselben Regionen am einfacheren Körper (Deckel als offene Kuppel, Gitterplatte mit eingebauter Rückseite, Austrittsfläche, die Lenkrolle als eine Reifenfläche); das Tragwerk behält Bodenwanne mit Wand, den Schlauchstutzen als Hülse mit 15 mm Wand, die den Schlauch an die Wanne bindet, die Achse, die zehn Schlauchwände, Griff- und Saugrohr, das hohle Düsengehäuse, Gelenke nur an den Rädern, am Griffgelenk und am Düsengelenk, die Auflager unter Reifen, Rolle und Borsten und vier Massen."
+            "en": "Thermal and structure: the same regions on the simpler body (lid as open dome, grille plate with its built-in back, outlet patch, the caster roller as one tyre surface); the structure keeps the base tub with its wall, the hose socket as a 15 mm walled sleeve that ties the hose to the tub, the axle, the ten hose walls, handle and wand tubes, the hollow nozzle housing, joints only at the wheels, the handle swivel and the nozzle pivot, the supports under tyres and roller and four masses.",
+            "de": "Thermik und Tragwerk: dieselben Regionen am einfacheren Körper (Deckel als offene Kuppel, Gitterplatte mit eingebauter Rückseite, Austrittsfläche, die Lenkrolle als eine Reifenfläche); das Tragwerk behält Bodenwanne mit Wand, den Schlauchstutzen als Hülse mit 15 mm Wand, die den Schlauch an die Wanne bindet, die Achse, die zehn Schlauchwände, Griff- und Saugrohr, das hohle Düsengehäuse, Gelenke nur an den Rädern, am Griffgelenk und am Düsengelenk, die Auflager unter Reifen und Rolle und vier Massen."
           },
           {
             "en": "Thermal: the heat source is a real part inside the canister, the bypass motor-fan unit (88 mm motor can, 136 mm fan stage) in the rear chamber on the canister axis in front of the exhaust grille; the 148 mm dust bag fills the front chamber behind the hose socket. Both show only in the cut.",
@@ -33086,29 +33061,6 @@
             "part": "joint"
           },
           {
-            "id": "support-nozzle-contact",
-            "kind": "box",
-            "bone": "nozzle",
-            "material": "nylon-bristle",
-            "role": "ground",
-            "tone": 0.1,
-            "size": [
-              0.075,
-              0.03,
-              0.25
-            ],
-            "transform": {
-              "translation": [
-                0.0045,
-                -0.032,
-                0
-              ]
-            },
-            "member": "nozzle",
-            "part": "support",
-            "anchor": "nozzle-contact"
-          },
-          {
             "id": "mass-body",
             "kind": "ellipsoid",
             "bone": "body",
@@ -36891,29 +36843,6 @@
             "to": 0.13,
             "member": "nozzle",
             "part": "member"
-          },
-          {
-            "id": "support-nozzle-contact",
-            "kind": "box",
-            "bone": "nozzle",
-            "material": "nylon-bristle",
-            "role": "ground",
-            "tone": 0.1,
-            "size": [
-              0.075,
-              0.075,
-              0.25
-            ],
-            "transform": {
-              "translation": [
-                0.0045,
-                -0.0095,
-                0
-              ]
-            },
-            "member": "nozzle",
-            "part": "support",
-            "anchor": "nozzle-contact"
           },
           {
             "id": "mass-body",

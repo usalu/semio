@@ -9,7 +9,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬
 import {ScriptProcessInterruptedV1} from "../../../../../../../🔨️modules/🏃️process/🛑️interruption/🟦️.ts";
 import {profileMarkV1} from "../../⏱️profile/🟨️.mjs";
 import {refuseTypecheckV1,type TypecheckLanguageV1,typecheckTextV1} from "../📖️texts/🟦️.ts";
-import {typecheckCacheDirectoryV1,typecheckCompileV1,typecheckHeapMegabytesV1,type TypecheckDiagnosticV1,type TypecheckResultV1,type TypecheckRunOptionsV1,type TypecheckPortsV1} from "../🟦️.ts";
+import {boundedSignalV1,productionReasonV1,typecheckCacheDirectoryV1,typecheckCompileV1,typecheckHeapMegabytesV1,type TypecheckDiagnosticV1,type TypecheckResultV1,type TypecheckRunOptionsV1,type TypecheckPortsV1} from "../🟦️.ts";
 import {typecheckSelectionPathsV1} from "../🔏️configuration/🟦️.ts";
 import {nativeTypecheckCompileV1} from "../⚙️compiler/🟦️.ts";
 import {cargoGeneratorSourcesV1,readAskedOwnersV1,typecheckProgramOutputsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckResolveDeclarationsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1,type WasmProducerV1} from "../🏭️generated-inputs/🟦️.ts";
@@ -48,13 +48,14 @@ export async function nativeLocalTypecheckV1(root:string,directory:string,option
   const contracts=ports.producerIndex?.contracts??readGeneratorContractsV1();
   const compile=async(id:string,selection:string,listOnly:boolean,includeProgram=false)=>{
    if(!projects.has(id)||id!==project)throw Error(invalid);
-   const {withTypecheckCompilerCapacityV1}=await import("../🛂️capacity/🟦️.ts");
+   const {withTypecheckCompilerCapacityV1,typecheckSelectionFilesV1}=await import("../🛂️capacity/🟦️.ts");
+   const configuration=typecheckSelectionPathsV1(start.cache,id,selection).configuration;
    return withTypecheckCompilerCapacityV1(process.env,control.signal,async(environment,signal)=>{
     const remaining=checkResourceLeaseControl(control)??policy.budgetMs;
     const timeoutMs=Math.max(1,Math.floor(Math.min(remaining,policy.budgetMs)));
     const request={root,script,configuration:typecheckSelectionPathsV1(start.cache,id,selection).configuration,timeoutMs,heapMegabytes:typecheckHeapMegabytesV1(),listOnly,includeProgram,environment,signal};
     return await nativeTypecheckCompileV1(request,scope,cacheBase)??await typecheckCompileV1(request);
-   });
+   },undefined,typecheckSelectionFilesV1(configuration));
   };
   const rendered=await withOwnedCommandChannelV1(executable,[port.argument],root,{control,env:{...process.env,[policy.cache.variable]:cacheBase},output:{maximumBytes:port.maximumChildOutputBytes,maximumLines:port.maximumFrames+1}},async channel=>{
    if(await readOwnedCommandChannelLineV1(channel)!==port.ready)throw Error(invalid);
@@ -109,15 +110,23 @@ export async function nativeLocalTypecheckV1(root:string,directory:string,option
       if(!targets.length||observed.size!==targets.length||targets.some(target=>!eligible.has(target)))throw Error(invalid);
       eligible.clear();prepared=undefined;
       notice(typecheckTextV1(language,"progress.stale",{count:targets.length,targets:targets.join(", ")}));
-      await produce(targets,control.signal,target=>{
+      const bound=boundedSignalV1(control.signal,policy.staleRefreshMs);
+      try{
+       await produce(targets,bound.signal,target=>{
+        checkResourceLeaseControl(control);
+        const row=observed.get(target);
+        if(!row)throw refuseBuildV1("invalid","typecheck.unexpected-generated-owner-settlement",{target:String(target)});
+        writeAskedOwnersV1(generatorCache,[row]);
+        observed.delete(target);
+       });
+       if(observed.size)throw refuseBuildV1("invalid","typecheck.generated-owners-did-not-settle",{value:[...observed.keys()].join(", ")});
+      }catch(error){
        checkResourceLeaseControl(control);
-       const row=observed.get(target);
-       if(!row)throw refuseBuildV1("invalid","typecheck.unexpected-generated-owner-settlement",{target:String(target)});
-       writeAskedOwnersV1(generatorCache,[row]);
-       observed.delete(target);
-      });
-      if(observed.size)throw refuseBuildV1("invalid","typecheck.generated-owners-did-not-settle",{value:[...observed.keys()].join(", ")});
-      produced=targets;
+       const reason=bound.expired()?typecheckTextV1(language,"reason.bound",{seconds:Math.round(policy.staleRefreshMs/1000)}):errorMessage(error);
+       notice(typecheckTextV1(language,"progress.unrefreshed",{count:observed.size,targets:[...observed.keys()].join(", "),reason}));
+      }finally{bound.release();}
+      produced=targets.filter(target=>!observed.has(target));
+      answer={...answer,unrefreshed:[...observed.keys()]};
      }else if(frame.kind==="compile"){
       if(project!==frame.project)throw Error(invalid);
       const outcome=prepared?.selection===frame.selection?prepared:await compile(project,frame.selection,false);
@@ -132,7 +141,8 @@ export async function nativeLocalTypecheckV1(root:string,directory:string,option
       const targets=typecheckPendingTargetsV1(root,producers,live);
       if(targets.length){
        notice(typecheckTextV1(language,"progress.generate",{count:targets.length,targets:targets.join(", ")}));
-       await produce(targets,control.signal);
+       const bound=boundedSignalV1(control.signal,policy.staleRefreshMs);
+       try{await produce(targets,bound.signal);}catch(error){checkResourceLeaseControl(control);throw Error(productionReasonV1(bound,error,language,policy));}finally{bound.release();}
       }
       declarations=await typecheckResolveDeclarationsV1(root,producers,live,undefined,control.signal);
       answer={...answer,retry:producers.length>0,paths:declarations.paths};
@@ -144,11 +154,20 @@ export async function nativeLocalTypecheckV1(root:string,directory:string,option
       if(!imported.length||frame.targets.length!==imported.length||frame.targets.some((target,index)=>target!==imported[index]))throw Error(invalid);
       const owners=imported;imported=[];
       notice(typecheckTextV1(language,"progress.imported",{count:owners.length,targets:owners.join(", ")}));
-      await produce(owners,control.signal);
+      const bound=boundedSignalV1(control.signal,policy.staleRefreshMs);
+      let unrefreshed:string[]=[];
+      try{await produce(owners,bound.signal);}
+      catch(error){
+       checkResourceLeaseControl(control);
+       unrefreshed=[...owners];
+       notice(typecheckTextV1(language,"progress.unrefreshed",{count:owners.length,targets:owners.join(", "),reason:productionReasonV1(bound,error,language,policy)}));
+      }
+      finally{bound.release();}
+      answer={...answer,unrefreshed};
      }else throw Error(invalid);
     }catch(error){
      checkResourceLeaseControl(control);
-     answer={version:1,error:errorMessage(error),...frame.kind==="compile"?{status:null,output:""}:frame.kind==="missing"?{retry:false,paths:{}}:frame.kind==="prepare"?{candidates:[],discoverWasm:false}:frame.kind==="imported"?{targets:[],roots:[]}:{}};
+     answer={version:1,error:errorMessage(error),...frame.kind==="compile"?{status:null,output:""}:frame.kind==="missing"?{retry:false,paths:{}}:frame.kind==="prepare"?{candidates:[],discoverWasm:false}:frame.kind==="imported"?{targets:[],roots:[]}:frame.kind==="produce-stale"||frame.kind==="produce-imported"?{unrefreshed:[]}:{}};
     }
     await send(answer);
    }

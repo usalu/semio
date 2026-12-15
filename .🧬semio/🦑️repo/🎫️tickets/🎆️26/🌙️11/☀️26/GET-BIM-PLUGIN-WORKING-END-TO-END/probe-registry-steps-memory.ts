@@ -1,0 +1,17 @@
+const mb = () => { const m = process.memoryUsage(); return `rss=${(m.rss/1048576)|0} heap=${(m.heapUsed/1048576)|0} ext=${(m.external/1048576)|0}`; };
+let peak = 0, label = "start";
+setInterval(() => { const r = process.memoryUsage().rss / 1048576; if (r > peak) peak = r; if (r > 1500) { console.log("ABORT rss", r|0, "at", label); process.exit(3); } }, 50);
+const step = (name: string) => { label = name; Bun.gc(true); console.log(name.padEnd(30), mb(), "peak", peak|0); };
+const workspace = process.cwd(), P = "../../../../../../../🧰️framework/🛍️products/";
+const { TAXONOMY, generatePluginRegistryReport } = await import(P + "💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts");
+const { projectPlaygroundRegistryV1 } = await import(P + "💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🔎️discovery/🟦️.ts");
+const { discoverCatalogPackages, registryCatalogInputView } = await import(P + "🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts");
+const { manifestClosureV1 } = await import(P + "🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🧮️manifest-closure/🟦️.ts");
+step("imports");
+const view = registryCatalogInputView(workspace, TAXONOMY); step("view");
+const packages = discoverCatalogPackages(workspace, TAXONOMY, view); step("packages " + packages.length);
+const { entries } = generatePluginRegistryReport(workspace, { packages, view, staleChannel: "exclude" }); step("report " + entries.length);
+const rows = projectPlaygroundRegistryV1(workspace, entries, view).filter((r: any) => r.variant === "bim"); step("rows " + rows.length);
+const roots = entries.filter((e: any) => e.pluginId === rows[0].pluginId).map((e: any) => e.cratePath.split("\\").join("/"));
+const closure = manifestClosureV1(workspace, roots, { scope: "package", tests: false }); step("closure " + closure.crates.length);
+console.log("PEAK", peak | 0); process.exit(0);

@@ -28,7 +28,7 @@ type StdioRuntimeCapability = Readonly<{
   id: string;
   category: "schema" | "inference" | "codec" | "representation" | "grammar" | "composer" | "subset-validator";
   descriptor: string;
-  claims: readonly Readonly<{ namespace: "schema" | "codec" | "extension" | "mime" | "dialect" | "grammar"; value: string }>[];
+  claims: readonly Readonly<{ namespace: typeof STDIO_RUNTIME_CLAIM_NAMESPACES[number]; value: string }>[];
 }>;
 
 type StdioExecutableLeaf = Readonly<{ id: string; status: "unimplemented" | "implemented" | "verified"; executable_registration: boolean }>;

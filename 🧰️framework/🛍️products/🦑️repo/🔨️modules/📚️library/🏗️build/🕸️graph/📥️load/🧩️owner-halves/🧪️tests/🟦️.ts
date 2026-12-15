@@ -17,10 +17,10 @@ const lab=async()=>{const root=await mkdtemp(join(resolve(process.env.SEMIO_TEST
 afterAll(async()=>{for(const root of roots)await rm(root,{recursive:true,force:true});});
 
 const harness=(root:string,scope:string)=>{
- const app=registry.owners.find(each=>each.name==="app")!,derived={inputs:0,targets:0},stale=new Set<string>(),context={workspaceRoot:root,selection,nativeCache:new Map(),nativeClosures:new Map()};
- const ask=(inputs:string[])=>askOwnerHalvesV1<BuildOwnerAdmissionFactsV1>({inputs,empty:producer.EMPTY_OWNER_INPUT_EFFECTS_V1,merge:producer.mergeOwnerAdmissionFactsV1,ask:async(question:OwnerQuestionV1)=>{
-  const suffix=ownerQuestionSuffixV1(app.name,["test"],question);
-  return await observeOwnerFactsMemoizedV1({key:scope+"\0"+suffix,owner:app.name,hold:async()=>!stale.has(suffix),observation:observation as never,observe:async()=>{derived[question.half]++;return question.half==="inputs"?producer.discoverBuildOwnerAdmissionFactsV1(app,["test"],registry,context,question.inputs,"inputs"):producer.discoverBuildOwnerAdmissionFactsV1(app,["test"],registry,context,[],"targets",question.effects);}}) as BuildOwnerAdmissionFactsV1;
+ const app=registry.owners.find(each=>each.name==="app")!,derived={inputs:0,commands:0,targets:0},stale=new Set<string>(),context={workspaceRoot:root,selection,nativeCache:new Map(),nativeClosures:new Map()};
+ const ask=(inputs:string[])=>askOwnerHalvesV1<BuildOwnerAdmissionFactsV1>({inputs,targets:["test"],empty:producer.EMPTY_OWNER_INPUT_EFFECTS_V1,merge:producer.mergeOwnerAdmissionFactsV1,resourcesOf:producer.commandResourcesOfV1,ask:async(question:OwnerQuestionV1)=>{
+  const suffix=ownerQuestionSuffixV1(app.name,question.half==="commands"?[question.target]:["test"],question);
+  return await observeOwnerFactsMemoizedV1({key:scope+"\0"+suffix,owner:app.name,hold:async()=>!stale.has(suffix),observation:observation as never,observe:async()=>{derived[question.half]++;return question.half==="inputs"?producer.discoverBuildOwnerAdmissionFactsV1(app,["test"],registry,context,question.inputs,"inputs"):question.half==="commands"?producer.discoverBuildOwnerAdmissionFactsV1(app,[question.target],registry,context,[],"commands"):producer.discoverBuildOwnerAdmissionFactsV1(app,["test"],registry,context,[],"targets",question.effects,question.commands);}}) as BuildOwnerAdmissionFactsV1;
  }});
  return {app,derived,stale,ask,context};
 };
@@ -28,17 +28,17 @@ const harness=(root:string,scope:string)=>{
 test("a grown input set derives the target half once and a stale input row only the input half",async()=>{
  const root=await lab(),world=harness(root,"scope-"+Math.random());
  const first=await world.ask(["default"]);
- expect(world.derived).toEqual({inputs:1,targets:1});
+ expect(world.derived).toEqual({inputs:1,commands:1,targets:1});
  const grown=await world.ask(["default","nativeSources"]);
- expect(world.derived).toEqual({inputs:2,targets:1});
+ expect(world.derived).toEqual({inputs:2,commands:1,targets:1});
  const widest=await world.ask(["default","nativeSources","nativeTestSources"]);
- expect(world.derived).toEqual({inputs:3,targets:1});
+ expect(world.derived).toEqual({inputs:3,commands:1,targets:1});
  expect(JSON.stringify(grown)).toBe(JSON.stringify(first));expect(JSON.stringify(widest)).toBe(JSON.stringify(first));
  await world.ask(["default"]);
- expect(world.derived).toEqual({inputs:3,targets:1});
+ expect(world.derived).toEqual({inputs:3,commands:1,targets:1});
  world.stale.add(ownerQuestionSuffixV1("app",["test"],{half:"inputs",inputs:["default"]}));
  const again=await world.ask(["default"]);
- expect(world.derived).toEqual({inputs:4,targets:1});
+ expect(world.derived).toEqual({inputs:4,commands:1,targets:1});
  expect(JSON.stringify(again)).toBe(JSON.stringify(first));
  const whole=await producer.discoverBuildOwnerAdmissionFactsUnsplitV1(world.app,["test"],registry,world.context,["default"]);
  expect(JSON.stringify(again)).toBe(JSON.stringify(whole));
@@ -48,13 +48,24 @@ test("a stale target row re-derives only the target half",async()=>{
  const root=await lab(),world=harness(root,"scope-"+Math.random());
  await world.ask(["default"]);
  const effects=(await producer.discoverBuildOwnerAdmissionFactsV1(world.app,["test"],registry,world.context,["default"],"inputs")).inputEffects!;
- world.stale.add(ownerQuestionSuffixV1("app",["test"],{half:"targets",effects}));
+ const resources=producer.commandResourcesOfV1([await producer.discoverBuildOwnerAdmissionFactsV1(world.app,["test"],registry,world.context,[],"commands") as BuildOwnerAdmissionFactsV1]);
+ world.stale.add(ownerQuestionSuffixV1("app",["test"],{half:"targets",effects,commands:resources}));
  await world.ask(["default"]);
- expect(world.derived).toEqual({inputs:1,targets:2});
+ expect(world.derived).toEqual({inputs:1,commands:1,targets:2});
+},180000);
+
+test("a stale command row re-derives only the command half and the answer stays the facts of the unsplit derivation",async()=>{
+ const root=await lab(),world=harness(root,"scope-"+Math.random());
+ const first=await world.ask(["default"]);
+ world.stale.add(ownerQuestionSuffixV1("app",["test"],{half:"commands",target:"test"}));
+ const again=await world.ask(["default"]);
+ expect(world.derived).toEqual({inputs:1,commands:2,targets:1});
+ expect(JSON.stringify(again)).toBe(JSON.stringify(first));
+ expect(JSON.stringify(again)).toBe(JSON.stringify(await producer.discoverBuildOwnerAdmissionFactsUnsplitV1(world.app,["test"],registry,world.context,["default"])));
 },180000);
 
 test("the halves of one owner have distinct suffixes that start with the owner",()=>{
- const inputs=ownerQuestionSuffixV1("app",["test"],{half:"inputs",inputs:["default"]}),targets=ownerQuestionSuffixV1("app",["test"],{half:"targets",effects:producer.EMPTY_OWNER_INPUT_EFFECTS_V1});
- expect(inputs).not.toBe(targets);
- for(const suffix of [inputs,targets])expect(suffix.slice(0,suffix.indexOf("\0"))).toBe("app");
+ const inputs=ownerQuestionSuffixV1("app",["test"],{half:"inputs",inputs:["default"]}),targets=ownerQuestionSuffixV1("app",["test"],{half:"targets",effects:producer.EMPTY_OWNER_INPUT_EFFECTS_V1,commands:producer.EMPTY_COMMAND_RESOURCES_V1}),commands=ownerQuestionSuffixV1("app",["test"],{half:"commands",target:"test"});
+ expect(new Set([inputs,targets,commands]).size).toBe(3);
+ for(const suffix of [inputs,targets,commands])expect(suffix.slice(0,suffix.indexOf("\0"))).toBe("app");
 });

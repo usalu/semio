@@ -6,7 +6,11 @@ use crate::schema::snapshot::*;
 
 pub fn diff(payload: &super::ResizeGrid, base: &Grid3dSnapshot) -> protocol::MutationOutcome<Grid3dDiff> {
     if payload.width == 0 || payload.height == 0 || payload.depth == 0 {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "A grid axis cannot be empty.".to_string(), ["grid".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.invariant", "A grid axis cannot be empty.", ["grid".to_string()]);
+    }
+    if cell_count(payload.width, payload.height, payload.depth) > MAX_GRID3D_CELLS as u64 {
+        let cells = cell_count(payload.width, payload.height, payload.depth);
+        return protocol::MutationOutcome::fatal("mutation.limit", format!("A grid of {}×{}×{} has {cells} cells; at most {MAX_GRID3D_CELLS} are allowed.", payload.width, payload.height, payload.depth), ["grid".to_string()]);
     }
     if (base.width, base.height, base.depth) == (payload.width, payload.height, payload.depth) {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("The grid is already {}×{}×{}.", payload.width, payload.height, payload.depth));

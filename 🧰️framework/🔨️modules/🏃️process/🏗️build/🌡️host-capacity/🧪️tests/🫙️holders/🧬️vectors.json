@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "cases": [
+  {"others": [], "holders": ""},
+  {"others": [{"pid": 1, "megabytes": 2963, "processes": 27, "command": "Claude"}], "holders": "Claude 2963 MB"},
+  {"others": [
+    {"pid": 172, "megabytes": 513, "processes": 1, "command": "loginwindow console"},
+    {"pid": 26334, "megabytes": 2963, "processes": 27, "command": "Claude"},
+    {"pid": 31627, "megabytes": 2362, "processes": 1, "command": "fseventsd"},
+    {"pid": 65561, "megabytes": 2429, "processes": 10, "command": "sh Library/Application Support/semio/fleet/entry/boot.sh run"},
+    {"pid": 1613, "megabytes": 257, "processes": 1, "command": "Finder"}
+   ], "holders": "Claude 2963 MB, sh Library/Application Support/semio/fle 2429 MB, fseventsd 2362 MB"},
+  {"others": [
+    {"pid": 5, "megabytes": 900, "processes": 2, "command": "b"},
+    {"pid": 4, "megabytes": 900, "processes": 2, "command": "a"}
+   ], "holders": "a 900 MB, b 900 MB"}
+ ]
+}

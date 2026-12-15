@@ -13,9 +13,9 @@
         "maximumOverlayCharacters": 64,
         "fallbackLabel": "stage",
         "commands": ["test", "typecheck", "lock", "cargo"],
-        "niceness": 10,
         "realFolders": ["✏️s", ".🧬semio", "🌎️hub"],
-        "mirrorSkip": ["node_modules", "target", ".git", "🗑️generated"]
+        "mirrorSkip": ["node_modules", "target", ".git", "🗑️generated"],
+        "patchLiveOmit": [".🧬semio/🦑️repo/⚡️cache", ".🧬semio/🦑️repo/🎫️tickets"]
       }
     },
     "Cargo": {
@@ -27,6 +27,10 @@
         "defaultStore": "shared",
         "defaultConfiguration": "prototype",
         "tailLines": 40,
+        "maximumTailBytes": 65536,
+        "maximumLineBytes": 8192,
+        "boundedCommands": ["build", "check", "clippy", "doc", "fetch", "fix", "generate-lockfile", "test", "update"],
+        "messageFormat": "^--message-format=.*json",
         "noise": ["^\\[script\\] \\{\"owner\"", "remains active on ", "^\\[repository:command\\] still running", "^\\[capacity\\] waiting "],
         "runLine": "^Run (\\S+): output and log are kept on this machine in (.+?)(?: / Lauf |$)",
         "runVariables": ["SEMIO_RUN_ID", "SEMIO_RUN_DIRECTORY"]

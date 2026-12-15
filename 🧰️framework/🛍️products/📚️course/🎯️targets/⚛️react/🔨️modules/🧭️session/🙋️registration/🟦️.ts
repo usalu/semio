@@ -14,13 +14,18 @@ import { IDENTIFY_ATTEMPTS, failureOf, registration, type Decided, type SessionF
 export class Registration {
   private signUpsFrom = 0;
 
+  private readonly state: HeldState;
+  private readonly link: ProctorLink;
+  private readonly routing: DecisionRouting;
+  private readonly deputising: Deputising;
+  private readonly reads: ProctorReads;
   constructor(
-    private readonly state: HeldState,
-    private readonly link: ProctorLink,
-    private readonly routing: DecisionRouting,
-    private readonly deputising: Deputising,
-    private readonly reads: ProctorReads,
-  ) {}
+    state: HeldState,
+    link: ProctorLink,
+    routing: DecisionRouting,
+    deputising: Deputising,
+    reads: ProctorReads,
+  ) {this.state = state;this.link = link;this.routing = routing;this.deputising = deputising;this.reads = reads;}
 
   /** 🤝️ Makes this device a learner. An anonymous learner is registered under a fresh id. For a pseudonym or name the
    * proctor is asked who holds it: a claimed one is recalled — this device continues as its holder, nothing is written

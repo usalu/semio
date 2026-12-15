@@ -1,0 +1,16 @@
+BEFORE grapevine-row 1:500 summer-calm | elevation iou 0.997 h 0.0156 | front iou 0.992 h 0.0070 | plan iou 0.993 h 0.0156 PASS
+BEFORE grapevine-row 1:500 breezy | elevation iou 0.998 h 0.0156 | front iou 0.992 h 0.0070 | plan iou 0.992 h 0.0156 PASS
+BEFORE grapevine-row 1:500 storm | elevation iou 0.998 h 0.0159 | front iou 0.990 h 0.0158 | plan iou 0.993 h 0.0159 PASS
+BEFORE grapevine-row 1:500 ripe-harvest | elevation iou 0.997 h 0.0156 | front iou 0.992 h 0.0070 | plan iou 0.993 h 0.0156 PASS
+BEFORE grapevine-row 1:200 summer-calm | elevation iou 0.998 h 0.0106 | front iou 0.995 h 0.0070 | plan iou 0.993 h 0.0150 PASS
+BEFORE grapevine-row 1:200 breezy | elevation iou 0.998 h 0.0075 | front iou 0.995 h 0.0070 | plan iou 0.992 h 0.0150 PASS
+BEFORE grapevine-row 1:200 storm | elevation iou 0.997 h 0.0106 | front iou 0.982 h 0.0212 | plan iou 0.991 h 0.0375 PASS
+BEFORE grapevine-row 1:200 ripe-harvest | elevation iou 0.998 h 0.0106 | front iou 0.995 h 0.0070 | plan iou 0.993 h 0.0150 PASS
+BEFORE grapevine-row 1:100 summer-calm | elevation iou 0.998 h 0.0084 | front iou 0.995 h 0.0037 | plan iou 0.994 h 0.0150 PASS
+BEFORE grapevine-row 1:100 breezy | elevation iou 0.998 h 0.0106 | front iou 0.995 h 0.0037 | plan iou 0.994 h 0.0075 PASS
+BEFORE grapevine-row 1:100 storm | elevation iou 0.997 h 0.0106 | front iou 0.992 h 0.0106 | plan iou 0.993 h 0.0219 PASS
+BEFORE grapevine-row 1:100 ripe-harvest | elevation iou 0.998 h 0.0084 | front iou 0.995 h 0.0037 | plan iou 0.994 h 0.0150 PASS
+BEFORE grapevine-row 1:50 summer-calm | elevation iou 0.999 h 0.0056 | front iou 0.996 h 0.0037 | plan iou 0.995 h 0.0056 PASS
+BEFORE grapevine-row 1:50 breezy | elevation iou 0.998 h 0.0075 | front iou 0.996 h 0.0037 | plan iou 0.995 h 0.0056 PASS
+BEFORE grapevine-row 1:50 storm | elevation iou 0.998 h 0.0068 | front iou 0.993 h 0.0068 | plan iou 0.994 h 0.0101 PASS
+BEFORE grapevine-row 1:50 ripe-harvest | elevation iou 0.999 h 0.0056 | front iou 0.996 h 0.0037 | plan iou 0.995 h 0.0056 PASS

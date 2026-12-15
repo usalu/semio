@@ -69,10 +69,41 @@ type Wfc2dRule {
   allowed: Boolean!
 }
 
+"""🎯️ Which unresolved slot the solver collapses next."""
+enum Wfc2dHeuristic {
+  WEIGHTED_ENTROPY
+  MRV
+  SCANLINE
+}
+
+"""🔁️ The kind of the restart schedule."""
+enum Wfc2dRestartKind {
+  NEVER
+  FIXED
+  GEOMETRIC
+  LUBY
+}
+
+"""🔁️ The restart schedule: `base` is the budget unit, `factor` the growth of `geometric`."""
+type Wfc2dRestart {
+  kind: Wfc2dRestartKind!
+  base: Float
+  factor: Float
+}
+
+"""⚙️ The persisted solver settings; absent `maxBacktracks` is unlimited, `maxAttempts >= 1`."""
+type Wfc2dSolver {
+  heuristic: Wfc2dHeuristic!
+  maxBacktracks: Float
+  restart: Wfc2dRestart!
+  maxAttempts: Int!
+}
+
 """🌊️ The persisted WFC problem for an arbitrary 2D slot graph."""
 type Wfc2dSnapshot {
   schema: String!
   seed: Float!
+  solver: Wfc2dSolver!
   slots: [Wfc2dSlot!]!
   edges: [Wfc2dSlotEdge!]!
   tiles: [Wfc2dTile!]!

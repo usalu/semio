@@ -45,7 +45,8 @@ class Orchestrator {
   readonly spawned: string[] = [];
   cancelled = false;
 
-  constructor(private readonly ctx: AdapterContext) {}
+  private readonly ctx: AdapterContext;
+  constructor(ctx: AdapterContext) {this.ctx=ctx;}
 
   /** 🟢️ Starts one program. */
   start(program: Program): Running {

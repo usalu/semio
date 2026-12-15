@@ -56,7 +56,8 @@ export async function setupNativeDebugger(cwd:string,invocation:ScriptInvocation
 
 /** 🔧️ Exposes the fixed native debugger workflow under the dashboard's original operation. */
 export class SetupDebuggerScript extends BundleScript{
- constructor(root:string,repoRoot:string,invocation:ScriptInvocation,private readonly host?:NativeDebuggerSetupHostV1){super(root,repoRoot,invocation);}
+ private readonly host?:NativeDebuggerSetupHostV1;
+ constructor(root:string,repoRoot:string,invocation:ScriptInvocation,host?:NativeDebuggerSetupHostV1){super(root,repoRoot,invocation);this.host=host;}
  async run(segments:string[]):Promise<void>{parseDeveloperArguments(["setup-debugger",...segments]);try{const result=await setupNativeDebugger(this.repoRoot,this.invocation,this.host);console.log(`[developer-tools] ${developerMessageV1("setupReady")}: ${result.path}`);}catch(error){if(error instanceof Error&&error.message==="developer.setup.privilege-required")throw Error(developerMessageV1("setupPrivilege"),{cause:error});if(error instanceof Error&&error.message==="developer.setup.manager-unavailable")throw Error(developerMessageV1("setupManager"),{cause:error});throw error;}}
 }
 

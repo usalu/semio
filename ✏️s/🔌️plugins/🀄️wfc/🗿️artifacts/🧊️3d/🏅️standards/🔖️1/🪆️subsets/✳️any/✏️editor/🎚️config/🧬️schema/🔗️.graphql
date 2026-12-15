@@ -5,4 +5,10 @@ type Wfc3dConfig {
   cameraY: Float! @state(class: CONFIG)
   cameraZoom: Float! @state(class: CONFIG)
   activeTileId: String! @state(class: CONFIG)
+  orbitTargetX: Float! @state(class: CONFIG)
+  orbitTargetY: Float! @state(class: CONFIG)
+  orbitTargetZ: Float! @state(class: CONFIG)
+  orbitYaw: Float! @state(class: CONFIG)
+  orbitPitch: Float! @state(class: CONFIG)
+  orbitDistance: Float! @state(class: CONFIG)
 }

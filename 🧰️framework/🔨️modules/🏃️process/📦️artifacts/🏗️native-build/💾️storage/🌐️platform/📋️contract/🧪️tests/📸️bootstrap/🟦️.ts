@@ -1,3 +1,5 @@
+import{detachTestMountV1}from"../../../../../../../💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
+import {hermeticScratchRootV1} from "../../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
@@ -62,11 +64,11 @@ test("maintenance uses the actual canonical backing kind and preserves opaque re
 });
 
 test.skipIf(process.platform!=="darwin")("borrowed private Darwin backing samples geometry once and retains every distinct writer fence",()=>withBuildTestInvocationV1(async original=>{
- const scratch=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"vp-"))),directory=join(scratch,"i"),leaseDirectory=join(scratch,"l"),root=join(directory,"m");
+ const scratch=realpathSync(mkdtempSync(join(hermeticScratchRootV1("native-build")!,"vp-"))),directory=join(scratch,"i"),leaseDirectory=join(scratch,"l"),root=join(directory,"m");
  mkdirSync(leaseDirectory);
  const control=createIssuedResourceControlV1(original,"cache:physical-proof-cost",60000);
  const options={directory,leaseDirectory,filesystemBytes:work.filesystemBytes,maximumPhysicalBytes:work.maximumPhysicalBytes,control};
- const detach=()=>spawnSync("repo",["tools","exec","--light","hdiutil","--","detach",root],{encoding:"utf8"});
+ const detach=()=>detachTestMountV1(root);
  const db=new Database(":memory:");
  try{
   const image=await openNativePlatformStorageV1(options);
@@ -99,7 +101,7 @@ test.skipIf(process.platform!=="darwin")("borrowed private Darwin backing sample
 }),100000);
 
 test("protected maintenance validates each immutable envelope once under real custody",()=>withBuildTestInvocationV1(async original=>{
- const scratch=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"ve-"))),leaseDirectory=join(scratch,"l");
+ const scratch=realpathSync(mkdtempSync(join(hermeticScratchRootV1("native-build")!,"ve-"))),leaseDirectory=join(scratch,"l");
  const control=createIssuedResourceControlV1(original,"cache:physical-envelope-source",60000);
  const fixture=(name:string,filesystemBytes:number,maximumPhysicalBytes:number)=>{
   const directory=join(scratch,name),layout=nativeDirectoryLayoutV1(directory);

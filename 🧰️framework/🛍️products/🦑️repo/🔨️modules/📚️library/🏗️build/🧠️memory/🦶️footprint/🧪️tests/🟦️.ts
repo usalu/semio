@@ -621,7 +621,7 @@ test("the step label names the running graph phase beside the profile phase and 
 
 test("settlement censuses share the census duty budget without delaying collection",async()=>{
  const time=clock(),lines:string[]=[];let collections=0,censuses=0;
- const meter={bytes:()=>700*MB,measured:()=>true,refresh:async()=>700*MB,fresh:async()=>700*MB};
+ const meter={bytes:()=>700*MB,peakBytes:()=>700*MB,measured:()=>true,refresh:async()=>700*MB,fresh:async()=>700*MB};
  const gate=createFootprintGateV1({meter,grantBytes:()=>1000*MB,release:()=>{collections++;},now:time.now,sleep:time.sleep,report:line=>lines.push(line),heapCensus:async()=>{censuses++;time.advance(2000);return {heapMegabytes:1,extraMegabytes:1,objects:1,types:"Object 1"};},environment:{SEMIO_LANGUAGE:"en"}});
  await gate.settle();time.advance(30000);await gate.settle();
  expect(collections).toBe(2);expect(censuses).toBe(1);expect(lines.filter(line=>line.includes("collected and shrunk"))).toHaveLength(2);
@@ -630,7 +630,7 @@ test("settlement censuses share the census duty budget without delaying collecti
 
 test("settlement and periodic sampling share one census budget",async()=>{
  const time=clock(),timers:(()=>void)[]=[],samples:string[]=[];let collections=0;
- const meter={bytes:()=>700*MB,measured:()=>true,refresh:async()=>700*MB,fresh:async()=>700*MB};
+ const meter={bytes:()=>700*MB,peakBytes:()=>700*MB,measured:()=>true,refresh:async()=>700*MB,fresh:async()=>700*MB};
  const gate=createFootprintGateV1({meter,grantBytes:()=>1000*MB,release:()=>{collections++;},now:time.now,sleep:time.sleep,setTimer:(run:()=>void)=>{timers.push(run);return {unref(){}};},clearTimer:()=>{},report:()=>{},sample:line=>samples.push(line),heapCensus:async()=>{time.advance(2000);return {heapMegabytes:1,extraMegabytes:1,objects:1,types:"Object 1"};},environment:{SEMIO_LANGUAGE:"en"}});
  const realNow=Date.now;try{Date.now=time.now;gate.watch();await gate.settle();time.advance(2000);timers[1]!();for(let index=0;index<512;index++)footprintPulseV1();await Promise.resolve();expect(samples).toEqual([]);expect(collections).toBe(1);}finally{Date.now=realNow;gate.stop();}
 });
@@ -638,7 +638,7 @@ test("settlement and periodic sampling share one census budget",async()=>{
 test("an in-flight census does not block another settlement or start a second census",async()=>{
  const time=clock();let collections=0,censuses=0,finish!:()=>void,started!:()=>void;
  const entered=new Promise<void>(resolve=>{started=resolve;}),pending=new Promise<void>(resolve=>{finish=resolve;});
- const meter={bytes:()=>700*MB,measured:()=>true,refresh:async()=>700*MB,fresh:async()=>700*MB};
+ const meter={bytes:()=>700*MB,peakBytes:()=>700*MB,measured:()=>true,refresh:async()=>700*MB,fresh:async()=>700*MB};
  const gate=createFootprintGateV1({meter,grantBytes:()=>1000*MB,release:()=>{collections++;},now:time.now,sleep:time.sleep,report:()=>{},heapCensus:async()=>{censuses++;started();await pending;return undefined;},environment:{SEMIO_LANGUAGE:"en"}});
  const first=gate.settle();await entered;await gate.settle();expect(collections).toBe(2);expect(censuses).toBe(1);finish();await first;
 });

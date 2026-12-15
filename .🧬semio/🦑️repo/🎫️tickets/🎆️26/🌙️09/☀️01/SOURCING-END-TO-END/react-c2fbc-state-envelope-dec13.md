@@ -1,0 +1,7 @@
+# React c2fbc Persistent Parent Envelope
+
+After the persistent-state opening guard was corrected, captured c2fbc reached `withNativePersistentStateV1` and failed its parent envelope check. The frozen `stateChargePolicyV1` derives `maximumArtifactBytes` from the state partition's declared 1,071,644,672 bytes, while the frozen persistent state policy requires a charge of 1,075,838,976 bytes. The guard explicitly requires the former to be at least the latter; this policy-data inequality is sufficient to explain the observed refusal, regardless of the other root, capacity and callback comparisons.
+
+The same generated parent policy includes `maximumPersistentBytes`, while the frozen native storage journal type and its closed Policy schema do not declare that property. A later closed-data validation may therefore fail even if the first comparison is changed. The actual parent capacity, partition budget, persistent charge and journal admission must be reconciled together; this audit does not prove which historical source was intended or authorize weakening a guard. Persistent allocations are excluded from retirement in the journal.
+
+The captured React serve recognizes an explicit `S_DATA_DIR` and then skips the managed development-state path. That is a distinct application-provided data location, not proof of the required typed persistent-state owner. It does not repair or qualify that authority. No hardware-dependent failure is needed to explain the declared inequality. No owner, mount, source or product was changed.

@@ -132,7 +132,7 @@ pub struct PrivateOwnedPublicationLane {
             use semio_framework_value::RetirementDemand;
             let nested = |mut demand: RetirementDemand| -> Result<RetirementDemand, ValueError> { demand.depth = demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "private publication retirement depth overflow"))?; Ok(demand) };
             if self.native_scope.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<Option<semio_framework_job::OriginalNativeReceivingOutcome<Result<(),semio_framework_value::OriginalReceivingPrimary>>>>().checked_mul(2).ok_or_else(||ValueError::invariant("original native outcome close extent overflow"))?,depth:1,..Default::default()})}
-            if let Some(publication)=self.publication.as_ref(){if publication.requires_receiving_close(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original Source close requires its selected escrow quote"))}}
+            if let Some(publication)=self.publication.as_ref(){if publication.requires_receiving_close(){return publication.receiving_close_demand(body)}}
 
             if let Some(publication) = self.publication.as_ref() { return if publication.terminal_is_empty() { Ok(RetirementDemand { release_bytes: size_of_val(publication.as_ref()), depth: 1, ..Default::default() }) } else { nested(publication.retirement_demands(body)?) }; }
             if let Some(request) = self.request.as_ref() { return if request.mutations.terminal_is_empty() { Ok(RetirementDemand { depth: 1, ..Default::default() }) } else { nested(request.mutations.next_demands(body)?) }; }
@@ -184,6 +184,9 @@ pub struct PrivateOwnedPublicationLane {
         }
         pub fn terminal_is_empty(&self) -> bool { self.phase == PrivateOwnedPublicationPhase::Complete && self.request.is_none() && self.publication.is_none() && self.metadata.is_none() && self.native_scope.is_none() }
     }
+
+    #[cfg(test)]
+    mod native_close_tests { include!("🧪️tests/🦀️.rs"); }
 
     impl Drop for PrivateOwnedPublicationLane { fn drop(&mut self) { let empty=self.terminal_is_empty();assert!(std::thread::panicking() || empty, "private typed publication retains its original source and staged authority until bounded terminal close");if empty{unsafe{ManuallyDrop::drop(&mut self.native_scope);ManuallyDrop::drop(&mut self.request);ManuallyDrop::drop(&mut self.publication);}} } }
 }

@@ -26,10 +26,14 @@ class FakeSocket implements SocketEvents {
   onerror?: () => void;
   onclose?: (event: { code: number }) => void;
 
+  readonly url: string;
+  readonly protocols?: string[];
   constructor(
-    readonly url: string,
-    readonly protocols?: string[],
+    url: string,
+    protocols?: string[],
   ) {
+    this.url = url;
+    this.protocols = protocols;
     if (FakeSocket.refuseConstruction) throw new Error("refused by the engine");
     FakeSocket.constructed.push(this);
   }

@@ -3,7 +3,8 @@ import type {ExpressValue} from './evaluator.ts';
 export class ExpressReadScope {
  readonly values=new WeakMap<ExpressValue,ExpressValue>();
  readonly #pending=new WeakMap<ExpressValue,Promise<ExpressValue>>();
- constructor(readonly tick:()=>Promise<void>){}
+ readonly tick:()=>Promise<void>;
+ constructor(tick:()=>Promise<void>){this.tick=tick;}
  async read(value:ExpressValue):Promise<ExpressValue>{
   if(value.kind!=='entity'&&value.kind!=='aggregate')return value;
   const existing=this.values.get(value);if(existing)return existing;

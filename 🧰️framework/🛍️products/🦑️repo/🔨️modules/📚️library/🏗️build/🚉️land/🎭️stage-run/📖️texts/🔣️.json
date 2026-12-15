@@ -158,6 +158,14 @@
       "en": "[stage] the inner repo cargo printed no diagnostic (only progress lines); its own run keeps the log",
       "de": "[stage] das innere repo cargo gab keine Diagnose aus (nur Fortschrittszeilen); sein eigener Lauf hält das Protokoll"
     },
+    "cargo.truncated": {
+      "en": "[stage] the output above is bounded; the inner run log has the complete output",
+      "de": "[stage] die Ausgabe oben ist begrenzt; das Protokoll des inneren Laufs hat die vollständige Ausgabe"
+    },
+    "stage.pinned-input-changed": {
+      "en": "Pinned stage input changed: {path}",
+      "de": "Fixierte Stage-Eingabe geändert: {path}"
+    },
     "cargo.run": {
       "en": "[stage] log of the inner run {id}: {path}",
       "de": "[stage] Protokoll des inneren Laufs {id}: {path}"

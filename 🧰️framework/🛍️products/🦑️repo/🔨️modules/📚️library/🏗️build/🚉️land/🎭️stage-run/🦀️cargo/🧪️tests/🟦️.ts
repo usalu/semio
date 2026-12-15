@@ -8,16 +8,13 @@ import {STAGE_RUN_PROTOCOL_V1} from "../../🟦️.ts";
 import {runStageCliV1,stageArgumentsV1} from "../../⌨️command/🟦️.ts";
 import {landCheckoutV1,readLandPolicyV1} from "../../../🟦️.ts";
 import {stageCargoArgumentsV1,stageCargoFailureLinesV1,stageCargoSpawnV1,stageCargoV1,type StageCargoPortsV1,type StageCargoRunV1} from "../🟦️.ts";
+import {pinnedRustToolchainV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/📌️pinned/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 type Row=Readonly<{name:string;stage:Readonly<Record<string,string>>;arguments:readonly string[];status:"passed"|"failed"}>;
 const rows=fixture.cases as unknown as readonly Row[];
 const plain={...Object.fromEntries(Object.entries(process.env).filter(([name])=>!/^(RUSTC|RUSTFLAGS|CARGO_BUILD_|CARGO_ENCODED_|CARGO_TARGET_DIR)/u.test(name))),CARGO_BUILD_RUSTC:"rustc",CARGO_BUILD_RUSTC_WRAPPER:""};
-const environment=((): NodeJS.ProcessEnv=>{
- if(spawnSync("cargo",["--version"],{encoding:"utf8",env:plain}).status===0)return plain;
- const first=spawnSync("rustup",["toolchain","list"],{encoding:"utf8",env:plain}).stdout.split("\n")[0]?.split(" ")[0];
- return first?{...plain,RUSTUP_TOOLCHAIN:first}:plain;
-})();
+const environment:NodeJS.ProcessEnv={...plain,...pinnedRustToolchainV1().environment};
 const put=(root:string,path:string,text:string)=>{mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),text);};
 const scratch=(body:(directory:string)=>Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"stage-cargo-"));try{await body(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const snapshot=(root:string,prefix=""):readonly string[]=>readdirSync(join(root,prefix),{withFileTypes:true}).flatMap(entry=>{const path=prefix===""?entry.name:prefix+"/"+entry.name;return entry.isDirectory()?snapshot(root,path):[path+":"+createHash("sha256").update(readFileSync(join(root,path))).digest("hex")+":"+statSync(join(root,path)).mtimeMs];}).sort();
@@ -40,7 +37,6 @@ test("cargo runs against live plus stage: the verdict of every case equals plain
   const result=await stageCargoV1(request,run);
   expect(result.command,row.name).toBe("cargo");
   expect(result.status,row.name+"\n"+result.lines.join("\n")).toBe(oracle(row));
-  expect(result.status,row.name+"\n"+result.lines.join("\n")+"\nHOME="+environment.HOME+" RUSTUP_HOME="+environment.RUSTUP_HOME+" CARGO_HOME="+environment.CARGO_HOME+" TOOLCHAIN="+environment.RUSTUP_TOOLCHAIN).toBe(row.status);
   expect([snapshot(live),snapshot(stage)],row.name).toEqual(before);
   expect(existsSync(join(live,"target"))||existsSync(join(live,"✏️s/ws/Cargo.lock"))).toBe(false);
   expect(existsSync(join(result.overlay,"✏️s/ws/core/src/lib.rs"))).toBe(true);

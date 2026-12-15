@@ -11,7 +11,8 @@ declare module "../🧩️hub/🟦️.ts" {
 /** ♻️ Closes the reservation and retires the guest instance through the lifecycle close protocol. */
 export class ReservationGuestRetirement {
   private readonly session: ReservationSession;
-  constructor(private readonly hub: ReservationHub) { this.session = hub.session; }
+  private readonly hub: ReservationHub;
+  constructor(hub: ReservationHub) {this.hub=hub; this.session = hub.session; }
 
   private async retireGuest(child: DocumentBrowserActorChild, lifetime: ActorInstanceLifetime): Promise<"retired" | "unconfirmed"> {
     const request: ActorInstanceCloseRequest = { kind: "close", lifetime, requestSequence: 2 },

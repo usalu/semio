@@ -2,12 +2,12 @@
   "version": 1,
   "trees": [
     {
-      "id": "ticket-important",
-      "root": "ticket/📌️important",
+      "id": "zero-markdown-leaf",
+      "root": "ticket/📓️notes",
       "paths": [
-        { "path": "ticket/📌️important/📝️.md", "bytes": "" }
+        { "path": "ticket/📓️notes/📝️.md", "bytes": "" }
       ],
-      "expectRemoval": true
+      "expectRemoval": false
     },
     {
       "id": "diff-absent",

@@ -105,7 +105,10 @@ thread_local! {
 }
 
 /// 🔬️ Books one sealer advance: whether it ran the wide window, was refused it and fell back to the narrow turn, or ran narrow, with the work it quoted.
-pub fn note_seal_window(kind: usize, work: u64) {
+pub(crate) enum SealWindow { Wide, Refused, Narrow }
+
+pub(crate) fn note_seal_window(kind: SealWindow, work: u64) {
+    let kind = match kind { SealWindow::Wide => 0, SealWindow::Refused => 1, SealWindow::Narrow => 2 };
     SEAL_WINDOWS.with(|windows| {
         let mut windows = windows.borrow_mut();
         windows[kind].0 += 1;
@@ -284,3 +287,7 @@ impl<M:RetireOwned+Sync+ArtifactCanonicalJsonTree> ArtifactStoreCanonicalOwner<M
 impl<M:RetireOwned+Sync+ArtifactCanonicalJsonTree> Drop for ArtifactStoreCanonicalSource<M>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"canonical original source abandoned its native custody");}}
 
 
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️telemetry/🦀️.rs"]
+mod telemetry_tests;

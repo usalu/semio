@@ -377,6 +377,9 @@ const PROBLEM_WORDS = {
   layout: (value: string): Text => ({ en: `The link names an unknown layout "${value}"; one viewpoint is shown. Use all for three views.`, de: `Der Link nennt ein unbekanntes Layout "${value}"; eine Blickrichtung wird gezeigt. Gültig ist all für drei Ansichten.` }),
   style: (value: string): Text => ({ en: `The link names an unknown style "${value}"; the realistic style is shown. Use ${STYLE_IDS.join(", ")}.`, de: `Der Link nennt einen unbekannten Stil "${value}"; der realistische Stil wird gezeigt. Gültig sind ${STYLE_IDS.join(", ")}.` }),
   styleAnalytic: (style: string, view: string): Text => ({ en: `The link names the style "${style}" with the measured view "${view}"; measured views always show the realistic model.`, de: `Der Link nennt den Stil "${style}" mit der Messansicht "${view}"; Messansichten zeigen immer das realistische Modell.` }),
+  pane: (value: string): Text => ({ en: `The link names the pane "${value}", which is not an asset id; the pane is skipped. Give each pane its own parameter: p=<asset>~<view>&p=<asset>~<view>.`, de: `Der Link nennt das Feld "${value}", das keine Asset-Kennung ist; das Feld wird übersprungen. Jedes Feld hat einen eigenen Parameter: p=<asset>~<view>&p=<asset>~<view>.` }),
+  paneView: (value: string): Text => ({ en: `The link names an unknown representation "${value}" in a pane; the dark line drawing is shown there.`, de: `Der Link nennt in einem Feld eine unbekannte Darstellung "${value}"; dort wird die dunkle Strichzeichnung gezeigt.` }),
+  panes: (count: number): Text => ({ en: `The link names ${count} panes; only the first ${COMPARE_LIMITS.max} are shown.`, de: `Der Link nennt ${count} Felder; nur die ersten ${COMPARE_LIMITS.max} werden gezeigt.` }),
   view: (value: string): Text => ({ en: `The link names an unknown representation "${value}"; the dark line drawing is shown.`, de: `Der Link nennt eine unbekannte Darstellung "${value}"; die dunkle Strichzeichnung wird gezeigt.` }),
 } as const;
 
@@ -398,8 +401,15 @@ export function addressProblems(params: URLSearchParams, page: "asset" | "compar
   if (page === "asset" && style !== null && !isStyle(style)) problems.push(PROBLEM_WORDS.style(style));
   if (page === "asset" && isStyle(style) && style !== DEFAULT_VIEWER.style && (view === "thermal" || view === "forces" || view === "moments")) problems.push(PROBLEM_WORDS.styleAnalytic(style, view));
   if (page === "playground" && (tab !== "section" || viewpoint === "front") && params.getAll("p").some((token) => token.split("~")[4] === "m")) problems.push(PROBLEM_WORDS.mirror);
-  for (const token of page === "compare" ? params.getAll("p") : []) {
-    const [, , , named, , style] = token.split("~");
+  const tokens = page === "compare" ? params.getAll("p") : [];
+  if (tokens.length > COMPARE_LIMITS.max) problems.push(PROBLEM_WORDS.panes(tokens.length));
+  for (const token of tokens) {
+    const [asset, shown, , named, , style] = token.split("~");
+    if (!isSlug(asset)) {
+      problems.push(PROBLEM_WORDS.pane(token));
+      continue;
+    }
+    if (shown !== undefined && shown !== "" && !isView(shown)) problems.push(PROBLEM_WORDS.paneView(shown));
     if (style !== undefined && style !== "" && !isStyle(style)) problems.push(PROBLEM_WORDS.style(style));
     if (named !== undefined && named !== "" && !isViewpoint(named)) problems.push(isViewpointKey(named) ? PROBLEM_WORDS.planarOnly(named) : PROBLEM_WORDS.viewpoint(named));
   }

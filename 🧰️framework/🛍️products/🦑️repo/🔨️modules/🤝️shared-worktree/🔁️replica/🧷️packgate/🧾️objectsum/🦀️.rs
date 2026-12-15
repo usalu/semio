@@ -93,7 +93,7 @@ pub fn pack_step(check: &mut PackCheck, path: &Path, budget: &mut u64, stop: &dy
 }
 
 /// 🧬️ Whether a whole pack ends with the SHA-1 of everything before it (one call of `pack_step` without a budget); `None` when `stop` asked to stop.
-pub fn pack_content_matches(path: &Path, bytes: u64, stop: &dyn Fn() -> bool) -> io::Result<Option<bool>> { pack_step(&mut PackCheck::new(bytes, 0.0), path, &mut u64::MAX, stop) }
+pub fn pack_content_matches(path: &Path, bytes: u64, stop: &dyn Fn() -> bool) -> io::Result<Option<bool>> { let mut budget = u64::MAX; pack_step(&mut PackCheck::new(bytes, 0.0), path, &mut budget, stop) }
 
 /// 🔤️ Lower-case hex of bytes.
 pub fn hex(bytes: &[u8]) -> String { bytes.iter().map(|byte| format!("{byte:02x}")).collect() }
@@ -141,7 +141,7 @@ const DISTANCE_BASE: [u16; 30] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 9
 const DISTANCE_EXTRA: [u8; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
 const ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
 
-fn codes(reader: &mut Reader, out: &mut Vec<u8>, literal: &Huffman, distance: &Huffman) -> Option<()> {
+fn codes(reader: &mut Reader<'_>, out: &mut Vec<u8>, literal: &Huffman, distance: &Huffman) -> Option<()> {
     loop {
         let symbol = reader.decode(literal)? as usize;
         if symbol < 256 { out.push(symbol as u8); }

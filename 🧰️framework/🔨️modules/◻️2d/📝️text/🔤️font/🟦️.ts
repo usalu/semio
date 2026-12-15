@@ -7,7 +7,8 @@ export type FontTable={offset:number;length:number};
 export type FontFace={bytes:Uint8Array;readonly sourceBytes:Uint8Array;readonly sourceLength:number;unitsPerEm:number;glyphs:number;metrics:number;longLoca:boolean;head:FontTable;maxp:FontTable;hhea:FontTable;hmtx:FontTable;loca:FontTable;glyf:FontTable;cmap:FontTable;kern:FontTable|null;gpos:FontTable|null;gsub:FontTable|null;gdef:FontTable|null;cmapOffset:number;cmapFormat:4|12;cmapCount:number};
 export type FontProgress={phase:string;work:number;done:boolean};
 export class FontReader{
- constructor(readonly bytes:Uint8Array,readonly start=0,readonly end=bytes.length){if(start<0||end<start||end>bytes.length)throw Error("Invalid font byte span");}
+ readonly bytes:Uint8Array;readonly start:number;readonly end:number;
+ constructor(bytes:Uint8Array,start=0,end=bytes.length){this.bytes=bytes;this.start=start;this.end=end;if(start<0||end<start||end>bytes.length)throw Error("Invalid font byte span");}
  range(at:number,count:number):void{if(!Number.isSafeInteger(at)||!Number.isSafeInteger(count)||at<this.start||count<0||at>this.end-count)throw Error("Font byte span exceeded");}
  u8(at:number):number{this.range(at,1);return this.bytes[at]!;}
  i8(at:number):number{const n=this.u8(at);return n<128?n:n-256;}
@@ -18,7 +19,8 @@ export class FontReader{
 export class FontFaceAdmissionJob{
  private producer=new RetainedWorkProducerRuntime();
  private reader:FontReader;private tableTag=0;private tableOffset=0;private tableLength=0;private phase="header";private at=0;private count=0;private tables=new RetainedWorkBuffer<{tag:number;table:FontTable}>(24);private selected:FontFace|null=null;private cmapAt=0;private cmapRecords=0;private cmapRank=0;private cmapSegment=0;private previousEnd=-1;private work=0;private aborted=false;private transferred=false;private failure:unknown=null;
- constructor(private bytes:Uint8Array,private readonly limits:FontOutlineLimits){this.reader=new FontReader(bytes);if(!Number.isSafeInteger(limits.maxFontBytes)||limits.maxFontBytes<64||limits.maxFontBytes>67108864||bytes.length>limits.maxFontBytes||!Number.isSafeInteger(limits.maxTables)||limits.maxTables<1||limits.maxTables>128||!Number.isSafeInteger(limits.maxWork)||limits.maxWork<1||limits.maxWork>1e9)this.failure=Error("Invalid font admission limits");}
+ private bytes:Uint8Array;private readonly limits:FontOutlineLimits;
+ constructor(bytes:Uint8Array,limits:FontOutlineLimits){this.bytes=bytes;this.limits=limits;this.reader=new FontReader(bytes);if(!Number.isSafeInteger(limits.maxFontBytes)||limits.maxFontBytes<64||limits.maxFontBytes>67108864||bytes.length>limits.maxFontBytes||!Number.isSafeInteger(limits.maxTables)||limits.maxTables<1||limits.maxTables>128||!Number.isSafeInteger(limits.maxWork)||limits.maxWork<1||limits.maxWork>1e9)this.failure=Error("Invalid font admission limits");}
  private findTable(tag:number):FontTable|null{for(const value of this.tables)if(value.tag===tag)return value.table;return null;}
  private table(tag:number):FontTable{const table=this.findTable(tag);if(!table)throw Error("Required font table missing");return table;}
  private step(context:RetainedWorkProducerStep):void{const work=context.work;if(!work.canStep())return;const r=this.reader;switch(this.phase){
@@ -41,7 +43,8 @@ export class FontFaceAdmissionJob{
 /** 🗺️ Unicode binary probes retain the actual admitted font source. */
 export class FontCmapCursor{
  private low=0;private high:number;private done=false;private glyph=0;
- constructor(private face:FontFace,private scalar:number){this.high=face.cmapCount;if(!Number.isInteger(scalar)||scalar<0||scalar>0x10ffff||scalar>=0xd800&&scalar<=0xdfff)throw Error("Invalid Unicode font scalar");}
+ private face:FontFace;private scalar:number;
+ constructor(face:FontFace,scalar:number){this.face=face;this.scalar=scalar;this.high=face.cmapCount;if(!Number.isInteger(scalar)||scalar<0||scalar>0x10ffff||scalar>=0xd800&&scalar<=0xdfff)throw Error("Invalid Unicode font scalar");}
  step(work:RetainedWorkLedger):boolean{if(!work.canStep())return false;validateFontSource(this.face);if(this.done)return true;const f=this.face,r=new FontReader(f.bytes,f.cmap.offset,f.cmap.offset+f.cmap.length);if(this.low===this.high){this.done=true;return true;}const at=Math.floor((this.low+this.high)/2),base=f.cmapOffset;if(f.cmapFormat===12){const from=r.u32(base+16+at*12),to=r.u32(base+20+at*12);if(this.scalar<from)this.high=at;else if(this.scalar>to)this.low=at+1;else{this.glyph=r.u32(base+24+at*12)+this.scalar-from;this.done=true;}}else{if(this.scalar>65535){this.done=true;return true;}const count=f.cmapCount,end=r.u16(base+14+at*2),start=r.u16(base+16+count*2+at*2);if(this.scalar<start)this.high=at;else if(this.scalar>end)this.low=at+1;else{const delta=r.i16(base+16+count*4+at*2),word=base+16+count*6+at*2,offset=r.u16(word);this.glyph=offset?r.u16(word+offset+(this.scalar-start)*2):(this.scalar+delta)&65535;if(offset&&this.glyph!==0)this.glyph=(this.glyph+delta)&65535;this.done=true;}}if(this.done&&this.glyph>=f.glyphs)throw Error("Unicode mapping exceeds font glyph authority");return this.done;}
  result():number{if(!this.done)throw Error("Unicode font mapping incomplete");return this.glyph;}
 }

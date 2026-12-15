@@ -192,7 +192,7 @@ test("the pause counts once per worker: after it was spent no second pause start
 
 test("a worker ended from outside is restarted at the same size when the host has recovered, and cut smaller only while the host is short",async()=>{
  const run=async(available:number,pressure:string)=>{
-  const keys:string[]=[],{pool,workers}=harness({observed:()=>4200,availableMegabytes:available,pressure:()=>pressure,levels:6});
+  const keys:string[]=[],{pool,workers}=harness({observed:()=>1800,availableMegabytes:available,pressure:()=>pressure,levels:6});
   const running=pool.run({root:"/tmp/plan-guard"},{onProgress:(_ms:number,detail:any)=>{if(detail?.decision?.key)keys.push(detail.decision.key);}}).then(()=>undefined,error=>error);
   for(let tries=0;workers.length<1&&tries<200;tries++)await wait(10);
   await wait(60);

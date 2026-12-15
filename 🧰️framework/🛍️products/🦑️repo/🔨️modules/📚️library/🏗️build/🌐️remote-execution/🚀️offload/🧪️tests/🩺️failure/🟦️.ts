@@ -1,6 +1,7 @@
 import {expect,test} from "bun:test";
 import {GRPC_CODES_V1} from "../../../📡️wire/🚪️grpc/🟦️.ts";
-import {classifyOffloadExitV1,classifyOffloadStatusV1,offloadIncompleteDetailV1,OFFLOAD_REFUSAL_PREFIX_V1} from "../../🩺️failure/🟦️.ts";
+import {RemoteExecutionContentErrorV1} from "../../../🗄️content/🟦️.ts";
+import {classifyOffloadExitV1,classifyOffloadStatusV1,offloadIncompleteDetailV1,offloadReasonOfErrorV1,OFFLOAD_REFUSAL_PREFIX_V1} from "../../🩺️failure/🟦️.ts";
 
 const diagnostic=(code:string|null,level="error")=>JSON.stringify({$message_type:"diagnostic",message:"m",code:code===null?null:{code,explanation:null},level,spans:[],children:[],rendered:"r"});
 
@@ -82,4 +83,12 @@ test("a status that names missing blobs is read from its precondition failure de
  expect(offloadMissingBlobsV1({message:"No worker offers the platform x"})).toEqual([]);
  expect(offloadMissingBlobsV1({message:"x",details:[{type_url:"type.googleapis.com/other",value:new Uint8Array(0)}]})).toEqual([]);
  expect(classifyOffloadStatusV1({code:GRPC_CODES_V1.FAILED_PRECONDITION,message:`Missing blob ${a.hash}/5 and 3 more`})).toEqual({reason:"incomplete-inputs",transient:false});
+});
+
+test("a content store that refuses the credential (401, 403) is no-credential and falls back at once; every other failure stays infrastructure and may be offered again",()=>{
+ const refused=(status:number)=>new RemoteExecutionContentErrorV1(GRPC_CODES_V1.UNAUTHENTICATED,`Content store answered ${status} for cas/x`,undefined,status);
+ expect(offloadReasonOfErrorV1(refused(401))).toBe("no-credential");
+ expect(offloadReasonOfErrorV1(refused(403))).toBe("no-credential");
+ expect(offloadReasonOfErrorV1(refused(503))).toBe("infrastructure");
+ expect(offloadReasonOfErrorV1(Error("Content store answered 401 for cas/x"))).toBe("infrastructure");
 });

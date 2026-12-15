@@ -1,26 +1,19 @@
-# Lane DSK: worker disk collection and stale readiness beats (12/11 midday)
+# DSK: coherent disk policy of the mesh gate (14 Dec 2026)
 
 ## Done
-### Goal 2: why `ready.json` goes stale while a worker is in backoff
-Evidence: for m02, m08, m10, m14, m15, m16, m18 the replica (`phase.json`, `sidecars.json`) keeps writing but `ready.json` stops (m02 since 12/10 14:36, m16 and m15 since 00:55). `ready-wedge.json` on m02, m08, m10, m14, m18 already records "supervisor wrote nothing although the store answers and its event loop is alive: store writes are wedged". Cause, in `createReadyStatusV1` (`🚦️ready/🟦️.ts`):
-1. `write()` set `written=now()` before it asked `storeGateV1.open(store)`. When the gate answered "unknown" the write was dropped silently and still used up the 30 s heartbeat slot.
-2. The gate verdict lives 30 s and is renewed only by a call to `open()` older than 15 s. A quiet worker (backoff, waiting, refreshing) calls `open()` only from `write()`, i.e. once per 30 s heartbeat. The verdict is then about 30 s old, expires, the write is skipped, and the next try is 30 s later again: a self-sustaining wedge with a live event loop.
-3. `heartbeat()` wrote only for `waiting` with refusal `disk-collecting` or `disk-unfit`, although the silence judge counts every `waiting` as owing a beat (so memory-low or replica-catching-up waits went "silent" after 90 s).
-4. A write dropped by the gate while the state is `ready` was never retried.
-Fix: the gate is checked before `written` moves; a skipped write sets `pending` and the next beat (10 s liveness timer) retries it in any state; `heartbeat()` keeps the gate verdict warm (`storeGateV1.access`) on every tick; every `running/backoff/waiting` state owes a beat, matching `readySidecarSilenceV1`.
+All in `🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/` (schema `🧬️schema/🔣️.json`, `🟨️.mjs`, `🟨️.d.mts`, tests `🧪️tests/🟦️.ts`).
 
-### Goal 1: why the worker's own collection reclaims nothing
-Evidence (`collect-last.json`, `partitions.json`): m11 holds 17.34 GiB in ONE folder, `.🧬semio/.../26/11/20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/🗑️generated`. Its ticket is `open`, and the ticket-output collector (row `ticket-output`, priority 66) refuses every open ticket "whatever the pressure". m02 and m13 show the same kept reason `open-ticket`. Fix: `decideLocalOutputRemovalV1` now allows an open ticket's `🗑️generated` folder only when the volume is short (pressure or a requested collection) AND the folder was idle for `abandonedOpenIdleMilliseconds` (7 days, new policy value in `🧼️workspace-cleanup/🏠️local-outputs/🧬️schema`). Unknown tickets, holders, tracked files and live writers (the ownership guard) still refuse. Oracle (`🐍️.py`) and fixture updated; the property test no longer claims "never".
-
-Other findings for `freed 0 B` (not code defects in the collector, tree faults of the workers, other lanes):
-- m08: `repo cache gc` died with `undefined ... rules.bulkyChildren`: the worker ran a partly replicated tree (the schema in the tree now has `bulkyChildren`).
-- m17: missing `🏛️sealed/🚦️trampoline/🛟️fallback/🟨️.mjs`; m06: tool registry/Cargo home incomplete; m16: `cache gc` exit 1 (run `20261210T234920429Z-24902-rskyij`). All are "replica behind" symptoms.
-- m02, m12, m15, m18: `oversize-image-remains`: the `dependencies` image is held by a live link of the checkout, and `rust` is retired only when idle.
+1. One floor. `disk.imageFloorBytes` (16.1 GiB, below the 24 GiB gate floor) is deleted. The policy declares `reclaimTriggerMarginBytes` (4 GiB) and `reclaimTargetMarginBytes` (8 GiB); `meshReclaimV1(floor)` derives `trigger = floor + 4 GiB` and `target = floor + 8 GiB` from `disk.floorBytes` (or the floor a caller passes), so the reclaim threshold can never again sit below the gate floor. `collect` retires images (least recently written first; never held, open, nested-open, detach-refused or recently written ones) whenever free < trigger, until free >= target. The cheap tiers 1-4 also run until target. `reached` still means free >= floor. The unreachable blocked reason `above-image-floor` is removed from the schema (with trigger > floor it could never occur while not reached).
+2. Stale worktree-cache is collectable (tier 6, `worktree-cache`), driven by the existing cache ledger (`⚡️caching/💾️storage/🧾️ledger/🔣️policy.json`, the policy `repo cache gc` sweeps by; its path is `disk.cacheLedger`), not a new eviction list. Only `native` areas of kind `tree` with a `collect` rule and `quiet` or `pid` custody are touched (scratch, command, semio, test-sandbox, boot-recovery). An entry goes only if nothing inside it was written within max(unusedAge, quiet), its pid owner is dead (entries without a pid in the name are kept, live pids kept), and for `mounts` guards it is no mounted volume. `lease` and `sqlite` custody, partitions/control (`b`, `f`), `unusedAgeMs: null`, and paths with `..` are never touched. Runs only below the trigger and only when the ledger is readable.
+3. Census fix (honest numbers): the `worktree-cache` census excluded neither the image files nor `f`, so its 55.5 GiB on m12 double counted the 43.4 GiB of build images (and replica-state 2.6 GiB). `meshTreeSizeV1` skip now also covers files; worktree-cache skips images and `f`. The real remainder on m12 is probably around 10 GiB, not 55; the ledger trees are small by budget (<= 512 MiB each), so the images (43 GiB) are what frees m12.
+4. Progress and cancel: each step appends a `step` line (bytes, files, free) to `<mesh>/collect.jsonl`, each removed ledger entry a `ledger-removed` line; `<mesh>/collect.cancel` (or `ports.cancelled`) ends the run between tiers, images and entries; result carries `cancelled: true`.
 
 ## Verified by
-`repo test-file` on `🧪️tests/💓️liveness/🟦️.ts` (4 pass, incl. a new gate-skip test), `🏠️local-outputs/🧪️tests/🟦️.ts` (10 pass, with the Python oracle), `🧹️ticket-generated/🧪️tests/🟦️.ts` (17 pass).
+- `repo test-file` on the mesh tests: 31 pass, 0 fail (4 new: derivation law with no `imageFloorBytes`; image retirement between floor and trigger, stop at target, held and quiet images kept, no action at trigger; ledger trees: dead-pid/old removed, live pid, no-pid name, young, recent write inside, lease, sqlite, `b/`, `f/`, null-age, `../` kept; cancellation). Census test updated.
+- `repo typecheck --no-importers` of the tests and `.d.mts`: 0 errors; 4 pre-existing declaration drifts (meshDaemonFactsV1, meshDiskPlanV1, meshDiskStuckV1, meshTreeSizeV1 not declared), not mine.
+- Not run on a real m12 (no gate verb used; flight rules, and the sidecar change is not installed).
 
 ## Not done
-- No install: workers run old code until INSTALL (ready sidecar + `repo` for the collector). Not verified on a real worker.
-- m16 (0.5 GiB) may hold no open-ticket output, so this fix may not free it; its `cache gc` fails on a broken tree first.
-- The state of `disk-watermark.json` on workers is local and not visible in the store, so I could not tell whether the hard watermark controller ran there.
+- Not installed: workers run the old sidecar until the mesh sidecar (`🟨️.mjs`) is provisioned/adopted. After that, `collect` on m12 should retire its images down to 32 GiB free and make it liftable (>= 24 GiB).
+- `lease`/`sqlite` custody trees are never collected here (cannot prove unheld without the repo binary); the unit-cache `repo cache gc` stays the owner of partition contents.
+- Rust twin not involved (no floor in `🦀️.rs`).

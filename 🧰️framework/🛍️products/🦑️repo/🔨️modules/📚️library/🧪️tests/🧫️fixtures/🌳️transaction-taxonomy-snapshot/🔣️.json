@@ -6568,23 +6568,6 @@
         "ticket-month"
       ]
     },
-    "ticket-important": {
-      "emoji": "📌️",
-      "slugPattern": "^important$",
-      "allowEmojiOnly": false,
-      "inferWithoutEmoji": false,
-      "projectionOnly": true
-    },
-    "ticket-important-history": {
-      "emoji": "📓️",
-      "slugPattern": "^important$",
-      "allowEmojiOnly": false,
-      "parentKindIds": [
-        "ticket-slug"
-      ],
-      "inferWithoutEmoji": false,
-      "projectionOnly": true
-    },
     "owner-license": {
       "emoji": "⚖️",
       "slugPattern": "^license$",
@@ -13267,7 +13250,6 @@
         "🆕️create",
         "🌲️stream-tree",
         "🐙️issue-sync",
-        "💾️important",
         "📐️file-scope",
         "🔀️diff",
         "🔍️query",
@@ -19166,48 +19148,6 @@
       "sourceFilename": "ticket.md",
       "destinationFilename": "📝️.md",
       "rationaleRule": "ticket-document-primary-markdown-v1"
-    },
-    "ticket-important-history-markdown-v1": {
-      "contractKind": "owner-optional-sibling-manifest-file",
-      "ownerFixedDirectoryContractId": "ticket-slug",
-      "optionalSiblingFixedFilenameContractId": "ticket-manifest",
-      "manifestAdapter": "json",
-      "manifestStatusLocation": "status",
-      "sourceFileKindId": "markdown",
-      "sourceFilename": "📌️important.md",
-      "destinationDirectoryKindId": "ticket-important-history",
-      "destinationDirectoryName": "📓️important",
-      "destinationFilename": "📝️.md",
-      "admittedDispositions": [
-        "closed-nonzero",
-        "invalid-manifest",
-        "missing-manifest"
-      ],
-      "rationaleRule": "ticket-important-history-markdown-v1"
-    },
-    "ticket-important-markdown-v1": {
-      "contractKind": "owner-sibling-manifest-file",
-      "ownerFixedDirectoryContractId": "ticket-slug",
-      "requiredSiblingFixedFilenameContractId": "ticket-manifest",
-      "manifestAdapter": "json",
-      "manifestStatusLocation": "status",
-      "allowedStatuses": [
-        "closed",
-        "open"
-      ],
-      "sourceFileKindId": "markdown",
-      "sourceFilename": "📌️important.md",
-      "destinationDirectoryKindId": "ticket-important",
-      "destinationDirectoryName": "📌️important",
-      "destinationFilename": "📝️.md",
-      "emptyContentRule": "zero-byte",
-      "statusDispositions": {
-        "open": "project",
-        "closed-empty": "remove",
-        "closed-nonempty": "problem",
-        "invalid": "problem"
-      },
-      "rationaleRule": "ticket-important-markdown-projection-v1"
     }
   },
   "semanticPathProjectionReferenceConsumerContracts": {

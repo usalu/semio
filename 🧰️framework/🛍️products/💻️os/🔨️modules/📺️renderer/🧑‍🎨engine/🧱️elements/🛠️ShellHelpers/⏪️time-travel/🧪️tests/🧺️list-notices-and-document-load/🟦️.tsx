@@ -157,8 +157,15 @@ describe("⏹️ a whole-document load shows its progress in the history body an
 
   it("tells a cancelled load — the caller's or the program's own — from a failed one", () => {
     const aborted = new AbortController();
-    aborted.abort(new Error("person cancelled"));
-    expect([documentLoadCancelledV1(new DOMException("cancelled", "AbortError")), documentLoadCancelledV1(new Error("person cancelled"), aborted.signal), documentLoadCancelledV1(new Error("malformed archive")), documentLoadCancelledV1(new DOMException("timeout", "TimeoutError"), new AbortController().signal)]).toEqual([true, true, false, false]);
+    const reason = new Error("person cancelled");
+    aborted.abort(reason);
+    expect([
+      documentLoadCancelledV1(new DOMException("cancelled", "AbortError")),
+      documentLoadCancelledV1(reason, aborted.signal),
+      documentLoadCancelledV1(new Error("person cancelled"), aborted.signal),
+      documentLoadCancelledV1(new Error("malformed archive")),
+      documentLoadCancelledV1(new DOMException("timeout", "TimeoutError"), new AbortController().signal),
+    ]).toEqual([true, true, false, false, false]);
   });
 });
 //#endregion ⏹️DocumentLoad

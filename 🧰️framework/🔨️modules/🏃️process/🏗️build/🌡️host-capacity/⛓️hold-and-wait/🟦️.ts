@@ -9,7 +9,10 @@ export type HostHoldAndWaitVerdictV1=Readonly<{kind:"none"}>|Readonly<{kind:"pre
 
 const none:HostHoldAndWaitVerdictV1=Object.freeze({kind:"none"});
 const needOf=(request:HostRequestV1):number=>request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes;
-const priorityOf=(grant:HostGrantV1):number=>(grant.priority??(grant.operation==="command"?"batch":"interactive"))==="batch"?0:1;
+/** 🥇️ The order in which hold-and-wait takes grants back: `speculative` work first (-1), then `batch` (0), then every other class (1); within a class the youngest grant goes first. A pure function that every language ports as written.
+ * @see ../🧪️tests/🧗️ladder/🐍️.py */
+export const hostVictimRankV1=(grant:Pick<HostGrantV1,"priority"|"operation">):number=>{const priority=grant.priority??(grant.operation==="command"?"batch":"interactive");return priority==="speculative"?-1:priority==="batch"?0:1;};
+const priorityOf=hostVictimRankV1;
 const heldOf=(policy:HostCapacityPolicyV1,grant:HostGrantV1,nowMs:number):number=>grant.observedMegabytes===null?grant.retainReservation===true?chargedHostMegabytesV1(policy,grant,nowMs):grant.reservedMegabytes:grant.retainReservation===true?Math.max(chargedHostMegabytesV1(policy,grant,nowMs),grant.observedMegabytes):nowMs-(grant.resumedAtMs??grant.admittedAtMs)<(grant.rampMilliseconds??policy.memory.rampMilliseconds)?Math.max(grant.reservedMegabytes,grant.observedMegabytes):grant.observedMegabytes;
 
 /** 🧲️ The live grant a waiting request keeps from progressing: the grant whose work it grows beside it (label `unit-growth:<grant id>`, `hostGrowthOfV1`) or the grant it grows in place (an upgrade request carries the id of its own live grant, as the graph plan of a slice worker does that asks for more memory in the very grant it holds: it waits behind memory that only it could return), `undefined` for every request that starts new work or whose grant is lent.
@@ -45,9 +48,18 @@ export function hostPossibleMegabytesV1(policy:HostCapacityPolicyV1,host:Pick<Ho
  return Object.freeze({floorMegabytes:floor,possibleMegabytes:Math.max(0,Math.min(drained-floor,Math.floor(Math.max(0,host.totalMegabytes-floor)*policy.memory.budgetBasisPoints/10000))),foreignMegabytes:Math.max(0,host.totalMegabytes-drained)});
 }
 
-/** 🎯️ The least memory a request must get to run at all: its reduced floor, else its declared minimum, never below the policy minimum a reduced start needs. A request without a declared minimum can always start reduced, so only a host below the policy minimum is out of reach for it. */
-export function hostLeastMegabytesV1(policy:HostCapacityPolicyV1,request:Pick<HostRequestV1,"minimumMegabytes"|"floorMegabytes">):number{
- return Math.max(policy.estimates.minimumMegabytes,request.floorMegabytes??request.minimumMegabytes??0);
+/** ⏲️ Whether a growth that waited past its deadline can never be served while resident services run: its least need (`minimumMegabytes`) exceeds what this host could give out without the memory the `interactive-service` grants hold (`possibleMegabytes`, their resident `serviceMegabytes` left out) yet fits with it. Waiting longer cannot help (a service never ends by itself), so the answer is `refuse`; before the deadline, or when the services are not what keeps it from its least (it fits without them, or no host state serves it at all and the unreachable rule decides), the answer is `wait`. A pure function that every language ports as written.
+ * @see ../🧪️tests/🛟️capacity-starvation/🟦️.ts */
+export function hostGrowthPastDeadlineV1(policy:HostCapacityPolicyV1,facts:Readonly<{waitedMilliseconds:number;minimumMegabytes:number;host:Pick<HostSampleV1,"totalMegabytes"|"availableMegabytes">;ledger:readonly HostGrantV1[];deadlineMilliseconds:number}>):Readonly<{verdict:"wait"|"refuse";possibleMegabytes:number;serviceMegabytes:number}>{
+ const services=facts.ledger.filter(grant=>grant.operation==="interactive-service"&&grant.lentSinceMs===undefined),serviceMegabytes=services.reduce((sum,grant)=>sum+(grant.observedMegabytes??grant.reservedMegabytes),0);
+ const possibleMegabytes=hostPossibleMegabytesV1(policy,facts.host,facts.ledger.filter(grant=>!services.includes(grant))).possibleMegabytes;
+ const blocked=facts.waitedMilliseconds>=facts.deadlineMilliseconds&&facts.minimumMegabytes>possibleMegabytes&&facts.minimumMegabytes<=possibleMegabytes+serviceMegabytes;
+ return Object.freeze({verdict:blocked?"refuse":"wait",possibleMegabytes,serviceMegabytes});
+}
+
+/** 🎯️ The least memory a request must get to run at all: its reduced floor, else its declared minimum, else its fixed memory plus the memory of its least jobs (a request that declares no minimum cannot start below what its least jobs need), never below the policy minimum a reduced start needs. A host that can never give out that much cannot serve the request, however long it waits. A pure function that every language ports as written. */
+export function hostLeastMegabytesV1(policy:HostCapacityPolicyV1,request:Pick<HostRequestV1,"minimumMegabytes"|"floorMegabytes"|"fixedMegabytes"|"minimumJobs"|"perJobMegabytes">):number{
+ return Math.max(policy.estimates.minimumMegabytes,request.floorMegabytes??request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes);
 }
 
 /** 🚧️ Starts, keeps or ends the timer of an unreachable request: the moment since which its least need exceeded everything the host could give out, `undefined` once it fits again, so memory that other applications give back for a moment restarts the count. */

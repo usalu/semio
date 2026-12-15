@@ -189,7 +189,9 @@ export class SiteStore {
   #mode: "durable" | "volatile";
   readonly #listeners = new Set<() => void>();
   readonly #log: SiteEvent[] = [];
-  constructor(readonly storage: StorageArea, durable: boolean) {
+  readonly storage: StorageArea;
+  constructor(storage: StorageArea, durable: boolean) {
+    this.storage = storage;
     this.#mode = durable ? "durable" : "volatile";
     this.#state = this.#read() ?? INITIAL_STATE;
   }

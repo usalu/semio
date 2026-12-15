@@ -1,0 +1,261 @@
+[
+ {
+  "name": "one workspace is checked in full with the defaults",
+  "args": [
+   "check",
+   "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=prototype",
+   "--",
+   "check",
+   "--keep-going",
+   "--lib",
+   "--bins",
+   "--tests",
+   "--manifest-path",
+   "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.toml"
+  ]
+ },
+ {
+  "name": "a trailing slash is the same workspace",
+  "args": [
+   "check",
+   "ws/leaf/"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=prototype",
+   "--",
+   "check",
+   "--keep-going",
+   "--lib",
+   "--bins",
+   "--tests",
+   "--manifest-path",
+   "ws/leaf/Cargo.toml"
+  ]
+ },
+ {
+  "name": "the root workspace",
+  "args": [
+   "check",
+   "."
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=prototype",
+   "--",
+   "check",
+   "--keep-going",
+   "--lib",
+   "--bins",
+   "--tests",
+   "--manifest-path",
+   "./Cargo.toml"
+  ]
+ },
+ {
+  "name": "one switch only",
+  "args": [
+   "check",
+   "--lib",
+   "ws/leaf"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=prototype",
+   "--",
+   "check",
+   "--keep-going",
+   "--lib",
+   "--manifest-path",
+   "ws/leaf/Cargo.toml"
+  ]
+ },
+ {
+  "name": "switches keep their declared order whatever order they come in",
+  "args": [
+   "check",
+   "--tests",
+   "--lib",
+   "ws/leaf"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=prototype",
+   "--",
+   "check",
+   "--keep-going",
+   "--lib",
+   "--tests",
+   "--manifest-path",
+   "ws/leaf/Cargo.toml"
+  ]
+ },
+ {
+  "name": "the configuration with an equals sign",
+  "args": [
+   "check",
+   "--configuration=release",
+   "ws/leaf"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=release",
+   "--",
+   "check",
+   "--keep-going",
+   "--lib",
+   "--bins",
+   "--tests",
+   "--manifest-path",
+   "ws/leaf/Cargo.toml"
+  ]
+ },
+ {
+  "name": "the configuration as a separate word",
+  "args": [
+   "check",
+   "--configuration",
+   "release",
+   "--bins",
+   "ws/leaf"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=release",
+   "--",
+   "check",
+   "--keep-going",
+   "--bins",
+   "--manifest-path",
+   "ws/leaf/Cargo.toml"
+  ]
+ },
+ {
+  "name": "the workspace may come first",
+  "args": [
+   "check",
+   "ws/leaf",
+   "--lib"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=prototype",
+   "--",
+   "check",
+   "--keep-going",
+   "--lib",
+   "--manifest-path",
+   "ws/leaf/Cargo.toml"
+  ]
+ },
+ {
+  "name": "another first word is no check",
+  "args": [
+   "test",
+   "ws/leaf"
+  ],
+  "expand": null
+ },
+ {
+  "name": "no workspace",
+  "args": [
+   "check",
+   "--lib"
+  ],
+  "expand": null
+ },
+ {
+  "name": "two workspaces",
+  "args": [
+   "check",
+   "a",
+   "b"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a workspace outside the checkout",
+  "args": [
+   "check",
+   "../outside"
+  ],
+  "expand": null
+ },
+ {
+  "name": "an absolute workspace",
+  "args": [
+   "check",
+   "/abs/ws"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a dot-dot part inside",
+  "args": [
+   "check",
+   "a/../b"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a repeated switch",
+  "args": [
+   "check",
+   "--lib",
+   "--lib",
+   "ws"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a repeated configuration",
+  "args": [
+   "check",
+   "--configuration=release",
+   "--configuration=prototype",
+   "ws"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a switch with a value",
+  "args": [
+   "check",
+   "--lib=1",
+   "ws"
+  ],
+  "expand": null
+ },
+ {
+  "name": "an unknown option",
+  "args": [
+   "check",
+   "--release",
+   "ws"
+  ],
+  "expand": null
+ },
+ {
+  "name": "an empty configuration",
+  "args": [
+   "check",
+   "--configuration=",
+   "ws"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a configuration that is an option",
+  "args": [
+   "check",
+   "--configuration",
+   "--lib",
+   "ws"
+  ],
+  "expand": null
+ }
+]

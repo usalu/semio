@@ -10,7 +10,8 @@ export class ToolRunProgressClone {
  private phase=0;
  private output:(ToolRunProgress&{counters:ToolRunCounter[],steps:ToolRunStep[]})|undefined;
  private cancelled=false;
- constructor(readonly original:ToolRunProgress){}
+ readonly original:ToolRunProgress;
+ constructor(original:ToolRunProgress){this.original=original;}
  get complete(){return this.phase===3&&!this.cancelled;}
  get retained(){return this.counters.length>0||this.steps.length>0||this.step!==undefined||this.output!==undefined||this.phase!==4;}
  cancel(){this.cancelled=true;}

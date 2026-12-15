@@ -11,7 +11,7 @@ export interface PngTextChunk {keyword:string;value:string;compressed:boolean;ki
 export interface PngAncillaryChunk {kind:[number,number,number,number];data:number[];afterRaster:boolean;}
 export interface PngImage {width:number;height:number;bitDepth:1|2|4|8|16;colorType:PngColorType;interlace:boolean;samples:number[];palette:PngRgb[]|null;transparency:PngTransparency|null;gamma:number|null;chromaticities:PngChromaticities|null;srgb:PngSrgbIntent|null;physicalDims:PngPhysicalDims|null;timestamp:PngTimestamp|null;background:PngBackground|null;textChunks:PngTextChunk[];ancillaryChunks:PngAncillaryChunk[];}
 export interface PngSnapshot {schema:"stdio.png";image:PngImage;}
-export class stdioPng12AnySnapshotGuardRefusal extends Error {constructor(readonly at:string,readonly why:string){super(`${at}: ${why}`);}}
+export class stdioPng12AnySnapshotGuardRefusal extends Error {readonly at:string;readonly why:string;constructor(at:string,why:string){super(`${at}: ${why}`);this.at=at;this.why=why;}}
 const reject=(at:string,why:string):never=>{throw new stdioPng12AnySnapshotGuardRefusal(at,why);};
 type Guard=(v:unknown,at:string)=>unknown;
 const integer=(minimum:number,maximum:number):Guard=>(v,at)=>Number.isSafeInteger(v)&&Number(v)>=minimum&&Number(v)<=maximum?v:reject(at,"integer outside owned range");

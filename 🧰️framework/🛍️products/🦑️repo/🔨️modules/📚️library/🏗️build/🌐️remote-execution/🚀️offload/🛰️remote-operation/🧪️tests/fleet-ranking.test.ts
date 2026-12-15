@@ -94,3 +94,15 @@ test("incomplete named observations retain the reader path and cause in each sel
   expect(outcome.fault.de).not.toContain(row.en);
  }
 });
+
+test("an empty placement names, in both languages, what each worker that could not be used says about itself",async()=>{
+ const {runRemoteOperationV1}=await import("../🔌️client/🟦️.ts");
+ const refused=async()=>({en:": g1-m12 working in stage native 1/5; g1-m14 working in stage native 1/5: its previous attempt failed with: error: boom",de:": g1-m12 working in Stufe native 1/5; g1-m14 working in Stufe native 1/5: sein voriger Versuch scheiterte mit: error: boom"});
+ const ask=(target:unknown,language:"en"|"de",replica:object)=>runRemoteOperationV1({root:"/none",memoRoot:"/none",environment:{},id:"leases status",arguments:{},target:target as never,platform:"darwin-arm64",language,budget:{seconds:15,memoryMegabytes:256},ports:{replica,load:async()=>undefined,openSession:async()=>{throw Error("empty placement attempted a session");}} as never});
+ const base={origin:"requester",cut:async()=>({}),peers:async()=>[]};
+ const any={kind:"any",capability:"doctor",headroomMegabytes:256};
+ expect(await ask(any,"en",{...base,refused})).toMatchObject({kind:"fault",fault:{code:"worker-checkout-unavailable",en:"no ready checkout candidate for darwin-arm64: g1-m12 working in stage native 1/5; g1-m14 working in stage native 1/5: its previous attempt failed with: error: boom"}});
+ expect(await ask({kind:"worker",name:"g1-m12"},"de",{...base,refused})).toMatchObject({kind:"fault",fault:{code:"worker-checkout-unavailable",de:expect.stringContaining("g1-m12 working in Stufe native 1/5")}});
+ expect(await ask(any,"en",base)).toMatchObject({kind:"fault",fault:{code:"worker-checkout-unavailable",en:"no ready checkout candidate for darwin-arm64"}});
+ expect(await ask(any,"en",{...base,refused:async()=>{throw Error("store unreadable");}})).toMatchObject({kind:"fault",fault:{en:"no ready checkout candidate for darwin-arm64"}});
+});

@@ -31,6 +31,12 @@ fn stable_reservation(row: &Value, owner: &Value) -> bool {
         && (row.get("lentSinceMs").is_none() || lends(owner) && owner.get("lentSinceMs").is_none())
 }
 
+/// 🍽️ Whether a grant may be marked serving now: a resident service that is neither lent nor serving yet.
+/// @see ../🧪️tests/🍽️serve-marker/🔣️.json
+pub fn may_serve(grant: &Value) -> bool {
+    grant["operation"] == "interactive-service" && grant.get("lentSinceMs").is_none() && grant.get("servingSinceMs").is_none()
+}
+
 fn lends(owner: &Value) -> bool { owner["retainReservation"] == true && owner.get("rebuildScopeMode").is_none() }
 
 fn grant_plan_agrees(plan:&Value,grant:&Value) -> bool {
@@ -116,8 +122,13 @@ fn current(row: &Value, modified: SystemTime, observed: HolderSample, stale: Dur
 /// 🌳 Samples the pressure-accounted union of the grant owner and its physically registered roots.
 pub type AttachmentMeter = fn(HolderSample, &[super::GrantProcessAttachment], &dyn Fn() -> bool) -> Option<u64>;
 
+/// 🔨️ Whether the host carries the whole reservation of a serving grant again: the grant row (ladder merged), every live grant row including it, the waiters and the time. The holder asks it at each heartbeat while a rebuild marker waits.
+/// @see ../🧪️tests/🔨️rebuild-wait/🔣️.json
+#[derive(Clone)]
+pub struct RebuildPort { pub carries: std::sync::Arc<dyn Fn(&Value, &[Value], &[Value], u64) -> bool + Send + Sync> }
+
 /// ⏱️ The existing gate owner's polling and heartbeat schedule.
-pub struct MonitorPolicy { heartbeat: Duration, poll: Duration, stale: Duration, lock_wait: Duration, custody_lost: Duration, lend_after: Option<Duration>, table: fn() -> Option<super::holder_lend::Children>, idle: Option<IdleRelease> }
+pub struct MonitorPolicy { heartbeat: Duration, poll: Duration, stale: Duration, lock_wait: Duration, custody_lost: Duration, lend_after: Option<Duration>, table: fn() -> Option<super::holder_lend::Children>, idle: Option<IdleRelease>, rebuild: Option<RebuildPort> }
 
 /// ♻️ How the holder gives back an orphaned empty grant at its heartbeat: it keeps the idle clocks of its own row (`lowSinceMs` while its tree holds under `observed_basis_points`, from then on under `release_basis_points`; `childlessSinceMs` while no child and no attached root runs), and releases the row when `reclaimable` says the ledger would take it back and its own process used less than `busy_basis_points` of one core since the last heartbeat. `released` is told about every release.
 /// @see ../../../../📏️decision/🦀️.rs (`reclaim`)
@@ -136,12 +147,15 @@ impl MonitorPolicy {
         if heartbeat.is_zero() || poll.is_zero() || lock_wait.is_zero() || heartbeat >= stale || poll > stale || lock_wait > stale || custody_lost < lock_wait || custody_lost > stale
             || [heartbeat, poll, stale, lock_wait, custody_lost].iter().any(|duration| Instant::now().checked_add(*duration).is_none())
         { return Err(io::ErrorKind::InvalidInput.into()); }
-        Ok(Self { heartbeat, poll, stale, lock_wait, custody_lost, lend_after: None, table: super::holder_lend::children_table, idle: None })
+        Ok(Self { heartbeat, poll, stale, lock_wait, custody_lost, lend_after: None, table: super::holder_lend::children_table, idle: None, rebuild: None })
     }
 
     /// 🌳️ Reads the process table through another source (a law pins the tree of the holder without the other children of its process).
     #[cfg(test)]
     pub(crate) fn with_process_table(self, table: fn() -> Option<super::holder_lend::Children>) -> Self { Self { table, ..self } }
+
+    /// 🔨️ Lets the holder of a serving grant answer the `<id>.rebuild` marker: the grant stops serving once the host carries its whole reservation again (see `RebuildPort`); without it the marker stays unanswered.
+    pub fn with_rebuild_port(self, rebuild: RebuildPort) -> Self { Self { rebuild: Some(rebuild), ..self } }
 
     /// ♻️ Lets the holder release its own orphaned empty grant at a heartbeat (see `IdleRelease`); without it only the ledger reclaims one.
     pub fn with_idle_release(self, idle: IdleRelease) -> Self { Self { idle: Some(idle), ..self } }
@@ -385,6 +399,8 @@ impl AdmissionReceipt {
                     let observed = observation.observed_megabytes.filter(|_| !overlapping);
                     released = self.tend_idle(idle, policy, &transaction, &next, observed, attached, observation.now_ms, pid)?;
                 }
+                self.tend_serving(&transaction, &next, observation.now_ms)?;
+                if let Some(port) = &policy.rebuild { self.tend_rebuilding(&transaction, &next, observation.now_ms, port)?; }
             }
             self.anchor.verify()?;
             if let Some(judged) = &released {
@@ -426,6 +442,75 @@ impl AdmissionReceipt {
         let mut judged = next.clone();
         judged.as_object_mut().expect("grant row").extend(stats.as_object().expect("stats").clone());
         Ok((!busy && (idle.reclaimable)(&judged, now)).then_some(judged))
+    }
+
+    /// 🍽️ Answers the `<id>.serve` marker of a resident service: the marker is removed and, when the grant may serve, `servingSinceMs` joins its `<id>.ladder` sidecar (schema `GrantLadder`), from which the ledger charges what the service measurably holds.
+    /// @see ../🧪️tests/🍽️serve-marker/🔣️.json
+    fn tend_serving(&self, transaction: &LedgerTransaction, next: &Value, now: u64) -> io::Result<()> {
+        let folder = self.anchor.root.join(&LAYOUT.grants);
+        let marker = folder.join(format!("{}{}", self.id(), protocol("serveSuffix").as_str().expect("serve suffix")));
+        if !marker.exists() { return Ok(()); }
+        let name = format!("{}{}", self.id(), protocol("ladderSuffix").as_str().expect("ladder suffix"));
+        let mut ladder = transaction.read_stamped_row(&LAYOUT.grants, &name, 4096).ok().flatten().map(|(row, _)| row).filter(Value::is_object).unwrap_or_else(|| json!({}));
+        let mut view = next.clone();
+        view.as_object_mut().expect("grant row").extend(ladder.as_object().expect("ladder").clone());
+        match fs::remove_file(&marker) { Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error), _ => {} }
+        if !may_serve(&view) { return Ok(()); }
+        ladder["servingSinceMs"] = now.into();
+        self.anchor.verify()?;
+        transaction.replace(&folder, &name, &serde_json::to_vec(&ladder).map_err(io::Error::other)?)
+    }
+
+    /// 🧗️ The ladder sidecar and the row priority of a grant of this request: a speculative grant keeps `batch` in its row, the class and the pausable flag go beside it (the twin of `splitHostGrantLadderV1`).
+    /// @see ../🧪️tests/🧗️declare-ladder/🔣️.json
+    pub fn declared_ladder(request: &Value) -> (Value, Value) {
+        let speculative = request["priority"] == "speculative";
+        let mut ladder = serde_json::json!({});
+        if speculative { ladder["priority"] = "speculative".into(); }
+        if request["pausable"] == true { ladder["pausable"] = true.into(); }
+        (if speculative { "batch".into() } else { request["priority"].clone() }, ladder)
+    }
+
+    /// 🧗️ Declares the priority ladder of the grant beside its row (`<id>.ladder`, schema `GrantLadder`): the speculative class and the pausable flag its request declared, so a row that an older process reads stays a batch grant.
+    /// @see ../🧪️tests/🧗️declare-ladder/🔣️.json
+    pub fn declare_ladder(&self, ladder: &Value, wait: Duration) -> io::Result<()> {
+        if !ladder.as_object().is_some_and(|fields| !fields.is_empty()) { return Ok(()); }
+        let until = Instant::now() + wait;
+        loop {
+            if let Some(transaction) = self.transaction()? {
+                let name = format!("{}{}", self.id(), protocol("ladderSuffix").as_str().expect("ladder suffix"));
+                self.anchor.verify()?;
+                return transaction.replace(&self.anchor.root.join(&LAYOUT.grants), &name, &serde_json::to_vec(ladder).map_err(io::Error::other)?);
+            }
+            if Instant::now() >= until { return Err(io::ErrorKind::TimedOut.into()); }
+            std::thread::sleep(Duration::from_millis(25));
+        }
+    }
+
+    /// 🔨️ Answers the `<id>.rebuild` marker of a resident service: a grant that does not serve has nothing to take back and the marker is removed; a serving grant waits (marker kept) until `port.carries` says the host holds its whole reservation, then `servingSinceMs` leaves its `<id>.ladder` sidecar and the marker is removed, so the service is charged its build memory again.
+    /// @see ../🧪️tests/🔨️rebuild-wait/🔣️.json
+    fn tend_rebuilding(&self, transaction: &LedgerTransaction, next: &Value, now: u64, port: &RebuildPort) -> io::Result<()> {
+        let folder = self.anchor.root.join(&LAYOUT.grants);
+        let marker = folder.join(format!("{}{}", self.id(), protocol("rebuildSuffix").as_str().expect("rebuild suffix")));
+        if !marker.exists() { return Ok(()); }
+        let name = format!("{}{}", self.id(), protocol("ladderSuffix").as_str().expect("ladder suffix"));
+        let mut ladder = transaction.read_stamped_row(&LAYOUT.grants, &name, 4096).ok().flatten().map(|(row, _)| row).filter(Value::is_object).unwrap_or_else(|| json!({}));
+        if ladder.get("servingSinceMs").is_some() {
+            let mut view = next.clone();
+            view.as_object_mut().expect("grant row").extend(ladder.as_object().expect("ladder").clone());
+            let roster = transaction.roster(&|| false)?;
+            let mut rows: Vec<Value> = roster.grants.into_iter().filter(|row| row["id"] != view["id"]).collect();
+            rows.push(view.clone());
+            if !(port.carries)(&view, &rows, &roster.waiters, now) { return Ok(()); }
+            ladder.as_object_mut().expect("ladder").remove("servingSinceMs");
+            self.anchor.verify()?;
+            if ladder.as_object().is_some_and(|fields| fields.is_empty()) {
+                match fs::remove_file(folder.join(&name)) { Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error), _ => {} }
+            } else {
+                transaction.replace(&folder, &name, &serde_json::to_vec(&ladder).map_err(io::Error::other)?)?;
+            }
+        }
+        match fs::remove_file(&marker) { Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error), _ => Ok(()) }
     }
 
     /// 🪶️ Withdraws a receipt that never started, using only its admitted physical identity.
@@ -620,7 +705,9 @@ impl Runtime<'_> {
     fn apply(&self, pulse: &mut Pulse, now: Instant, beat: bool) -> Option<Reservation> {
         if pulse.lost.is_some() || pulse.released { return None; }
         pulse.next = now + self.policy.poll;
-        match self.receipt.check(self.policy, self.observe, beat, pulse.revision, &|| (self.stop)().is_some()) {
+        let observed = self.receipt.check(self.policy, self.observe, beat, pulse.revision, &|| (self.stop)().is_some())
+            .or_else(|error| if error.kind() == io::ErrorKind::WouldBlock { Ok(None) } else { Err(error) });
+        match observed {
             Ok(Some(checked)) => {
                 pulse.checked = now;
                 pulse.revision = checked.revision;

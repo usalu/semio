@@ -1,0 +1,530 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🦀️.rs
+@@ -8,4 +8,7 @@
+ #[path = "../🎯️package-manifest/🦀️.rs"]
+ pub mod package_manifest;
++
++#[path = "🧭️check-route/🦀️.rs"]
++pub mod check_route;
+ 
+ pub const CONTRACT: &str = include_str!("🧬️schema/🔣️.json");
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🧪️tests/check-route-oracle.py
+@@ -0,0 +1,54 @@
++"""🧭 Independent oracle of the declared workspace check (standard library only, no code shared with the Rust route): reads the vectors file (rows with `name` and `args`, and `expand` when it has been written) and prints the expansion of every row as JSON (`null` for a row that is no check request), derived with argparse from the policy of the schema.
++usage: check-route-oracle.py [--write]   without --write prints the expansions, with --write stores them in the vectors file"""
++import argparse
++import collections
++import json
++import sys
++from pathlib import Path
++
++here = Path(__file__).parent
++policy = json.loads((here.parent / "🧬️schema" / "check-route.json").read_text(encoding="utf8"))["const"]
++vectors = here / "check-route.json"
++
++
++def expand(args):
++    if not args or args[0] != policy["verb"]:
++        return None
++    rest = args[1:]
++    names = [word.split("=", 1)[0] for word in rest if word.startswith("-")]
++    if max(collections.Counter(names).values(), default=0) > 1:
++        return None
++    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False, exit_on_error=False)
++    parser.add_argument(policy["configurationFlag"], dest="configuration")
++    for switch in policy["switches"]:
++        parser.add_argument(switch, action="store_true", dest=switch.lstrip("-"))
++    parser.add_argument("workspace", nargs="*")
++    try:
++        value, unknown = parser.parse_known_args(rest)
++    except (argparse.ArgumentError, SystemExit):
++        return None
++    configuration = value.configuration
++    if unknown or len(value.workspace) != 1 or configuration == "":
++        return None
++    for word in rest:
++        if word.startswith("-") and "=" in word and word.split("=", 1)[0] in policy["switches"]:
++            return None
++    workspace = value.workspace[0]
++    parts = workspace.rstrip("/").split("/")
++    if workspace.startswith("/") or "\\" in workspace or any(ord(char) < 32 or ord(char) == 127 for char in workspace) or any(part in ("", "..") for part in parts):
++        return None
++    chosen = [switch for switch in policy["switches"] if getattr(value, switch.lstrip("-"))] or list(policy["switches"])
++    return [
++        "--store=" + policy["store"],
++        policy["configurationFlag"] + "=" + (configuration or policy["defaultConfiguration"]),
++        policy["delimiter"], *policy["cargo"], *chosen,
++        policy["manifestFlag"], workspace.rstrip("/") + "/" + policy["manifest"],
++    ]
++
++
++rows = json.loads(vectors.read_text(encoding="utf8"))
++answers = [expand(row["args"]) for row in rows]
++if "--write" in sys.argv:
++    vectors.write_text(json.dumps([{"name": row["name"], "args": row["args"], "expand": answer} for row, answer in zip(rows, answers)], ensure_ascii=False, indent=1) + "\n", encoding="utf8")
++else:
++    print(json.dumps(answers, ensure_ascii=False))
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🧪️tests/check-route.json
+@@ -0,0 +1,261 @@
++[
++ {
++  "name": "one workspace is checked in full with the defaults",
++  "args": [
++   "check",
++   "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d"
++  ],
++  "expand": [
++   "--store=shared",
++   "--configuration=prototype",
++   "--",
++   "check",
++   "--keep-going",
++   "--lib",
++   "--bins",
++   "--tests",
++   "--manifest-path",
++   "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.toml"
++  ]
++ },
++ {
++  "name": "a trailing slash is the same workspace",
++  "args": [
++   "check",
++   "ws/leaf/"
++  ],
++  "expand": [
++   "--store=shared",
++   "--configuration=prototype",
++   "--",
++   "check",
++   "--keep-going",
++   "--lib",
++   "--bins",
++   "--tests",
++   "--manifest-path",
++   "ws/leaf/Cargo.toml"
++  ]
++ },
++ {
++  "name": "the root workspace",
++  "args": [
++   "check",
++   "."
++  ],
++  "expand": [
++   "--store=shared",
++   "--configuration=prototype",
++   "--",
++   "check",
++   "--keep-going",
++   "--lib",
++   "--bins",
++   "--tests",
++   "--manifest-path",
++   "./Cargo.toml"
++  ]
++ },
++ {
++  "name": "one switch only",
++  "args": [
++   "check",
++   "--lib",
++   "ws/leaf"
++  ],
++  "expand": [
++   "--store=shared",
++   "--configuration=prototype",
++   "--",
++   "check",
++   "--keep-going",
++   "--lib",
++   "--manifest-path",
++   "ws/leaf/Cargo.toml"
++  ]
++ },
++ {
++  "name": "switches keep their declared order whatever order they come in",
++  "args": [
++   "check",
++   "--tests",
++   "--lib",
++   "ws/leaf"
++  ],
++  "expand": [
++   "--store=shared",
++   "--configuration=prototype",
++   "--",
++   "check",
++   "--keep-going",
++   "--lib",
++   "--tests",
++   "--manifest-path",
++   "ws/leaf/Cargo.toml"
++  ]
++ },
++ {
++  "name": "the configuration with an equals sign",
++  "args": [
++   "check",
++   "--configuration=release",
++   "ws/leaf"
++  ],
++  "expand": [
++   "--store=shared",
++   "--configuration=release",
++   "--",
++   "check",
++   "--keep-going",
++   "--lib",
++   "--bins",
++   "--tests",
++   "--manifest-path",
++   "ws/leaf/Cargo.toml"
++  ]
++ },
++ {
++  "name": "the configuration as a separate word",
++  "args": [
++   "check",
++   "--configuration",
++   "release",
++   "--bins",
++   "ws/leaf"
++  ],
++  "expand": [
++   "--store=shared",
++   "--configuration=release",
++   "--",
++   "check",
++   "--keep-going",
++   "--bins",
++   "--manifest-path",
++   "ws/leaf/Cargo.toml"
++  ]
++ },
++ {
++  "name": "the workspace may come first",
++  "args": [
++   "check",
++   "ws/leaf",
++   "--lib"
++  ],
++  "expand": [
++   "--store=shared",
++   "--configuration=prototype",
++   "--",
++   "check",
++   "--keep-going",
++   "--lib",
++   "--manifest-path",
++   "ws/leaf/Cargo.toml"
++  ]
++ },
++ {
++  "name": "another first word is no check",
++  "args": [
++   "test",
++   "ws/leaf"
++  ],
++  "expand": null
++ },
++ {
++  "name": "no workspace",
++  "args": [
++   "check",
++   "--lib"
++  ],
++  "expand": null
++ },
++ {
++  "name": "two workspaces",
++  "args": [
++   "check",
++   "a",
++   "b"
++  ],
++  "expand": null
++ },
++ {
++  "name": "a workspace outside the checkout",
++  "args": [
++   "check",
++   "../outside"
++  ],
++  "expand": null
++ },
++ {
++  "name": "an absolute workspace",
++  "args": [
++   "check",
++   "/abs/ws"
++  ],
++  "expand": null
++ },
++ {
++  "name": "a dot-dot part inside",
++  "args": [
++   "check",
++   "a/../b"
++  ],
++  "expand": null
++ },
++ {
++  "name": "a repeated switch",
++  "args": [
++   "check",
++   "--lib",
++   "--lib",
++   "ws"
++  ],
++  "expand": null
++ },
++ {
++  "name": "a repeated configuration",
++  "args": [
++   "check",
++   "--configuration=release",
++   "--configuration=prototype",
++   "ws"
++  ],
++  "expand": null
++ },
++ {
++  "name": "a switch with a value",
++  "args": [
++   "check",
++   "--lib=1",
++   "ws"
++  ],
++  "expand": null
++ },
++ {
++  "name": "an unknown option",
++  "args": [
++   "check",
++   "--release",
++   "ws"
++  ],
++  "expand": null
++ },
++ {
++  "name": "an empty configuration",
++  "args": [
++   "check",
++   "--configuration=",
++   "ws"
++  ],
++  "expand": null
++ },
++ {
++  "name": "a configuration that is an option",
++  "args": [
++   "check",
++   "--configuration",
++   "--lib",
++   "ws"
++  ],
++  "expand": null
++ }
++]
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🧪️tests/check-route.test.ts
+@@ -0,0 +1,18 @@
++/** 🧭️ Contract: the vectors of the declared workspace check are exactly what the independent Python oracle derives from the schema policy, and every vector names its expansion or `null`.
++ * @see ../🧭️check-route/🦀️.rs */
++import{expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{fileURLToPath}from"node:url";
++import{requireTestToolV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import rows from"./check-route.json";
++import route from"../🧬️schema/check-route.json";
++
++test("the vectors of the workspace check equal the answers of the independent oracle",()=>{
++ const run=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./check-route-oracle.py",import.meta.url))],{encoding:"utf8"});
++ expect(run.status,run.stderr).toBe(0);
++ const answers=JSON.parse(run.stdout);
++ expect(answers.length).toBe(rows.length);
++ for(const[index,row]of rows.entries())expect(answers[index],row.name).toEqual(row.expand);
++ expect(rows.some(row=>row.expand===null)&&rows.some(row=>row.expand!==null)).toBe(true);
++ for(const row of rows)if(row.expand!==null){expect(row.expand[0]).toBe("--store="+route.const.store);expect(row.expand).toContain(route.const.delimiter);}
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🧬️schema/check-route.json
+@@ -0,0 +1,20 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "semio:repository-cargo-check-route:v1",
++  "title": "The declared workspace check of `repo cargo check`: the shorthand the fleet operation `cargo check` runs on a worker",
++  "const": {
++    "version": 1,
++    "verb": "check",
++    "store": "shared",
++    "defaultConfiguration": "prototype",
++    "configurationFlag": "--configuration",
++    "delimiter": "--",
++    "cargo": ["check", "--keep-going"],
++    "switches": ["--lib", "--bins", "--tests"],
++    "manifestFlag": "--manifest-path",
++    "manifest": "Cargo.toml"
++  },
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["version", "verb", "store", "defaultConfiguration", "configurationFlag", "delimiter", "cargo", "switches", "manifestFlag", "manifest"]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🧭️check-route/🦀️.rs
+@@ -0,0 +1,57 @@
++//! 🧭 The declared workspace check: `repo cargo check [--configuration=<c>] [--lib] [--bins] [--tests] <workspace>` is the Cargo ingress request `--store=shared --configuration=<c> -- check --keep-going <switches> --manifest-path <workspace>/Cargo.toml`, the one command the fleet operation `cargo check` runs on a worker, so a leaf workspace of the checkout is checked without any caller spelling the delimiter, the store or the manifest.
++//! @see ../🧬️schema/check-route.json
++//! @see ../🧪️tests/check-route.json
++
++use serde_json::Value;
++use std::sync::LazyLock;
++
++static ROUTE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../🧬️schema/check-route.json")).expect("check route")["const"].clone());
++
++fn text(name: &str) -> &'static str { ROUTE[name].as_str().unwrap_or_else(|| panic!("check route {name}")) }
++fn list(name: &str) -> impl Iterator<Item = &'static str> { ROUTE[name].as_array().unwrap_or_else(|| panic!("check route {name}")).iter().filter_map(Value::as_str) }
++
++/// 📍 Whether `workspace` names a directory below the checkout: relative, forward slashes, no empty, dot-dot or control part.
++fn below_checkout(workspace: &str) -> bool {
++    !workspace.starts_with('/') && !workspace.contains('\\') && !workspace.chars().any(char::is_control) && workspace.trim_end_matches('/').split('/').all(|part| !part.is_empty() && part != "..")
++}
++
++/// 🧭 The Cargo ingress request of a workspace check, `None` when `args` are no check request (another first word, an unknown or repeated option, no or several workspaces, a workspace outside the checkout): the ingress then reads them as they are. Without any of the declared switches every one of them is checked.
++pub fn expand(args: &[&str]) -> Option<Vec<String>> {
++    let (verb, rest) = args.split_first()?;
++    if *verb != text("verb") { return None; }
++    let (mut configuration, mut workspace, mut chosen): (Option<&str>, Option<&str>, Vec<&str>) = (None, None, Vec::new());
++    let mut words = rest.iter().copied();
++    while let Some(word) = words.next() {
++        let (name, value) = word.split_once('=').map_or((word, None), |(name, value)| (name, Some(value)));
++        if name == text("configurationFlag") {
++            let value = value.or_else(|| words.next()).filter(|value| !value.is_empty() && !value.starts_with('-'))?;
++            if configuration.replace(value).is_some() { return None; }
++        } else if value.is_none() && list("switches").any(|switch| switch == name) {
++            if chosen.contains(&name) { return None; }
++            chosen.push(name);
++        } else if !word.starts_with('-') && workspace.is_none() && below_checkout(word) {
++            workspace = Some(word.trim_end_matches('/'));
++        } else {
++            return None;
++        }
++    }
++    let workspace = workspace?;
++    let switches: Vec<&str> = list("switches").filter(|switch| chosen.is_empty() || chosen.contains(switch)).collect();
++    let mut request = vec![format!("{}={}", "--store", text("store")), format!("{}={}", text("configurationFlag"), configuration.unwrap_or(text("defaultConfiguration"))), text("delimiter").to_owned()];
++    request.extend(list("cargo").map(str::to_owned));
++    request.extend(switches.into_iter().map(str::to_owned));
++    request.extend([text("manifestFlag").to_owned(), format!("{workspace}/{}", text("manifest"))]);
++    Some(request)
++}
++
++#[cfg(test)]
++#[test]
++fn the_vectors_of_the_independent_oracle_are_what_the_route_expands() {
++    let rows: Vec<Value> = serde_json::from_str(include_str!("../🧪️tests/check-route.json")).expect("vectors");
++    assert!(rows.len() >= 10);
++    for row in rows {
++        let args: Vec<&str> = row["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap()).collect();
++        let expected = row["expand"].as_array().map(|words| words.iter().map(|word| word.as_str().unwrap().to_owned()).collect::<Vec<_>>());
++        assert_eq!(expand(&args), expected, "{}", row["name"]);
++    }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs
+@@ -40,4 +40,6 @@
+         return Some(2);
+     };
++    let routed = semio_framework_repo_cargo_request::check_route::expand(&tail);
++    let tail: Vec<&str> = routed.as_ref().map_or(tail, |words| words.iter().map(String::as_str).collect());
+     if crate::repo_cli::capacity_observation::contract_stale(&root) {
+         if let Some(code) = build_request::reinstall::heal(args) { return Some(code); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
+@@ -133,4 +133,22 @@
+       "operations": ["land"],
+       "description": { "en": "land: the wave named in the landings entry header (default: SEMIO_LAND_WAVE, else Landing).", "de": "land: die Welle im Kopf des Eintrags in den Landungen (Standard: SEMIO_LAND_WAVE, sonst Landing)." }
++    },
++    {
++      "name": "--lib",
++      "value": "none",
++      "operations": ["cargo"],
++      "description": { "en": "cargo check: check the library targets of the workspace (all of --lib, --bins, --tests when none is named).", "de": "cargo check: prüft die Bibliotheks-Ziele des Workspaces (alle von --lib, --bins, --tests, wenn keines genannt ist)." }
++    },
++    {
++      "name": "--bins",
++      "value": "none",
++      "operations": ["cargo"],
++      "description": { "en": "cargo check: check the binary targets of the workspace.", "de": "cargo check: prüft die Binär-Ziele des Workspaces." }
++    },
++    {
++      "name": "--tests",
++      "value": "none",
++      "operations": ["cargo"],
++      "description": { "en": "cargo check: check the test targets of the workspace.", "de": "cargo check: prüft die Test-Ziele des Workspaces." }
+     },
+     {
+@@ -1929,11 +1947,12 @@
+       "kernel": "runtime",
+       "nativeHandlers": ["cargo_request::try_run"],
++      "remote": {"verb": "check", "mode": "allowed", "execution": "command", "capability": "cargo", "memoryMegabytes": 8192, "seconds": 3600, "arguments": [{"name": "configuration", "kind": "choice", "flag": "--configuration", "values": ["prototype", "release"]}, {"name": "lib", "kind": "flag", "flag": "--lib"}, {"name": "bins", "kind": "flag", "flag": "--bins"}, {"name": "tests", "kind": "flag", "flag": "--tests"}, {"name": "workspace", "kind": "paths", "min": 1, "max": 1}]},
+       "requires": "none",
+-      "synopsis": "cargo --store=shared|isolated --configuration=prototype|release [--parallelism=<cores>] [--fresh-lane] -- <cargo subcommand> <args>",
++      "synopsis": "cargo --store=shared|isolated --configuration=prototype|release [--parallelism=<cores>] [--fresh-lane] -- <cargo subcommand> <args> | cargo check [--configuration=prototype|release] [--lib] [--bins] [--tests] <workspace>",
+       "summary": { "en": "Compile through the repository's Cargo ingress gate.", "de": "Kompiliert über das Cargo-Eingangstor des Repositorys." },
+       "dryRun": false,
+       "progress": true,
+       "cancellable": true,
+-      "flags": ["--store", "--configuration", "--parallelism", "--fresh-lane", "--capture", "--hold", "--offload"],
++      "flags": ["--store", "--configuration", "--parallelism", "--fresh-lane", "--capture", "--hold", "--offload", "--lib", "--bins", "--tests"],
+       "examples": [
+         {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json
+@@ -208,5 +208,5 @@
+     "registry": {"directory": "f/remote-operations", "maximumAgeSeconds": 172800, "watchKind": "remote-operation"},
+     "clean": {"namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "maximumNames": 32},
+-    "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "clean"],
++    "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean"],
+     "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "upload-timeout", "fleet-store-full", "unavailable", "worker-observation-missing", "worker-observation-timeout", "worker-registration-missing", "worker-registration-ambiguous", "worker-platform-invalid", "worker-checkout-unavailable", "worker-claimed"]
+   },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/🏗️build-surface.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/🏗️build-surface.json
+@@ -251,4 +251,18 @@
+         }
+       },
++      "cargo check": {
++        "kind": "execute",
++        "arguments": [
++          "configuration",
++          "lib",
++          "bins",
++          "tests",
++          "workspace"
++        ],
++        "summary": {
++          "en": "Check one Cargo workspace of the checkout (library, binaries and tests, keeping going after a failed crate) on a fleet worker, so a pass over many leaf workspaces fans out to idle workers.",
++          "de": "Prüft einen Cargo-Workspace des Checkouts (Bibliothek, Binärdateien und Tests, nach einer fehlgeschlagenen Crate weiter) auf einem Fleet-Worker, damit sich ein Durchlauf über viele Blatt-Workspaces auf freie Worker verteilt."
++        }
++      },
+       "cache gc": {
+         "kind": "query",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json
+@@ -29,4 +29,5 @@
+     "fleet_collect",
+     "fleet_run_cache_gc_plan",
++    "fleet_run_cargo_check",
+     "fleet_run_doctor",
+     "fleet_run_graph",
+@@ -106,4 +107,7 @@
+     {"id": "fleet test preserves literal checkout paths and effective target", "tool": "fleet_run_test_file", "arguments": {"worker": "any", "platform": "linux-x64", "headroom_megabytes": 4096, "paths": ["src/a file.ts", "🧪️test/🟦️.ts"], "json": true, "language": "de"}, "valid": true, "argv": ["fleet", "run", "test-file", "--on=any", "--platform=linux-x64", "--headroom=4096", "--json", "--", "src/a file.ts", "🧪️test/🟦️.ts"], "environment": {"SEMIO_FLEET_RUN_WIRE": "1", "SEMIO_LANGUAGE": "de"}},
+     {"id": "fleet typecheck applies the selected worker and declared budgets", "tool": "fleet_run_typecheck", "arguments": {"worker": "g1-m07", "seconds": 10, "memory_megabytes": 3072, "paths": ["src/a.ts"], "noImporters": true}, "valid": true, "argv": ["fleet", "run", "typecheck", "--on=g1-m07", "--memory=3072", "--seconds=10", "--no-importers", "--", "src/a.ts"], "environment": {"SEMIO_FLEET_RUN_WIRE": "1"}},
++    {"id": "fleet cargo check runs one workspace on a worker with the declared switches", "tool": "fleet_run_cargo_check", "arguments": {"worker": "any", "configuration": "release", "lib": true, "tests": true, "workspace": ["✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d"]}, "valid": true, "argv": ["fleet", "run", "cargo", "check", "--on=any", "--configuration=release", "--lib", "--tests", "--", "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d"], "environment": {"SEMIO_FLEET_RUN_WIRE": "1"}},
++    {"id": "fleet cargo check refuses a second workspace", "tool": "fleet_run_cargo_check", "arguments": {"worker": "any", "workspace": ["a", "b"]}, "valid": false, "argv": []},
++    {"id": "fleet cargo check refuses a workspace outside the checkout", "tool": "fleet_run_cargo_check", "arguments": {"worker": "any", "workspace": ["../outside"]}, "valid": false, "argv": []},
+     {"id": "fleet cache preview always binds dry-run", "tool": "fleet_run_cache_gc_plan", "arguments": {"worker": "any", "area": "repo", "budget": "1GB", "reclaim": "20.5MB"}, "valid": true, "argv": ["fleet", "run", "cache", "gc", "--dry-run", "--on=any", "--area=repo", "--budget=1GB", "--reclaim=20.5MB"], "environment": {"SEMIO_FLEET_RUN_WIRE": "1"}},
+     {"id": "fleet tools verify validates typed targets", "tool": "fleet_run_tools_verify", "arguments": {"worker": "any", "targets": ["rust", "@semio/compiler"]}, "valid": false, "argv": []},

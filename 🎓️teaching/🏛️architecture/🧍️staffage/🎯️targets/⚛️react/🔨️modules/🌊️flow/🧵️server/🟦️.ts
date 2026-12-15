@@ -37,7 +37,8 @@ export class FlowServer {
   readonly #assets = new Map<number, Asset>();
   readonly #sessions = new Map<number, Session>();
 
-  constructor(private readonly reply: (message: FlowReply) => void) {}
+  private readonly reply: (message: FlowReply) => void;
+  constructor(reply: (message: FlowReply) => void) {this.reply=reply;}
 
   /** 📥️ Handles one message of a client. */
   post(message: FlowMessage): void {

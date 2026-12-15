@@ -31,7 +31,8 @@
     "unpin-pixel",
     "paint-input-stroke",
     "pin-solution",
-    "restore-pins"
+    "restore-pins",
+    "change-solver"
   ],
   "examples": [
     {

@@ -2,19 +2,6 @@ import { basename, dirname } from "node:path";
 import { requireTaxonomyValue } from "../📜️plan-contracts/🟦️.ts";
 import { type ReferenceToken, lineLocation, regexTokens } from "../🔤️reference-tokenizers/🟦️.ts";
 
-export type TicketImportantProseReference = Readonly<{ start: number; end: number; structuredLocation: string; value: "📌️important.md" }>;
-
-/** 📌️ Admits only the exact ticket-leaf prose form used by governed handoff generators. */
-export function ticketImportantProseReferenceAuthority(content: string): readonly TicketImportantProseReference[] {
-  const rows: TicketImportantProseReference[] = [];
-  for (const match of content.matchAll(/\bsee\s+(📌️important\.md)(?=$|[\s"'`,.;:!?)}\]])/gu)) {
-    if (match.index === undefined) continue;
-    const start = match.index + match[0].indexOf(requireTaxonomyValue(match[1],"match[1]"));
-    rows.push({ start, end: start + requireTaxonomyValue(match[1],"match[1]").length, structuredLocation: lineLocation(content, start, "typescript-ticket-leaf-prose"), value: "📌️important.md" });
-  }
-  return rows;
-}
-
 /** 📖️ Resolves unescaped single-backtick paths only inside the leading JSDoc block. */
 export function typescriptLeadingDocumentationReferenceAuthority(content: string): readonly Readonly<{ start: number; end: number; value: string; structuredLocation: string }>[] {
   const start = content.match(/^\s*\/\*\*/u)?.[0].length;
@@ -386,7 +373,6 @@ export function typescriptTokens(path: string, content: string): ReferenceToken[
   ]);
   rows.push(...runVitestConfigArgumentTokens(content));
   if (basename(path) === "🟦️.ts" && basename(dirname(path)) === "🧪️tests") rows.push(...vitestConfigIncludeArrayTokens(content));
-  rows.push(...ticketImportantProseReferenceAuthority(content).map((entry) => ({ ...entry, adapter: "typescript" as const })));
   rows.push(...typescriptLeadingDocumentationReferenceAuthority(content).map((entry) => ({ ...entry, adapter: "typescript" as const })));
   rows.push(...typescriptCommentPathReferenceAuthority(content).map((entry) => ({ ...entry, adapter: "typescript" as const })));
   let catalogLineStart = 0, catalogLineEnd = content.indexOf("\n"), previousCatalogLine = -1;

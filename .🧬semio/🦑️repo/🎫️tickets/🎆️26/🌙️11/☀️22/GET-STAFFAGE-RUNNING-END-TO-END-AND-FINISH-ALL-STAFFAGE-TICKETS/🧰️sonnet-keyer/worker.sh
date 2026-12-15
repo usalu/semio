@@ -4,7 +4,7 @@ L="${0:A:h}"
 R=/Users/ueli/Documents/semio
 mkdir -p "$L/../🗑️generated/sonnet-keyer/jobs"
 cd "$R" || exit 1
-repo capacity run --memory=1200 --language=en -- zsh -c '
+repo capacity run --memory=1000 --language=en -- zsh -c '
 J="$1/../🗑️generated/sonnet-keyer/jobs"; idle=0
 while [ $idle -lt ${2:-3600} ] && [ ! -e "$J/stop" ]; do
   job=$(ls "$J"/*.sh 2>/dev/null | head -1)

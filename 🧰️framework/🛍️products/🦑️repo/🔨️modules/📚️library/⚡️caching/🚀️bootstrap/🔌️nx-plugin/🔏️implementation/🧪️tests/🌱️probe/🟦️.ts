@@ -9,6 +9,7 @@ import{loadProductFunctionsSyncV1}from"../../../../../../../../../../🔨️modu
 
 const module_=resolve(import.meta.dirname,"../../🟨️.mjs");
 const probe=loadProductFunctionsSyncV1(module_,["nxBuildDependencySourceProbeV1"],{spawnSync,fileURLToPath,library:pathToFileURL(resolve(import.meta.dirname,"../../../../../../")+"/")}).nxBuildDependencySourceProbeV1;
+const failureOf=(run:()=>unknown):unknown=>{try{run();}catch(error){return error;}throw Error("the probe must fail");};
 const scratch=()=>mkdtempSync(join(realpathSync(tmpdir()),"projection-probe-"));
 const identity="c".repeat(64),revision={path:"/x/a.mjs",sha256:"d".repeat(64)};
 
@@ -24,7 +25,7 @@ test("a child that throws while it evaluates the sources is an error naming the 
  const dir=scratch();
  try{
   const root=join(dir,"root.mjs");writeFileSync(root,`export const nxBuildDependencyImplementationV1=()=>{throw new Error("Loaded private Nx dependency Source changed\\nsecond line");};export const nxBuildDependencyImplementationRevisionsV1=()=>[];\n`);
-  expect(()=>probe({root})).toThrow(/status 1: Loaded private Nx dependency Source changed$/u);
+  const ended=failureOf(()=>probe({root})) as{key:string;values:unknown};expect(ended.key).toBe("caching.bootstrap.projection-probe-ended-with-status");expect(ended.values).toEqual({status:"1",value:": Loaded private Nx dependency Source changed"});
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
@@ -34,7 +35,7 @@ test("a child that does not answer in the declared time, answers garbage or answ
   const slow=join(dir,"slow.mjs");writeFileSync(slow,"await new Promise(resolve=>setTimeout(resolve,20000));export const nxBuildDependencyImplementationV1=()=>'x';export const nxBuildDependencyImplementationRevisionsV1=()=>[];\n");
   expect(()=>probe({root:slow,timeoutMilliseconds:300})).toThrow();
   const bad=join(dir,"bad.mjs");writeFileSync(bad,"export const nxBuildDependencyImplementationV1=()=>'not-a-digest';export const nxBuildDependencyImplementationRevisionsV1=()=>[];\n");
-  expect(()=>probe({root:bad})).toThrow(/answered no identity/u);
+  expect((failureOf(()=>probe({root:bad})) as{key:string}).key).toBe("caching.bootstrap.projection-probe-answered-no-identity");
   const big=join(dir,"big.mjs");writeFileSync(big,`export const nxBuildDependencyImplementationV1=()=>${JSON.stringify(identity)};export const nxBuildDependencyImplementationRevisionsV1=()=>Array.from({length:5000},(_,at)=>({path:"/x/"+at,sha256:${JSON.stringify("d".repeat(64))}}));\n`);
   expect(()=>probe({root:big,maximumBytes:4096})).toThrow();
  }finally{rmSync(dir,{recursive:true,force:true});}

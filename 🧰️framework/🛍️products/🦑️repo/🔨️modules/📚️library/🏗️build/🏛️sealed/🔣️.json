@@ -27,7 +27,7 @@
   "maximumCommandLineCharacters": 32767,
   "settleMilliseconds": 1500,
   "captureAttempts": 3,
-  "moduleQuietMilliseconds": 20000,
+  "captureRounds": 12,
   "moduleCompanions": ["🧬️schema", "📖️texts"],
   "blockedRetryMilliseconds": 5000,
   "startReportMilliseconds": 2000,
@@ -74,7 +74,8 @@
   "lock": {
     "pollMilliseconds": 250,
     "busyTimeoutMilliseconds": 25,
-    "waitMaximumMilliseconds": 90000,
+    "followerMaximumMilliseconds": 10000,
+    "currentMaximumMilliseconds": 90000,
     "leaderMaximumMilliseconds": 1800000
   },
   "check": {
@@ -145,8 +146,16 @@
       "de": "[implementation] Der Arbeitsbaum wird zu einem versiegelten Schnappschuss von {entry} befördert."
     },
     "waiting": {
-      "en": "[implementation] Waiting for the promotion that process {pid} runs ({seconds} s of at most {limit} s; reason: promotion-in-flight, no promoted implementation to run meanwhile).",
-      "de": "[implementation] Wartet auf die Beförderung, die Prozess {pid} ausführt ({seconds} s von höchstens {limit} s; Grund: promotion-in-flight, keine beförderte Implementierung zum Weiterlaufen)."
+      "en": "[implementation] Waiting for the promotion that process {pid} runs ({seconds} s of at most {limit} s; reason: promotion-in-flight): a snapshot captured after this command began is taken over, else the newest sound snapshot runs once the bound is spent.",
+      "de": "[implementation] Wartet auf die Beförderung, die Prozess {pid} ausführt ({seconds} s von höchstens {limit} s; Grund: promotion-in-flight): ein nach dem Start dieses Befehls erfasster Schnappschuss wird übernommen, sonst läuft nach Ablauf der Frist der neueste einwandfreie Schnappschuss."
+    },
+    "exportMissing": {
+      "en": "[implementation] The module {module} has no export `{name}` that this file imports (a file was cut short or is half written).",
+      "de": "[implementation] Das Modul {module} hat keinen Export `{name}`, den diese Datei importiert (eine Datei wurde abgeschnitten oder ist halb geschrieben)."
+    },
+    "driftedServed": {
+      "en": "[implementation] The promotion in flight (process {pid}) did not finish within {seconds} s; this command runs the newest sound snapshot {digest}, promoted {age} ago, although the tree changed since (reason: promotion-in-flight, drifted-served).",
+      "de": "[implementation] Die laufende Beförderung (Prozess {pid}) wurde nicht innerhalb von {seconds} s fertig; dieser Befehl führt den neuesten einwandfreien Schnappschuss {digest} aus, befördert vor {age}, obwohl sich der Baum seither geändert hat (Grund: promotion-in-flight, drifted-served)."
     },
     "current": {
       "en": "[implementation] {command} runs only an implementation sealed from the current live tree: promoting before the command (cancel with Ctrl-C).",
@@ -191,6 +200,10 @@
     "partitionFallback": {
       "en": "[implementation] No sealed group covers the kernels of this command ({missing} not promoted yet); running the last coherent sealed group promoted at {promoted}.",
       "de": "[implementation] Keine versiegelte Gruppe deckt die Kerne dieses Befehls ab ({missing} noch nicht befördert); es läuft die letzte kohärente versiegelte Gruppe, befördert um {promoted}."
+    },
+    "recapturing": {
+      "en": "[implementation] The live tree moved while it was captured ({files}); reading the moved files again (round {round} of {rounds}).",
+      "de": "[implementation] Der Arbeitsbaum hat sich während der Erfassung bewegt ({files}); die bewegten Dateien werden erneut gelesen (Runde {round} von {rounds})."
     },
     "unstable": {
       "en": "[implementation] The live tree kept changing while it was captured ({files}); running the sealed snapshot {digest}.",

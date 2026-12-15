@@ -3,7 +3,7 @@
 
 use crate::schema::snapshot::Grid3dSnapshot;
 use crate::standards::v1::subsets::any::schema::mutations::*;
-use crate::schema::snapshot::{Grid3dCell, Grid3dDirection, Grid3dPinnedCell, Grid3dRule, Grid3dTile};
+use crate::schema::snapshot::{Grid3dCell, Grid3dDirection, Grid3dHeuristic, Grid3dPinnedCell, Grid3dRestart, Grid3dRestartKind, Grid3dRule, Grid3dSolver, Grid3dTile};
 use protocol::{OpBinary, OpText};
 use semio_framework_test_fixtures::fixture_text;
 
@@ -23,6 +23,10 @@ fn every_mutation() -> Vec<Grid3dMutation> {
         unpin_cell(0, 0, 0),
         mask_cell(Grid3dCell { x: 2, y: 2, z: 2 }),
         unmask_cell(3, 2, 3),
+        change_rule("r-top-air-air".into(), "air".into(), "wall".into(), Grid3dDirection::Bottom, false),
+        change_tile_label("wall".into(), Some("Wall".into())),
+        rename_tile("wall".into(), "brick".into()),
+        change_solver(Grid3dSolver { heuristic: Grid3dHeuristic::Mrv, max_backtracks: Some(1000), restart: Grid3dRestart { kind: Grid3dRestartKind::Geometric, base: Some(4), factor: Some(1.5) }, max_attempts: 3 }),
     ]
 }
 
@@ -86,7 +90,7 @@ mod roster {
     use super::KINDS;
 
     /// 🏷️ Every kind's directory name under `🧬️schema/🧬️mutations/`, in `KINDS` order.
-    const DIRECTORIES: [&str; 14] = [
+    const DIRECTORIES: [&str; 18] = [
         "🎲️change-seed",
         "📐️resize-grid",
         "📏️change-cell-sizes",
@@ -101,11 +105,15 @@ mod roster {
         "📍️unpin-cell",
         "🚫️mask-cell",
         "🔓️unmask-cell",
+        "🔀️change-rule",
+        "📛️change-tile-label",
+        "🏷️rename-tile",
+        "🎛️change-solver",
     ];
 
     /// 🔣️ Each kind's committed manifest, mounted by `include_str!` so a renamed directory breaks the
     /// build instead of silently dropping a row from the roster.
-    static MANIFESTS: std::sync::LazyLock<[&str; 14]> = std::sync::LazyLock::new(|| [
+    static MANIFESTS: std::sync::LazyLock<[&str; 18]> = std::sync::LazyLock::new(|| [
         super::fixture_text!("../../🎲️change-seed/🔣️.json"),
         super::fixture_text!("../../📐️resize-grid/🔣️.json"),
         super::fixture_text!("../../📏️change-cell-sizes/🔣️.json"),
@@ -120,9 +128,13 @@ mod roster {
         super::fixture_text!("../../📍️unpin-cell/🔣️.json"),
         super::fixture_text!("../../🚫️mask-cell/🔣️.json"),
         super::fixture_text!("../../🔓️unmask-cell/🔣️.json"),
+        super::fixture_text!("../../🔀️change-rule/🔣️.json"),
+        super::fixture_text!("../../📛️change-tile-label/🔣️.json"),
+        super::fixture_text!("../../🏷️rename-tile/🔣️.json"),
+        super::fixture_text!("../../🎛️change-solver/🔣️.json"),
     ]);
 
-    static PAYLOAD_SCHEMAS: std::sync::LazyLock<[&str; 14]> = std::sync::LazyLock::new(|| [
+    static PAYLOAD_SCHEMAS: std::sync::LazyLock<[&str; 18]> = std::sync::LazyLock::new(|| [
         super::fixture_text!("../../🎲️change-seed/🧬️schema/🔣️.json"),
         super::fixture_text!("../../📐️resize-grid/🧬️schema/🔣️.json"),
         super::fixture_text!("../../📏️change-cell-sizes/🧬️schema/🔣️.json"),
@@ -137,6 +149,10 @@ mod roster {
         super::fixture_text!("../../📍️unpin-cell/🧬️schema/🔣️.json"),
         super::fixture_text!("../../🚫️mask-cell/🧬️schema/🔣️.json"),
         super::fixture_text!("../../🔓️unmask-cell/🧬️schema/🔣️.json"),
+        super::fixture_text!("../../🔀️change-rule/🧬️schema/🔣️.json"),
+        super::fixture_text!("../../📛️change-tile-label/🧬️schema/🔣️.json"),
+        super::fixture_text!("../../🏷️rename-tile/🧬️schema/🔣️.json"),
+        super::fixture_text!("../../🎛️change-solver/🧬️schema/🔣️.json"),
     ]);
 
     static ORACLE_CATALOG: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../🔮️oracles/🔣️.json"));
@@ -214,3 +230,71 @@ mod roster {
     }
 }
 //#endregion 🏷️Roster
+
+//#region 🎛️SolverSettings
+static SOLVER_TABLE: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🎛️solver-settings/🔣️.json")).expect("committed admissibility table"));
+
+fn table_solver(case: &serde_json::Value) -> Grid3dSolver {
+    semio_framework_pack_json::from_json_str(&case["solver"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("table solver decodes")
+}
+
+/// 🛡️ The Rust admissibility rule agrees with the language-agnostic table the Python oracle replays too.
+#[test]
+fn solver_refusal_matches_the_committed_admissibility_table() {
+    for case in SOLVER_TABLE["cases"].as_array().expect("cases") {
+        let solver = table_solver(case);
+        assert_eq!(solver.refusal().is_some(), case["refused"].as_bool().expect("refused flag"), "{}", case["name"]);
+    }
+}
+
+/// 🚫️ A refused payload never reaches the document: its diff is a fatal `mutation.invariant`.
+#[test]
+fn a_refused_change_solver_is_rejected_and_leaves_the_snapshot_untouched() {
+    let base = Grid3dSnapshot::default();
+    for case in SOLVER_TABLE["cases"].as_array().expect("cases").iter().filter(|case| case["refused"].as_bool().unwrap_or(false)) {
+        let mutation = change_solver(table_solver(case));
+        let outcome = <Grid3dMutation as protocol::ColdMutation<Grid3dSnapshot>>::diff(&mutation, &base);
+        assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.invariant"), "{}", case["name"]);
+        assert!(vcs::apply_mutation(&base, &mutation).is_err() || outcome.diff().solver.is_none(), "{}", case["name"]);
+    }
+}
+
+/// ♻️ Installing the settings already in force is a no-op warning, never an empty applied diff.
+#[test]
+fn installing_the_current_solver_is_a_no_op() {
+    let base = Grid3dSnapshot::default();
+    let outcome = <Grid3dMutation as protocol::ColdMutation<Grid3dSnapshot>>::diff(&change_solver(Grid3dSolver::default()), &base);
+    assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.no-op"));
+    assert!(outcome.diff().solver.is_none());
+}
+
+/// ↩️ Apply then inverse restores the previous settings, whatever the restart kind.
+#[test]
+fn change_solver_applies_and_inverts_for_every_restart_kind() {
+    let mut base = Grid3dSnapshot::default();
+    for case in SOLVER_TABLE["cases"].as_array().expect("cases").iter().filter(|case| !case["refused"].as_bool().unwrap_or(true)) {
+        let mutation = change_solver(table_solver(case));
+        let (applied, _) = vcs::apply_mutation(&base, &mutation).expect("admissible settings apply");
+        assert_eq!(applied.solver, table_solver(case), "{}", case["name"]);
+        let mut restored = applied.clone();
+        for step in inverse_grid3d_mutation(&base, &mutation).expect("inverse") {
+            restored = vcs::apply_mutation(&restored, &step).expect("inverse applies").0;
+        }
+        assert_eq!(restored.solver, base.solver, "{}", case["name"]);
+        base = applied;
+    }
+}
+
+/// 🔌️ The mapping function is total and faithful: each table row maps to the engine's own enum values and defaults map to `WfcJobConfig::default()`.
+#[test]
+fn the_default_solver_maps_to_the_engine_default_job_config() {
+    assert_eq!(Grid3dSolver::default().job_config(), semio_s_plugin_wfc_engine::job::WfcJobConfig::default());
+    let solver = Grid3dSolver { heuristic: Grid3dHeuristic::Scanline, max_backtracks: Some(0), restart: Grid3dRestart { kind: Grid3dRestartKind::Luby, base: Some(7), factor: None }, max_attempts: 4 };
+    let config = solver.job_config();
+    assert_eq!((config.heuristic, config.max_backtracks, config.restart, config.max_attempts), (semio_s_plugin_wfc_engine::job::ObserveHeuristic::Scanline, Some(0), semio_s_plugin_wfc_engine::job::RestartSchedule::Luby(7), 4));
+    let geometric = Grid3dSolver { restart: Grid3dRestart { kind: Grid3dRestartKind::Geometric, base: Some(2), factor: Some(1.5) }, ..Grid3dSolver::default() };
+    assert_eq!(geometric.job_config().restart, semio_s_plugin_wfc_engine::job::RestartSchedule::Geometric { base: 2, factor: 1.5 });
+    let hand_authored = Grid3dSolver { max_attempts: 0, restart: Grid3dRestart { kind: Grid3dRestartKind::Fixed, base: Some(0), factor: None }, ..Grid3dSolver::default() };
+    assert_eq!((hand_authored.job_config().max_attempts, hand_authored.job_config().restart), (1, semio_s_plugin_wfc_engine::job::RestartSchedule::Fixed(1)));
+}
+//#endregion 🎛️SolverSettings

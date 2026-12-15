@@ -70,9 +70,36 @@ type WfcCell2d {
   y: Int!
 }
 
+enum WfcHeuristic2d {
+  WEIGHTED_ENTROPY
+  MRV
+  SCANLINE
+}
+
+enum WfcRestartKind2d {
+  NEVER
+  FIXED
+  GEOMETRIC
+  LUBY
+}
+
+type WfcRestart2d {
+  kind: WfcRestartKind2d!
+  base: Int
+  factor: Float
+}
+
+type WfcSolver2d {
+  heuristic: WfcHeuristic2d!
+  maxBacktracks: Int
+  restart: WfcRestart2d!
+  maxAttempts: Int!
+}
+
 type Grid2dSnapshot {
   schema: String!
   seed: Int!
+  solver: WfcSolver2d!
   width: Int!
   height: Int!
   cellWidth: Float!

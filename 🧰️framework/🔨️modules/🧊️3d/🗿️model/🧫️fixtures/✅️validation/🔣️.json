@@ -246,14 +246,18 @@
         },
         "durationS": 1,
         "loop": true,
-        "channels": [
+        "times": [
+          0,
+          1
+        ],
+        "tracks": [
           {
             "target": {
               "node": "arm",
               "path": "rotation"
             },
             "interpolation": "linear",
-            "times": [
+            "keys": [
               0,
               1
             ],
@@ -1668,11 +1672,11 @@
       "schemaValid": false
     },
     {
-      "name": "channel-values-mismatch",
+      "name": "track-values-mismatch",
       "ops": [
         {
           "op": "set",
-          "path": "/animations/0/channels/0/values",
+          "path": "/animations/0/tracks/0/values",
           "value": [
             0,
             0,
@@ -1682,16 +1686,16 @@
         }
       ],
       "expectCodes": [
-        "bad-channel"
+        "bad-track"
       ],
       "schemaValid": true
     },
     {
-      "name": "channel-times-not-increasing",
+      "name": "times-not-increasing",
       "ops": [
         {
           "op": "set",
-          "path": "/animations/0/channels/0/times",
+          "path": "/animations/0/times",
           "value": [
             1,
             0
@@ -1704,11 +1708,11 @@
       "schemaValid": true
     },
     {
-      "name": "channel-beyond-duration",
+      "name": "times-beyond-duration",
       "ops": [
         {
           "op": "set",
-          "path": "/animations/0/channels/0/times",
+          "path": "/animations/0/times",
           "value": [
             0,
             3

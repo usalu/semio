@@ -6,6 +6,7 @@ import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
 import {sliceRunAloneV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs";
+import {HostCapacityRefusedV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import {GRAPH_MEMORY_POLICY_V1} from "../../../🧠️memory/🟨️.mjs";
 import fixture from "./🔣️.json" with {type:"json"};
@@ -16,12 +17,12 @@ const elasticity=HOST_POLICY_V1.sliceHostElasticity,guard=HOST_POLICY_V1.slicePl
 type Ask={megabytes:number;minimumMegabytes?:number;parentGrant?:string;signal?:AbortSignal};
 type Fake={root:string;emit:(event:string,...values:unknown[])=>void;env:Record<string,string|undefined>;calls:string[]};
 
-const harness=(options:{hostMegabytes:number;capMegabytes:number;footprint:number;exclusiveDelay?:(signal:AbortSignal|undefined)=>Promise<void>;waitMilliseconds?:number;maximum?:number;beforeReserve?:(ask:Ask)=>Promise<void>}) => {
+const harness=(options:{refuse?:Error;hostMegabytes:number;capMegabytes:number;footprint:number;exclusiveDelay?:(signal:AbortSignal|undefined)=>Promise<void>;waitMilliseconds?:number;maximum?:number;beforeReserve?:(ask:Ask)=>Promise<void>}) => {
  const workers:Fake[]=[],asks:Ask[]=[],lines:string[]=[],decisions:string[]=[];let underfunded=false;
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:options.maximum??2,reaper:{reap:async()=>0,killNow:()=>0},graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:options.hostMegabytes,elasticity,unlearnedMegabytes:2048,
   planGuard:{...guard,settleWaitMilliseconds:20},growth:{...growth,patientDenials:0,...options.waitMilliseconds===undefined?{}:{admissionWaitMilliseconds:options.waitMilliseconds}},hostPressure:()=>"normal",wardenHold:()=>undefined,report:(line:string)=>{lines.push(line);},claims:{claim:()=>undefined,release:()=>undefined},
   headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:8000*MiB}),
-  reserve:async(ask:Ask)=>{asks.push(ask);await options.beforeReserve?.(ask);if(underfunded&&(ask.minimumMegabytes??0)<=options.capMegabytes)await options.exclusiveDelay?.(ask.signal);if((ask.minimumMegabytes??0)>options.capMegabytes){underfunded=true;throw new Error("the broker can give at most "+options.capMegabytes+" MB");}return{megabytes:Math.min(ask.megabytes,options.capMegabytes),attach:()=>undefined,grow:async()=>{throw new Error("the broker has no more");},release:()=>undefined};},
+  reserve:async(ask:Ask)=>{asks.push(ask);if(options.refuse!==undefined)throw options.refuse;await options.beforeReserve?.(ask);if(underfunded&&(ask.minimumMegabytes??0)<=options.capMegabytes)await options.exclusiveDelay?.(ask.signal);if((ask.minimumMegabytes??0)>options.capMegabytes){underfunded=true;throw new Error("the broker can give at most "+options.capMegabytes+" MB");}return{megabytes:Math.min(ask.megabytes,options.capMegabytes),attach:()=>undefined,grow:async()=>{throw new Error("the broker has no more");},release:()=>undefined};},
   observe:async()=>options.footprint,
   createWorker:(_url:unknown,data:{root:string},env:Record<string,string|undefined>)=>{const listeners:Record<string,(...values:unknown[])=>void>={},calls:string[]=[],fake:Fake={root:data.root,emit:(event,...values)=>listeners[event]?.(...values),env,calls};workers.push(fake);
    return{pid:4242,on:(event:string,listener:(...values:unknown[])=>void)=>{listeners[event]=listener;},send:(message:{type:string})=>{if(message.type==="settle")queueMicrotask(()=>fake.emit("message",{type:"settled"}));return true;},suspend:()=>{calls.push("suspend");},resume:()=>{calls.push("resume");},terminate:async()=>{calls.push("terminate");return 0;}};}});
@@ -138,3 +139,12 @@ test("a terminated exclusive worker yields its slot until the retry can be funde
   await pool.close();
  }
 },15000);
+
+test("an unmeasured load the broker cannot fund now fails with its real cause, never with a measured need it does not have",async()=>{
+ const refusal=new HostCapacityRefusedV1("memoryNeverFits","only 1076 MB can be given now",{en:"only 1076 MB can be given now",de:"jetzt nur 1076 MB"},{capacity:1076}),{pool,lines}=harness({hostMegabytes:16384,capMegabytes:3480,footprint:0,refuse:refusal});
+ const failure=await Promise.race([pool.run({root:"/tmp/unmeasured-unfundable"},{}).then(()=>undefined,error=>error),wait(20000).then(()=>({code:"HUNG",message:""}))]);await pool.close();
+ expect(failure?.code).toBe("plan-grant-unfundable");
+ expect(failure.message).not.toContain("measured 0 MB");expect(failure.message).not.toContain("measured need above");
+ expect(failure.message).toContain("not measured yet");expect(failure.message).toContain("nicht gemessen");expect(failure.message).toContain("only 1076 MB can be given now");
+ expect(lines.some(line=>line.includes("runs alone now"))).toBe(false);
+},30000);

@@ -22,7 +22,9 @@ export type LabelPathV1=Readonly<{catalogue:string;segments:readonly Readonly<{k
 
 /** 🧾️ A label refusal with its reason in English and German. */
 export class LabelRefusalV1 extends Error{
- constructor(readonly en:string,readonly de:string){super(`${en} / ${de}`);}
+ readonly en: string;
+ readonly de: string;
+ constructor(en:string,de:string){super(`${en} / ${de}`); this.en=en;this.de=de;}
 }
 const refuse=(key:string,values:Readonly<Record<string,string>>)=>new LabelRefusalV1(textV1(LABEL_TEXTS_V1.catalog,key,"en",values),textV1(LABEL_TEXTS_V1.catalog,key,"de",values));
 const reference=new RegExp(schema.definitions.Reference.pattern,"u");

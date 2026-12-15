@@ -43,7 +43,8 @@ function* splitSteps(plane:Plane,p:Polygon,cf:Polygon[],cb:Polygon[],front:Polyg
 }
 class Node{
  plane?:Plane;polygons:Polygon[]=[];front?:Node;back?:Node;
- constructor(readonly control:Control){}
+ readonly control:Control;
+ constructor(control:Control){this.control=control;}
  *buildSteps(polygons:Polygon[]):SolidSteps{const pending:{node:Node;polygons:Polygon[];depth:number}[]=[{node:this,polygons,depth:0}];while(pending.length){yield;const {node,polygons,depth}=pending.pop()!;this.control.check(depth,polygons.length);if(!polygons.length)continue;node.plane??=polygons[0].plane;const f:Polygon[]=[],b:Polygon[]=[];for(const p of polygons){yield;yield* splitSteps(node.plane,p,node.polygons,node.polygons,f,b,this.control);}this.control.check(depth,node.polygons.length);if(b.length){node.back??=new Node(this.control);pending.push({node:node.back,polygons:b,depth:depth+1});}if(f.length){node.front??=new Node(this.control);pending.push({node:node.front,polygons:f,depth:depth+1});}}}
  *invertSteps():SolidSteps{const pending:{node:Node;depth:number}[]=[{node:this,depth:0}];while(pending.length){yield;const {node,depth}=pending.pop()!;this.control.check(depth);const flipped:Polygon[]=[];for(const p of node.polygons){yield;flipped.push(yield* flipSteps(p,this.control));}node.polygons=flipped;if(node.plane)node.plane=plane(this.control,row(this.control,()=>mul(node.plane!.normal,-1)),-node.plane.w);const front=node.front,back=node.back;node.front=back;node.back=front;if(back)pending.push({node:back,depth:depth+1});if(front)pending.push({node:front,depth:depth+1});}}
  *clipPolygonsSteps(polygons:Polygon[]):SolidSteps<Polygon[]>{type Frame={node:Node;polygons:Polygon[];depth:number;stage:number;f:Polygon[];b:Polygon[]};const pending:Frame[]=[{node:this,polygons,depth:0,stage:0,f:[],b:[]}];let result:Polygon[]=[];while(pending.length){yield;const frame=pending[pending.length-1],{node,depth}=frame;if(frame.stage===0){this.control.check(depth,frame.polygons.length);if(!node.plane){result=[];for(const p of frame.polygons){yield;result.push(p);}pending.pop();continue;}for(const p of frame.polygons){yield;yield* splitSteps(node.plane,p,frame.f,frame.b,frame.f,frame.b,this.control);}frame.stage=1;if(node.front){pending.push({node:node.front,polygons:frame.f,depth:depth+1,stage:0,f:[],b:[]});continue;}}else if(frame.stage===1&&node.front)frame.f=result;if(frame.stage===1){frame.stage=2;if(node.back){pending.push({node:node.back,polygons:frame.b,depth:depth+1,stage:0,f:[],b:[]});continue;}frame.b=[];}else if(frame.stage===2&&node.back)frame.b=result;result=frame.f;for(const p of frame.b){yield;this.control.check(0,result.length+1);result.push(p);}pending.pop();}return result;}
@@ -51,7 +52,8 @@ class Node{
  *allSteps():SolidSteps<Polygon[]>{const pending:{node:Node;depth:number}[]=[{node:this,depth:0}],result:Polygon[]=[];while(pending.length){yield;const {node,depth}=pending.pop()!;this.control.check(depth);for(const p of node.polygons){yield;this.control.check(0,result.length+1);result.push(p);}if(node.back)pending.push({node:node.back,depth:depth+1});if(node.front)pending.push({node:node.front,depth:depth+1});}return result;}
 }
 class Weld{
- constructor(readonly control?:Control){}
+ readonly control?:Control;
+ constructor(control?:Control){this.control=control;}
  readonly vertices:SolidPoint[]=[];readonly cells=new Map<string,number[]>();
  *addSteps(point:SolidPoint):SolidSteps<number>{yield;if(!point.every(Number.isFinite))return fail("nonfinite-vertex");const cell=point.map(v=>Math.floor(v/EPS));for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){yield;const values=this.cells.get([cell[0]+x,cell[1]+y,cell[2]+z].join(","));if(values)for(const index of values){yield;if(distance(point,this.vertices[index])<=EPS)return index;}}const key=cell.join(","),index=this.vertices.length;this.vertices.push(point);const values=this.cells.get(key)??[];push(this.control,values,index);this.cells.set(key,values);return index;}
 }
@@ -65,7 +67,8 @@ function* sortSolidSteps<T>(rows:T[],compare:(a:T,b:T)=>number):SolidSteps{
 }
 class VertexIndex{
  readonly axes:{value:number;id:number}[][]=[[],[],[]];
- private constructor(readonly vertices:SolidPoint[],readonly control?:Control){}
+ readonly vertices:SolidPoint[];readonly control?:Control;
+ private constructor(vertices:SolidPoint[],control?:Control){this.vertices=vertices;this.control=control;}
  static *buildSteps(vertices:SolidPoint[],control?:Control):SolidSteps<VertexIndex>{const index=new VertexIndex(vertices,control);for(let axis=0;axis<3;axis++){for(let id=0;id<vertices.length;id++){yield;index.axes[axis].push(control?.arena?control.arena.born(2,()=>({value:vertices[id][axis],id})):({value:vertices[id][axis],id}));}yield* sortSolidSteps(index.axes[axis],(a,b)=>a.value-b.value);}return index;}
  *candidateSteps(a:SolidPoint,b:SolidPoint):SolidSteps<number[]>{let best:{axis:number;low:number;high:number}|undefined;for(let axis=0;axis<3;axis++){const rows=this.axes[axis],lo=Math.min(a[axis],b[axis])-EPS,hi=Math.max(a[axis],b[axis])+EPS,find=function*(value:number,upper:boolean):SolidSteps<number>{let low=0,high=rows.length;while(low<high){yield;const mid=(low+high)>>>1;if(upper?rows[mid].value<=value:rows[mid].value<value)low=mid+1;else high=mid;}return low;},low=yield* find(lo,false),high=yield* find(hi,true);if(!best||high-low<best.high-best.low)best={axis,low,high};}const result:number[]=[];for(let at=best!.low;at<best!.high;at++){yield;const id=this.axes[best!.axis][at].id,p=this.vertices[id];if([0,1,2].every(axis=>p[axis]>=Math.min(a[axis],b[axis])-EPS&&p[axis]<=Math.max(a[axis],b[axis])+EPS))push(this.control,result,id);}return result;}
 }

@@ -22,3 +22,5 @@ export function missingImportStampsV1(missing:MissingImportV1,stat?:(path:string
 export function awaitMissingImportV1(input:{missing:MissingImportV1;policy:Pick<ImplementationQuietPolicyV1,"milliseconds"|"maximumMilliseconds">;heartbeatMilliseconds:number;signal?:AbortSignal;announce?:(quietForMilliseconds:number,waitedMilliseconds:number)=>void;stat?:(path:string)=>{ctimeMs:number;isFile():boolean};now?:()=>number}):Promise<Readonly<{outcome:"landed"|"gone"|"settled"|"exhausted"|"aborted";waited:number;quietFor?:number}>>;
 /** 🖋️ Who last changed a file and when, as far as this machine knows. */
 export function lastChangeOfV1(path:string,ports?:{stat?:(path:string)=>{ctimeMs:number};git?:(path:string)=>string}):Readonly<{at?:string;author?:string}>;
+/** 🤐️ Whether a worker has reported nothing for the whole silence bound (finite, positive). */
+export function sliceSilentV1(input:{observedMs:number;nowMs:number;limitMilliseconds:number}):boolean;

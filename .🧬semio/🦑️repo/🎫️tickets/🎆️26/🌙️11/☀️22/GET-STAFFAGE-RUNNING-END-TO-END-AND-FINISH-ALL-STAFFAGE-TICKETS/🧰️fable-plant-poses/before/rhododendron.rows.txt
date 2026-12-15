@@ -1,0 +1,16 @@
+BEFORE rhododendron 1:500 flowering-calm | elevation iou 0.999 h 0.0132 | front iou 0.998 h 0.0130 | plan iou 0.995 h 0.0132 PASS
+BEFORE rhododendron 1:500 flowering-breeze | elevation iou 0.999 h 0.0132 | front iou 0.998 h 0.0130 | plan iou 0.996 h 0.0132 PASS
+BEFORE rhododendron 1:500 storm | elevation iou 0.999 h 0.0132 | front iou 0.996 h 0.0130 | plan iou 0.997 h 0.0132 PASS
+BEFORE rhododendron 1:500 late-frost | elevation iou 0.999 h 0.0134 | front iou 0.997 h 0.0130 | plan iou 0.995 h 0.0134 PASS
+BEFORE rhododendron 1:200 flowering-calm | elevation iou 0.997 h 0.0106 | front iou 0.998 h 0.0075 | plan iou 0.994 h 0.0106 PASS
+BEFORE rhododendron 1:200 flowering-breeze | elevation iou 0.997 h 0.0106 | front iou 0.998 h 0.0075 | plan iou 0.995 h 0.0106 PASS
+BEFORE rhododendron 1:200 storm | elevation iou 0.997 h 0.0106 | front iou 0.997 h 0.0075 | plan iou 0.997 h 0.0075 PASS
+BEFORE rhododendron 1:200 late-frost | elevation iou 0.997 h 0.0106 | front iou 0.998 h 0.0075 | plan iou 0.997 h 0.0075 PASS
+BEFORE rhododendron 1:100 flowering-calm | elevation iou 0.996 h 0.0084 | front iou 0.997 h 0.0075 | plan iou 0.992 h 0.0112 PASS
+BEFORE rhododendron 1:100 flowering-breeze | elevation iou 0.996 h 0.0084 | front iou 0.997 h 0.0075 | plan iou 0.993 h 0.0119 PASS
+BEFORE rhododendron 1:100 storm | elevation iou 0.996 h 0.0084 | front iou 0.997 h 0.0112 | plan iou 0.996 h 0.0075 PASS
+BEFORE rhododendron 1:100 late-frost | elevation iou 0.996 h 0.0084 | front iou 0.998 h 0.0075 | plan iou 0.997 h 0.0075 PASS
+BEFORE rhododendron 1:50 flowering-calm | elevation iou 0.997 h 0.0075 | front iou 0.997 h 0.0075 | plan iou 0.993 h 0.0101 PASS
+BEFORE rhododendron 1:50 flowering-breeze | elevation iou 0.997 h 0.0094 | front iou 0.997 h 0.0075 | plan iou 0.994 h 0.0094 PASS
+BEFORE rhododendron 1:50 storm | elevation iou 0.997 h 0.0077 | front iou 0.997 h 0.0094 | plan iou 0.996 h 0.0077 PASS
+BEFORE rhododendron 1:50 late-frost | elevation iou 0.997 h 0.0084 | front iou 0.998 h 0.0075 | plan iou 0.997 h 0.0075 PASS

@@ -221,6 +221,22 @@ fn the_attestation_names_the_blobs_of_the_queued_puts_only_when_there_are_some()
 }
 
 #[test]
+fn a_full_attestation_that_its_schema_refuses_is_replaced_by_the_plain_one_so_the_machine_stays_visible() {
+    let store = scratch("plain");
+    let mut attester = Attester::new(Quiet, Options::new(store.clone(), "a1", "g1", "linux"));
+    assert!(attester.start());
+    let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: Some(3), manifest_digest: Some("0".repeat(16)), manifest_finding: Some(String::new()), manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: vec!["a".repeat(64), "a".repeat(64)], manifest: "1".repeat(64), cursors: Default::default(), incoming: 5, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
+    assert_eq!(attester.tick(&snapshot), Tick::Written, "a refused full record must not leave the machine silent");
+    let written = read_attestation(&store, "a1").unwrap();
+    assert_eq!(written["sync"], false, "a machine whose state cannot be attested in full does not claim to be in sync");
+    assert_eq!(written["queue"], json!({"incoming": 5}));
+    assert_eq!(written["failures"][0]["kind"], "attest-refused");
+    assert!(written.get("manifestFinding").is_none() && written.get("manifestRows").is_none());
+    assert!(attester.refusal().is_some_and(|reason| !reason.is_empty()));
+    let _ = fs::remove_dir_all(&store);
+}
+
+#[test]
 fn a_self_check_that_misses_a_module_is_incomplete_and_retryable_of_the_shared_vector() {
     let vectors: Value = serde_json::from_str(include_str!("🧫️fixtures/daemon-identity.json")).unwrap();
     for row in vectors["incomplete"].as_array().unwrap() {
@@ -264,6 +280,25 @@ fn the_build_that_embeds_the_native_digest_watches_every_file_the_digest_reads()
 }
 
 #[test]
+fn the_retirement_authorities_follow_the_shared_vectors() {
+    for row in fixture()["retirementAuthorities"].as_array().unwrap() { assert_eq!(retirement_honored(&row["record"], row["authorRetired"].as_bool().unwrap()), row["honored"].as_bool().unwrap(), "{}", row["name"]); }
+}
+
+#[test]
+fn the_breach_record_of_a_retired_author_reads_as_the_record_before_it() {
+    let store = scratch("authority");
+    let record = |by: &str, retired: bool, ms: u64, reason: &str, extra: Value| { let mut base = json!({"version": 1, "originId": "m03", "by": by, "hlc": format!("{ms:013}-000000-{by}"), "wallMs": ms, "reason": reason, "retired": retired}); base.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone()); base };
+    let probation = record("g1-server", false, 1_700_000, "", json!({"probation": {"untilMs": 9_000_000}}));
+    write_retirement(&store, &probation).unwrap();
+    let breach = record("m06", true, 1_900_000, "probation: a put of a.ts differs from the head of its path", json!({"autoLift": true}));
+    semio_framework_replica_journal::store::replace_origin_file(&store, "m03", "retired.json", &breach.to_string()).unwrap();
+    assert_eq!(read_retirement(&store, "m03").unwrap(), breach, "the author m06 is not retired");
+    semio_framework_replica_journal::store::replace_origin_file(&store, "m06", "retired.json", &record("g1-server", true, 1_000_000, "stale-base-write", json!({})).to_string().replace("m03", "m06")).unwrap();
+    assert_eq!(read_retirement(&store, "m03").unwrap()["by"], "g1-server", "the breach of the retired m06 reads as the record before it");
+    let _ = fs::remove_dir_all(&store);
+}
+
+#[test]
 fn the_audit_kinds_follow_the_shared_vectors() {
     for row in fixture()["retirementAudits"].as_array().unwrap() { assert_eq!(retirement_audit_kind(&row["record"]), row["kind"].as_str().unwrap(), "{}", row["name"]); }
 }
@@ -272,14 +307,54 @@ fn the_audit_kinds_follow_the_shared_vectors() {
 fn every_write_of_a_retirement_record_appends_who_when_why_and_the_code_digest_before_the_record_is_replaced() {
     let store = scratch("audit");
     let record = |retired: bool, ms: u64, extra: Value| { let mut base = json!({"version": 1, "originId": "m03", "by": "g1-server", "hlc": format!("{ms:013}-000000-g1-server"), "wallMs": ms, "reason": if retired { "stale puts" } else { "" }, "retired": retired}); for (key, value) in extra.as_object().cloned().unwrap_or_default() { base[key] = value; } base };
-    for (retired, ms, extra) in [(true, 1_700_000_000_000u64, json!({})), (true, 1_700_000_000_001, json!({"autoLift": true})), (false, 1_700_000_000_002, json!({"probation": {"untilMs": 1_700_003_600_000u64}})), (false, 1_700_000_000_003, json!({}))] { write_retirement(&store, &record(retired, ms, extra)).unwrap(); }
+    for (retired, ms, extra) in [(true, 1_700_000_000_000u64, json!({})), (true, 1_700_000_000_001, json!({"autoLift": true})), (false, 1_700_000_000_002, json!({"probation": {"untilMs": 1_700_003_600_000u64}}))] { write_retirement(&store, &record(retired, ms, extra)).unwrap(); }
+    assert!(write_retirement(&store, &record(false, 1_700_000_000_003, json!({}))).is_err(), "a lift without probation is refused: no origin is re-admitted unwatched");
     let rows = read_retirement_audit(&store, "m03");
-    assert_eq!(rows.iter().map(|row| row["kind"].as_str().unwrap()).collect::<Vec<_>>(), vec!["retire", "arm", "probation", "lift"]);
+    assert_eq!(rows.iter().map(|row| row["kind"].as_str().unwrap()).collect::<Vec<_>>(), vec!["retire", "arm", "probation"], "the refused lift left no row");
     assert!(rows.iter().all(|row| row["record"]["by"] == "g1-server" && row["atMs"].as_u64().unwrap() > 1_700_000_000_000 && row["code"].as_str().unwrap().len() == 64));
     assert_eq!(rows[0]["record"]["reason"], "stale puts");
     assert_eq!(read_retirement(&store, "m03").unwrap()["retired"], false, "the latest record stands next to its history");
     fs::OpenOptions::new().append(true).open(retired_audit_path(&store, "m03")).unwrap().write_all(b"{torn\n").unwrap();
-    assert_eq!(read_retirement_audit(&store, "m03").len(), 4, "a torn row is skipped");
+    assert_eq!(read_retirement_audit(&store, "m03").len(), 3, "a torn row is skipped");
     assert!(write_retirement(&store, &record(true, 1, json!({"originId": "../x"}))).is_err());
+    let _ = fs::remove_dir_all(&store);
+}
+
+#[test]
+fn a_retirement_is_stamped_with_the_digest_of_the_injected_code_probe() {
+    let store = scratch("probe");
+    let digest = "c".repeat(64);
+    let calls = std::cell::Cell::new(0);
+    let probe = || { calls.set(calls.get() + 1); digest.clone() };
+    for ms in [1_700_000_000_000u64, 1_700_000_000_001] {
+        let record = json!({"version": 1, "originId": "m03", "by": "g1-server", "hlc": format!("{ms:013}-000000-g1-server"), "wallMs": ms, "reason": "stale puts", "retired": true});
+        write_retirement_with(&store, &record, &probe).unwrap();
+    }
+    assert_eq!(calls.get(), 2);
+    assert_eq!(read_retirement_audit(&store, "m03").iter().map(|row| row["code"].as_str().unwrap().to_owned()).collect::<Vec<_>>(), vec![digest.clone(), digest]);
+}
+
+struct Faulty;
+impl Ports for Faulty {
+    fn now(&self) -> u64 { 1_000_000 }
+    fn code(&mut self) -> Option<String> { Some("d".repeat(64)) }
+    fn reachable(&mut self) -> bool { true }
+    fn admit(&mut self, _digest: &str) -> Result<(), String> { Ok(()) }
+    fn faults(&self) -> Vec<Value> { (0..7).map(|index| json!({"kind": format!("k{index}"), "count": 3, "sinceMs": 1, "lastMs": 2, "en": "a fault", "de": "ein Fehler", "path": "dropped"})).collect() }
+}
+
+#[test]
+fn the_attestation_states_the_top_faults_of_the_daemon_at_most_five_with_both_languages() {
+    let store = std::env::temp_dir().join(format!("attester-faults-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&store);
+    fs::create_dir_all(&store).unwrap();
+    let mut attester = Attester::new(Faulty, Options::new(store.clone(), "a1", "g1", "linux"));
+    assert!(attester.start());
+    let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: Vec::new(), manifest: "1".repeat(64), cursors: Default::default(), incoming: 0, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
+    assert_eq!(attester.tick(&snapshot), Tick::Written);
+    let written = read_attestation(&store, "a1").unwrap();
+    assert_eq!(written["faults"].as_array().unwrap().len(), 5);
+    assert_eq!(written["faults"][0]["de"], "ein Fehler");
+    assert!(written["faults"][0].get("path").is_none());
     let _ = fs::remove_dir_all(&store);
 }

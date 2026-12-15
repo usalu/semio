@@ -5,7 +5,9 @@ export interface TextErrorWire { readonly kind: ValueRefusalKind; readonly messa
 /** 🚧️ An owned error retains refusal authority independently from its display prose. */
 export class TextError extends Error {
   readonly span: TextSpan;
-  constructor(public readonly kind: ValueRefusalKind, message: string, span: TextSpan, public readonly expected?: string) { super(message); this.name = "TextError"; this.span = { line: span.line, column: span.column, length: span.length }; }
+  readonly kind: ValueRefusalKind;
+  readonly expected?: string;
+  constructor(kind: ValueRefusalKind, message: string, span: TextSpan, expected?: string) { super(message); this.kind=kind;this.expected=expected; this.name = "TextError"; this.span = { line: span.line, column: span.column, length: span.length }; }
   /** 🧭️ Requires the caller's source position while retaining the original refusal authority. */
   static fromValueError(error: ValueError, span: TextSpan): TextError { return new TextError(error.kind, error.message, span); }
   /** 🧩️ Adds explicit expected syntax without inferring a refusal kind. */

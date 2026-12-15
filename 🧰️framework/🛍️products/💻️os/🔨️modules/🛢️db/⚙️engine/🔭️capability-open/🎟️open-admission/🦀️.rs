@@ -24,7 +24,7 @@ pub(super) const DATABASE_CAPABILITY_OPEN_QUEUED: u8 = 2;
 pub(super) const DATABASE_CAPABILITY_OPEN_CLOSED: u8 = 4;
 
 #[derive(Clone, Copy)]
-struct DatabaseCapabilityOpenAdmissionSlot {
+pub(crate) struct DatabaseCapabilityOpenAdmissionSlot {
     pub generation: u64,
     pub items: u64,
     pub bytes: u64,
